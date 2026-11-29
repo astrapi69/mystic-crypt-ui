@@ -75,8 +75,10 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
 import io.github.astrapi69.mystic.crypt.plugin.vault.PluginVaultConnections;
+import io.github.astrapi69.mystic.crypt.plugin.vault.SignedInKeyCrypt;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
@@ -924,7 +926,9 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	/**
 	 * Connects every started plugin that declares a {@link VaultAccessContribution}, each with an
 	 * access bound to the marker in its own namespace (#675,
-	 * docs/decisions/plugin-vault-access-2026-10-31.md)
+	 * docs/decisions/plugin-vault-access-2026-10-31.md), and every one that declares a
+	 * {@link VaultKeyCryptContribution} with the encryption by the signed-in vault's key file,
+	 * which never hands it the key (#678)
 	 */
 	private void connectVaultPlugins()
 	{
@@ -936,6 +940,11 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 				.getExtensions(VaultAccessContribution.class, plugin.getPluginId()))
 			{
 				pluginVaultConnections.connect(plugin.getPluginId(), contribution);
+			}
+			for (VaultKeyCryptContribution contribution : pluginManager
+				.getExtensions(VaultKeyCryptContribution.class, plugin.getPluginId()))
+			{
+				contribution.connect(new SignedInKeyCrypt(this::getModelObject));
 			}
 		}
 	}

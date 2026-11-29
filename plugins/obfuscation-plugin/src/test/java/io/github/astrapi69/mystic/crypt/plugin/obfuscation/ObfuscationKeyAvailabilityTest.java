@@ -24,67 +24,93 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.crypt.api.key.KeyType;
-import io.github.astrapi69.crypt.data.model.KeyModel;
-import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
-import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
 
 /**
- * The reproduction and the fix for #357: a database signed in with a master password alone has no
- * private key, and every case that reaches for one anyway must answer false rather than throw.
+ * Whether rule export and import can work is the host's answer since #678, and the encryption is
+ * the host's too: the plugin hands over the rule table and never holds the vault's key. The
+ * reproduction of #357, a master-password-only database, is a vault without a key file here
  */
 class ObfuscationKeyAvailabilityTest
 {
 
+	private final ObfuscationVaultKey vaultKey = ObfuscationVaultKey.current();
+
+	/** A stand-in for the host's encryption, so the plugin's side is tested without a window */
+	private record HostCrypt(boolean available) implements VaultKeyCrypt {
+
+		@Override
+		public boolean isAvailable()
+		{
+			return available;
+		}
+
+		@Override
+		public byte[] encrypt(final String plainText)
+		{
+			return new StringBuilder(plainText).reverse().toString()
+				.getBytes(StandardCharsets.UTF_8);
+		}
+
+		@Override
+		public String decrypt(final byte[] encrypted)
+		{
+			return new StringBuilder(new String(encrypted, StandardCharsets.UTF_8)).reverse()
+				.toString();
+		}
+	}
+
+	@AfterEach
+	void disconnect()
+	{
+		vaultKey.connect(null);
+	}
+
 	@Test
-	@DisplayName("a database opened with a master password only has no key to export or import with")
+	@DisplayName("a vault opened with a master password only has no key to export or import with")
 	void keyIsAvailable_isFalse_forTheOrdinaryPasswordOnlyDatabase()
 	{
-		ApplicationModelBean passwordOnly = ApplicationModelBean.builder()
-			.masterPwFileModelBean(MasterPwFileModelBean.builder()
-				.masterPw("throwaway".toCharArray()).withMasterPw(true).withKeyFile(false).build())
-			.build();
+		vaultKey.connect(new HostCrypt(false));
 
-		assertFalse(ObfuscationKeyAvailability.keyIsAvailable(passwordOnly),
-			"this is the reproduction: privateKeyInfo is null here, exactly like every database "
-				+ "the sign-in dialog offers without a key file - which was the ordinary case "
-				+ "that threw a NullPointerException before this fix (#357)");
+		assertFalse(ObfuscationKeyAvailability.keyIsAvailable(vaultKey),
+			"the host answers false for a vault without a key file, the ordinary case that threw "
+				+ "a NullPointerException before #357");
 	}
 
 	@Test
-	@DisplayName("a database opened with a key file has one")
-	void keyIsAvailable_isTrue_whenAPrivateKeyIsPresent()
+	@DisplayName("a vault opened with a key file has one, and the export goes through the host")
+	void keyIsAvailable_isTrue_andTheHostEncrypts()
 	{
-		ApplicationModelBean withKey = ApplicationModelBean.builder()
-			.masterPwFileModelBean(MasterPwFileModelBean.builder()
-				.privateKeyInfo(KeyModel.builder().encoded("not-a-real-key".getBytes())
-					.algorithm("RSA").keyType(KeyType.PRIVATE_KEY).build())
-				.build())
-			.build();
+		vaultKey.connect(new HostCrypt(true));
 
-		assertTrue(ObfuscationKeyAvailability.keyIsAvailable(withKey),
-			"the presence of the key is all this asks - whether the bytes are a valid key is the "
-				+ "encryptor's question, not this one");
+		assertTrue(ObfuscationKeyAvailability.keyIsAvailable(vaultKey));
+		byte[] encrypted = vaultKey.encrypt("<rules/>");
+		assertArrayEquals(">/selur<".getBytes(StandardCharsets.UTF_8), encrypted,
+			"the bytes are the host's, the plugin adds nothing of its own");
+		assertEquals("<rules/>", vaultKey.decrypt(encrypted));
 	}
 
 	@Test
-	@DisplayName("no credentials at all is the same as no key")
-	void keyIsAvailable_isFalse_whenThereAreNoCredentials()
+	@DisplayName("before the host connects the plugin there is no key, and both operations refuse")
+	void withoutAConnection_thereIsNoKey()
 	{
-		assertFalse(ObfuscationKeyAvailability.keyIsAvailable(null),
-			"nothing is signed in, so nothing is available - the null itself must not throw, the "
-				+ "same discipline every other null-accepting model method in this codebase keeps");
-		assertFalse(
-			ObfuscationKeyAvailability
-				.keyIsAvailable(ApplicationModelBean.builder().masterPwFileModelBean(null).build()),
-			"a model with no credentials bean at all is the same case as one whose credentials "
-				+ "carry no key");
+		assertFalse(ObfuscationKeyAvailability.keyIsAvailable(vaultKey),
+			"a panel opened without a running application, as in a panel test");
+		assertThrows(VaultAccessRefusedException.class, () -> vaultKey.encrypt("<rules/>"));
+		assertThrows(VaultAccessRefusedException.class, () -> vaultKey.decrypt(new byte[] { 1 }));
 	}
 
 	@Test

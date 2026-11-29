@@ -28,8 +28,6 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
-import java.security.PrivateKey;
-import java.security.PublicKey;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
@@ -40,21 +38,16 @@ import javax.swing.table.TableColumn;
 
 import io.github.astrapi69.collection.map.MapFactory;
 import io.github.astrapi69.collection.pair.KeyValuePair;
-import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
-import io.github.astrapi69.crypt.data.key.PrivateKeyExtensions;
-import io.github.astrapi69.crypt.data.model.KeyModel;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
 import io.github.astrapi69.file.read.ReadFileExtensions;
 import io.github.astrapi69.file.write.StoreFileExtensions;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
-import io.github.astrapi69.mystic.crypt.key.PrivateKeyStringDecryptor;
-import io.github.astrapi69.mystic.crypt.key.PublicKeyStringEncryptor;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationKeyAvailability;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableHoldsAForeignTypeException;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -145,9 +138,8 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 	 */
 	protected void onExport(final ActionEvent actionEvent)
 	{
-		ApplicationModelBean modelObject = MysticCryptApplicationFrame.getInstance()
-			.getModelObject();
-		if (!ObfuscationKeyAvailability.keyIsAvailable(modelObject))
+		ObfuscationVaultKey vaultKey = ObfuscationVaultKey.current();
+		if (!ObfuscationKeyAvailability.keyIsAvailable(vaultKey))
 		{
 			JOptionPane.showMessageDialog(this, ObfuscationKeyAvailability.refusalMessage(),
 				ObfuscationKeyAvailability.refusalTitle(), JOptionPane.WARNING_MESSAGE);
@@ -157,16 +149,10 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 		final int returnVal = fileChooser.showSaveDialog(ObfuscationRuleTablePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			KeyModel privateKeyInfo = modelObject.getMasterPwFileModelBean().getPrivateKeyInfo();
-			PrivateKey privateKey = KeyModelExtensions.toPrivateKey(privateKeyInfo);
-			PublicKey publicKey = RuntimeExceptionDecorator
-				.decorate(() -> PrivateKeyExtensions.generatePublicKey(privateKey));
-			PublicKeyStringEncryptor encryptor = new PublicKeyStringEncryptor(publicKey);
-
 			List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = getModelObject()
 				.getTableModel().getData();
 			String xml = ObjectToXmlExtensions.toXml(data);
-			byte[] encrypted = RuntimeExceptionDecorator.decorate(() -> encryptor.encrypt(xml));
+			byte[] encrypted = vaultKey.encrypt(xml);
 
 			final File selectedFile = fileChooser.getSelectedFile();
 			RuntimeExceptionDecorator
@@ -185,9 +171,8 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 	 */
 	protected void onImport(final ActionEvent actionEvent)
 	{
-		ApplicationModelBean modelObject = MysticCryptApplicationFrame.getInstance()
-			.getModelObject();
-		if (!ObfuscationKeyAvailability.keyIsAvailable(modelObject))
+		ObfuscationVaultKey vaultKey = ObfuscationVaultKey.current();
+		if (!ObfuscationKeyAvailability.keyIsAvailable(vaultKey))
 		{
 			JOptionPane.showMessageDialog(this, ObfuscationKeyAvailability.refusalMessage(),
 				ObfuscationKeyAvailability.refusalTitle(), JOptionPane.WARNING_MESSAGE);
@@ -200,15 +185,9 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 			final File selectedFile = fileChooser.getSelectedFile();
 			try
 			{
-				KeyModel privateKeyInfo = modelObject.getMasterPwFileModelBean()
-					.getPrivateKeyInfo();
-				PrivateKey privateKey = KeyModelExtensions.toPrivateKey(privateKeyInfo);
-
 				byte[] encrypted = ReadFileExtensions.readFileToBytearray(selectedFile);
 
-				PrivateKeyStringDecryptor decryptor = new PrivateKeyStringDecryptor(privateKey);
-
-				String xml = RuntimeExceptionDecorator.decorate(() -> decryptor.decrypt(encrypted));
+				String xml = vaultKey.decrypt(encrypted);
 
 				List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = ObfuscationRuleTableXml
 					.toSimpleRules(xml);
@@ -263,7 +242,7 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 		// this window's whole lifetime - a fresh tool window is what a
 		// new menu click builds, never reused across a sign-in change
 		boolean keyAvailable = ObfuscationKeyAvailability
-			.keyIsAvailable(MysticCryptApplicationFrame.getInstance().getModelObject());
+			.keyIsAvailable(ObfuscationVaultKey.current());
 		btnImport.setEnabled(keyAvailable);
 		btnExport.setEnabled(keyAvailable);
 		btnImport.setToolTipText(keyAvailable
