@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.ui.form;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -37,14 +36,15 @@ import io.github.astrapi69.swing.model.component.JMPasswordField;
 
 /**
  * A password field is a key in the layout of its panel, and a key keeps its place only while its
- * hash code stays the same. {@link JMPasswordField} derives its hash code from its model, which
- * follows the text, so it must not be used as a layout key as it is.
+ * hash code stays the same. Up to swing-model-components 1.2, {@link JMPasswordField} derived its
+ * hash code from its model, which follows the text (#1245); since 1.4 it keeps the identity hash
+ * code of {@code Object} (swing-model-components#29).
  */
 class LayoutSafePasswordFieldTest
 {
 
 	@Test
-	void libraryField_hashCodeFollowsTheText_whichLosesItsPlaceInAMap()
+	void libraryField_keepsItsPlaceInAMap_whenTheTextChanges()
 	{
 		JMPasswordField field = new JMPasswordField();
 		Map<Object, String> places = new HashMap<>();
@@ -53,8 +53,8 @@ class LayoutSafePasswordFieldTest
 
 		field.setText("typed");
 
-		assertNotEquals(before, field.hashCode());
-		assertNull(places.get(field));
+		assertEquals(before, field.hashCode());
+		assertEquals("place", places.get(field));
 	}
 
 	@Test
