@@ -38,9 +38,10 @@ import io.github.astrapi69.swing.model.component.JMPasswordField;
  * A password field is a key in the layout of its panel, and a key keeps its place only while its
  * hash code stays the same. Up to swing-model-components 1.2, {@link JMPasswordField} derived its
  * hash code from its model, which follows the text (#1245); since 1.4 it keeps the identity hash
- * code of {@code Object} (swing-model-components#29).
+ * code of {@code Object} (swing-model-components#29), so the sign-in dialog uses it as it is and
+ * the workaround of #1246 is gone.
  */
-class LayoutSafePasswordFieldTest
+class PasswordFieldIdentityTest
 {
 
 	@Test
@@ -58,22 +59,12 @@ class LayoutSafePasswordFieldTest
 	}
 
 	@Test
-	void layoutSafeField_keepsItsPlaceInAMap_whenTheTextChanges()
+	void libraryField_isEqualOnlyToItself_whenAnotherFieldHasTheSameText()
 	{
-		LayoutSafePasswordField field = new LayoutSafePasswordField();
-		Map<Object, String> places = new HashMap<>();
-		places.put(field, "place");
-
+		JMPasswordField field = new JMPasswordField();
+		JMPasswordField other = new JMPasswordField();
 		field.setText("typed");
-
-		assertEquals("place", places.get(field));
-	}
-
-	@Test
-	void layoutSafeField_isEqualOnlyToItself_whenAnotherFieldHasTheSameText()
-	{
-		LayoutSafePasswordField field = new LayoutSafePasswordField();
-		LayoutSafePasswordField other = new LayoutSafePasswordField();
+		other.setText("typed");
 
 		assertEquals(field, field);
 		assertNotEquals(field, other);
