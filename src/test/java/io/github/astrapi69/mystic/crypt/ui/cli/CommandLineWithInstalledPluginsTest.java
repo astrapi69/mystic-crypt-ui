@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.cli;
+package io.github.astrapi69.mystic.crypt.ui.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,9 +43,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.cli.clash.ClashingContribution;
-import io.github.astrapi69.mystic.crypt.cli.clash.FreeNameCommand;
-import io.github.astrapi69.mystic.crypt.cli.clash.TakenNameCommand;
+import io.github.astrapi69.mystic.crypt.ui.cli.clash.ClashingContribution;
+import io.github.astrapi69.mystic.crypt.ui.cli.clash.FreeNameCommand;
+import io.github.astrapi69.mystic.crypt.ui.cli.clash.TakenNameCommand;
 
 /**
  * The command line, run the way a user runs it: with plugins installed on disk, loaded by the real

@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.cli;
+package io.github.astrapi69.mystic.crypt.ui.cli;
 
 import java.io.File;
 import java.io.IOException;
@@ -39,6 +39,7 @@ import org.pf4j.DefaultPluginManager;
 import org.pf4j.PluginManager;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import picocli.CommandLine;
@@ -227,12 +228,11 @@ public final class MysticCryptUiCli
 	 * added to it.
 	 * <p>
 	 * A command that fails while it runs is answered by the handler the library's own entry point
-	 * uses, {@code MysticCryptCli.answerFailure}: one {@code error:} line and exit code 2, never a
+	 * uses, {@link MysticCryptCli#answerFailure}: one {@code error:} line and exit code 2, never a
 	 * stack trace and never exit code 1, which is the code of a domain answer in this command line
 	 * (#1189). Without it picocli's default printed the stack trace and ended with 1, the code
 	 * {@code verify-signature} and {@code decrypt} answer an invalid signature and a wrong
-	 * passphrase with. The handler is package-private in the library; this class reaches it because
-	 * it lives in the library's package, which holds on the class path the application runs on.
+	 * passphrase with. The handler is public since mystic-crypt 13.12 (#1194).
 	 *
 	 * @param contributions
 	 *            the contributions of the started plugins
@@ -242,9 +242,8 @@ public final class MysticCryptUiCli
 	{
 		// the library's root command carries all of its own subcommands; picocli instantiates it
 		// itself, which also works with the non-public constructor it declares
-		CommandLine commandLine = new CommandLine(
-			io.github.astrapi69.mystic.crypt.cli.MysticCryptCli.class).setExecutionExceptionHandler(
-				io.github.astrapi69.mystic.crypt.cli.MysticCryptCli::answerFailure);
+		CommandLine commandLine = new CommandLine(MysticCryptCli.class)
+			.setExecutionExceptionHandler(MysticCryptCli::answerFailure);
 		for (Object command : commands(contributions))
 		{
 			addUnlessTheNameIsTaken(commandLine, command);

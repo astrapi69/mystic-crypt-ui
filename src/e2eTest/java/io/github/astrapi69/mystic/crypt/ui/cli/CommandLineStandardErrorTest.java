@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.cli;
+package io.github.astrapi69.mystic.crypt.ui.cli;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,6 +63,7 @@ import org.pf4j.Plugin;
 import io.github.astrapi69.mystic.crypt.ForkedJvm;
 import io.github.astrapi69.mystic.crypt.StartMysticCryptApplication;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 
 /**
  * What a successful {@code --cli} run writes to standard error (#986), for every command of the
