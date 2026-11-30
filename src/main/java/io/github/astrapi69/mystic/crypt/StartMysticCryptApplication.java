@@ -25,7 +25,7 @@
 package io.github.astrapi69.mystic.crypt;
 
 import io.github.astrapi69.awt.screen.ScreenSizeExtensions;
-import io.github.astrapi69.mystic.crypt.cli.MysticCryptUiCli;
+import io.github.astrapi69.mystic.crypt.ui.cli.MysticCryptUiCli;
 
 /**
  * The class {@link StartMysticCryptApplication} starts the application
