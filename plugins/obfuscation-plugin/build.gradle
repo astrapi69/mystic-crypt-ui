@@ -83,8 +83,7 @@ dependencies {
     testImplementation libs.swing.table.components
     testImplementation libs.swing.model.components
     testImplementation libs.model.data
-    // the rule table reader is tested against what the export writes
-    testImplementation libs.xstream.extensions
+    // the tests of the rule tables build the rules themselves, whose types are in these two
     testImplementation libs.crypt.data
     testImplementation libs.crypt.api
 
