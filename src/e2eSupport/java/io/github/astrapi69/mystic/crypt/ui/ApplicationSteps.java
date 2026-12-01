@@ -1757,7 +1757,11 @@ final class ApplicationSteps
 	 * failure also carries where the dialog was placed and a {@link TabClickScene} read right after
 	 * the click and one read when the step gives up: the next lost click says what happened to it.
 	 * The one it caught reached the dialog while no window was active, so the step makes the dialog
-	 * the active window before it clicks ({@link UiTestSpeed#activate})
+	 * the active window before it clicks ({@link UiTestSpeed#activate}).
+	 * <p>
+	 * Since then no click was lost: in the 65 runs of the UI tests on develop from 2026-11-26 to
+	 * the start of the 8.17 release on 2026-12-01, 58 green and 7 red for other reasons, no log
+	 * carries this step's failure message, which closed #962
 	 *
 	 * @param settings
 	 *            the settings dialog
