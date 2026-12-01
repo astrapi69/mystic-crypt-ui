@@ -33,12 +33,16 @@ import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.Rectangle;
 
+import javax.swing.JOptionPane;
 import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.DialogFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 
 /**
  * The step that picks a tab of the settings dialog says when the tab it clicked is not the one
@@ -110,6 +114,89 @@ class ASettingsTabThatIsNotSelectedSaysSoUiTest extends AbstractUiTest
 			"the failure names the dialog, the tab, the pointer and the active window: " + message);
 		assertTrue(message.contains("after waiting: dialog 'dlgSettings' at " + where(dialog)),
 			"the failure reads them again when the step gives up: " + message);
+	}
+
+	@Test
+	@DisplayName("a click on a settings tab that changes nothing says what the active window is and which windows are showing (#962)")
+	void aClickThatChangesNothingDescribesTheActiveWindowAndTheShowingWindows() throws Exception
+	{
+		SignInDialogSteps signIn = launchApplication();
+		signIn.requireOkDisabled().cancel();
+		awaitApplicationInitialized();
+		ApplicationSteps application = new ApplicationSteps(robot);
+		DialogFixture settings = application.openSettingsDialog();
+		application.selectSettingsTab(settings, "General");
+
+		AssertionError failure = assertThrows(AssertionError.class,
+			() -> application.selectSettingsTab(settings, "Plugins"));
+
+		Rectangle dialog = UiTestSpeed.awaitSettled(settings.target())[0];
+		String settingsDialog = "'dlgSettings' (javax.swing.JDialog \"Settings\" at "
+			+ where(dialog) + ", modal)";
+		String mainWindow = GuiActionRunner.execute(() -> {
+			MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
+			return "'" + frame.getName() + "' (" + frame.getClass().getName() + " \""
+				+ frame.getTitle() + "\" at " + where(frame.getBounds()) + ")";
+		});
+		String message = failure.getMessage();
+		assertTrue(message.contains("before the click and was the active window then"),
+			"the failure says the dialog was the active window before the click: " + message);
+		assertTrue(message.contains("active window " + settingsDialog),
+			"the failure says what the active window is, its type, title, place and that it is "
+				+ "modal: " + message);
+		assertTrue(message.contains("showing windows ["),
+			"the failure lists the showing windows: " + message);
+		String showingWindows = message.substring(message.indexOf("showing windows ["));
+		assertTrue(showingWindows.contains(settingsDialog),
+			"the list names the settings dialog " + settingsDialog + ": " + message);
+		boolean mainWindowIsShowing = GuiActionRunner
+			.execute(() -> MysticCryptApplicationFrame.getInstance().isShowing());
+		assertEquals(mainWindowIsShowing, showingWindows.contains(mainWindow),
+			"the list names the main window " + mainWindow + " exactly when it is showing, and "
+				+ "here it is " + (mainWindowIsShowing ? "" : "not ") + "showing: " + message);
+	}
+
+	@Test
+	@DisplayName("a modal dialog over the settings dialog takes the click, and the failure names that dialog (#962)")
+	void aModalDialogOverTheSettingsDialogIsNamedWhenTheClickChangesNothing() throws Exception
+	{
+		SignInDialogSteps signIn = launchApplication();
+		signIn.requireOkDisabled().cancel();
+		awaitApplicationInitialized();
+		ApplicationSteps application = new ApplicationSteps(robot);
+		DialogFixture settings = application.openSettingsDialog();
+		application.selectSettingsTab(settings, "General");
+		SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(settings.target(),
+			"a message over the settings dialog", "Over the settings",
+			JOptionPane.INFORMATION_MESSAGE));
+		DialogFixture over = application.findDialogWithTitle("Over the settings");
+		Rectangle overTheSettings = UiTestSpeed.awaitSettled(over.target())[0];
+		String overName = GuiActionRunner.execute(() -> over.target().getName());
+
+		AssertionError failure = assertThrows(AssertionError.class,
+			() -> application.selectSettingsTab(settings, "Plugin settings"));
+
+		String message = failure.getMessage();
+		GuiActionRunner.execute(() -> over.target().dispose());
+		robot.waitForIdle();
+		assertTrue(message.contains("the selected one is 'General'"),
+			"the click under a modal dialog selects nothing: " + message);
+		assertTrue(message.contains("before the click and was not the active window then"),
+			"the failure says the settings dialog was not the active window before the click: "
+				+ message);
+		String dialogOverTheSettings = "'" + overName
+			+ "' (javax.swing.JDialog \"Over the settings\" at " + where(overTheSettings)
+			+ ", modal)";
+		assertTrue(message.contains("active window " + dialogOverTheSettings),
+			"the failure says which dialog was the active one, by type and title: " + message);
+		assertTrue(message.contains("showing windows ["),
+			"the failure lists the showing windows: " + message);
+		String showingWindows = message.substring(message.indexOf("showing windows ["));
+		assertTrue(
+			showingWindows.contains("'dlgSettings' (javax.swing.JDialog \"Settings\" at ")
+				&& showingWindows.contains(" | " + dialogOverTheSettings + "]"),
+			"the list names both dialogs, the settings dialog and after it the one over it: "
+				+ message);
 	}
 
 	@Test
