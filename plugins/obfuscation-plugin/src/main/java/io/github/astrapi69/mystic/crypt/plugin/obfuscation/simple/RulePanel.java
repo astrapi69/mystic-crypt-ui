@@ -36,7 +36,6 @@ import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
 import io.github.astrapi69.collection.list.ListFactory;
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.Obfuscatable;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
 import io.github.astrapi69.model.BaseModel;
@@ -47,6 +46,7 @@ import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ModeContext;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationSettingsContribution;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import lombok.Getter;
@@ -96,24 +96,24 @@ public class RulePanel extends BasePanel<ObfuscationModelBean>
 			.charAt(0);
 		Map<Character, ObfuscationRule<Character, Character>> map = getModelObject().getTableModel()
 			.toMap();
-		KeyValuePair<Character, ObfuscationRule<Character, Character>> keyValuePair = null;
+		RuleTableRow<Character, ObfuscationRule<Character, Character>> ruleRow = null;
 		if (getModelObject().getSelected() != null
 			&& getModelObject().getSelected().getCharacter().equals(origChar)
 			&& ModeContext.UPDATE.equals(getModelObject().getProccessMode()))
 		{
 			// get entry from table model
-			Optional<KeyValuePair<Character, ObfuscationRule<Character, Character>>> optional = getModelObject()
+			Optional<RuleTableRow<Character, ObfuscationRule<Character, Character>>> optional = getModelObject()
 				.getTableModel().indexOf(origChar);
 			if (optional.isPresent())
 			{
-				keyValuePair = optional.get();
+				ruleRow = optional.get();
 				final List<Character> replaceWithChars = ListFactory.newArrayList();
 				for (Entry<Character, ObfuscationRule<Character, Character>> entry : map.entrySet())
 				{
 					replaceWithChars.add(entry.getValue().getReplaceWith());
 				}
 				if (replaceWithChars.contains(replaceWith)
-					&& !keyValuePair.getValue().getReplaceWith().equals(replaceWith))
+					&& !ruleRow.getValue().getReplaceWith().equals(replaceWith))
 				{
 					String title = "Replace with character already exists";
 					String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
@@ -124,7 +124,7 @@ public class RulePanel extends BasePanel<ObfuscationModelBean>
 					return;
 				}
 
-				keyValuePair.getValue().setReplaceWith(replaceWith);
+				ruleRow.getValue().setReplaceWith(replaceWith);
 				getModelObject().getTableModel().fireTableDataChanged();
 			}
 		}
@@ -156,11 +156,9 @@ public class RulePanel extends BasePanel<ObfuscationModelBean>
 				return;
 			}
 
-			keyValuePair = KeyValuePair.<Character, ObfuscationRule<Character, Character>> builder()
-				.key(origChar).value(ObfuscationRule.<Character, Character> builder()
-					.character(origChar).replaceWith(replaceWith).build())
-				.build();
-			getModelObject().getTableModel().add(keyValuePair);
+			ruleRow = RuleTableRow.of(origChar, ObfuscationRule.<Character, Character> builder()
+				.character(origChar).replaceWith(replaceWith).build());
+			getModelObject().getTableModel().add(ruleRow);
 		}
 		getModelObject().setProccessMode(ModeContext.CREATE);
 		simpleRulePanel.getTxtOriginalChar().setText("");

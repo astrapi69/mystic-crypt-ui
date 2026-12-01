@@ -37,7 +37,6 @@ import javax.swing.*;
 import com.google.common.collect.BiMap;
 
 import io.github.astrapi69.collection.list.ListFactory;
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.collection.set.SetFactory;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
@@ -46,6 +45,7 @@ import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.obfuscation.character.ObfuscatorExtensions;
 import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ModeContext;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import lombok.Getter;
@@ -97,17 +97,17 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 			.charAt(0);
 		Map<Character, ObfuscationOperationRule<Character, Character>> map = getModelObject()
 			.getTableModel().toMap();
-		KeyValuePair<Character, ObfuscationOperationRule<Character, Character>> keyValuePair;
+		RuleTableRow<Character, ObfuscationOperationRule<Character, Character>> ruleRow;
 		if (getModelObject().getSelected() != null
 			&& getModelObject().getSelected().getCharacter().equals(origChar)
 			&& ModeContext.UPDATE.equals(getModelObject().getProccessMode()))
 		{
 			// get entry from table model
-			Optional<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> optional = getModelObject()
+			Optional<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> optional = getModelObject()
 				.getTableModel().indexOf(origChar);
 			if (optional.isPresent())
 			{
-				keyValuePair = optional.get();
+				ruleRow = optional.get();
 				final List<Character> replaceWithChars = ListFactory.newArrayList();
 				for (Entry<Character, ObfuscationOperationRule<Character, Character>> entry : map
 					.entrySet())
@@ -115,7 +115,7 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 					replaceWithChars.add(entry.getValue().getReplaceWith());
 				}
 				if (replaceWithChars.contains(replaceWith)
-					&& !keyValuePair.getValue().getReplaceWith().equals(replaceWith))
+					&& !ruleRow.getValue().getReplaceWith().equals(replaceWith))
 				{
 					String title = "Replace with character already exists";
 					String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
@@ -138,9 +138,9 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 					}
 				});
 
-				keyValuePair.getValue().setReplaceWith(replaceWith);
-				keyValuePair.getValue().setIndexes(indexes);
-				keyValuePair.getValue().setOperation(selectedOperation);
+				ruleRow.getValue().setReplaceWith(replaceWith);
+				ruleRow.getValue().setIndexes(indexes);
+				ruleRow.getValue().setOperation(selectedOperation);
 				getModelObject().getTableModel().fireTableDataChanged();
 			}
 		}
@@ -183,12 +183,11 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 					indexes.add(Integer.valueOf(index));
 				}
 			}
-			keyValuePair = KeyValuePair
-				.<Character, ObfuscationOperationRule<Character, Character>> builder().key(origChar)
-				.value(ObfuscationOperationRule.<Character, Character> builder().character(origChar)
-					.replaceWith(replaceWith).indexes(indexes).operation(selectedOperation).build())
-				.build();
-			getModelObject().getTableModel().add(keyValuePair);
+			ruleRow = RuleTableRow.of(origChar,
+				ObfuscationOperationRule.<Character, Character> builder().character(origChar)
+					.replaceWith(replaceWith).indexes(indexes).operation(selectedOperation)
+					.build());
+			getModelObject().getTableModel().add(ruleRow);
 		}
 		getModelObject().setProccessMode(ModeContext.CREATE);
 		simpleRulePanel.getTxtOriginalChar().setText("");

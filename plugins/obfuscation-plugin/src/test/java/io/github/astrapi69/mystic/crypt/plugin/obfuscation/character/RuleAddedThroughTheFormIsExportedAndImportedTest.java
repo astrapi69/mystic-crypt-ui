@@ -34,12 +34,11 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableHoldsAForeignTypeException;
-import io.github.astrapi69.xstream.ObjectToXmlExtensions;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 
 /**
  * A rule of the character operation window that a user adds through the window's own form goes out
@@ -74,7 +73,7 @@ class RuleAddedThroughTheFormIsExportedAndImportedTest
 		form.getBtnAdd().doClick();
 	}
 
-	private static List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> rowsOf(
+	private static List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> rowsOf(
 		final OperationRulePanel window)
 	{
 		return window.getModelObject().getTableModel().getData();
@@ -83,7 +82,7 @@ class RuleAddedThroughTheFormIsExportedAndImportedTest
 	/** The XML the Export button writes for the table of the given window, before it encrypts */
 	private static String exportedXmlOf(final OperationRulePanel window)
 	{
-		return ObjectToXmlExtensions.toXml(rowsOf(window));
+		return ObfuscationRuleTableXml.toXml(rowsOf(window));
 	}
 
 	@Test
@@ -95,7 +94,7 @@ class RuleAddedThroughTheFormIsExportedAndImportedTest
 		assertEquals(1, rowsOf(window).size(),
 			"precondition: the Add button put the rule into the table");
 
-		List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> imported = ObfuscationRuleTableXml
+		List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> imported = ObfuscationRuleTableXml
 			.toOperationRules(exportedXmlOf(window));
 
 		assertEquals(rowsOf(window), imported);
@@ -109,7 +108,7 @@ class RuleAddedThroughTheFormIsExportedAndImportedTest
 		OperationRulePanel window = new OperationRulePanel();
 		addThroughTheForm(window, "b", "y", "", Operation.NONE);
 
-		List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> imported = ObfuscationRuleTableXml
+		List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> imported = ObfuscationRuleTableXml
 			.toOperationRules(exportedXmlOf(window));
 
 		assertEquals(rowsOf(window), imported);
