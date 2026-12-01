@@ -45,8 +45,8 @@ Prompt triggers: "release new version", "new release".
    Since the squash pilot (2026-11-11) the entries live as fragments in
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
-   `python3 scripts/assemble_changelog.py X.Y.Z`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments; commit both as `docs: changelog for vX.Y.Z`,
+   `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both as `docs: changelog for vX.Y.Z`,
    write the intro sentence under the version heading by hand. For an advisory published with
    this release the release pull request carries one neutral SECURITY line, without the
    advisory's id and without a description of the defect (AG-032, AG-117); the script refuses a

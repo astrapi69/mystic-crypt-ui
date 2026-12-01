@@ -7,10 +7,13 @@ in the file is touched, and the intro sentence under the version heading stays t
 pull request's manual work. Standard library only - towncrier would bring a package, a
 pyproject and a template for a file shape this script reproduces in a few lines (AG-103).
 
-Usage: scripts/assemble_changelog.py <version> [--dry-run]
-  --dry-run prints the assembled block and deletes nothing.
+Usage: scripts/assemble_changelog.py <version> [--write | --dry-run]
+  Without --write it prints the assembled block and changes no file; --dry-run names that default.
+  --write inserts the block into CHANGELOG.md and deletes the fragments.
+  --help, an unknown option and a first argument that is no release version change no file (#1267).
 """
 
+import argparse
 import json
 import re
 import subprocess
@@ -22,6 +25,8 @@ ADVISORY_ID = re.compile(r"GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}", re.IGNOREC
 ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
 
 SECTION_ORDER = ("security", "added", "changed", "fixed", "deprecated", "removed")
+
+RELEASE_VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
 
 
 def fragment_files(directory):
@@ -120,11 +125,37 @@ def insert(changelog_text, block):
     return heading + block + "\n" + changelog_text[len(heading):]
 
 
+def release_version(text):
+    """The version of a release as the command line gives it, 8.18 or 8.17.1. Anything else is
+    refused, so that an option or a word typed where the version belongs is never taken for one:
+    --help once became "Version --help" in CHANGELOG.md (#1267)."""
+    if not RELEASE_VERSION.fullmatch(text):
+        raise argparse.ArgumentTypeError(f"'{text}' is no release version such as 8.18 or 8.17.1")
+    return text
+
+
+def parse_arguments(argv):
+    """The version and whether to write. argparse answers --help with the usage and exit code 0, and
+    an unknown option, a second version or a missing one with the usage on standard error and exit
+    code 2, in each case before anything is read or written; abbreviations of the options are off,
+    so --wri is unknown and not --write."""
+    parser = argparse.ArgumentParser(
+        prog="scripts/assemble_changelog.py", allow_abbrev=False,
+        description="Assembles the changelog.d/ fragments into the block of a release in"
+                    " CHANGELOG.md. Without --write it prints the block and changes no file.")
+    parser.add_argument("version", type=release_version,
+                        help="the version of the release, for example 8.18 or 8.17.1")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true",
+                      help="insert the block into CHANGELOG.md and delete the fragments")
+    mode.add_argument("--dry-run", action="store_true",
+                      help="print the block and change no file (the default)")
+    return parser.parse_args(argv)
+
+
 def main(argv):
-    if not argv or len(argv) > 2 or (len(argv) == 2 and argv[1] != "--dry-run"):
-        raise SystemExit("usage: scripts/assemble_changelog.py <version> [--dry-run]")
-    version = argv[0]
-    dry_run = len(argv) == 2
+    options = parse_arguments(argv)
+    version = options.version
     repository = Path(__file__).resolve().parent.parent
     directory = repository / "changelog.d"
     fragments = fragment_files(directory)
@@ -137,9 +168,10 @@ def main(argv):
                          " travels in its pull request, move these back or merge first: "
                          + ", ".join(path.name for path in strays))
     block = assemble(version, fragments, advisory_published)
-    if dry_run:
+    if not options.write:
         print(block)
-        print(f"(dry run: {len(fragments)} fragment(s) read, nothing written, nothing deleted)")
+        print(f"(dry run: {len(fragments)} fragment(s) read, nothing written, nothing deleted;"
+              " --write writes)")
         return
     changelog = repository / "CHANGELOG.md"
     changelog.write_text(insert(changelog.read_text(encoding="utf-8"), block), encoding="utf-8")

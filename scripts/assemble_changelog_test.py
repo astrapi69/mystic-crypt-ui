@@ -246,23 +246,51 @@ class CommandLineTest(unittest.TestCase):
             self.changelog.read_text(encoding="utf-8"))
         self.assertFalse(self.fragment.exists(), "the fragment is still there")
 
-    def test_help_is_taken_for_a_version_and_written(self):
-        result = self.run_script("--help")
+    def test_help_prints_the_usage_and_changes_no_file(self):
+        for option in ("--help", "-h"):
+            with self.subTest(option):
+                result = self.run_script(option)
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assert_written_as("--help")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("usage: scripts/assemble_changelog.py", result.stdout)
+                self.assertIn("--write", result.stdout)
+                self.assert_nothing_changed()
 
-    def test_an_unknown_option_is_taken_for_a_version_and_written(self):
-        result = self.run_script("--dryrun")
+    def test_what_is_no_call_of_the_script_is_refused_and_changes_no_file(self):
+        refused = {
+            "an unknown option alone": ("--dryrun",),
+            "an unknown option after the version": ("8.15", "--force"),
+            "an unknown option before the version": ("--force", "8.15"),
+            "an abbreviated option": ("8.15", "--wri"),
+            "a second version": ("8.15", "8.16", "--write"),
+            "--write together with --dry-run": ("8.15", "--write", "--dry-run"),
+            "--write without a version": ("--write",),
+            "no argument": (),
+        }
+        for name, arguments in refused.items():
+            with self.subTest(name):
+                result = self.run_script(*arguments)
 
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assert_written_as("--dryrun")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("usage: scripts/assemble_changelog.py", result.stderr)
+                self.assert_nothing_changed()
 
-    def test_a_version_alone_writes(self):
+    def test_a_first_argument_that_is_no_release_version_is_refused_even_with_write(self):
+        for no_version in ("release", "8", "v8.15", "8.15-SNAPSHOT", "8.15.1.2", "8.15.", ".15", "8,15", ""):
+            with self.subTest(no_version):
+                result = self.run_script(no_version, "--write")
+
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("is no release version", result.stderr)
+                self.assert_nothing_changed()
+
+    def test_a_version_alone_prints_the_block_and_changes_no_file(self):
         result = self.run_script("8.15")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assert_written_as("8.15")
+        self.assertIn("Version 8.15\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n", result.stdout)
+        self.assertIn("nothing written, nothing deleted", result.stdout)
+        self.assert_nothing_changed()
 
     def test_a_dry_run_prints_the_block_and_changes_nothing(self):
         result = self.run_script("8.15", "--dry-run")
@@ -271,6 +299,18 @@ class CommandLineTest(unittest.TestCase):
         self.assertIn("Version 8.15\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n", result.stdout)
         self.assertIn("nothing written, nothing deleted", result.stdout)
         self.assert_nothing_changed()
+
+    def test_write_inserts_the_block_and_deletes_the_fragment(self):
+        for version, arguments in (("8.15", ("8.15", "--write")), ("8.14.1", ("--write", "8.14.1"))):
+            with self.subTest(version):
+                self.changelog.write_text(CHANGELOG, encoding="utf-8")
+                self.fragment.write_text(FRAGMENT, encoding="utf-8")
+
+                result = self.run_script(*arguments)
+
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assert_written_as(version)
+                self.assertIn(f"CHANGELOG.md carries Version {version} from 1 fragment(s)", result.stdout)
 
 
 if __name__ == "__main__":
