@@ -28,6 +28,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.io.File;
+import java.net.URI;
 import java.net.URL;
 
 import javax.swing.*;
@@ -50,6 +51,7 @@ import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordDialog;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkComponentStateEnum;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkStateMachine;
+import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedCreate;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
@@ -335,6 +337,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 				Messages.getString("signin.help.create.dialog.title", HELP_CREATE_TITLE), true,
 				helpModel);
 			helpDialog.setSize(800, 300);
+			ScreenPlacement.centerOverOwner(helpDialog);
 			helpDialog.setVisible(true);
 		}
 	}
@@ -348,7 +351,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 	 */
 	protected boolean isHelpPageReachable(final String helpLink)
 	{
-		URL helpUrl = RuntimeExceptionDecorator.decorate(() -> new URL(helpLink));
+		URL helpUrl = RuntimeExceptionDecorator.decorate(() -> new URI(helpLink).toURL());
 		return URLExtensions.isReachable(helpUrl);
 	}
 

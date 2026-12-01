@@ -117,14 +117,15 @@ The mystic-crypt **library** and this application share the base package
 `key`, `obfuscation`, `processor`, `provider`, `pw`, `secret`, `sha`, `simple`, `srp` and
 `ssl`. This application adds its own sub-packages under the same base package.
 
-`cli` exists on both sides. That is why `MysticCryptUiCli`, itself in
-`io.github.astrapi69.mystic.crypt.cli`, refers to the library's root command by its fully
-qualified name:
+`cli` belongs to the library. The application's command line, `MysticCryptUiCli`, lives in a
+package of its own, `io.github.astrapi69.mystic.crypt.ui.cli`, and imports the library's root
+command like any other library class (#1194; until mystic-crypt 13.12 it sat in the library's
+package to reach a package-private failure handler):
 
 ```java
-// src/main/java/io/github/astrapi69/mystic/crypt/cli/MysticCryptUiCli.java
-CommandLine commandLine = new CommandLine(
-    io.github.astrapi69.mystic.crypt.cli.MysticCryptCli.class);
+// src/main/java/io/github/astrapi69/mystic/crypt/ui/cli/MysticCryptUiCli.java
+CommandLine commandLine = new CommandLine(MysticCryptCli.class)
+    .setExecutionExceptionHandler(MysticCryptCli::answerFailure);
 ```
 
 When an import looks like it should resolve locally and does not, check which side of the
