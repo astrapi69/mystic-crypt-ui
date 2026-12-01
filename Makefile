@@ -44,7 +44,7 @@ SCRIPT_TESTS ?= yes
 	clean-build-installer izpack-installer izpack-installer-signed \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
-	version-catalog-format version-catalog-update all-dependencies-jar \
+	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
 	build-stacktrace build-warning bump-check plugin-obfuscation plugin-checksum plugin-conversion \
 	plugin-console plugin-keygen plugin-certificate plugin-password-hash plugin-kem-demo \
 	plugin-menu-designer plugin-pqc-signature plugin-keystore plugin-file-crypt plugin-secret-sharing plugin-lethenon plugin-release-key plugins plugins-install \
@@ -61,7 +61,7 @@ SCRIPT_TESTS ?= yes
 # (GITHUB_ACTIONS is "true" there). Deliberately without a slot: make without-slot TARGET=<target>.
 # scripts/gradle_slot_guard_test.py checks this list against what the targets really start.
 GRADLE_TARGETS := all all-dependencies-jar build build-full build-stacktrace build-warning build-with-plugins bump-check bwp \
-	clean clean-build-installer dependencies dependency-analysis dependency-updates izpack-installer \
+	clean clean-build-installer dependencies dependency-analysis dependency-updates gradle-update izpack-installer \
 	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format plugin-certificate \
 	plugin-checksum plugin-console plugin-conversion plugin-file-crypt plugin-kem-demo plugin-keygen \
 	plugin-keystore plugin-lethenon plugin-menu-designer plugin-obfuscation plugin-password-hash \
@@ -307,6 +307,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/start_launcher_test.py
 	python3 scripts/cli_launcher_test.py
 	python3 scripts/gradle_slot_guard_test.py
+	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
 endif
 
@@ -443,6 +444,12 @@ version-catalog-format: ## [quality] gradlew versionCatalogFormat
 
 version-catalog-update: ## [quality] gradlew versionCatalogUpdate
 	JAVA_HOME=$(JAVA_HOME) ./gradlew versionCatalogUpdate $(GRADLE_FLAGS)
+
+# Raises the wrapper and nothing else: the wrapper task twice with the published checksum of the distribution, then
+# the wrapper jar and gradle-wrapper.properties checked (scripts/gradle-update.sh says against what). It comes
+# before version-catalog-update, in a pull request of its own.
+gradle-update: ## [quality] raises the Gradle wrapper to the newest stable Gradle, checked against the published checksums
+	JAVA_HOME=$(JAVA_HOME) scripts/gradle-update.sh
 
 all-dependencies-jar: ## [build] the runnable jar alone, without a clean and without signing, gradlew withAllDependendiesJar
 	JAVA_HOME=$(JAVA_HOME) ./gradlew withAllDependendiesJar $(GRADLE_FLAGS)
