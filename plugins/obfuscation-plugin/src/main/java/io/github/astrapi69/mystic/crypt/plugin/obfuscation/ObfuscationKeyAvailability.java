@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
-import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 
 /**
@@ -39,6 +38,9 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
  * sign-in dialog offers a master password without a key file, and that is the format this
  * application writes today.
  * <p>
+ * Since #678 the host answers the question and does the encryption; the plugin never holds the key
+ * (see {@link ObfuscationVaultKey}).
+ * <p>
  * No Swing type appears here: this is a question about the model, asked once by each panel to set a
  * button's enabled state and again, the same way, by the handler it guards - the same shape
  * {@code ChecksumSaveDecision} and {@code WorkspaceLockDecision} already use, so the button and the
@@ -52,20 +54,16 @@ public final class ObfuscationKeyAvailability
 	}
 
 	/**
-	 * Whether the signed-in database has a private key that rule export or import could use
+	 * Whether the signed-in database has a key file that rule export or import could use, as the
+	 * host's encryption answers it (#678)
 	 *
-	 * @param applicationModelBean
-	 *            the application model; null is accepted and answers false
-	 * @return true if there is a private key to encrypt or decrypt with
+	 * @param vaultKey
+	 *            the encryption the host connected this plugin with
+	 * @return true if there is a key file to encrypt or decrypt with
 	 */
-	public static boolean keyIsAvailable(final ApplicationModelBean applicationModelBean)
+	public static boolean keyIsAvailable(final ObfuscationVaultKey vaultKey)
 	{
-		if (applicationModelBean == null)
-		{
-			return false;
-		}
-		MasterPwFileModelBean credentials = applicationModelBean.getMasterPwFileModelBean();
-		return credentials != null && credentials.getPrivateKeyInfo() != null;
+		return vaultKey.isAvailable();
 	}
 
 	/**
