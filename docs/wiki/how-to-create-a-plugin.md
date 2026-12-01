@@ -105,6 +105,7 @@ needs, each in a class annotated `@Extension`.
 | `PluginSettingsContribution` | Settings shown under **File** > **Settings...**, tab **Plugin settings**: `getPluginId()`, `getDefaults()` (a `LinkedHashMap` keeps their order), `getDisplayName()` and a tooltip per key from `getDescription(key)`. The values are stored in `~/.config/mystic-crypt-ui/plugin-settings/<plugin.id>.properties`; the plugin reads them with `PluginSettings.load(PLUGIN_ID, defaults)`, which fills in every default the file lacks. |
 | `PluginCommandContribution` | Commands for the command line: `getCommands()` returns picocli command objects, added next to the mystic-crypt library's commands when the application runs with `--cli`. The `mystic-crypt` launcher scripts run the library's entry point only, so they do not offer them. None of the internal plugins contributes one. |
 | `VaultAccessContribution` | Entries of the plugin's own in the open database. The host hands the plugin a `VaultAccess` through `connect(...)`, which sees only the entries carrying the plugin's marker (`getEntryMarker()`), a name in the plugin's own namespace: its id without `-plugin`, then a dot, as in `lethenon.wallet`. `vaultClosing()` is called before the database is locked or closed. The rules are in [`docs/decisions/plugin-vault-access-2026-10-31.md`](https://github.com/astrapi69/mystic-crypt-ui/blob/develop/docs/decisions/plugin-vault-access-2026-10-31.md); the Lethenon plugin is the one that uses it. |
+| `VaultKeyCryptContribution` | Encryption with the key file of the signed-in database, for a file of the plugin's own that only that database may read again. The host hands the plugin a `VaultKeyCrypt` through `connect(...)`: `isAvailable()` (false for a database signed in with a master password alone), `encrypt(String)` and `decrypt(byte[])`; the plugin never sees the key ([#678](https://github.com/astrapi69/mystic-crypt-ui/issues/678)). The obfuscation plugin uses it for its rule tables. |
 
 A menu contribution that opens a tool window the way every internal plugin does:
 
@@ -414,6 +415,6 @@ installer, see [[Plugin-Menu-Designer]].
 Plugins run with the full privileges of the host application: there is no sandboxing, and no
 code signing in the current version. A plugin reaches the application through
 `MysticCryptApplicationFrame.getInstance()`, which hands it the whole application; issue
-[#678](https://github.com/astrapi69/mystic-crypt-ui/issues/678) is open to give plugins a
-narrower way in. Install only plugins from sources you trust, and document this clearly for your
+[#678](https://github.com/astrapi69/mystic-crypt-ui/issues/678) gives plugins narrower ways in, one
+class of use at a time (the database's key file goes through `VaultKeyCryptContribution`). Install only plugins from sources you trust, and document this clearly for your
 own plugin's users too.

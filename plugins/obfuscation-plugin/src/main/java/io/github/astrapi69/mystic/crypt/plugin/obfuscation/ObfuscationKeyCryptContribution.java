@@ -22,21 +22,24 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.cli.clash;
+package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
-import picocli.CommandLine.Command;
+import org.pf4j.Extension;
+
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
 
 /**
- * A command of the same test plugin whose name nothing else uses. It has to survive the clash of
- * its neighbour, or the guard would be trading one outage for a smaller one.
+ * Asks the host for the encryption by the signed-in vault's key file, which the rule tables' export
+ * and import use instead of reading the key out of the application's model (#678)
  */
-@Command(name = "a-name-nobody-uses", description = "a plugin command with a free name")
-public class FreeNameCommand implements Runnable
+@Extension
+public class ObfuscationKeyCryptContribution implements VaultKeyCryptContribution
 {
 
 	@Override
-	public void run()
+	public void connect(final VaultKeyCrypt crypt)
 	{
-		System.out.println("the free command ran");
+		ObfuscationVaultKey.current().connect(crypt);
 	}
 }

@@ -22,25 +22,23 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.cli.clash;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
-import java.util.List;
-
-import org.pf4j.Extension;
-
-import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
+import org.pf4j.ExtensionPoint;
 
 /**
- * The contribution of the test plugin: one command whose name the library owns, and one whose name
- * is free.
+ * A plugin that encrypts files of its own with the signed-in vault's key file declares this; the
+ * host connects it once with a {@link VaultKeyCrypt} when the plugin starts (#678). The plugin gets
+ * the operations, never the key.
  */
-@Extension
-public class ClashingContribution implements PluginCommandContribution
+public interface VaultKeyCryptContribution extends ExtensionPoint
 {
 
-	@Override
-	public List<Object> getCommands()
-	{
-		return List.of(new TakenNameCommand(), new FreeNameCommand());
-	}
+	/**
+	 * Hands the plugin the encryption with the signed-in vault's key file
+	 *
+	 * @param crypt
+	 *            the encryption, which reads the vault signed in at the time of each call
+	 */
+	void connect(VaultKeyCrypt crypt);
 }
