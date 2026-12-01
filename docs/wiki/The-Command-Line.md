@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 13.11.1 in this release.
+built on, mystic-crypt 13.12 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -222,7 +222,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 13.11.1. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 13.12. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -320,8 +320,12 @@ secrets](#passwords-passphrases-and-other-secrets).
   without which the result is printed, which only works for PEM; `--describe`, which only says what
   the file is.
 - **`release-key status`**: `--home`, the GnuPG home (default `GNUPGHOME`, else `~/.gnupg`);
-  `--key`, the fingerprint or long key id of the one certificate to show; `--json`. Exit code 0 =
-  read, 1 = the key named with `--key` is not in the home, 2 = the home cannot be read.
+  `--key`, the fingerprint or long key id of the one certificate to show; `--medium`, the folder of
+  an offline medium of the key, more than once for several media: which of the secret copy, the
+  public copy, the revocation certificate and the owner trust are there, whether the secret copy
+  holds the primary key or only a stub, whether the revocation certificate verifies, and when the
+  key expires, read only and never with a passphrase; `--json`. Exit code 0 = read, 1 = the key
+  named with `--key` is not in the home, 2 = the home or a medium cannot be read.
 - **`help`**: the command to describe, as its argument.
 
 ## 4. Plugin commands come and go with the plugin

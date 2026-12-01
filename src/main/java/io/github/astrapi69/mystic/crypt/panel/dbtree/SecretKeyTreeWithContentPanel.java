@@ -29,8 +29,8 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.io.Serial;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Enumeration;
@@ -57,7 +57,6 @@ import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.gen.tree.convert.BaseTreeNodeTransformer;
 import io.github.astrapi69.gen.tree.visitor.MaxIndexFinderTreeNodeVisitor;
-import io.github.astrapi69.gen.tree.visitor.ReindexTreeNodeVisitor;
 import io.github.astrapi69.id.generate.LongIdGenerator;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
@@ -148,11 +147,9 @@ public class SecretKeyTreeWithContentPanel
 	 *
 	 * @return the root node
 	 */
-	@SuppressWarnings("unchecked")
 	protected BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> rootTreeNode()
 	{
-		return (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)((DefaultMutableTreeNode)tree
-			.getModel().getRoot()).getUserObject();
+		return treeNodeOf((DefaultMutableTreeNode)tree.getModel().getRoot());
 	}
 
 	@Override
@@ -527,7 +524,6 @@ public class SecretKeyTreeWithContentPanel
 	/**
 	 * The callback method on duplicate a tree node
 	 */
-	@SuppressWarnings("unchecked")
 	protected void onDuplicateSelectedTreeNode(final MouseEvent mouseEvent)
 	{
 		JTreeExtensions.getSelectedDefaultMutableTreeNode(mouseEvent, tree)
@@ -551,11 +547,8 @@ public class SecretKeyTreeWithContentPanel
 			return;
 		}
 		// get the selected tree node from the DefaultMutableTreeNode
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)selectedDefaultMutableTreeNode
-			.getUserObject();
-		// declare a visitor for reindex the new tree nodes
-		ReindexTreeNodeVisitor<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long, BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> reindexTreeNodeVisitor;
-
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
+			selectedDefaultMutableTreeNode);
 		// declare a visitor for find the maximum index
 		MaxIndexFinderTreeNodeVisitor<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long, BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> maxIndexFinderTreeNodeVisitor;
 
@@ -570,12 +563,8 @@ public class SecretKeyTreeWithContentPanel
 				return getMaxIndex() < id;
 			}
 		};
-		// NOT CloneQuietlyExtensions.clone(...): that resolves to a SHALLOW
-		// Object.clone(), so original and duplicate shared the same GenericTreeElement -
-		// renaming the duplicate renamed the original too, and both pointed at the same
-		// entry list. Deep-copy the subtree instead
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> clonedTreeNode = deepCopyTreeNode(
-			selectedTreeNode, null);
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> clonedTreeNode = NodeDuplication
+			.copyOf(selectedTreeNode, null);
 		NodePanel panel = new NodePanel()
 		{
 			protected void onInitializeMigLayout()
@@ -605,9 +594,6 @@ public class SecretKeyTreeWithContentPanel
 			// set new name ...
 			clonedTreeNode.getValue().setName(newName);
 			clonedTreeNode.setDisplayValue(newName);
-			clonedTreeNode.setParent(parentTreeNode);
-
-			parentTreeNode.addChild(clonedTreeNode);
 
 			selectedTreeNode.getRoot().accept(maxIndexFinderTreeNodeVisitor);
 			maxIndex = maxIndexFinderTreeNodeVisitor.getMaxIndex();
@@ -616,8 +602,7 @@ public class SecretKeyTreeWithContentPanel
 			MysticCryptApplicationFrame.getInstance().setIdGenerator(LongIdGenerator.of(nextId));
 			LongIdGenerator idGenerator = MysticCryptApplicationFrame.getInstance()
 				.getIdGenerator();
-			reindexTreeNodeVisitor = new ReindexTreeNodeVisitor<>(idGenerator);
-			clonedTreeNode.accept(reindexTreeNodeVisitor);
+			NodeDuplication.attach(clonedTreeNode, parentTreeNode, idGenerator);
 
 			BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> rootTreeNode = selectedTreeNode
 				.getRoot();
@@ -645,58 +630,6 @@ public class SecretKeyTreeWithContentPanel
 
 			reload(parent);
 		}
-	}
-
-	/**
-	 * Deep-copies the given tree node with its value, entries and children, so the copy shares no
-	 * mutable state with the source (ids are kept and are reindexed by the caller)
-	 *
-	 * @param source
-	 *            the tree node to copy
-	 * @param parent
-	 *            the parent of the new copy, or {@code null}
-	 * @return the deep copy
-	 */
-	private BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> deepCopyTreeNode(
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> source,
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parent)
-	{
-		GenericTreeElement<List<MysticCryptEntryModelBean>> sourceValue = source.getValue();
-		GenericTreeElement<List<MysticCryptEntryModelBean>> copiedValue = GenericTreeElement
-			.<List<MysticCryptEntryModelBean>> builder().name(sourceValue.getName())
-			.leaf(sourceValue.isLeaf()).withText(sourceValue.isWithText())
-			.iconPath(sourceValue.getIconPath()).selectedIconPath(sourceValue.getSelectedIconPath())
-			.build();
-		sourceValue.getProperties().forEach((key, propertyValue) -> {
-			if (!GenericTreeElement.DEFAULT_CONTENT_KEY.equals(key))
-			{
-				copiedValue.getProperties().put(key, propertyValue);
-			}
-		});
-		List<MysticCryptEntryModelBean> sourceEntries = sourceValue.getDefaultContent();
-		if (sourceEntries != null)
-		{
-			List<MysticCryptEntryModelBean> copiedEntries = new ArrayList<>();
-			for (MysticCryptEntryModelBean entry : sourceEntries)
-			{
-				copiedEntries.add(entry.duplicate());
-			}
-			copiedValue.setDefaultContent(copiedEntries);
-		}
-
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> copy = BaseTreeNode
-			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-			.id(source.getId()).value(copiedValue).parent(parent)
-			.displayValue(source.getDisplayValue()).leaf(source.isLeaf()).build();
-		if (source.getChildren() != null)
-		{
-			for (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> child : source
-				.getChildren())
-			{
-				copy.addChild(deepCopyTreeNode(child, copy));
-			}
-		}
-		return copy;
 	}
 
 	/**
@@ -766,7 +699,6 @@ public class SecretKeyTreeWithContentPanel
 	 * @param offset
 	 *            -1 for up, 1 for down
 	 */
-	@SuppressWarnings("unchecked")
 	protected void onMoveSelectedTreeNode(final MouseEvent mouseEvent, final int offset)
 	{
 		JTreeExtensions.getSelectedDefaultMutableTreeNode(mouseEvent, tree).ifPresent(
@@ -789,8 +721,8 @@ public class SecretKeyTreeWithContentPanel
 		{
 			return;
 		}
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)selectedDefaultMutableTreeNode
-			.getUserObject();
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
+			selectedDefaultMutableTreeNode);
 		if (!canMove(selectedTreeNode, offset))
 		{
 			return;
@@ -834,7 +766,6 @@ public class SecretKeyTreeWithContentPanel
 	 * @param mouseEvent
 	 *            the mouse event that opened the context menu
 	 */
-	@SuppressWarnings("unchecked")
 	protected void onMoveSelectedTreeNodeToAnotherParent(MouseEvent mouseEvent)
 	{
 		if (refusesAChange())
@@ -843,8 +774,8 @@ public class SecretKeyTreeWithContentPanel
 		}
 		JTreeExtensions.getSelectedDefaultMutableTreeNode(mouseEvent, tree)
 			.ifPresent(selectedDefaultMutableTreeNode -> {
-				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)selectedDefaultMutableTreeNode
-					.getUserObject();
+				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
+					selectedDefaultMutableTreeNode);
 				List<BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> targets = possibleMoveTargets(
 					selectedTreeNode);
 				if (targets.isEmpty())
@@ -1038,15 +969,14 @@ public class SecretKeyTreeWithContentPanel
 	 * @param parentSwingNode
 	 *            the node the new child goes under
 	 */
-	@SuppressWarnings("unchecked")
 	protected void addChildTreeNode(DefaultMutableTreeNode parentSwingNode)
 	{
 		if (refusesAChange())
 		{
 			return;
 		}
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)parentSwingNode
-			.getUserObject();
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = treeNodeOf(
+			parentSwingNode);
 		NodePanel panel = new NodePanel();
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
@@ -1075,7 +1005,6 @@ public class SecretKeyTreeWithContentPanel
 		reload(parentSwingNode);
 	}
 
-	@SuppressWarnings("unchecked")
 	protected void onEditSelectedTreeNode(final MouseEvent mouseEvent)
 	{
 		JTreeExtensions.getSelectedDefaultMutableTreeNode(mouseEvent, tree)
@@ -1098,8 +1027,8 @@ public class SecretKeyTreeWithContentPanel
 		{
 			return;
 		}
-		Object userObject = selectedDefaultMutableTreeNode.getUserObject();
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)userObject;
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
+			selectedDefaultMutableTreeNode);
 		NodePanel panel = new NodePanel(
 			BaseModel.of(NodeModel.builder().name(selectedTreeNode.getValue().getName())
 				.leaf(selectedTreeNode.getValue().isLeaf()).build()));
@@ -1132,7 +1061,6 @@ public class SecretKeyTreeWithContentPanel
 	/**
 	 * The callback method on delete the selected tree node
 	 */
-	@SuppressWarnings("unchecked")
 	protected void onDeleteSelectedTreeNode(final MouseEvent mouseEvent)
 	{
 		JTreeExtensions.getSelectedDefaultMutableTreeNode(mouseEvent, tree)
@@ -1162,8 +1090,8 @@ public class SecretKeyTreeWithContentPanel
 			if (option == JOptionPane.OK_OPTION)
 			{
 				DefaultMutableTreeNode selectedTreeNode = selectedTreeNodeToDelete;
-				Object userObject = selectedTreeNode.getUserObject();
-				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> currentSelectedTreeNode = (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)userObject;
+				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> currentSelectedTreeNode = treeNodeOf(
+					selectedTreeNode);
 
 				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parent = currentSelectedTreeNode
 					.getParent();
@@ -1296,13 +1224,17 @@ public class SecretKeyTreeWithContentPanel
 		popup.show(getTblTreeEntryTable(), x, y);
 	}
 
-	private static boolean validateUrlString(String urlString)
+	static boolean validateUrlString(String urlString)
 	{
+		if (urlString == null)
+		{
+			return false;
+		}
 		try
 		{
-			new URL(urlString).toURI();
+			new URI(urlString).toURL();
 		}
-		catch (MalformedURLException | URISyntaxException e)
+		catch (MalformedURLException | URISyntaxException | IllegalArgumentException e)
 		{
 			return false;
 		}
@@ -1327,12 +1259,11 @@ public class SecretKeyTreeWithContentPanel
 		}
 		getTblTreeEntryTable().getSingleSelectedRowData().ifPresent(selectedTableEntry -> {
 			// NOT CloneQuietlyExtensions.clone(...): that resolves to a shallow copy, so original
-			// and duplicate would share the same resources/properties/modification lists
-			// id(null) on purpose: toBuilder copies the identifier, and a duplicate carrying the
-			// original's identity is exactly the reuse an identifier must never do. It gets its
-			// own in addNewTableEntryToModel, the one place that hands them out (#272)
-			MysticCryptEntryModelBean clonedMysticCryptEntry = selectedTableEntry.duplicate()
-				.toBuilder().id(null).build();
+			// and duplicate would share the same resources/properties/modification lists. The copy
+			// gets an identifier of its own, from the same place as the copies of "Duplicate
+			// node" (#272, #856)
+			MysticCryptEntryModelBean clonedMysticCryptEntry = EntryIdentitySupport
+				.duplicateAsNewEntry(selectedTableEntry);
 
 			String newName = EntryText.asText(clonedMysticCryptEntry.getTitle()) + "-Copy";
 			NewTableEntryModel newTableEntryModel = NewTableEntryModel.builder().name(newName)
@@ -1454,11 +1385,10 @@ public class SecretKeyTreeWithContentPanel
 			String urlString = EntryText.asText(tableEntry.getUrl());
 			try
 			{
-				URL url = new URL(urlString);
-				url.toExternalForm();
+				new URI(urlString).toURL();
 				BrowserControlExtensions.displayURLonStandardBrowser(this, urlString);
 			}
-			catch (MalformedURLException e)
+			catch (MalformedURLException | URISyntaxException e)
 			{
 				throw new RuntimeException(e);
 			}
@@ -1507,7 +1437,6 @@ public class SecretKeyTreeWithContentPanel
 		getBaseTreeNodeModel();
 	}
 
-	@SuppressWarnings("unchecked")
 	private BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> getSelectedBaseTreeNode()
 	{
 		DefaultMutableTreeNode selectedTreeNode = getSelectedTreeNode();
@@ -1515,10 +1444,27 @@ public class SecretKeyTreeWithContentPanel
 		{
 			return getModelObject().getRoot();
 		}
-		{
-			Object userObject = selectedTreeNode.getUserObject();
-			return (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)userObject;
-		}
+		return treeNodeOf(selectedTreeNode);
+	}
+
+	/**
+	 * The tree node of the vault the given swing node stands for. Swing hands a node's user object
+	 * out as {@code Object}, so getting the typed node back takes a cast the compiler cannot check.
+	 * It holds because every swing node of this tree is built over a tree node of the vault: by
+	 * {@code BaseTreeNodeFactory} for the tree model and for a duplicated node, and in
+	 * {@link #addChildTreeNode(DefaultMutableTreeNode)} for a new one. This is the one place that
+	 * makes the cast.
+	 *
+	 * @param swingNode
+	 *            a node of this panel's tree
+	 * @return the tree node of the vault it carries
+	 */
+	@SuppressWarnings("unchecked")
+	private static BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> treeNodeOf(
+		final DefaultMutableTreeNode swingNode)
+	{
+		return (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>)swingNode
+			.getUserObject();
 	}
 
 	/**

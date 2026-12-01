@@ -1,6 +1,138 @@
 ## Change log
 ----------------------
 
+Version 8.17
+-------------
+
+The release that fixes a security issue whose advisory follows after it is published, keeps the sign-in and the file
+encryption window answering while a key is derived, with a way to cancel (#1053), exports chosen entries into a KeePass
+file of their own (#1118), gives the settings an Apply button (#1002), makes `mystic-crypt` a command in any terminal
+after an installation on Linux or macOS (#1190), gives the application and every plugin an icon of its own (#815,
+#1192), and no longer writes stack traces to standard error at the start (#1245). It takes mystic-crypt 13.12,
+swing-base-components 5.3 and swing-model-components 1.4. The vault format does not change. Built with Temurin 25.0.5
+(`.sdkmanrc`).
+
+SECURITY:
+- Fixes a security issue; its advisory follows after the release is published.
+
+ADDED:
+- The property dialog of an entry's "Properties" tab has a "Protected value" switch: it marks a custom field as
+  protected or takes the mark away. A protected value is masked in the tab and marked as protected in a KeePass
+  export. Until now only an import or a plugin could set the mark, so a field whose mark was lost could not get it back
+  (#1017)
+- The unlock prompt says when the lock emptied the clipboard: "Locking emptied the clipboard. Copy the password again
+  to paste it." A password copied before the lock no longer seems to fail to paste without a reason (#1001)
+- Switching "Remember key files" off offers to delete the copies of the remembered sign-in and KeePass paths that were
+  kept aside as unreadable, which keep their key file paths: "Delete these files" asks once more, naming them, deletes
+  only those copies and says what it deleted and what it could not, with the reason (#1124)
+- KeePass export of chosen entries: "Export selected to KeePass..." in the entry table's popup writes only the selected
+  entries into a KeePass file with a password of its own, of each only the fields the user chooses, without history
+  and with attachments only on request. Protected fields stay protected, every entry keeps its identifier, and an entry
+  that was never edited is dated by its creation, so the recipient merges a later export (KeePassXC: Merge From
+  Database, KeePass: Synchronize) instead of getting every entry twice. A vault whose identifiers were given when it
+  was opened is saved first, after asking. Plugins name what of their entries goes into the file (#1118)
+- Settings: an Apply button next to Close takes the changes in and keeps the dialog open, so a look and feel or a lock
+  time can be tried and changed again. Close applies and closes as before, and switching "Remember key files" off,
+  applying and closing removes the paths, and warns about what stays, once (#1002)
+- Every plugin shows an icon of its own on its menu items, drawn in the style of the application
+  icon and sharp on a scaled screen too: each plugin brings it in 16 and 32 px (#1192).
+- The 24 word fields of the Lethenon wallet offer the words of the word list that begin with what is typed; Enter or a click takes one and moves on to the next field (#804).
+- The overview of the Lethenon wallet says how many of your transfers wait for a block, what they take with their fees, and what stays spendable after them (#921).
+
+CHANGED:
+- File encryption: the window derives the key from the passphrase off the event dispatch thread, so it keeps
+  answering while it works, says that it works and offers Cancel. A cancelled file operation writes nothing, a
+  cancelled text operation shows nothing. Until now the window froze for as long as the derivation took, with no way
+  out (#1053)
+- Sign-in: the database is read off the event dispatch thread, so the dialog keeps answering while the key is derived
+  from the password, says that it opens the database and takes no second OK. Cancel during the read leaves the dialog
+  open with nothing read, ready for the next attempt. Until now the dialog froze for as long as the derivation took,
+  with no way out (#1053)
+- Command line: after an installation on Linux or macOS, `mystic-crypt <command>` works in a terminal from any
+  directory. The installer links the starter as `~/.local/bin/mystic-crypt` (creating the directory, never replacing a
+  file of that name that is not its own link) and the uninstaller removes the link again; where `~/.local/bin` is not
+  on the PATH, add it. The starter now runs the application's command line, the one `java -jar mystic-crypt-ui.jar
+  --cli` runs, so it loads the installed plugins and offers the commands they contribute besides the library's. On
+  Windows, `mystic-crypt.bat` is still called in the installation directory (#1190)
+- The application has an icon of its own, a key monogram, on every window: the main window
+  carries it in 16, 32, 48 and 256 px so the desktop picks the size it needs, and dialogs without
+  a parent, the dialogs of the sign-in, and every internal frame, the plugins' included, now show
+  it instead of the default icon. The splash screen, Help > Info, the installer and the start menu
+  entry show it too (#815).
+- A plugin can encrypt a file of its own with the key file of the signed-in database without ever seeing the key: the
+  host does the encryption for it (`VaultKeyCryptContribution`). The obfuscation plugin's rule table export and import
+  use it and no longer read the application's model; files exported before are read as they were (#678)
+- The Swing libraries are swing-base-components 5.3 and swing-model-components 1.4, which keep the identity of their
+  components; the application's two workarounds for the start's stack traces and the sign-in dialog's layout
+  exception are gone with them (#1245)
+- The command line is built on mystic-crypt 13.12: `--cli release-key status --medium DIR` reads the offline media of
+  a release key, read only and never with a passphrase (#1194)
+
+FIXED:
+- View > Look and Feel: "Metal" (the Steel theme) comes back as Metal at the next start. Metal and Ocean are one look
+  of the runtime in two themes, and the settings kept only the look, so a saved "Metal" came back as Ocean. settings.json
+  now keeps the theme beside the look in an optional field `metalTheme`; a file written before has none and loads as it
+  did (#1065)
+- Command line: the `mystic-crypt` starter takes its Java the way the desktop start does, the one the installer ran on
+  first, then the PATH's, 25 or newer, with the same JVM flags, and says on standard error which Java it tried when none
+  fits. It used to run whatever `java` came first on the PATH, without looking at its version or at the installer's
+  Java. It also resolves its own path now, so a symlink to it works from any directory; `mystic-crypt.bat` carries the
+  same JVM flags (#1187)
+- Command line: a command that fails while it runs now ends with exit code 2 and one `error:` line through
+  `java -jar mystic-crypt-ui.jar --cli`, as it does through the library, instead of exit code 1 and a Java stack trace.
+  Exit code 1 stays what it is in this command line, a domain answer such as an invalid signature (`verify-signature`)
+  or a wrong passphrase (`decrypt`); a script that took 1 for any failure on the `--cli` path now gets 2 (#1189)
+- Windows: `start.bat` and `mystic-crypt.bat` take their Java the way the Linux and macOS starters do, the one the
+  installer ran on first, then the PATH's, 25 or newer, with the same JVM flags. They used to run whatever `java` came
+  first on the PATH, so an older default Java broke them, and `start.bat` without a word. When no Java fits,
+  `start.bat` now shows the reason in a dialog and `mystic-crypt.bat` writes it to standard error; both exit with 1
+  (#1195)
+- Command line: the `mystic-crypt` starter finds its installation through a symlink on systems whose `readlink` has no
+  `-f` option, as macOS before 12.3 and BSD systems. It used to take the path of the link for its own directory and
+  stop with "find-java.sh is missing" (#1198)
+- Sign-in: a wrong password on a database last saved by 8.2 or earlier, or on the password of a database with a key
+  file, no longer reads as "This database was decrypted, but its content could not be read". Neither of the two
+  authenticates its content, so now and then a wrong password got past the cipher, and the sign-in then called the
+  database decrypted. It now says that the password, or the password or the key file, is wrong, as it does for every
+  other wrong password; a database that holds what this version cannot read still says so (#1188)
+- Sign-in: every database last saved by 8 with a password and a key file opens with its password again. Some of
+  them were refused at every sign-in with "The master password or the key file is wrong", although both were right:
+  the format this version writes happened to decrypt the password layer to text that is no database, and the sign-in
+  stopped there instead of also reading the layer the way 8 wrote it. It now reads it that way as well and opens the
+  database when that reads; a wrong password is still called wrong (#1209)
+- KeePass import and export: the dialogs that refuse an import or an export of the whole tree while no vault is open,
+  or when OK is pressed without a file, show their title and their words in the language of the application, German
+  included, as the other refusals of both do; they were in English whatever the language (#1213)
+- KeePass import: an import refused after part of the file was converted leaves the open database as it was. The
+  groups converted before the refusal could stay in the tree without the database being marked as changed, and the
+  next change to the tree took them into what is saved. The file is now converted completely before any of it goes
+  into the tree. No file is known that the import refuses this way (#1208)
+- Duplicate node: every entry in the copy, in its sub-nodes too, gets an identifier of its own, as a duplicated entry
+  already did. The copies kept the identifiers of the entries they were copied from, so two different entries shared
+  one identifier in the database and in a KeePass export, and an import that matches entries by identifier would
+  have taken them for one. Entries duplicated this way before keep the identifier they have (#856)
+- The password generator, "Create your master key" and "Create new private key" open centred: over the main window,
+  or on the screen while signing in, before the main window is shown. They used to open with their upper left corner
+  on the middle of the screen, so the generator of an entry stood off to the lower right of the window it was opened
+  from (#1228)
+- Duplicate node: a duplicated group gets a KeePass group UUID of its own. The copy kept the UUID of the group it was
+  copied from, so the group and its copy shared one UUID in a KeePass export, and an import that matches groups by
+  UUID would have taken them for one. Groups duplicated this way before keep the UUID they have (#856)
+- Duplicate node: a copy confirmed under exactly the name of its original, a group without entries, is kept. It was
+  dropped from the vault's model while the tree on screen still showed it, so it was gone after the next save or
+  reopen. The copy now gets its node ids before it is hung in
+- Texts: a text of the application that the bundle does not hold, and that the code gives an empty default, shows that
+  empty default again. It showed a warning sentence naming the missing key, which the library returns when the default is
+  empty. No text of the shipped bundles was affected, since none of them is looked up with an empty default today
+- Texts: the dialogs of File > Import from KeePass and File > Export to KeePass (their titles and the messages that tell
+  a finished import or export) and the refusal of the search without an open vault are in German now when the
+  application runs in German; they were English whatever the language. The words in English are the same as before
+- The sign-in dialog no longer throws a `NullPointerException` at every layout after the first keystroke into the password field: its password field is lost as a key of the layout when the text changes, and it now keeps its place (#1245).
+- A start sets the persisted look and feel once, before the window's components exist, instead of three times, and no longer makes the JDK's keyboard manager write 14 stack traces to standard error (#1245).
+- Rearranging the menu bar at the start no longer makes the JDK's keyboard manager write four stack traces to standard error: the main window is now found again as the key of its menus' keystrokes (#1245).
+- Sign-in: the offline help that opens when the wiki cannot be reached opens centred over the application window, as the
+  other dialogs do, instead of with its corner on the middle of the screen, which on a second monitor was the wrong screen
+
 Version 8.16
 -------------
 

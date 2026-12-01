@@ -25,8 +25,8 @@ deliberate major break: released 7.x and 8.x cannot read the new format.
 Every 9.0 vault carries a **random vault UUID, stored as the field `vaultId` in the JSON root** - the
 binary header carries only the magic and the version, so no binary encoding or position is needed for the
 id. The remaining byte-level choices (the magic bytes, byte order, the width of version and length
-fields, what the index's offsets refer to) are fixed with test vectors in **#862** before the first byte
-is written. Encodings, the maintainer's wording:
+fields, what the index's offsets refer to) are fixed in [the container's byte layout](../vault-container-9.0.md),
+with test vectors (#862), before the first byte is written. Encodings, the maintainer's wording:
 "Attachment checksums use SHA-256. Metadata JSON is UTF-8 without BOM. Timestamps are stored as RFC 3339
 strings in UTC with millisecond precision, for example 2026-11-10T14:02:00.000Z. No other representation
 is allowed. Other 64-bit integers are stored as strings."  9.0 holds attachments **in memory, with a size limit** whose number is set at
@@ -120,7 +120,9 @@ Measured for that rule on 2026-11-10 (develop at `c1b930c`): **an entry's id is 
 lacks one when a vault is opened (#287, #272), in every release since 8.5 (8.5 marked the vault changed
 for it; since 8.6 the ids travel with the next real save). It is **not guaranteed unique inside a vault**:
 "Duplicate node" copies every entry of the group with its id unchanged, so migration **reuses an entry id
-only where it is unique in the vault** and mints new ones for duplicates. **A group made in this
+only where it is unique in the vault** and mints new ones for duplicates. Since #1221 "Duplicate node" gives
+every entry it copies an id of its own, as "Duplicate entry" does; a vault saved before keeps the duplicates
+it already holds, so the rule stays. **A group made in this
 application has no UUID**: the tree key is a per-vault sequential `Long` (`rootTreeAsMap`, `lastId` with
 `LongIdGenerator`), so groups **receive new random UUIDs**. A group imported from KDBX carries its KeePass
 group UUID in `properties["keepass.uuid"]` (since 8.1.1), which stays a property but is no stable unique
@@ -135,9 +137,10 @@ whichever envelope the sign-in variant uses, exactly as the XML does today.
 
 ## 7. Fixtures first: the proof gate
 
-Before any building starts, the fixture set is completed - today 4 of the 12 release x variant
-combinations have a checked-in fixture (7.2 password, 7.3 password, 8 key-file, 8 password+key-file),
-though all 12 were measured open:
+Before any building starts, the fixture set is completed. It is since #864: all 12 release x variant
+combinations have a checked-in fixture and a test that opens it in the current build, four from #624 and
+#650 (7.2 password, 7.3 password, 8 key-file, 8 password+key-file) and the other eight written in GitHub
+Actions by `write-vaults-of-old-releases.yml`, as the fixtures' README records:
 
 - fixtures for **all 12 combinations** (7.2, 7.3, 8, 8.1.1 x password, key file, both), written by the
   published release jars through their own save paths, as `scripts/fixtures/WriteWithAnOldRelease.java`
@@ -223,6 +226,6 @@ fields; the merge function itself follows in a later release.
 ## Issues of this initiative
 
 #775 (its format part solved by the model; #757's dataOfNodes question answered), #847 (save backup, merged), #848 (the legacy reader's admitted types - an independent hardening, wanted with or without 9.0 and outside its scope),
-#849 (key-file envelope), #855, #856, #858, #859, #860 (the sync design tickets of section 11), #862 (the binary layout, with test vectors), and the implementation issues to
+#849 (key-file envelope), #855, #856, #858, #859, #860 (the sync design tickets of section 11), #862 (the binary layout, with test vectors: `docs/vault-container-9.0.md`), and the implementation issues to
 be cut from this record. The options document this record replaces, with the full comparison and its
 evidence, is in the maintainer's private notes.

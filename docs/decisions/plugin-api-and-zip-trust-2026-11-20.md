@@ -88,7 +88,7 @@ What must be in it, what each use becomes (the shape follows #675: the host hand
 | `getConfigurationDirectory`, `PluginSettings` | `PluginSettingsStore` in the API (the class moves; it is a plain file helper) |
 | `ToolForm` | moves into the API (layout helper over miglayout, already a `compileOnly` of the plugins) |
 | `ClipboardClearWatchdog`, `OverwriteConfirmation`, `DataClass`, `ScreenPlacement` | small API types, or part of `HostWindow` |
-| reading the model (`getModelObject`, the login private key) | no model access: a narrow read-only access for what the obfuscation plugin needs, decided in #678 (these are the uses it ranks first) |
+| reading the model (`getModelObject`, the login private key) | no model access: since #678 (the maintainer's decision of 2026-11-29) the host encrypts and decrypts with the vault's key file through `VaultKeyCrypt`, handed to a `VaultKeyCryptContribution`; the obfuscation plugin reads neither the model nor the key |
 | `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | open for the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: the API, a family library or API types, the maintainer decides after RELEASE-8.16 (1.5). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
 | menu designer: `saveMenuLayout`, `resetMenuLayout`, `exportCurrentMenuXml`, `applyMenuXml`, `MenuLayoutSupport` | a `MenuLayoutAccess` in the API, or the plugin is named in the boundary check as an exemption with its reason until then (development tooling, not shipped, architecture.md) |
 
@@ -790,7 +790,7 @@ could sit, measured:
   record's minor rule (`:87-88`) and an edit to #865's model list, or a change to the record's rule that the host never interprets
   `extensions` (`:75-76`), which the maintainer decides separately. A host key among the plugins' namespaces would also need a rule
   that keeps plugins from writing it (an inference; nothing of 9.0 is built). Taken into 9.0, either adds no break of its own,
-  because 9.0 is a break already. Issues #862, #864, #865 and #866 are all open, and none names plugins or a vault-level setting;
+  because 9.0 is a break already. Issues #862, #864, #865 and #866 were all open on 2026-11-20, and none names plugins or a vault-level setting;
   the model list of #865 ("one optional `extensions` object per entity") has no field for it, so taking it in is an edit to the
   scope of #865, the maintainer's decision.
   Cost: nothing exists before 9.0, and released 7.x and 8.x cannot read a 9.0 vault, so the list protects nothing until 9.0 ships.
