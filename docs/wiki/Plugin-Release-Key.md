@@ -19,7 +19,10 @@ If the **Plugins** menu is missing entirely, no plugin is installed yet; see [[i
 The item is enabled while a database is open; before you sign in, and while the workspace is
 locked, it is greyed out. Locking the workspace closes an open **Release Key Status** window.
 
-The window's texts are in English only: the plugin has no German translation yet.
+A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
+it is described [below](#offline-media).
+
+The windows' texts are in English only: the plugin has no German translation yet.
 
 ## Using it
 
@@ -102,6 +105,62 @@ primary key, named after the key's fingerprint with `.rev` appended:
   primary key: it is unreadable, belongs to another key, or is a signature of another kind. It would
   not revoke the key when you need it to.
 
+## Offline media
+
+**Plugins** menu, submenu **Release Key**, item **Offline Media**. The window **Release Key Offline
+Media** shows what the folder of a mounted offline medium holds of a key, in the layout the
+release-key steps of the lethenon project write (`docs/launch/release-key.md` in its repository):
+per key `<keyid>-secret.asc`, `<keyid>-public.asc` and `<keyid>-revoke.asc`, the key id being the
+long id of the primary key, and `ownertrust.txt` beside them. It answers the question those steps
+ask before the primary key leaves the computer: does this medium hold the primary key itself, or
+only a stub of it?
+
+Like the status window it only reads. Nothing is written onto the medium, nothing is decrypted and
+no passphrase is asked for: the secret copy is read for the public data it carries in the clear and
+for the form of its secret part.
+
+1. **Medium folder:** is the folder on the mounted medium that holds the copies. It starts blank,
+   and nothing is read until a folder is named. The **...** button opens a directory chooser.
+2. **Read** reads that folder, and looks for the working folders on this computer (see below).
+
+The table has one row per key that has a copy in the folder:
+
+| Column | What it shows |
+|---|---|
+| **key id** | The long key id the file names start with, in upper case. |
+| **fingerprint** | The primary key's fingerprint in groups of four characters, read from the secret copy, else from the public copy; `(unreadable)` when neither could be read. |
+| **secret copy** | What `<keyid>-secret.asc` holds for the primary key, see below. |
+| **public copy** | `present` or `missing`: whether `<keyid>-public.asc` is there. |
+| **revocation certificate** | `valid`, `absent` or `not valid` for `<keyid>-revoke.asc`, judged against the primary key the same way as in the status window. |
+| **expires** | When the primary key expires: `never`, a day, or `expired` followed by the day; `unknown` when no copy of the key could be read. |
+
+**secret copy** is the column the release-key steps care about:
+
+- `primary key`: the copy holds the primary key's secret part. This medium can certify and renew.
+- `stub only`: the copy holds only a stub, which is what gpg exports from a home whose primary key
+  was already taken offline. It cannot stand in for the offline primary key. `gpg --show-keys`
+  prints `sec` for such a file too, so this is easy to miss by eye.
+- `no copy`: there is no `<keyid>-secret.asc` in the folder.
+- `unreadable`: the file is there, but it is not an OpenPGP secret key ring of this key. A copy
+  larger than 1 MiB is not read and counts as unreadable; no exported key of a person comes near
+  that.
+
+The bold line under the table says what was read, or why nothing could be:
+
+| Line | Meaning |
+|---|---|
+| `No medium read yet: name the folder of a mounted offline medium` | No folder is named, so nothing was read. |
+| `1 key(s) in /media/you/stick/release-key-offline, owner trust present` | The folder was read. `owner trust present` or `missing` says whether `ownertrust.txt` is there. `0 key(s)` means the folder holds no copy named like the ones above. |
+| `Could not read the offline medium ...: ...` | The folder is not there, or it cannot be listed; the reason follows the colon. The table is empty. |
+
+The line below that one is about this computer, not about the medium. The release-key steps work
+in three folders in your home directory, `release-key-offline`, `release-key-ci` and
+`release-key-step9`. They hold secret key material that is protected by passphrases only, and step 9
+removes them once the primary key is offline. `Still on this machine, for step 9 of the release-key
+steps to remove: ...` names the ones that are still there; `No working folder of the release-key
+steps is in ...` says that none is. Only whether the folders exist is looked at, never what is in
+them.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
@@ -123,13 +182,16 @@ command (see [[The-Command-Line]]):
 mystic-crypt release-key status
 mystic-crypt release-key status --home /media/offline/gnupg --key 0x89ABCDEF01234567
 mystic-crypt release-key status --json
+mystic-crypt release-key status --medium /media/you/stick/release-key-offline
 ```
 
 `--home` is the GnuPG home (default `GNUPGHOME`, else `~/.gnupg`), `--key` the one certificate to
-show, `--json` prints the same facts for a script. Exit code 0 means the home was read (and the key
-named with `--key` is in it), 1 that the named key is not in the home, 2 that the home cannot be
-read. The plugin's settings do not reach the command line: name the home and the key there
-explicitly.
+show, `--json` prints the same facts for a script. `--medium` reads the folder of an offline medium
+as well and prints what the **Offline Media** window shows of it, after the home; it may be given
+more than once. Exit code 0 means the home was read (and the key named with `--key` is in it), 1
+that the named key is not in the home, 2 that the home or a medium cannot be read. The plugin's
+settings do not reach the command line: name the home and the key there explicitly. The line about
+the working folders has no counterpart there; `ls -d ~/release-key-*` shows the same.
 
 ## Limits and pitfalls
 
@@ -144,11 +206,18 @@ explicitly.
   looked at.
 - **Nothing here changes a key.** Extending an expiry, moving a subkey or revoking a key is done with
   gpg. Reading the home again with **Read** shows the result.
+- **A medium is read by its file names.** Only `<keyid>-secret.asc`, `<keyid>-public.asc`,
+  `<keyid>-revoke.asc` and `ownertrust.txt` directly in the named folder are looked at, the key id
+  being 16 hexadecimal characters. Copies under other names, such as the `-secret-before.asc` of the
+  release-key steps' first safety copy, and files in subfolders are passed over.
+- **The medium folder is not remembered.** The window starts blank every time; there is no setting
+  for it.
 
 ## Under the hood
 
 The reading is done by the mystic-crypt library (`io.github.astrapi69.mystic.crypt.gnupg`), with
-Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns. That is the line
+Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns, for a GnuPG home
+(`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
 and the stages that are planned after this read-only view, is

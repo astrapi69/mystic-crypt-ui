@@ -137,6 +137,34 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		return run(null, "--export", fingerprint);
 	}
 
+	/**
+	 * Writes the copies of a key onto an offline medium the way the release-key steps do, every one
+	 * of them by gpg itself: {@code <keyid>-secret.asc} from {@code --export-secret-keys},
+	 * {@code <keyid>-public.asc} from {@code --export}, {@code <keyid>-revoke.asc}, which is the
+	 * revocation certificate gpg wrote when it generated the key, and {@code ownertrust.txt} from
+	 * {@code --export-ownertrust}
+	 *
+	 * @param fingerprint
+	 *            the fingerprint of the primary key
+	 * @param folder
+	 *            the folder of the medium, created when it does not exist
+	 * @return the folder
+	 */
+	Path writeMedium(final String fingerprint, final Path folder) throws IOException
+	{
+		Files.createDirectories(folder);
+		String keyId = fingerprint.substring(fingerprint.length() - 16);
+		Files.write(folder.resolve(keyId + "-secret.asc"),
+			run((passphrase + "\n").getBytes(StandardCharsets.UTF_8), "--pinentry-mode", "loopback",
+				"--passphrase-fd", "0", "--armor", "--export-secret-keys", fingerprint));
+		Files.write(folder.resolve(keyId + "-public.asc"),
+			run(null, "--armor", "--export", fingerprint));
+		Files.copy(directory.resolve("openpgp-revocs.d").resolve(fingerprint + ".rev"),
+			folder.resolve(keyId + "-revoke.asc"));
+		Files.write(folder.resolve("ownertrust.txt"), run(null, "--export-ownertrust"));
+		return folder;
+	}
+
 	/** Imports keys gpg exported, here without any secret part */
 	void importKeys(final byte[] exported) throws IOException
 	{

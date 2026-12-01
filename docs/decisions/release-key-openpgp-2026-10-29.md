@@ -2,10 +2,13 @@
 
 A record of the decision taken in [#642](https://github.com/astrapi69/mystic-crypt-ui/issues/642) on
 2026-10-29, not a rule. It describes the decision and what was measured for it. Of what follows
-from it, stage 1a exists: the reader is `io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome` in the
-mystic-crypt library since 13.8 (astrapi69/mystic-crypt#211), and the release key plugin
-(`plugins/release-key-plugin`, #644) shows what it returns. The rest of stage 1 and stages 2 and 3
-do not exist yet.
+from it, stages 1a and 1b exist. For 1a the reader is
+`io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome` in the mystic-crypt library since 13.8
+(astrapi69/mystic-crypt#211), and the release key plugin (`plugins/release-key-plugin`, #644) shows
+what it returns. For 1b the reader is `OfflineMedium` in the same package since 13.12
+(astrapi69/mystic-crypt#344), and the plugin's Offline Media view shows what it returns, together
+with the working folders of the release-key steps that are still in the user's home. Stage 1c and
+stages 2 and 3 do not exist yet.
 
 ## The decision
 
@@ -158,6 +161,9 @@ OpenPGP signatures instead: the `.asc` beside a file, the form Maven Central req
 - **The dates of the CI secrets need the token's new right.** The read-only GitHub token got 403 on
   `repos/.../actions/secrets` and on `orgs/.../actions/secrets` (measured 2026-10-29, #642). Read
   access to secrets is metadata only; GitHub never returns a value.
-- **Stage 1b comes next:** the offline media and the CI working folder.
+- **Stage 1c comes next:** the dates of the CI secrets, which waits for the token's right in the
+  item above. Stage 1b, the offline media and the working folders, is built: the maintainer chose
+  on 2026-11-28 that it shows the media as lethenon's `docs/launch/release-key.md` has them, read
+  only, and leaves the primary key in the vault to stage 2 (comment in #642).
 - **Acceptance stays as #642 states it:** every step the maintainer has done by hand, from
   `release-key.md` and from the status file, works in the plugin without a terminal.

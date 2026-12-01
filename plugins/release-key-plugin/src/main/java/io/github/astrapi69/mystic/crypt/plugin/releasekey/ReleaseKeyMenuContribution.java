@@ -26,11 +26,13 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
+import java.util.function.Supplier;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
+import javax.swing.JPanel;
 
 import org.pf4j.Extension;
 
@@ -41,10 +43,10 @@ import io.github.astrapi69.swing.enumeration.FrameMode;
 import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
- * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is the status
- * view, which only reads. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is
- * offered with an open vault only, which is where the primary key will live
- * (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
+ * only read: the status of a GnuPG home, and what an offline medium holds. The plugin keeps the
+ * default of {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is
+ * where the primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -63,8 +65,15 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	{
 		JMenuItem status = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"), icon);
-		status.addActionListener(event -> openStatusView());
-		return List.of(status);
+		status.addActionListener(event -> open(
+			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
+			ReleaseKeyStatusPanel::new));
+		JMenuItem offlineMedia = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"), icon);
+		offlineMedia.addActionListener(event -> open(
+			ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
+			OfflineMediaPanel::new));
+		return List.of(status, offlineMedia);
 	}
 
 	@Override
@@ -73,18 +82,17 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		return ReleaseKeyMessages.getString("releasekey.menu", "Release Key");
 	}
 
-	private void openStatusView()
+	/** Opens a view of this plugin in a window of its own inside the main frame */
+	private static void open(final String title, final Supplier<JPanel> view)
 	{
 		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
 		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
 		{
 			instance.switchToDesktopPane();
 		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(
-			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"), true,
-			true, true, true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(new ReleaseKeyStatusPanel(),
-			internalFrame, instance);
+		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
+			true);
+		JInternalFrameExtensions.addInternalFrameToMainFrame(view.get(), internalFrame, instance);
 	}
 
 }
