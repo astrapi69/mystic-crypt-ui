@@ -47,7 +47,6 @@ dependencies {
     compileOnly libs.swing.table.components
     compileOnly libs.swing.model.components
     compileOnly libs.model.data
-    compileOnly libs.silly.bean
     compileOnly libs.silly.collection
     compileOnly libs.file.worker
     compileOnly libs.xstream.extensions
@@ -86,7 +85,6 @@ dependencies {
     testImplementation libs.model.data
     // the rule table reader is tested against what the export writes
     testImplementation libs.xstream.extensions
-    testImplementation libs.silly.bean
     testImplementation libs.crypt.data
     testImplementation libs.crypt.api
 

@@ -32,10 +32,9 @@ import java.util.Set;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
 
-import io.github.astrapi69.collection.list.ListFactory;
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
 import lombok.Builder;
 import lombok.Getter;
@@ -49,7 +48,7 @@ import lombok.ToString;
 @Builder
 public class EditableCharacterObfuscationOperationRulesTableModel
 	extends
-		GenericTableModel<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>>
+		GenericTableModel<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>>
 {
 
 	/** The Constant DELETE. */
@@ -130,9 +129,9 @@ public class EditableCharacterObfuscationOperationRulesTableModel
 	{
 		if (getData().size() > row)
 		{
-			final KeyValuePair<Character, ObfuscationOperationRule<Character, Character>> permission = getData()
+			final RuleTableRow<Character, ObfuscationOperationRule<Character, Character>> ruleRow = getData()
 				.get(row);
-			ObfuscationOperationRule<Character, Character> value = permission.getValue();
+			ObfuscationOperationRule<Character, Character> value = ruleRow.getValue();
 			switch (col)
 			{
 				case 0 :
@@ -153,11 +152,10 @@ public class EditableCharacterObfuscationOperationRulesTableModel
 		return null;
 	}
 
-	public Optional<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> indexOf(
+	public Optional<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> indexOf(
 		Character character)
 	{
-		final List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> data = getData();
-		for (final KeyValuePair<Character, ObfuscationOperationRule<Character, Character>> row : data)
+		for (final RuleTableRow<Character, ObfuscationOperationRule<Character, Character>> row : getData())
 		{
 			if (row.getKey().equals(character))
 			{
@@ -183,13 +181,13 @@ public class EditableCharacterObfuscationOperationRulesTableModel
 	 */
 	public Map<Character, ObfuscationOperationRule<Character, Character>> toMap()
 	{
-		return KeyValuePair.toMap(ListFactory.newArrayList(getData()));
+		return RuleTableRow.toMap(getData());
 	}
 
-	public List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> toList(
+	public List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> toList(
 		BiMap<Character, ObfuscationOperationRule<Character, Character>> biMap)
 	{
-		return KeyValuePair.toKeyValuePairs(biMap);
+		return RuleTableRow.rowsOf(biMap);
 	}
 
 	public BiMap<Character, ObfuscationOperationRule<Character, Character>> toBiMap()

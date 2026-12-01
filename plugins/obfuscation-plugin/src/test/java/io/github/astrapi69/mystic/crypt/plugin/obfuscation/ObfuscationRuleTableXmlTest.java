@@ -39,11 +39,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
-import io.github.astrapi69.xstream.ObjectToXmlExtensions;
 
 /**
  * The reader of an imported rule table builds exactly the types a rule table holds and refuses
@@ -117,28 +115,22 @@ class ObfuscationRuleTableXmlTest
 		NotARuleType.CREATED.set(0);
 	}
 
-	private static List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> simpleTable()
+	private static List<RuleTableRow<Character, ObfuscationRule<Character, Character>>> simpleTable()
 	{
-		List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> table = new ArrayList<>();
-		table.add(KeyValuePair.<Character, ObfuscationRule<Character, Character>> builder().key('a')
-			.value(new ObfuscationRule<>('a', 'q')).build());
-		table.add(KeyValuePair.<Character, ObfuscationRule<Character, Character>> builder().key('ä')
-			.value(new ObfuscationRule<>('ä', '7')).build());
+		List<RuleTableRow<Character, ObfuscationRule<Character, Character>>> table = new ArrayList<>();
+		table.add(RuleTableRow.of('a', new ObfuscationRule<>('a', 'q')));
+		table.add(RuleTableRow.of('ä', new ObfuscationRule<>('ä', '7')));
 		return table;
 	}
 
-	private static List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> operationTable()
+	private static List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> operationTable()
 	{
 		Set<Integer> indexes = new LinkedHashSet<>(List.of(0, 3, 7));
-		List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> table = new ArrayList<>();
-		table.add(KeyValuePair.<Character, ObfuscationOperationRule<Character, Character>> builder()
-			.key('b').value(new ObfuscationOperationRule<>('b', indexes, true, Optional.of('B'),
-				Operation.UPPERCASE, 'x'))
-			.build());
-		table.add(KeyValuePair.<Character, ObfuscationOperationRule<Character, Character>> builder()
-			.key('c').value(new ObfuscationOperationRule<>('c', new LinkedHashSet<>(), false,
-				Optional.empty(), Operation.NONE, 'y'))
-			.build());
+		List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> table = new ArrayList<>();
+		table.add(RuleTableRow.of('b', new ObfuscationOperationRule<>('b', indexes, true,
+			Optional.of('B'), Operation.UPPERCASE, 'x')));
+		table.add(RuleTableRow.of('c', new ObfuscationOperationRule<>('c', new LinkedHashSet<>(),
+			false, Optional.empty(), Operation.NONE, 'y')));
 		return table;
 	}
 
@@ -149,7 +141,7 @@ class ObfuscationRuleTableXmlTest
 		var table = simpleTable();
 
 		assertEquals(table,
-			ObfuscationRuleTableXml.toSimpleRules(ObjectToXmlExtensions.toXml(table)));
+			ObfuscationRuleTableXml.toSimpleRules(ObfuscationRuleTableXml.toXml(table)));
 	}
 
 	@Test
@@ -159,21 +151,21 @@ class ObfuscationRuleTableXmlTest
 		var table = operationTable();
 
 		assertEquals(table,
-			ObfuscationRuleTableXml.toOperationRules(ObjectToXmlExtensions.toXml(table)));
+			ObfuscationRuleTableXml.toOperationRules(ObfuscationRuleTableXml.toXml(table)));
 	}
 
 	@Test
 	@DisplayName("the export writes a simple rule table as the XML 8.17 wrote, byte for byte")
 	void aSimpleTable_isWrittenAsIn8_17()
 	{
-		assertEquals(SIMPLE_TABLE_OF_8_17, ObjectToXmlExtensions.toXml(simpleTable()));
+		assertEquals(SIMPLE_TABLE_OF_8_17, ObfuscationRuleTableXml.toXml(simpleTable()));
 	}
 
 	@Test
 	@DisplayName("the export writes an operation rule table as the XML 8.17 wrote, byte for byte")
 	void anOperationTable_isWrittenAsIn8_17()
 	{
-		assertEquals(OPERATION_TABLE_OF_8_17, ObjectToXmlExtensions.toXml(operationTable()));
+		assertEquals(OPERATION_TABLE_OF_8_17, ObfuscationRuleTableXml.toXml(operationTable()));
 	}
 
 	@Test
@@ -195,7 +187,7 @@ class ObfuscationRuleTableXmlTest
 	@DisplayName("a simple rule table holding a type of this project that no rule table holds is refused, and the type is never built")
 	void aSimpleTableWithAForeignType_isRefused()
 	{
-		assertRefused(ObjectToXmlExtensions.toXml(simpleTable()),
+		assertRefused(ObfuscationRuleTableXml.toXml(simpleTable()),
 			ObfuscationRuleTableXml::toSimpleRules);
 	}
 
@@ -203,7 +195,7 @@ class ObfuscationRuleTableXmlTest
 	@DisplayName("an operation rule table holding a type of this project that no rule table holds is refused, and the type is never built")
 	void anOperationTableWithAForeignType_isRefused()
 	{
-		assertRefused(ObjectToXmlExtensions.toXml(operationTable()),
+		assertRefused(ObfuscationRuleTableXml.toXml(operationTable()),
 			ObfuscationRuleTableXml::toOperationRules);
 	}
 
@@ -224,7 +216,7 @@ class ObfuscationRuleTableXmlTest
 	void aSimpleTableNamingAStandardTypeNoTableHolds_isRefusedWithItsName(final String typeName,
 		final String element)
 	{
-		String table = ObjectToXmlExtensions.toXml(simpleTable())
+		String table = ObfuscationRuleTableXml.toXml(simpleTable())
 			.replaceFirst("(<[a-z-]*list[^>]*>)", "$1" + element);
 
 		RuleTableHoldsAForeignTypeException refusal = assertThrows(
@@ -240,7 +232,7 @@ class ObfuscationRuleTableXmlTest
 	void anOperationTableNamingAStandardTypeNoTableHolds_isRefusedWithItsName(final String typeName,
 		final String element)
 	{
-		String table = ObjectToXmlExtensions.toXml(operationTable())
+		String table = ObfuscationRuleTableXml.toXml(operationTable())
 			.replaceFirst("(<[a-z-]*list[^>]*>)", "$1" + element);
 
 		RuleTableHoldsAForeignTypeException refusal = assertThrows(
