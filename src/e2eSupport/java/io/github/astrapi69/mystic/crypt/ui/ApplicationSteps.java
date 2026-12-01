@@ -1759,9 +1759,12 @@ final class ApplicationSteps
 	 * The one it caught reached the dialog while no window was active, so the step makes the dialog
 	 * the active window before it clicks ({@link UiTestSpeed#activate}).
 	 * <p>
-	 * Since then no click was lost: in the 65 runs of the UI tests on develop from 2026-11-26 to
-	 * the start of the 8.17 release on 2026-12-01, 58 green and 7 red for other reasons, no log
-	 * carries this step's failure message, which closed #962
+	 * After that no click was lost in the 65 runs of the UI tests on develop from 2026-11-26 to the
+	 * start of the 8.17 release on 2026-12-01, 58 green and 7 red for other reasons, which closed
+	 * #962. One was lost the same evening (run 46704671350): the pointer was on the tab, and the
+	 * active window was a dialog the failure named only as {@code dialog0}. #962 is open again, and
+	 * the failure now says whether the dialog was the active window before the click, what the
+	 * active window is and which windows are showing ({@link TabClickScene#describe})
 	 *
 	 * @param settings
 	 *            the settings dialog
@@ -1771,7 +1774,7 @@ final class ApplicationSteps
 	void selectSettingsTab(final DialogFixture settings, final String title)
 	{
 		Rectangle placed = UiTestSpeed.awaitSettled(settings.target())[0];
-		UiTestSpeed.activate(settings.target());
+		boolean activeBeforeTheClick = UiTestSpeed.activate(settings.target());
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
 		settings.tabbedPane("tabSettings").selectTab(title);
 		TabClickScene afterTheClick = TabClickScene.read(tabs, title);
@@ -1788,13 +1791,13 @@ final class ApplicationSteps
 		}
 		catch (org.assertj.swing.exception.WaitTimedOutError stillAnother)
 		{
-			throw new AssertionError(
-				"the settings tab '" + title
-					+ "' was clicked and is not selected; the selected one is '"
-					+ selectedSettingsTab(settings) + "' (#962). The dialog was placed at "
-					+ TabClickScene.where(placed) + " before the click; right after the click: "
-					+ afterTheClick + "; after waiting: " + TabClickScene.read(tabs, title),
-				stillAnother);
+			throw new AssertionError("the settings tab '" + title
+				+ "' was clicked and is not selected; the selected one is '"
+				+ selectedSettingsTab(settings) + "' (#962). The dialog was placed at "
+				+ TabClickScene.where(placed) + " before the click and "
+				+ (activeBeforeTheClick ? "was" : "was not")
+				+ " the active window then; right after the click: " + afterTheClick
+				+ "; after waiting: " + TabClickScene.read(tabs, title), stillAnother);
 		}
 	}
 
