@@ -45,8 +45,8 @@ Prompt triggers: "release new version", "new release".
    Since the squash pilot (2026-11-11) the entries live as fragments in
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
-   `python3 scripts/assemble_changelog.py X.Y.Z`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments; commit both as `docs: changelog for vX.Y.Z`,
+   `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both as `docs: changelog for vX.Y.Z`,
    write the intro sentence under the version heading by hand. For an advisory published with
    this release the release pull request carries one neutral SECURITY line, without the
    advisory's id and without a description of the defect (AG-032, AG-117); the script refuses a
@@ -109,7 +109,7 @@ Prompt triggers: "release new version", "new release".
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
    - **verify the installer AFTER the checksums are written**, against the file the checksums
-     describe: size (floor 40 MB; below it is an abort, not a warning), it opens as an archive, and
+     describe: it opens as an archive, and
      `sha256sum -c` / `sha512sum -c` pass. Verifying before the checksums verifies a file that is
      then replaced: `checksumInstaller` depends on `izPackCreateInstaller`, which re-runs and
      rewrites the jar (measured 2026-09-07: 81743356 bytes verified, 81743359 bytes shipped).

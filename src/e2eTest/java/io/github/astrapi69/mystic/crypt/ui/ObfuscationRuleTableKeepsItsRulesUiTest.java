@@ -46,11 +46,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.crypt.data.model.KeyModel;
-import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
@@ -133,34 +131,28 @@ class ObfuscationRuleTableKeepsItsRulesUiTest extends AbstractUiTest
 		return frame;
 	}
 
-	@SuppressWarnings("unchecked")
-	private static GenericTableModel<KeyValuePair<Character, ObfuscationRule<Character, Character>>> modelOf(
-		final FrameFixture frame)
+	/**
+	 * Adds rules written "original=replacement" the way a user does: typed into the form of the
+	 * window and added with its Add button, so the table holds its rows as the form makes them
+	 */
+	private void addRules(final FrameFixture frame, final String... rules)
 	{
-		return (GenericTableModel<KeyValuePair<Character, ObfuscationRule<Character, Character>>>)frame
-			.table("tblKeyRules").target().getModel();
-	}
-
-	/** Adds rules written "original=replacement" to the table's model */
-	private static void addRules(final FrameFixture frame, final String... rules)
-	{
-		GuiActionRunner.execute(() -> {
-			for (String rule : rules)
-			{
-				Character original = rule.charAt(0);
-				Character replacement = rule.charAt(2);
-				modelOf(frame).add(
-					new KeyValuePair<>(original, ObfuscationRule.<Character, Character> builder()
-						.character(original).replaceWith(replacement).build()));
-			}
-			return null;
-		});
+		for (String rule : rules)
+		{
+			GuiActionRunner.execute(() -> {
+				frame.textBox("txtOriginalChar").target().setText(rule.substring(0, 1));
+				frame.textBox("txtRelpaceWith").target().setText(rule.substring(2, 3));
+			});
+			robot.waitForIdle();
+			GuiActionRunner.execute(() -> frame.button("btnAddRule").target().doClick());
+			robot.waitForIdle();
+		}
 	}
 
 	private static void clearTheTable(final FrameFixture frame)
 	{
 		GuiActionRunner.execute(() -> {
-			modelOf(frame).removeAll();
+			((GenericTableModel<?>)frame.table("tblKeyRules").target().getModel()).removeAll();
 			return null;
 		});
 	}

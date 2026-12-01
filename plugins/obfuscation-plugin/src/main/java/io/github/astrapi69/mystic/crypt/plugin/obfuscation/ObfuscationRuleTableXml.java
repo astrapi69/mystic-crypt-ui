@@ -26,8 +26,11 @@ package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import com.thoughtworks.xstream.XStream;
+import com.thoughtworks.xstream.converters.collections.CollectionConverter;
 import com.thoughtworks.xstream.security.ForbiddenClassException;
 import com.thoughtworks.xstream.security.NoTypePermission;
 
@@ -52,10 +55,15 @@ public final class ObfuscationRuleTableXml
 	private static final Class<?>[] SIMPLE_RULE_TABLE_TYPES = { KeyValuePair.class,
 			ObfuscationRule.class, List.class, Character.class };
 
-	/** Every type a table of the character operation window names, measured the same way */
+	/**
+	 * Every type a table of the character operation window names, measured the same way. The
+	 * indexes of a rule are a sorted set when the rule was added through the form of the window,
+	 * which is how a user adds one, and a linked hash set in the tables some tests build beside the
+	 * form
+	 */
 	private static final Class<?>[] OPERATION_RULE_TABLE_TYPES = { KeyValuePair.class,
 			ObfuscationOperationRule.class, List.class, Character.class, Integer.class,
-			LinkedHashSet.class };
+			LinkedHashSet.class, SortedSet.class };
 
 	private ObfuscationRuleTableXml()
 	{
@@ -137,6 +145,12 @@ public final class ObfuscationRuleTableXml
 		// the factory hands out XStream's own default list of standard types; start from none
 		xStream.addPermission(NoTypePermission.NONE);
 		xStream.allowTypes(types);
+		// XStream's own converter for a sorted set reaches into java.util by reflection as soon as
+		// it reads one, which a JVM allows only with --add-opens java.base/java.util, and the
+		// application does not start with that. The plain collection converter reads the same
+		// elements into a TreeSet without it; a comparator a file names is an element like any
+		// other to it, so its type has to be on the list, where none is
+		xStream.registerConverter(new CollectionConverter(xStream.getMapper(), TreeSet.class));
 		try
 		{
 			return (T)xStream.fromXML(xml);

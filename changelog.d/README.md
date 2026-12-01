@@ -4,7 +4,8 @@ Every user-visible change brings its CHANGELOG entry along in the same pull requ
 here, so the entry lands in the same squash commit as the change (squash pilot, 2026-11-11).
 CHANGELOG.md itself is never edited directly (DC-007), with the one exception at the end of this
 file: the release pull request assembles these fragments under the new version with
-`scripts/assemble_changelog.py` and deletes them.
+`scripts/assemble_changelog.py X.Y.Z --write` and deletes them; without `--write` the script prints
+the block and changes no file.
 
 - **Name**: `<pull request number>.<section>.md`, for example `899.fixed.md`. The sections are the
   ones CHANGELOG.md already uses: `security`, `added`, `changed`, `fixed`, `deprecated`, `removed`.

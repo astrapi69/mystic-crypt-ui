@@ -30,10 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.File;
 import java.security.KeyPair;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.JFileChooser;
@@ -50,12 +47,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.crypt.data.model.KeyModel;
-import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
@@ -156,40 +151,36 @@ class OperatedObfuscationRuleTableKeepsItsRulesUiTest extends AbstractUiTest
 		});
 	}
 
-	@SuppressWarnings("unchecked")
-	private GenericTableModel<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> modelOf(
-		final FrameFixture frame)
+	/**
+	 * Adds a rule the way a user does: typed into the form of the window and added with its Add
+	 * button, so the table holds the rule as the form makes it. A rule put straight into the table
+	 * model carried another kind of set for its indexes than the form builds, which is how the
+	 * import came to refuse every table a user had filled (8.15 to 8.17)
+	 */
+	private void addRule(final FrameFixture frame, final String original, final String replacement,
+		final String indexes, final Operation operation)
 	{
-		return (GenericTableModel<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>>)table(
-			frame).getModel();
-	}
-
-	private static KeyValuePair<Character, ObfuscationOperationRule<Character, Character>> row(
-		final char original, final char replacement, final Set<Integer> indexes,
-		final Operation operation)
-	{
-		return KeyValuePair.<Character, ObfuscationOperationRule<Character, Character>> builder()
-			.key(original).value(new ObfuscationOperationRule<>(original, indexes, false,
-				Optional.empty(), operation, replacement))
-			.build();
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtOriginalChar").target().setText(original);
+			frame.textBox("txtRelpaceWith").target().setText(replacement);
+			frame.textBox("txtIndexes").target().setText(indexes);
+			frame.comboBox("cmbOperation").target().setSelectedItem(operation);
+		});
+		robot.waitForIdle();
+		GuiActionRunner.execute(() -> frame.button("btnAddRule").target().doClick());
+		robot.waitForIdle();
 	}
 
 	private void addTheThreeRules(final FrameFixture frame)
 	{
-		GenericTableModel<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> model = modelOf(
-			frame);
-		GuiActionRunner.execute(() -> {
-			model.add(row('a', 'x', new LinkedHashSet<>(List.of(0, 3)), Operation.UPPERCASE));
-			model.add(row('b', 'y', new LinkedHashSet<>(), Operation.NONE));
-			model.add(row('c', 'z', new LinkedHashSet<>(List.of(2)), Operation.LOWERCASE));
-			return null;
-		});
+		addRule(frame, "a", "x", "0,3", Operation.UPPERCASE);
+		addRule(frame, "b", "y", "", Operation.NONE);
+		addRule(frame, "c", "z", "2", Operation.LOWERCASE);
 	}
 
 	private void clearTheTable(final FrameFixture frame)
 	{
-		GenericTableModel<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> model = modelOf(
-			frame);
+		GenericTableModel<?> model = (GenericTableModel<?>)table(frame).getModel();
 		GuiActionRunner.execute(() -> {
 			model.removeAll();
 			return null;
