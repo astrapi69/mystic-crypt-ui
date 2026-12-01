@@ -45,6 +45,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.BuildMachineAttributes.UnchangedForeignJar;
+
 /**
  * What the build packs depends on the sources alone, not on the machine that packed it (#920,
  * RL-116): no manifest in the application's jars or in a plugin's zip names the building JDK's
@@ -54,6 +56,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <p>
  * Every manifest is read, including those of the jars an archive carries, so a plugin that one day
  * packs a jar of its own is held to the same rule; {@link BuildMachineAttributes} does the reading.
+ * The one exception is a foreign jar packed unchanged, which {@link #UNCHANGED_FOREIGN_JARS} names.
  * The archives are the ones the build just made: the two jars of the host by the paths the build
  * hands in, the plugins' zips from {@code make plugins}. One that is missing fails the test rather
  * than leaving nothing to check.
@@ -63,6 +66,22 @@ class BuiltArchivesNameNoBuildMachineTest
 
 	/** Where the internal plugins are, one directory each */
 	private static final Path PLUGINS = Path.of("plugins");
+
+	/**
+	 * The foreign jars a built archive carries unchanged, each with the SHA-256 of the file Maven
+	 * Central publishes under its coordinates. Such a jar is not held to the rule: its manifest is
+	 * its author's build's, and its bytes are the same in every build of ours, so nothing in it
+	 * makes two of our builds differ. A jar that was changed, or that this list does not name, is
+	 * read like every other (the maintainer's decision of 2026-11-28, #920).
+	 * <p>
+	 * An entry arrives with the change that packs the jar and leaves with it. Its checksum is taken
+	 * from Maven Central, never from the jar the build packed, which is the one being judged:
+	 *
+	 * <pre>
+	 * curl -fsSL https://repo1.maven.org/maven2/GROUP/AS/PATH/ARTIFACT/VERSION/ARTIFACT-VERSION.jar | sha256sum
+	 * </pre>
+	 */
+	private static final List<UnchangedForeignJar> UNCHANGED_FOREIGN_JARS = List.of();
 
 	/** An archive the build made, with what it is */
 	record BuiltArchive(String description, Path path) {
@@ -110,9 +129,11 @@ class BuiltArchivesNameNoBuildMachineTest
 	void aBuiltArchive_namesNoBuildMachineAndNoBuildTime(final BuiltArchive archive)
 		throws IOException
 	{
-		assertEquals(List.of(), BuildMachineAttributes.in(archive.path()),
+		assertEquals(List.of(), BuildMachineAttributes.in(archive.path(), UNCHANGED_FOREIGN_JARS),
 			archive + " names the machine or the moment of its build, so two builds of the "
-				+ "same commit differ (#920, RL-116)");
+				+ "same commit differ (#920, RL-116). A foreign jar the build packs unchanged is "
+				+ "exempt once UNCHANGED_FOREIGN_JARS names it with the SHA-256 Maven Central "
+				+ "publishes for it");
 	}
 
 	static Stream<BuiltArchive> builtArchives() throws IOException
