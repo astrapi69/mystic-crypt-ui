@@ -1281,7 +1281,7 @@ skips itself when the zip path does not exist, so the suite still reads green).
 | Plugin manager creation, menu refresh | `src/main/java/io/github/astrapi69/mystic/crypt/MysticCryptApplicationFrame.java` |
 | The "Plugins" menu | `src/main/java/io/github/astrapi69/mystic/crypt/DesktopMenu.java` |
 | Settings storage and the settings tabs | `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettings.java`, `PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
-| The command line | `src/main/java/io/github/astrapi69/mystic/crypt/cli/MysticCryptUiCli.java` |
+| The command line | `src/main/java/io/github/astrapi69/mystic/crypt/ui/cli/MysticCryptUiCli.java` |
 | Example plugin, full set of contributions | `plugins/secret-sharing-plugin/` |
 | Example plugin with a panel test and a mixin command | `plugins/file-crypt-plugin/` |
 | Build, install and installer wiring | `Makefile`, `src/main/izpack/install.xml`, `gradle/izpack.gradle` |
