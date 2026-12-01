@@ -31,9 +31,9 @@ import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 
 /**
  * The window's obfuscate and disentangle buttons must be inverses of each other, through the same
@@ -54,9 +54,7 @@ class OperationRulePanelBindingTest
 		ObfuscationOperationRule<Character, Character> rule = ObfuscationOperationRule
 			.<Character, Character> builder().character('a').replaceWith('b')
 			.operation(Operation.UPPERCASE).indexes(new TreeSet<>(java.util.List.of(2))).build();
-		panel.getModelObject().getTableModel().getData()
-			.add(KeyValuePair.<Character, ObfuscationOperationRule<Character, Character>> builder()
-				.key('a').value(rule).build());
+		panel.getModelObject().getTableModel().getData().add(RuleTableRow.of('a', rule));
 		panel.getEnDecryptPanel().getTxtToEncrypt().setText("acac");
 
 		panel.onEncrypt(null);

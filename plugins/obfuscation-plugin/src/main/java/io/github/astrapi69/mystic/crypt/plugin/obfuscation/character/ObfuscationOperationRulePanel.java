@@ -144,6 +144,14 @@ public class ObfuscationOperationRulePanel extends BasePanel<ObfuscationOperatio
 
 		lblOperation.setText("Operation");
 
+		// stable component names for UI tests (AssertJ-Swing lookups by name), those of the simple
+		// window's form where the two forms have the same component
+		txtOriginalChar.setName("txtOriginalChar");
+		txtRelpaceWith.setName("txtRelpaceWith");
+		txtIndexes.setName("txtIndexes");
+		cmbOperation.setName("cmbOperation");
+		btnAdd.setName("btnAddRule");
+
 		txtOriginalChar.setToolTipText(
 			ObfuscationMessages.getString("obfuscation.operation.rule.tooltip.original.char",
 				"the character to replace - one character only"));

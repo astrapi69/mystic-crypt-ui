@@ -26,14 +26,18 @@ package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 import com.thoughtworks.xstream.XStream;
+import com.thoughtworks.xstream.converters.collections.CollectionConverter;
 import com.thoughtworks.xstream.security.ForbiddenClassException;
 import com.thoughtworks.xstream.security.NoTypePermission;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
+import io.github.astrapi69.xstream.ObjectToXmlExtensions;
 import io.github.astrapi69.xstream.factory.XStreamFactory;
 
 /**
@@ -49,16 +53,41 @@ public final class ObfuscationRuleTableXml
 	 * Every type a table of the simple obfuscation window names, measured by recording what the
 	 * reader checks over every table the plugin's suites and the end-to-end suite export and import
 	 */
-	private static final Class<?>[] SIMPLE_RULE_TABLE_TYPES = { KeyValuePair.class,
+	private static final Class<?>[] SIMPLE_RULE_TABLE_TYPES = { RuleTableRow.class,
 			ObfuscationRule.class, List.class, Character.class };
 
-	/** Every type a table of the character operation window names, measured the same way */
-	private static final Class<?>[] OPERATION_RULE_TABLE_TYPES = { KeyValuePair.class,
+	/**
+	 * Every type a table of the character operation window names, measured the same way. The
+	 * indexes of a rule are a sorted set when the rule was added through the form of the window,
+	 * which is how a user adds one, and a linked hash set in the tables some tests build beside the
+	 * form
+	 */
+	private static final Class<?>[] OPERATION_RULE_TABLE_TYPES = { RuleTableRow.class,
 			ObfuscationOperationRule.class, List.class, Character.class, Integer.class,
-			LinkedHashSet.class };
+			LinkedHashSet.class, SortedSet.class };
+
+	/**
+	 * The name a row carries in an exported rule table. It is the class name of the row type the
+	 * tables were made of up to 8.17, {@code KeyValuePair} of the archived silly-bean library, and
+	 * every exported file names it, so it is written and read under this name whatever class a row
+	 * is today (#775)
+	 */
+	private static final String ROW_NAME_IN_THE_FILE = "io.github.astrapi69.collection.pair.KeyValuePair";
 
 	private ObfuscationRuleTableXml()
 	{
+	}
+
+	/**
+	 * The XML an export writes for the given rule table, of either window
+	 *
+	 * @param rows
+	 *            the rows of the table
+	 * @return the XML, not yet encrypted
+	 */
+	public static String toXml(final List<? extends RuleTableRow<?, ?>> rows)
+	{
+		return ObjectToXmlExtensions.toXml(rows, Map.of(ROW_NAME_IN_THE_FILE, RuleTableRow.class));
 	}
 
 	/**
@@ -70,7 +99,7 @@ public final class ObfuscationRuleTableXml
 	 * @throws RuleTableHoldsAForeignTypeException
 	 *             when the XML names a type no such table holds; that type is not built
 	 */
-	public static List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> toSimpleRules(
+	public static List<RuleTableRow<Character, ObfuscationRule<Character, Character>>> toSimpleRules(
 		final String xml)
 	{
 		return read(xml, SIMPLE_RULE_TABLE_TYPES);
@@ -85,7 +114,7 @@ public final class ObfuscationRuleTableXml
 	 * @throws RuleTableHoldsAForeignTypeException
 	 *             when the XML names a type no such table holds; that type is not built
 	 */
-	public static List<KeyValuePair<Character, ObfuscationOperationRule<Character, Character>>> toOperationRules(
+	public static List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> toOperationRules(
 		final String xml)
 	{
 		return read(xml, OPERATION_RULE_TABLE_TYPES);
@@ -137,6 +166,17 @@ public final class ObfuscationRuleTableXml
 		// the factory hands out XStream's own default list of standard types; start from none
 		xStream.addPermission(NoTypePermission.NONE);
 		xStream.allowTypes(types);
+		// the row is a class of this plugin: XStream resolves a name through its own class loader,
+		// the application's, which does not know the plugin's classes, so it is given the plugin's,
+		// which hands every other name on to the application's
+		xStream.setClassLoader(RuleTableRow.class.getClassLoader());
+		xStream.alias(ROW_NAME_IN_THE_FILE, RuleTableRow.class);
+		// XStream's own converter for a sorted set reaches into java.util by reflection as soon as
+		// it reads one, which a JVM allows only with --add-opens java.base/java.util, and the
+		// application does not start with that. The plain collection converter reads the same
+		// elements into a TreeSet without it; a comparator a file names is an element like any
+		// other to it, so its type has to be on the list, where none is
+		xStream.registerConverter(new CollectionConverter(xStream.getMapper(), TreeSet.class));
 		try
 		{
 			return (T)xStream.fromXML(xml);
