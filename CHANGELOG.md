@@ -13,7 +13,7 @@ swing-base-components 5.3 and swing-model-components 1.4. The vault format does 
 (`.sdkmanrc`).
 
 SECURITY:
-- Fixes a security issue; its advisory follows after the release is published.
+- Fixes a security issue; its advisory follows after the release is published (GHSA-f793-vmpw-j4h6).
 
 ADDED:
 - The property dialog of an entry's "Properties" tab has a "Protected value" switch: it marks a custom field as
