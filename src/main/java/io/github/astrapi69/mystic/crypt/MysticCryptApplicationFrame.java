@@ -75,8 +75,10 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
 import io.github.astrapi69.mystic.crypt.plugin.vault.PluginVaultConnections;
+import io.github.astrapi69.mystic.crypt.plugin.vault.SignedInKeyCrypt;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
@@ -318,12 +320,13 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	{
 		try
 		{
-			PluginArchives.unpackChanged(pluginManager.getPluginsRoot());
+			PluginArchives.unpackChanged(pluginManager.getPluginsRoots().getFirst());
 		}
 		catch (IOException exception)
 		{
-			log.log(Level.WARNING, "could not unpack the plugin zips in "
-				+ pluginManager.getPluginsRoot() + " by their content: " + exception.getMessage(),
+			log.log(Level.WARNING,
+				"could not unpack the plugin zips in " + pluginManager.getPluginsRoots().getFirst()
+					+ " by their content: " + exception.getMessage(),
 				exception);
 		}
 	}
@@ -417,14 +420,23 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		setTitle(Messages.getString("mainframe.title"));
 		MysticCryptSettings persistedSettings = MysticCryptSettings
 			.load(getConfigurationDirectory());
-		// on the event thread: re-installing the UI of every component takes the AWT tree lock,
-		// and from this thread it blocked against the event thread writing a text document (#1097)
-		EventThreadTask.runAndWait(() -> {
-			setDefaultLookAndFeel(LookAndFeels.NIMBUS, this);
-			// apply a persisted look-and-feel choice on top of the Nimbus default
-			GeneralSettingsPanel.applyLookAndFeel(persistedSettings.getLookAndFeel(),
-				persistedSettings.getMetalTheme());
-		});
+		// the sign-in dialog applied the persisted look before the components of this window were
+		// built, so it is normally in use already; a switch now only re-installs the UI of the
+		// finished menus and makes the JDK's keyboard manager write 14 stack traces (#1245). Only
+		// a persisted look that could not be applied then falls back to Nimbus and tries again
+		if (!GeneralSettingsPanel.isLookAndFeelActive(persistedSettings.getLookAndFeel(),
+			persistedSettings.getMetalTheme()))
+		{
+			// on the event thread: re-installing the UI of every component takes the AWT tree lock,
+			// and from this thread it blocked against the event thread writing a text document
+			// (#1097)
+			EventThreadTask.runAndWait(() -> {
+				setDefaultLookAndFeel(LookAndFeels.NIMBUS, this);
+				// apply a persisted look-and-feel choice on top of the Nimbus default
+				GeneralSettingsPanel.applyLookAndFeel(persistedSettings.getLookAndFeel(),
+					persistedSettings.getMetalTheme());
+			});
+		}
 		// same for a persisted "no tooltips" preference (#170)
 		GeneralSettingsPanel.applyTooltipsEnabled(persistedSettings.isTooltipsEnabled());
 		// the sign-in dialog has already been on screen at this point, and the screen it was on is
@@ -886,7 +898,9 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	/**
 	 * Connects every started plugin that declares a {@link VaultAccessContribution}, each with an
 	 * access bound to the marker in its own namespace (#675,
-	 * docs/decisions/plugin-vault-access-2026-10-31.md)
+	 * docs/decisions/plugin-vault-access-2026-10-31.md), and every one that declares a
+	 * {@link VaultKeyCryptContribution} with the encryption by the signed-in vault's key file,
+	 * which never hands it the key (#678)
 	 */
 	private void connectVaultPlugins()
 	{
@@ -898,6 +912,11 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 				.getExtensions(VaultAccessContribution.class, plugin.getPluginId()))
 			{
 				pluginVaultConnections.connect(plugin.getPluginId(), contribution);
+			}
+			for (VaultKeyCryptContribution contribution : pluginManager
+				.getExtensions(VaultKeyCryptContribution.class, plugin.getPluginId()))
+			{
+				contribution.connect(new SignedInKeyCrypt(this::getModelObject));
 			}
 		}
 	}
