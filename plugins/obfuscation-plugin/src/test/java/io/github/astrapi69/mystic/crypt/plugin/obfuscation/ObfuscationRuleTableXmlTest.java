@@ -55,6 +55,62 @@ class ObfuscationRuleTableXmlTest
 	private static final String FOREIGN = "<" + NotARuleType.class.getName()
 		+ "><text>not part of a rule table</text></" + NotARuleType.class.getName() + ">";
 
+	/**
+	 * The XML the export of the simple obfuscation window wrote for {@link #simpleTable()} in 8.17,
+	 * captured from that build's output, not written by hand. It names the row's class by its full
+	 * name, which is what every exported file on a user's disk holds
+	 */
+	private static final String SIMPLE_TABLE_OF_8_17 = """
+		<list>
+		  <io.github.astrapi69.collection.pair.KeyValuePair>
+		    <key class="char">a</key>
+		    <value class="io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule">
+		      <character class="char">a</character>
+		      <replaceWith class="char">q</replaceWith>
+		    </value>
+		  </io.github.astrapi69.collection.pair.KeyValuePair>
+		  <io.github.astrapi69.collection.pair.KeyValuePair>
+		    <key class="char">ä</key>
+		    <value class="io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule">
+		      <character class="char">ä</character>
+		      <replaceWith class="char">7</replaceWith>
+		    </value>
+		  </io.github.astrapi69.collection.pair.KeyValuePair>
+		</list>""";
+
+	/** The same for {@link #operationTable()} and the character operation window */
+	private static final String OPERATION_TABLE_OF_8_17 = """
+		<list>
+		  <io.github.astrapi69.collection.pair.KeyValuePair>
+		    <key class="char">b</key>
+		    <value class="io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule">
+		      <character class="char">b</character>
+		      <indexes class="linked-hash-set">
+		        <int>0</int>
+		        <int>3</int>
+		        <int>7</int>
+		      </indexes>
+		      <inverted>true</inverted>
+		      <operatedCharacter>
+		        <value class="char">B</value>
+		      </operatedCharacter>
+		      <operation>UPPERCASE</operation>
+		      <replaceWith class="char">x</replaceWith>
+		    </value>
+		  </io.github.astrapi69.collection.pair.KeyValuePair>
+		  <io.github.astrapi69.collection.pair.KeyValuePair>
+		    <key class="char">c</key>
+		    <value class="io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule">
+		      <character class="char">c</character>
+		      <indexes class="linked-hash-set"/>
+		      <inverted>false</inverted>
+		      <operatedCharacter/>
+		      <operation>NONE</operation>
+		      <replaceWith class="char">y</replaceWith>
+		    </value>
+		  </io.github.astrapi69.collection.pair.KeyValuePair>
+		</list>""";
+
 	@BeforeEach
 	void resetTheCount()
 	{
@@ -104,6 +160,35 @@ class ObfuscationRuleTableXmlTest
 
 		assertEquals(table,
 			ObfuscationRuleTableXml.toOperationRules(ObjectToXmlExtensions.toXml(table)));
+	}
+
+	@Test
+	@DisplayName("the export writes a simple rule table as the XML 8.17 wrote, byte for byte")
+	void aSimpleTable_isWrittenAsIn8_17()
+	{
+		assertEquals(SIMPLE_TABLE_OF_8_17, ObjectToXmlExtensions.toXml(simpleTable()));
+	}
+
+	@Test
+	@DisplayName("the export writes an operation rule table as the XML 8.17 wrote, byte for byte")
+	void anOperationTable_isWrittenAsIn8_17()
+	{
+		assertEquals(OPERATION_TABLE_OF_8_17, ObjectToXmlExtensions.toXml(operationTable()));
+	}
+
+	@Test
+	@DisplayName("a simple rule table 8.17 exported reads with every row and rule")
+	void aSimpleTableOf8_17_reads()
+	{
+		assertEquals(simpleTable(), ObfuscationRuleTableXml.toSimpleRules(SIMPLE_TABLE_OF_8_17));
+	}
+
+	@Test
+	@DisplayName("an operation rule table 8.17 exported reads with every row and rule")
+	void anOperationTableOf8_17_reads()
+	{
+		assertEquals(operationTable(),
+			ObfuscationRuleTableXml.toOperationRules(OPERATION_TABLE_OF_8_17));
 	}
 
 	@Test
