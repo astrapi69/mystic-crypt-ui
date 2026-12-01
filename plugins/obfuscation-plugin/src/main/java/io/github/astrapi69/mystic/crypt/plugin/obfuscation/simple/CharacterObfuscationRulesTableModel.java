@@ -24,13 +24,11 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation.simple;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
 import lombok.Builder;
 import lombok.Getter;
@@ -44,7 +42,7 @@ import lombok.ToString;
 @Builder
 public class CharacterObfuscationRulesTableModel
 	extends
-		GenericTableModel<KeyValuePair<Character, ObfuscationRule<Character, Character>>>
+		GenericTableModel<RuleTableRow<Character, ObfuscationRule<Character, Character>>>
 {
 
 	/** The Constant DELETE. */
@@ -115,9 +113,9 @@ public class CharacterObfuscationRulesTableModel
 	@Override
 	public Object getValueAt(final int row, final int col)
 	{
-		final KeyValuePair<Character, ObfuscationRule<Character, Character>> permission = getData()
+		final RuleTableRow<Character, ObfuscationRule<Character, Character>> ruleRow = getData()
 			.get(row);
-		ObfuscationRule<Character, Character> obfuscationRule = permission.getValue();
+		ObfuscationRule<Character, Character> obfuscationRule = ruleRow.getValue();
 		switch (col)
 		{
 			case 0 :
@@ -133,11 +131,10 @@ public class CharacterObfuscationRulesTableModel
 		}
 	}
 
-	public Optional<KeyValuePair<Character, ObfuscationRule<Character, Character>>> indexOf(
+	public Optional<RuleTableRow<Character, ObfuscationRule<Character, Character>>> indexOf(
 		Character character)
 	{
-		final List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = getData();
-		for (final KeyValuePair<Character, ObfuscationRule<Character, Character>> row : data)
+		for (final RuleTableRow<Character, ObfuscationRule<Character, Character>> row : getData())
 		{
 			if (row.getKey().equals(character))
 			{
@@ -163,14 +160,7 @@ public class CharacterObfuscationRulesTableModel
 	 */
 	public Map<Character, ObfuscationRule<Character, Character>> toMap()
 	{
-		final List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = getData();
-		final Map<Character, ObfuscationRule<Character, Character>> map = new HashMap<>();
-		for (final KeyValuePair<Character, ObfuscationRule<Character, Character>> row : data)
-		{
-			map.put(row.getKey(), row.getValue());
-		}
-		return map;
-
+		return RuleTableRow.toMap(getData());
 	}
 
 }

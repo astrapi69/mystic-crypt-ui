@@ -29,15 +29,12 @@ import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import java.util.Map;
 import java.util.logging.Level;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.TableColumn;
 
-import io.github.astrapi69.collection.map.MapFactory;
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
 import io.github.astrapi69.file.read.ReadFileExtensions;
 import io.github.astrapi69.file.write.StoreFileExtensions;
@@ -49,6 +46,7 @@ import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableHoldsAForeignTypeException;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
@@ -56,7 +54,6 @@ import io.github.astrapi69.swing.table.editor.DeleteRowButtonEditor;
 import io.github.astrapi69.swing.table.editor.TableCellButtonEditor;
 import io.github.astrapi69.swing.table.renderer.TableCellButtonRendererFactory;
 import io.github.astrapi69.throwable.RuntimeExceptionDecorator;
-import io.github.astrapi69.xstream.ObjectToXmlExtensions;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.extern.java.Log;
@@ -71,20 +68,13 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 	/** How many rows of the rule table are visible before the window is made taller */
 	private static final int VISIBLE_RULE_ROWS = 10;
 
-	private Map<String, Class<?>> aliases;
 	private javax.swing.JButton btnExport;
 	private javax.swing.JButton btnImport;
 	private FileNameExtensionFilter fileNameExtensionFilter;
 	private JFileChooser fileChooser;
 	private JLabel lblKeyRules;
 	private JScrollPane scpKeyRules;
-	private GenericJTable<KeyValuePair<Character, ObfuscationRule<Character, Character>>> tblKeyRules;
-
-	{
-		aliases = MapFactory.newLinkedHashMap();
-		aliases.put("KeyValuePair", KeyValuePair.class);
-		aliases.put("ObfuscationRule", ObfuscationRule.class);
-	}
+	private GenericJTable<RuleTableRow<Character, ObfuscationRule<Character, Character>>> tblKeyRules;
 
 	public ObfuscationRuleTablePanel()
 	{
@@ -149,9 +139,9 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 		final int returnVal = fileChooser.showSaveDialog(ObfuscationRuleTablePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = getModelObject()
+			List<RuleTableRow<Character, ObfuscationRule<Character, Character>>> rows = getModelObject()
 				.getTableModel().getData();
-			String xml = ObjectToXmlExtensions.toXml(data);
+			String xml = ObfuscationRuleTableXml.toXml(rows);
 			byte[] encrypted = vaultKey.encrypt(xml);
 
 			final File selectedFile = fileChooser.getSelectedFile();
@@ -189,10 +179,10 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 
 				String xml = vaultKey.decrypt(encrypted);
 
-				List<KeyValuePair<Character, ObfuscationRule<Character, Character>>> data = ObfuscationRuleTableXml
+				List<RuleTableRow<Character, ObfuscationRule<Character, Character>>> rows = ObfuscationRuleTableXml
 					.toSimpleRules(xml);
 
-				getModelObject().getTableModel().setData(data);
+				getModelObject().getTableModel().setData(rows);
 				getModelObject().getTableModel().fireTableDataChanged();
 
 			}
