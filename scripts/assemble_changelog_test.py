@@ -2,6 +2,11 @@
 """Fixture tests for assemble_changelog.py. Run: python3 scripts/assemble_changelog_test.py"""
 
 import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -14,6 +19,18 @@ ADVISORY = "GHSA-abcd-efgh-2345"
 
 NOT_FOUND = ('{"message":"Not Found","documentation_url":"https://docs.github.com/rest/'
              'security-advisories/global-advisories#get-a-global-security-advisory","status":"404"}')
+
+SCRIPT = Path(__file__).resolve().parent / "assemble_changelog.py"
+
+CHANGELOG = ("## Change log\n----------------------\n\n"
+             "Version 8.14\n-------------\n\nFIXED:\n- old\n")
+
+FRAGMENT = "- a save keeps its backup (#847)\n"
+
+# gh pr view <number> --json state, as gh answers for a merged pull request
+STUB_GH = """#!/bin/sh
+echo '{"state":"MERGED"}'
+"""
 
 JETTISON_ADVISORIES = {"GHSA-x27m-9w8j-5vcw": "2022-09-17T00:00:41Z",
                        "GHSA-grr4-wv38-f68w": "2022-12-13T15:30:27Z",
@@ -184,6 +201,116 @@ class AdvisoryPublishedTest(unittest.TestCase):
         for name, run, published in cases:
             with self.subTest(name):
                 self.assertEqual(published, advisory_published(ADVISORY, run))
+
+
+class CommandLineTest(unittest.TestCase):
+    """The script as the release pull request calls it: as a program, in a repository.
+
+    The script works on the repository it lies in, so each test copies it into a throwaway one that
+    has a CHANGELOG.md and one fragment; gh is a stub that answers for a merged pull request, so the
+    script's own check of the fragments passes as it does in a release."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="assemble-changelog-test."))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        repository = self.root / "repository"
+        (repository / "scripts").mkdir(parents=True)
+        self.script = repository / "scripts" / SCRIPT.name
+        shutil.copy(SCRIPT, self.script)
+        self.changelog = repository / "CHANGELOG.md"
+        self.changelog.write_text(CHANGELOG, encoding="utf-8")
+        (repository / "changelog.d").mkdir()
+        (repository / "changelog.d" / "README.md").write_text("# Changelog fragments\n", encoding="utf-8")
+        self.fragment = repository / "changelog.d" / "900.fixed.md"
+        self.fragment.write_text(FRAGMENT, encoding="utf-8")
+        stub_directory = self.root / "bin"
+        stub_directory.mkdir()
+        gh = stub_directory / "gh"
+        gh.write_text(STUB_GH, encoding="utf-8")
+        gh.chmod(0o755)
+        self.environment = dict(os.environ, PATH=f"{stub_directory}{os.pathsep}{os.environ['PATH']}")
+
+    def run_script(self, *arguments):
+        return subprocess.run([sys.executable, str(self.script), *arguments], env=self.environment,
+                              capture_output=True, text=True, timeout=60)
+
+    def assert_nothing_changed(self):
+        self.assertEqual(self.changelog.read_text(encoding="utf-8"), CHANGELOG, "CHANGELOG.md was rewritten")
+        self.assertTrue(self.fragment.is_file(), "the fragment was deleted")
+        self.assertEqual(self.fragment.read_text(encoding="utf-8"), FRAGMENT)
+
+    def assert_written_as(self, version):
+        self.assertTrue(self.changelog.read_text(encoding="utf-8").startswith(
+            "## Change log\n----------------------\n\n"
+            f"Version {version}\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n\nVersion 8.14\n"),
+            self.changelog.read_text(encoding="utf-8"))
+        self.assertFalse(self.fragment.exists(), "the fragment is still there")
+
+    def test_help_prints_the_usage_and_changes_no_file(self):
+        for option in ("--help", "-h"):
+            with self.subTest(option):
+                result = self.run_script(option)
+
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("usage: scripts/assemble_changelog.py", result.stdout)
+                self.assertIn("--write", result.stdout)
+                self.assert_nothing_changed()
+
+    def test_what_is_no_call_of_the_script_is_refused_and_changes_no_file(self):
+        refused = {
+            "an unknown option alone": ("--dryrun",),
+            "an unknown option after the version": ("8.15", "--force"),
+            "an unknown option before the version": ("--force", "8.15"),
+            "an abbreviated option": ("8.15", "--wri"),
+            "a second version": ("8.15", "8.16", "--write"),
+            "--write together with --dry-run": ("8.15", "--write", "--dry-run"),
+            "--write without a version": ("--write",),
+            "no argument": (),
+        }
+        for name, arguments in refused.items():
+            with self.subTest(name):
+                result = self.run_script(*arguments)
+
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("usage: scripts/assemble_changelog.py", result.stderr)
+                self.assert_nothing_changed()
+
+    def test_a_first_argument_that_is_no_release_version_is_refused_even_with_write(self):
+        for no_version in ("release", "8", "v8.15", "8.15-SNAPSHOT", "8.15.1.2", "8.15.", ".15", "8,15", ""):
+            with self.subTest(no_version):
+                result = self.run_script(no_version, "--write")
+
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("is no release version", result.stderr)
+                self.assert_nothing_changed()
+
+    def test_a_version_alone_prints_the_block_and_changes_no_file(self):
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Version 8.15\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n", result.stdout)
+        self.assertIn("nothing written, nothing deleted", result.stdout)
+        self.assert_nothing_changed()
+
+    def test_a_dry_run_prints_the_block_and_changes_nothing(self):
+        result = self.run_script("8.15", "--dry-run")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Version 8.15\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n", result.stdout)
+        self.assertIn("nothing written, nothing deleted", result.stdout)
+        self.assert_nothing_changed()
+
+    def test_write_inserts_the_block_and_deletes_the_fragment(self):
+        for version, arguments in (("8.15", ("8.15", "--write")), ("8.14.1", ("--write", "8.14.1"))):
+            with self.subTest(version):
+                self.changelog.write_text(CHANGELOG, encoding="utf-8")
+                self.fragment.write_text(FRAGMENT, encoding="utf-8")
+
+                result = self.run_script(*arguments)
+
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assert_written_as(version)
+                self.assertIn(f"CHANGELOG.md carries Version {version} from 1 fragment(s)", result.stdout)
 
 
 if __name__ == "__main__":
