@@ -95,7 +95,7 @@ final class KeyRows
 	}
 
 	/** The fingerprint in groups of four, the way gpg prints it to be compared by eye */
-	private static String grouped(final String fingerprint)
+	static String grouped(final String fingerprint)
 	{
 		return fingerprint.replaceAll("(.{4})(?!$)", "$1 ");
 	}
@@ -105,7 +105,11 @@ final class KeyRows
 		return LocalDate.ofInstant(instant, ZoneOffset.UTC);
 	}
 
-	private static String expiryOf(final Instant expires, final LocalDate today)
+	/**
+	 * The day a key expires, {@code never} without one, and {@code expired} before the day once it
+	 * has passed
+	 */
+	static String expiryOf(final Instant expires, final LocalDate today)
 	{
 		if (expires == null)
 		{
@@ -127,7 +131,8 @@ final class KeyRows
 		};
 	}
 
-	private static String revocationOf(final RevocationCertificate certificate)
+	/** What a revocation certificate is worth: valid, absent or not valid */
+	static String revocationOf(final RevocationCertificate certificate)
 	{
 		return switch (certificate)
 		{

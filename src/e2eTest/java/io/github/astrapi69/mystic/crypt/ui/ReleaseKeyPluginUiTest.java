@@ -52,7 +52,9 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 /**
  * End-to-end test of the release key plugin (#644): with a vault open, the status view reads a
  * GnuPG home that gpg wrote - a primary key taken offline and a signing subkey that stayed - and
- * shows what gpg would say about it, without writing a byte into that home.
+ * shows what gpg would say about it, without writing a byte into that home. The offline media view
+ * (#642, stage 1b) reads the folder of a medium gpg wrote the copies of that key to, and names the
+ * working folder the release-key steps left in the home.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -63,9 +65,11 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	void showsTheStateOfAKeyThatGpgWrote() throws Exception
 	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
-		Path home = gnuPgHomeWithAnOfflinePrimaryKey();
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
 		try
 		{
+			takeThePrimaryKeyOffline(key);
 			Map<String, String> before = contentOf(home);
 
 			File databaseFile = new File(tempHome, "release-key-database.mcrdb");
@@ -83,14 +87,18 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			GuiActionRunner.execute(() -> frame.button("btnRead").target().doClick());
 			robot.waitForIdle();
 
-			assertEquals(2, rowCount(frame), "the primary key and its subkey: " + result(frame));
-			assertEquals("primary", cell(frame, 0, 0));
-			assertEquals("offline", cell(frame, 0, 6), "the primary key's secret part left");
-			assertEquals("valid", cell(frame, 0, 7), "gpg wrote a revocation certificate for it");
-			assertEquals("subkey", cell(frame, 1, 0));
-			assertEquals("[S]", cell(frame, 1, 2));
-			assertEquals("here", cell(frame, 1, 6), "the signing subkey stayed");
-			assertTrue(result(frame).contains("1 certificate"), result(frame));
+			String result = label(frame, "lblResult");
+			assertEquals(2, rowCount(frame, "tblKeys"),
+				"the primary key and its subkey: " + result);
+			assertEquals("primary", cell(frame, "tblKeys", 0, 0));
+			assertEquals("offline", cell(frame, "tblKeys", 0, 6),
+				"the primary key's secret part left");
+			assertEquals("valid", cell(frame, "tblKeys", 0, 7),
+				"gpg wrote a revocation certificate for it");
+			assertEquals("subkey", cell(frame, "tblKeys", 1, 0));
+			assertEquals("[S]", cell(frame, "tblKeys", 1, 2));
+			assertEquals("here", cell(frame, "tblKeys", 1, 6), "the signing subkey stayed");
+			assertTrue(result.contains("1 certificate"), result);
 			assertEquals(before, contentOf(home), "the view wrote nothing into the GnuPG home");
 		}
 		finally
@@ -99,12 +107,73 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		}
 	}
 
+	@Test
+	void showsWhatAnOfflineMediumHolds() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			Path workingFolder = Files
+				.createDirectories(tempHome.toPath().resolve("release-key-ci"));
+			Map<String, String> before = contentOf(medium);
+
+			File databaseFile = new File(tempHome, "offline-media-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+			application.openPluginTool("Offline Media", "Release Key Offline Media");
+
+			assertEquals("No medium read yet: name the folder of a mounted offline medium",
+				label(frame, "lblMediumResult"), "nothing is read before a folder is named");
+			GuiActionRunner.execute(
+				() -> frame.textBox("txtMediumFolder").target().setText(medium.toString()));
+			robot.waitForIdle();
+			GuiActionRunner.execute(() -> frame.button("btnReadMedium").target().doClick());
+			robot.waitForIdle();
+
+			String result = label(frame, "lblMediumResult");
+			assertEquals(1, rowCount(frame, "tblMediumKeys"),
+				"the one key on the medium: " + result);
+			assertEquals(key.fingerprint().substring(key.fingerprint().length() - 16),
+				cell(frame, "tblMediumKeys", 0, 0));
+			assertEquals("primary key", cell(frame, "tblMediumKeys", 0, 2),
+				"exported before the primary key left, so the copy holds its secret part");
+			assertEquals("present", cell(frame, "tblMediumKeys", 0, 3));
+			assertEquals("valid", cell(frame, "tblMediumKeys", 0, 4),
+				"the revocation certificate gpg wrote verifies against the key");
+			assertEquals("never", cell(frame, "tblMediumKeys", 0, 5));
+			assertEquals("1 key(s) in " + medium + ", owner trust present", result);
+			assertEquals("Still on this machine, for step 9 of the release-key steps to remove: "
+				+ workingFolder, label(frame, "lblWorkingCopies"));
+			assertEquals(before, contentOf(medium), "the view wrote nothing onto the medium");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
 	/**
-	 * A GnuPG home written by gpg: an Ed25519 primary key that signs and certifies, a signing
-	 * subkey, and the primary key's secret part deleted, which is what is left once it was moved to
-	 * an offline medium
+	 * A GnuPG home gpg wrote a key into, with what the tests need to work on it
+	 *
+	 * @param home
+	 *            the GnuPG home
+	 * @param fingerprint
+	 *            the fingerprint of the primary key
+	 * @param passphrase
+	 *            the made-up passphrase of the key, as gpg reads it from standard input
 	 */
-	private Path gnuPgHomeWithAnOfflinePrimaryKey() throws IOException
+	private record ThrowawayKey(Path home, String fingerprint, byte[] passphrase) {
+	}
+
+	/**
+	 * A GnuPG home written by gpg: an Ed25519 primary key that signs and certifies, and a signing
+	 * subkey
+	 */
+	private ThrowawayKey gnuPgHomeWithAReleaseKey() throws IOException
 	{
 		Path home = Files.createDirectories(tempHome.toPath().resolve("gnupg-throwaway"));
 		Files.setPosixFilePermissions(home, PosixFilePermissions.fromString("rwx------"));
@@ -115,11 +184,40 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		String fingerprint = field(gpg(home, null, "--with-colons", "--list-keys"), "fpr");
 		gpg(home, passphrase, "--pinentry-mode", "loopback", "--passphrase-fd", "0",
 			"--quick-add-key", fingerprint, "ed25519", "sign", "1y");
-		String keygrip = field(
-			gpg(home, null, "--with-colons", "--with-keygrip", "--list-secret-keys", fingerprint),
-			"grp");
-		Files.delete(home.resolve("private-keys-v1.d").resolve(keygrip + ".key"));
-		return home;
+		return new ThrowawayKey(home, fingerprint, passphrase);
+	}
+
+	/**
+	 * Deletes the primary key's secret part from the home, which is what is left once it was moved
+	 * to an offline medium
+	 */
+	private void takeThePrimaryKeyOffline(final ThrowawayKey key) throws IOException
+	{
+		String keygrip = field(gpg(key.home(), null, "--with-colons", "--with-keygrip",
+			"--list-secret-keys", key.fingerprint()), "grp");
+		Files.delete(key.home().resolve("private-keys-v1.d").resolve(keygrip + ".key"));
+	}
+
+	/**
+	 * The folder of an offline medium with the copies of the key, each written by gpg with the
+	 * command the release-key steps use: the secret key, the public key, the revocation certificate
+	 * gpg made with the key, and the owner trust
+	 */
+	private Path mediumWrittenByGpg(final ThrowawayKey key) throws IOException
+	{
+		Path medium = Files
+			.createDirectories(tempHome.toPath().resolve("medium").resolve("release-key-offline"));
+		String keyId = key.fingerprint().substring(key.fingerprint().length() - 16);
+		Files.writeString(medium.resolve(keyId + "-secret.asc"),
+			gpg(key.home(), key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--armor", "--export-secret-keys", key.fingerprint()));
+		Files.writeString(medium.resolve(keyId + "-public.asc"),
+			gpg(key.home(), null, "--armor", "--export", key.fingerprint()));
+		Files.copy(key.home().resolve("openpgp-revocs.d").resolve(key.fingerprint() + ".rev"),
+			medium.resolve(keyId + "-revoke.asc"));
+		Files.writeString(medium.resolve("ownertrust.txt"),
+			gpg(key.home(), null, "--export-ownertrust"));
+		return medium;
 	}
 
 	/**
@@ -184,19 +282,20 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		return content;
 	}
 
-	private int rowCount(final FrameFixture frame)
+	private int rowCount(final FrameFixture frame, final String table)
 	{
-		return GuiActionRunner.execute(() -> frame.table("tblKeys").target().getRowCount());
+		return GuiActionRunner.execute(() -> frame.table(table).target().getRowCount());
 	}
 
-	private String cell(final FrameFixture frame, final int row, final int column)
+	private String cell(final FrameFixture frame, final String table, final int row,
+		final int column)
 	{
 		return GuiActionRunner
-			.execute(() -> String.valueOf(frame.table("tblKeys").target().getValueAt(row, column)));
+			.execute(() -> String.valueOf(frame.table(table).target().getValueAt(row, column)));
 	}
 
-	private String result(final FrameFixture frame)
+	private String label(final FrameFixture frame, final String name)
 	{
-		return GuiActionRunner.execute(() -> frame.label("lblResult").target().getText());
+		return GuiActionRunner.execute(() -> frame.label(name).target().getText());
 	}
 }
