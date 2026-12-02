@@ -74,7 +74,7 @@ public class MenuDesignerMenuContribution implements PluginMenuContribution
 	}
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -88,10 +88,16 @@ public class MenuDesignerMenuContribution implements PluginMenuContribution
 		{
 			return List.of();
 		}
-		JMenuItem menuDesigner = new JMenuItem("Menu Designer", icon);
+		JMenuItem menuDesigner = new JMenuItem("Menu Designer");
 		menuDesigner.addActionListener(
 			event -> openInternalFrame("Menu Designer", new MenuDesignerPanel()));
 		return List.of(menuDesigner);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

@@ -49,7 +49,7 @@ public class FileCryptMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -59,10 +59,16 @@ public class FileCryptMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem encryptAndDecrypt = new JMenuItem("Encrypt and Decrypt", icon);
+		JMenuItem encryptAndDecrypt = new JMenuItem("Encrypt and Decrypt");
 		encryptAndDecrypt.addActionListener(
 			event -> openInternalFrame("Encrypt and Decrypt", new FileCryptPanel()));
 		return List.of(encryptAndDecrypt);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

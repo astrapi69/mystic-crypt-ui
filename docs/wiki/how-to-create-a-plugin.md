@@ -101,7 +101,7 @@ needs, each in a class annotated `@Extension`.
 
 | Extension point | What it contributes |
 |---|---|
-| `PluginMenuContribution` | Menu items under the **Plugins** menu: `getMenuItems()`, and with `getMenuName()` a submenu of that name to group them in (without one the items go into **Plugins** directly). Submenus are sorted by name; `getAnchor()` (`FIRST`, `BEFORE`, `AFTER`, `LAST`) and `getRelativeToMenuId()` place one elsewhere. `isUsableWithoutAVault()` decides whether the items stay usable before sign-in and while the workspace is locked; it is `false` unless the plugin overrides it. |
+| `PluginMenuContribution` | Menu items under the **Plugins** menu: `getMenuItems()`, and with `getMenuName()` a submenu of that name to group them in (without one the items go into **Plugins** directly), which shows the icon `getMenuIcon()` returns. Submenus are sorted by name; `getAnchor()` (`FIRST`, `BEFORE`, `AFTER`, `LAST`) and `getRelativeToMenuId()` place one elsewhere. `isUsableWithoutAVault()` decides whether the items stay usable before sign-in and while the workspace is locked; it is `false` unless the plugin overrides it. |
 | `PluginSettingsContribution` | Settings shown under **File** > **Settings...**, tab **Plugin settings**: `getPluginId()`, `getDefaults()` (a `LinkedHashMap` keeps their order), `getDisplayName()` and a tooltip per key from `getDescription(key)`. The values are stored in `~/.config/mystic-crypt-ui/plugin-settings/<plugin.id>.properties`; the plugin reads them with `PluginSettings.load(PLUGIN_ID, defaults)`, which fills in every default the file lacks. |
 | `PluginCommandContribution` | Commands for the command line: `getCommands()` returns picocli command objects, added next to the mystic-crypt library's commands when the application runs with `--cli`. The `mystic-crypt` launcher scripts run the library's entry point only, so they do not offer them. None of the internal plugins contributes one. |
 | `VaultAccessContribution` | Entries of the plugin's own in the open database. The host hands the plugin a `VaultAccess` through `connect(...)`, which sees only the entries carrying the plugin's marker (`getEntryMarker()`), a name in the plugin's own namespace: its id without `-plugin`, then a dot, as in `lethenon.wallet`. `vaultClosing()` is called before the database is locked or closed. The rules are in [`docs/decisions/plugin-vault-access-2026-10-31.md`](https://github.com/astrapi69/mystic-crypt-ui/blob/develop/docs/decisions/plugin-vault-access-2026-10-31.md); the Lethenon plugin is the one that uses it. |
@@ -139,10 +139,16 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC", icon);
+		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC");
 		checksumAndMac.addActionListener(
 			event -> openInternalFrame("Checksum and MAC", new ChecksumAndMacPanel()));
 		return List.of(checksumAndMac);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override
@@ -176,18 +182,27 @@ without a display. Cryptography always comes from the libraries the application 
 
 # The plugin's icon
 
-Every plugin shows an icon of its own on each of its menu items. It carries the icon in its own
+Every plugin shows an icon of its own on its menu, the submenu it has under **Plugins**. The items
+in that submenu carry no plugin icon: the submenu says once whose they are, and an icon on an item
+is free to say what the item does. The plugin carries the icon in its own
 jar, as two PNG files next to its menu contribution class, in the resource directory of the same
 package: `icon-16.png`, 16 x 16 px, and `icon-32.png`, the same drawing at 32 x 32 px, both
 square and with an alpha channel. 16 px is the size of the application's own menu icons; a scaled
 screen draws 32 px in the same place.
 
 The contribution builds one icon of both images, with `java.awt.image.BaseMultiResolutionImage`
-from the JDK, and hands it to every `JMenuItem` it returns, as in the example above. The 16 px
+from the JDK, and returns it from `getMenuIcon()`, as in the example above; the host sets it on
+the plugin's submenu. The 16 px
 image comes first and decides the icon's size; Swing picks the 32 px variant itself when the screen
 is scaled, so the icon stays sharp there. `getClass().getResource(...)` looks the files up next
 to the class, through the plugin's own class loader, so two plugins never see each other's
-`icon-16.png`. `PluginMenuContribution` has no method for an icon: the icon belongs to the items.
+`icon-16.png`.
+
+`getMenuIcon()` is a default method that returns no icon. A plugin that does not override it, or
+that was built before the method existed, keeps working and has a submenu without an icon; the host
+changes nothing on the items a plugin hands it, so an icon such a plugin set on its items stays
+there. A plugin that returns no name from `getMenuName()` has no submenu, and so no place for the
+icon.
 
 The internal plugins' icons are drawn in the style of the application icon: the same dark tile
 with its light edge, the same teal (`#35d0bd`), a 16 unit grid with the picture on columns and
@@ -195,9 +210,11 @@ rows 3 to 12. Their SVG sources, and how the PNG files are made from them, are i
 [`design/plugin-icons/`](https://github.com/astrapi69/mystic-crypt-ui/tree/develop/design/plugin-icons).
 A new internal plugin gets its icon the same way. Two tests notice one that does not:
 `EveryPluginCarriesItsIconTest` checks in the everyday build that every plugin under `plugins/` has
-both images, its SVG source and the two `getResource` calls; the end-to-end test
-`EveryPluginShowsAnIconOfItsOwnUiTest` installs every plugin's zip and fails for a menu item without
-an icon, without the 32 px variant, or with a picture another plugin already shows.
+both images, its SVG source and the two `getResource` calls, and that a plugin with a menu returns
+the icon from `getMenuIcon()` and sets it on no item; the end-to-end test
+`EveryPluginShowsAnIconOfItsOwnUiTest` installs every plugin's zip and fails for a plugin menu
+without an icon, without the 32 px variant or with a picture another plugin already shows, and for
+an item that shows its plugin's picture again.
 
 A plugin that brings no menu and only an action on an entry (`EntryActionContribution`) builds the
 icon the same way, next to that class, and returns it from `getIcon()`; the host sets it on the

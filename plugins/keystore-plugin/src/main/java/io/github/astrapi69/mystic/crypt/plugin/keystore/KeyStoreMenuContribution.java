@@ -68,7 +68,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -78,12 +78,18 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem manageKeyStore = new JMenuItem("Manage Key Store", icon);
+		JMenuItem manageKeyStore = new JMenuItem("Manage Key Store");
 		manageKeyStore
 			.addActionListener(event -> openInternalFrame("Manage Key Store", new KeyStorePanel()));
-		JMenuItem createKeyStore = new JMenuItem("Create Key Store...", icon);
+		JMenuItem createKeyStore = new JMenuItem("Create Key Store...");
 		createKeyStore.addActionListener(event -> openCreateWizard());
 		return List.of(manageKeyStore, createKeyStore);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

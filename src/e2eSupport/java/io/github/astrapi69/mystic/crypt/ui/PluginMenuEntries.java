@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import javax.swing.Icon;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
@@ -85,6 +86,27 @@ final class PluginMenuEntries
 				}
 			}
 			return itemsByPlugin;
+		});
+	}
+
+	/**
+	 * The icon each plugin's submenu of the Plugins menu shows, by the submenu's text. A submenu
+	 * without an icon is in the answer too, with {@code null}
+	 *
+	 * @return the icons by plugin submenu, in menu order
+	 */
+	static Map<String, Icon> iconsOfThePluginSubmenus()
+	{
+		return GuiActionRunner.execute(() -> {
+			Map<String, Icon> iconByPlugin = new LinkedHashMap<>();
+			for (Component child : pluginsMenuComponents())
+			{
+				if (child instanceof JMenu pluginSubmenu)
+				{
+					iconByPlugin.put(pluginSubmenu.getText(), pluginSubmenu.getIcon());
+				}
+			}
+			return iconByPlugin;
 		});
 	}
 

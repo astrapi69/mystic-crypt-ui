@@ -61,7 +61,7 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -71,15 +71,21 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem simpleObfuscation = new JMenuItem("Simple Obfuscation", icon);
+		JMenuItem simpleObfuscation = new JMenuItem("Simple Obfuscation");
 		simpleObfuscation
 			.addActionListener(event -> openInternalFrame("Simple Obfuscation", new RulePanel()));
 
-		JMenuItem operatedObfuscation = new JMenuItem("Operated Obfuscation", icon);
+		JMenuItem operatedObfuscation = new JMenuItem("Operated Obfuscation");
 		operatedObfuscation.addActionListener(
 			event -> openInternalFrame("Operated Obfuscation", new OperationRulePanel()));
 
 		return List.of(simpleObfuscation, operatedObfuscation);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

@@ -28,16 +28,19 @@ rectangles, no font, no icon set, no template.
 
 Each plugin carries its two images in its own jar, next to its menu contribution class:
 `plugins/<plugin>/src/main/resources/<the contribution's package>/icon-16.png` and `icon-32.png`,
-square and with an alpha channel. The contribution sets them on every menu item it returns, as one
-`BaseMultiResolutionImage`, so a scaled screen draws the 32 px image
+square and with an alpha channel. The contribution returns them from `getMenuIcon()`, as one
+`BaseMultiResolutionImage`, so a scaled screen draws the 32 px image; the host shows the icon on
+the plugin's submenu of the Plugins menu, and the items in it carry no plugin icon
 (`docs/wiki/how-to-create-a-plugin.md`, "The plugin's icon").
 
 Two tests keep it that way for every directory under `plugins/`:
 - `EveryPluginCarriesItsIconTest`, in the everyday build: both images, square and with a
-  transparent corner; this SVG; and the contribution reading both images next to itself.
-- `EveryPluginShowsAnIconOfItsOwnUiTest`, end to end: every clickable item of every plugin submenu
-  carries the 16 px icon with its 32 px variant, read from the built zip, and no two plugins show
-  the same picture.
+  transparent corner; this SVG; the contribution reading both images next to itself; and, for a
+  plugin with a menu, the contribution returning the icon from `getMenuIcon()` and setting it on no
+  item.
+- `EveryPluginShowsAnIconOfItsOwnUiTest`, end to end: every plugin submenu carries the 16 px icon
+  with its 32 px variant, read from the built zip, no two plugins show the same picture, and no
+  item of a submenu shows its plugin's picture again.
 
 A plugin with no menu and only an action on an entry (the Wi-Fi QR plugin, #1120) carries the two
 images next to its `EntryActionContribution` instead, returns the icon from `getIcon()`, and the host
