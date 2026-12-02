@@ -538,6 +538,13 @@ Among the workflows under `.github/workflows/`:
   not covered / total into the job summary from `build/reports/pitest/mutations.xml`, and
   uploads the HTML report. It is kept off the push path on purpose: PIT reruns the
   covering tests for every mutation, so it is far slower than a normal build.
+- **`reproducible-build.yml`** ("Reproducible build"), on `workflow_dispatch` and on pull requests that
+  change the workflow, `scripts/double-build.sh` or `gradle/reproducible-archives.gradle`, never on a push.
+  It runs `scripts/double-build.sh` in its `archives` mode: the host jars and every plugin zip are built
+  twice from one commit, the second time in another language, time zone and directory, and compared by
+  SHA-256. An artifact that differs, or that only one build has, fails the job; the table goes into the
+  job summary. `-f commit=<tag or commit>` builds another commit than the head. The installer is not
+  compared (#920).
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of

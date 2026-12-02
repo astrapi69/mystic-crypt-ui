@@ -1,0 +1,102 @@
+# Builds what the application ships twice from one commit and compares the two builds by SHA-256: the host jars and
+# every plugin zip, the second build in another language, another time zone and another directory
+# (scripts/double-build.sh in its archives mode, #920). An artifact that differs, or that only one build has, fails
+# the job and is named in its summary.
+#
+# On demand, not on every push:
+#   gh workflow run reproducible-build.yml --ref develop
+#   gh workflow run reproducible-build.yml --ref develop -f commit=<tag or commit>
+# It also runs on a pull request that changes this setup itself, so that such a change shows the result on its own
+# head.
+#
+# The installer is not compared: it records the directory and the clock of its build, and the jars in it carry a
+# signature (#920).
+
+name: Reproducible build
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'The tag or commit to build twice; empty: the head of the ref the run is started on'
+        required: false
+        default: ''
+  pull_request:
+    branches: [ develop ]
+    paths:
+      - '.github/workflows/reproducible-build.yml'
+      - 'scripts/double-build.sh'
+      - 'gradle/reproducible-archives.gradle'
+
+permissions:
+  contents: read
+
+# a newer push to a pull request makes its older run pointless; a run started by hand is never cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  double-build:
+    name: double build
+    runs-on: ubuntu-latest
+    # two builds of the host and of every plugin, one after the other
+    timeout-minutes: 90
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # every tag and commit, since the one to build can be another than the head
+          fetch-depth: 0
+      - name: Give every step a temporary directory on the runner's work disk
+        # the two builds stand in two trees with a Gradle user home each, under TMPDIR
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          df -h "$RUNNER_TEMP" /tmp
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        # v5.0.2, not v6: from v6 the action bundles a proprietary caching component (the maintainer's decision F2,
+        # 2026-11-20), as in gradle.yml
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Install the two locales the two builds run in
+        run: |
+          sudo locale-gen de_DE.UTF-8 en_US.UTF-8
+          locale -a
+      - name: Fetch the wrapper's Gradle once, for both builds
+        # double-build.sh links the wrapper directory of this Gradle user home into the home of each build
+        run: ./gradlew --version
+      - name: Build twice and compare
+        env:
+          COMMIT: ${{ inputs.commit }}
+          # a runner starts without the dependency cache the script otherwise builds offline from
+          DOUBLE_BUILD_ONLINE: '1'
+        run: |
+          commit="$(git rev-parse --verify "${COMMIT:-HEAD}^{commit}")"
+          echo "building $commit twice"
+          # A keystore made for this run and gone with the runner. It signs only where the commit carries a release
+          # version; its one password exists in this step's environment alone and is never printed.
+          password="$(openssl rand -hex 24)"
+          export MYSTIC_CRYPT_STORE_PASSWORD="$password" MYSTIC_CRYPT_KEY_PASSWORD="$password"
+          keytool -genkeypair -alias throwaway -keyalg RSA -keysize 3072 -validity 2 -dname "CN=throwaway" \
+            -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" \
+            -storepass:env MYSTIC_CRYPT_STORE_PASSWORD -keypass:env MYSTIC_CRYPT_KEY_PASSWORD
+          code=0
+          scripts/double-build.sh "$GITHUB_WORKSPACE" "$commit" "$JAVA_HOME" "$RUNNER_TEMP/throwaway.p12" throwaway \
+            archives > double-build.txt 2>&1 || code=$?
+          cat double-build.txt
+          {
+            echo "Two builds of \`$commit\`, exit code $code of scripts/double-build.sh:"
+            echo '```'
+            grep -v '^work directory' double-build.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
