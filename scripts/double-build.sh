@@ -6,6 +6,9 @@
 #
 # Usage: double-build.sh <repository> <commit> <java home> <keystore> <alias> [archives|installer]
 # archives: the host jars and the plugin zips only, no izpack (a release version signs the jars in this mode too)
+# Exit code 0: every artifact of build 1 is in build 2 and identical; 1: an artifact differs, only one build has
+# it, or none was compared; 2: a build failed, or a locale is missing. The installer mode ends with 1 as long as the
+# signed jars and the installer differ between two builds (#920).
 # The keystore is a throwaway one; its two passwords come from MYSTIC_CRYPT_STORE_PASSWORD and
 # MYSTIC_CRYPT_KEY_PASSWORD in the environment, as scripts/with-signing-passwords.sh hands them over, and
 # never on a command line (AG-036).
@@ -23,8 +26,9 @@
 # DOUBLE_BUILD_INIT: optional init script for the measurement.
 set -uo pipefail
 repo=$1; commit=$2; java=$3; keystore=$4; alias=$5; mode=${6:-installer}
-# offline in the archives mode: everything it needs is in the Gradle cache, and Central throttles
-offline=(); [ "$mode" = archives ] && offline=(--offline)
+# offline in the archives mode: everything it needs is in the Gradle cache, and Central throttles.
+# DOUBLE_BUILD_ONLINE: set, the archives mode may download, for a machine that starts without that cache (a CI runner).
+offline=(); [ "$mode" = archives ] && [ -z "${DOUBLE_BUILD_ONLINE:-}" ] && offline=(--offline)
 init=(); [ -n "${DOUBLE_BUILD_INIT:-}" ] && init=(-I "$DOUBLE_BUILD_INIT")
 sign=("-Prelease.mystic-crypt.store.file=$keystore" -Prelease.mystic-crypt.store.type=PKCS12
 	"-Prelease.mystic-crypt.key.alias=$alias")
@@ -96,4 +100,18 @@ differing = [n for n in na if n in nb and a.read(n) != b.read(n)]
 print(f"    entries whose content differs: {len(differing)}: {differing[:12]}")
 PY
 done
+join -j 2 -v 1 "$work/sha1.txt" "$work/sha2.txt" | awk '{print "only in build 1: " $1}'
+join -j 2 -v 2 "$work/sha1.txt" "$work/sha2.txt" | awk '{print "only in build 2: " $1}'
 echo "work directory: $work"
+compared=$(join -j 2 "$work/sha1.txt" "$work/sha2.txt" | wc -l)
+different=$(join -j 2 "$work/sha1.txt" "$work/sha2.txt" | awk '$2 != $3' | wc -l)
+alone=$(join -j 2 -v 1 -v 2 "$work/sha1.txt" "$work/sha2.txt" | wc -l)
+if [ "$compared" -eq 0 ] && [ "$alone" -eq 0 ]; then
+	echo "no artifact was compared"
+	exit 1
+fi
+if [ "$different" -gt 0 ] || [ "$alone" -gt 0 ]; then
+	echo "$different of $compared artifacts differ, $alone in one build only"
+	exit 1
+fi
+echo "$compared artifacts, all identical"

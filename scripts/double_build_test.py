@@ -27,13 +27,15 @@ STUB_GRADLEW = """#!/bin/sh
   for argument in "$@"; do printf 'ARG=%s\\n' "$argument"; done
 } >> "$STUB_LOG"
 mkdir -p build/libs build/signed build/distributions
+if [ -n "${STUB_BUILDS_NOTHING-}" ]; then exit 0; fi
 echo jar > build/libs/mystic-crypt-ui-1.jar
 echo all > build/libs/mystic-crypt-ui-1-all.jar
 echo signed > build/signed/mystic-crypt-ui-1.jar
 echo installer > build/distributions/mystic-crypt-ui-1-installer.jar
 for plugin in plugins/*/; do
   mkdir -p "${plugin}build/plugin-dist"
-  echo zip > "${plugin}build/plugin-dist/$(basename "$plugin").zip"
+  echo "zip ${STUB_DIFFERS:+$TZ}" > "${plugin}build/plugin-dist/$(basename "$plugin").zip"
+  if [ "${STUB_EXTRA_IN-}" = "$TZ" ]; then echo extra > "${plugin}build/plugin-dist/extra.zip"; fi
 done
 """
 
@@ -92,7 +94,7 @@ class DoubleBuildTest(unittest.TestCase):
                    TMPDIR=str(self.root / "tmp"), MYSTIC_CRYPT_STORE_PASSWORD=self.store_password,
                    MYSTIC_CRYPT_KEY_PASSWORD=self.key_password)
         # the slot of the machine that runs the suite decides nothing: each test sets what it needs
-        for name in ("GRADLE_RO_DEP_CACHE", "GRADLE_SLOT", "GRADLE_SLOT_RUNNER"):
+        for name in ("GRADLE_RO_DEP_CACHE", "GRADLE_SLOT", "GRADLE_SLOT_RUNNER", "DOUBLE_BUILD_ONLINE"):
             env.pop(name, None)
         if extra_env:
             env.update(extra_env)
@@ -119,6 +121,39 @@ class DoubleBuildTest(unittest.TestCase):
         calls = self.calls_of("archives")
         self.assertEqual(len(calls), 6, "per build: publish, one plugin zip, jar withAllDependendiesJar")
         self.assert_every_call_names_the_throwaway_keystore(calls)
+
+    def test_two_builds_that_agree_end_green_and_say_how_many_artifacts_were_compared(self):
+        result = self.run_script("archives")
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("3 artifacts, all identical", result.stdout)
+
+    def test_what_makes_the_double_build_red(self):
+        cases = [("an artifact differs", {"STUB_DIFFERS": "1"},
+                  ["alpha-plugin.zip", "DIFFERENT", "1 of 3 artifacts differ"]),
+                 ("an artifact only the second build has", {"STUB_EXTRA_IN": "Pacific/Auckland"},
+                  ["only in build 2: extra.zip", "1 in one build only"]),
+                 ("an artifact only the first build has", {"STUB_EXTRA_IN": "Europe/Berlin"},
+                  ["only in build 1: extra.zip", "1 in one build only"]),
+                 ("no artifact at all", {"STUB_BUILDS_NOTHING": "1"}, ["no artifact was compared"])]
+        for name, stub, expected in cases:
+            with self.subTest(name):
+                result = self.run_script("archives", stub)
+
+                self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+                for text in expected:
+                    self.assertIn(text, result.stdout)
+
+    def test_the_archives_mode_is_offline_unless_it_is_told_to_go_online(self):
+        self.assertTrue(all("--offline" in call["args"] for call in self.calls_of("archives")))
+        self.stub_log.unlink()
+
+        result = self.run_script("archives", {"DOUBLE_BUILD_ONLINE": "1"})
+
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        online = parse_calls(self.stub_log)
+        self.assertEqual(len(online), 6)
+        self.assertTrue(all("--offline" not in call["args"] for call in online))
 
     def test_each_build_has_a_gradle_user_home_of_its_own_and_not_the_inherited_one(self):
         calls = self.calls_of("installer")
