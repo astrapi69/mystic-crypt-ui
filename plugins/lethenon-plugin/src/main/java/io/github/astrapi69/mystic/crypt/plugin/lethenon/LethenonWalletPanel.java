@@ -99,11 +99,14 @@ public class LethenonWalletPanel extends JPanel
 	private final JMComboBox<VaultWallet, ComboBoxModel<VaultWallet>> cbxWallet = new JMComboBox<>(
 		walletChoices);
 
-	private final JMTextField txtWalletTitle;
-
-	private final JMTextField txtNetwork;
-
+	/**
+	 * The address, short or whole as the model says (A3 of #804); "Copy address" copies it whole
+	 * either way
+	 */
 	private final JTextArea txtAddress = message("txtAddress", false);
+
+	/** Shows the address whole, or short again */
+	private JButton btnShowWholeAddress;
 
 	/** The address as a QR code, for a phone to read off the screen (#874) */
 	private final JLabel lblAddressQr = new JLabel();
@@ -215,10 +218,6 @@ public class LethenonWalletPanel extends JPanel
 		this.ui = ui;
 		this.locale = locale;
 		backup = new LethenonBackupPanel(vault, locale, this::refresh);
-		txtWalletTitle = AnswerFields.readOnly("txtWalletTitle",
-			text("lethenon.wallet.tooltip.title", "the name of this wallet's entry in the vault"));
-		txtNetwork = AnswerFields.readOnly("txtNetwork", text("lethenon.wallet.tooltip.network",
-			"the network this wallet is meant for, as recorded on its entry"));
 		txtAddress.setToolTipText(text("lethenon.wallet.tooltip.address",
 			"your address: give it to whoever pays you; it is public and opens nothing"));
 		txtAddress.setFont(new Font(Font.MONOSPACED, Font.PLAIN, txtAddress.getFont().getSize()));
@@ -472,17 +471,40 @@ public class LethenonWalletPanel extends JPanel
 	private void showChosen()
 	{
 		VaultWallet chosen = modelObject.getChosen();
-		AnswerFields.setText(txtWalletTitle, chosen == null ? "" : chosen.title());
-		AnswerFields.setText(txtNetwork,
-			chosen == null ? "" : WalletNetwork.nameOf(chosen.network(), locale));
-		txtAddress.setText(chosen == null ? "" : chosen.address());
-		showTheAddressQrCode(chosen == null ? "" : chosen.address());
+		showTheAddress();
+		showTheAddressQrCode(chosenAddress());
 		NetworkKind network = NetworkKind.of(chosen == null ? "" : chosen.network());
 		network.paint(lblNetworkBadge, locale);
 		txtRiskNote.setText(network.riskNote(locale));
 		showTheBackupNotice(chosen);
 		btnRemoveWords.setVisible(chosen != null && vault.keepsWords(chosen.id()));
 		readTheBalance(chosen);
+	}
+
+	/** The whole address of the wallet shown, empty while none is */
+	private String chosenAddress()
+	{
+		VaultWallet chosen = modelObject.getChosen();
+		return chosen == null ? "" : chosen.address();
+	}
+
+	/**
+	 * Shows the address short, its beginning, its end and its length, or whole when the model says
+	 * so, and names the button after what it does next
+	 */
+	private void showTheAddress()
+	{
+		boolean whole = modelObject.isWholeAddressShown();
+		txtAddress.setText(whole ? chosenAddress() : LongValues.shortened(chosenAddress(), locale));
+		btnShowWholeAddress.setText(whole
+			? text("lethenon.wallet.button.show.address.short", "Show the address short")
+			: text("lethenon.wallet.button.show.whole.address", "Show the whole address"));
+	}
+
+	private void onShowWholeAddress()
+	{
+		modelObject.setWholeAddressShown(!modelObject.isWholeAddressShown());
+		showTheAddress();
 	}
 
 	/** Shows the address as a QR code, and nothing while there is no address */
@@ -907,18 +929,18 @@ public class LethenonWalletPanel extends JPanel
 		cbxWallet.addActionListener(event -> showChosen());
 		view.add(new JLabel(text("lethenon.wallet.label.choose", "Wallet:")));
 		view.add(cbxWallet, ToolForm.FIELD);
-		view.add(new JLabel(text("lethenon.wallet.label.title", "Entry:")));
-		view.add(txtWalletTitle, ToolForm.FIELD);
-		view.add(new JLabel(text("lethenon.wallet.label.network", "Network:")));
-		view.add(txtNetwork, ToolForm.FIELD);
 		view.add(new JLabel(text("lethenon.wallet.label.address", "Your address (public):")));
 		view.add(txtAddress, ToolForm.FIELD + ", wmin 0");
-		view.add(
-			ToolForm.buttons(AnswerFields.copyButton("btnCopyAddress", txtAddress::getText,
+		btnShowWholeAddress = LethenonSwing.button("btnShowWholeAddress",
+			text("lethenon.wallet.button.show.whole.address", "Show the whole address"),
+			event -> onShowWholeAddress(), text("lethenon.wallet.tooltip.show.whole.address",
+				"show the whole address, to compare it character by character, or short again"));
+		view.add(ToolForm.buttons(
+			AnswerFields.copyButton("btnCopyAddress", this::chosenAddress,
 				text("lethenon.wallet.tooltip.copy.address",
 					"copy the whole address, to give it to whoever pays you"),
-				locale)),
-			ToolForm.BUTTON_ROW);
+				locale),
+			btnShowWholeAddress), ToolForm.BUTTON_ROW);
 		view.add(lblAddressQr, ToolForm.BUTTON_ROW + ", hidemode 3");
 		txtBackupNotice.setToolTipText(text("lethenon.wallet.tooltip.backup.notice",
 			"whether your 24 words were checked, and when"));

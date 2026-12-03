@@ -118,12 +118,16 @@ class AddressMismatchTest
 	void theOverview_followsAReplacement()
 	{
 		LethenonWalletPanel overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
-		assertEquals(foreign, Windows.textOf(overview, "txtAddress"));
+		assertEquals(foreign, overview.getModelObject().getChosen().address());
+		assertEquals(LongValues.shortened(foreign, Locale.ENGLISH),
+			Windows.textOf(overview, "txtAddress"));
 		vault.askWhenTheAddressDiffers(mismatch -> AddressMismatchQuestion.Answer.REPLACE);
 
 		String actual = vault.open(created.id(), PASSWORD).wallet().address().toText();
 
-		assertEquals(actual, Windows.textOf(overview, "txtAddress"));
+		assertEquals(actual, overview.getModelObject().getChosen().address());
+		assertEquals(LongValues.shortened(actual, Locale.ENGLISH),
+			Windows.textOf(overview, "txtAddress"));
 	}
 
 	@Test
