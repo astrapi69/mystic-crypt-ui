@@ -9,6 +9,9 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
 
 - **The JDK** that `.sdkmanrc` names: `sdk env` sets the shell to it. The `Makefile` uses it from
   `~/.sdkman/candidates/java/` when it is there and falls back to the shell's `JAVA_HOME` otherwise.
+  `gradle.yml` and `e2e.yml` run `scripts/check_jdk_build.py` right after setting up Java: a run on another
+  version, build or vendor than `.sdkmanrc` names is red there, since actions/setup-java reads only the first three
+  numbers of its version (#920).
 - **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
   and a window manager of its own with them and never uses the display of your desktop.
 - **`python3`** for the script test suites that `make plugins` runs (its rule in the `Makefile` lists

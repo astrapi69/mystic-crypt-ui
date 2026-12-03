@@ -53,6 +53,12 @@ jobs:
         with:
           java-version-file: '.sdkmanrc'
           distribution: 'temurin'
+      - name: Check that the JDK is the build .sdkmanrc names
+        # setup-java reads .sdkmanrc's 25.0.5.0+8 as 25.0.5 and takes whichever 25.0.5 build the runner carries; on
+        # 2026-12-03 that was 25.0.5.1+2. A run on another JDK than the release is built with is red here (#920).
+        # shell: bash for pipefail, so the check's exit code is not lost in tee
+        shell: bash
+        run: python3 scripts/check_jdk_build.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Setup Gradle
         # v5.0.2, not v6: from v6 the action bundles a proprietary caching component (the maintainer's decision F2, 2026-11-20).
         # v5.0.2 lies in the range of GHSA-chpw-2mqm-95cc (fixed in 6.4.1), which affects only the two-workflow
