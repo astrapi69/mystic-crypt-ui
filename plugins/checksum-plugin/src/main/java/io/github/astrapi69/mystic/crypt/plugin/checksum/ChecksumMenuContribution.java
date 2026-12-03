@@ -64,7 +64,7 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	}
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -74,10 +74,10 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem verifyChecksum = new JMenuItem("Verify Checksum", icon);
+		JMenuItem verifyChecksum = new JMenuItem("Verify Checksum");
 		verifyChecksum
 			.addActionListener(event -> openInternalFrame("Verify Checksum", new ChecksumPanel()));
-		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC", icon);
+		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC");
 		checksumAndMac.addActionListener(
 			event -> openInternalFrame("Checksum and MAC", new ChecksumAndMacPanel()));
 		return List.of(verifyChecksum, checksumAndMac);
@@ -93,6 +93,12 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
 			true);
 		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

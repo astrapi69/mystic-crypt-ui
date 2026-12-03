@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import java.util.List;
 
+import javax.swing.Icon;
 import javax.swing.JMenuItem;
 
 import org.pf4j.ExtensionPoint;
@@ -54,6 +55,26 @@ public interface PluginMenuContribution extends ExtensionPoint
 	 * @return the submenu name, or {@code null} to add the items ungrouped
 	 */
 	default String getMenuName()
+	{
+		return null;
+	}
+
+	/**
+	 * Gets the icon of this plugin's own submenu under the "Plugins" menu: the plugin's icon, which
+	 * says whose entries the submenu holds. The host shows it on the submenu that
+	 * {@link #getMenuName()} names; a plugin whose items are added ungrouped has no submenu to show
+	 * it on.
+	 * <p>
+	 * The items a plugin contributes carry no plugin icon: an icon on an item says what the item
+	 * does, not which plugin it belongs to, and the same picture before every entry of a submenu
+	 * says nothing the submenu does not say already.
+	 * <p>
+	 * A default method, so a plugin written before it existed keeps working and has a submenu
+	 * without an icon.
+	 *
+	 * @return the icon of the submenu, or {@code null} for a submenu without one
+	 */
+	default Icon getMenuIcon()
 	{
 		return null;
 	}

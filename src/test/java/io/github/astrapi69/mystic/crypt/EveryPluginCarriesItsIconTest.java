@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,8 +47,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * Every internal plugin under {@code plugins/} carries its own icon and sets it on its menu items
- * (#1192), so a new plugin without one turns this red instead of showing a bare menu entry.
+ * Every internal plugin under {@code plugins/} carries its own icon and gives it to its menu, the
+ * submenu the host builds for it, and to none of its menu items (#1192), so a new plugin without
+ * one turns this red instead of showing a bare menu entry.
  * <p>
  * The test reads the plugin directories, the way {@link PublicPluginGrantTest} does: the plugins
  * are not on this suite's class path. Per plugin it checks the two images next to its menu
@@ -126,6 +128,52 @@ class EveryPluginCarriesItsIconTest
 			assertEquals(1, reads, plugin + " reads " + imageName(size) + " " + reads
 				+ " times next to its contribution, once is right");
 		}
+	}
+
+	@ParameterizedTest(name = "{0} gives its icon to its menu and to none of its menu items")
+	@MethodSource("pluginsWithAMenu")
+	void everyPluginWithAMenu_givesItsIconToItsMenu_andToNoMenuItem(final String plugin)
+		throws IOException
+	{
+		String contribution = Files.readString(contributionOf(plugin));
+
+		assertTrue(
+			Pattern.compile("public\\s+Icon\\s+getMenuIcon\\(\\)\\s*\\{\\s*return\\s+icon;\\s*\\}")
+				.matcher(contribution).find(),
+			plugin + " does not hand its icon to the host with getMenuIcon()");
+		assertFalse(
+			Pattern.compile("JMenuItem\\([^;]*,\\s*icon\\s*\\)").matcher(contribution).find(),
+			plugin + " still sets its icon on a menu item; the submenu shows it once");
+	}
+
+	@Test
+	@DisplayName("the plugins with a menu are read, so an empty answer cannot pass for a clean one")
+	void theScan_readsThePluginsWithAMenu()
+	{
+		List<String> withAMenu = pluginsWithAMenu().toList();
+
+		assertTrue(withAMenu.size() >= 15,
+			"only " + withAMenu.size()
+				+ " plugins with a menu were scanned, and this repository had 15 when the test was "
+				+ "written: " + withAMenu);
+		assertTrue(withAMenu.contains("checksum-plugin"), withAMenu.toString());
+		assertFalse(withAMenu.contains("wifi-qr-plugin"),
+			"the Wi-Fi plugin brings an action on an entry and no menu");
+	}
+
+	static Stream<String> pluginsWithAMenu()
+	{
+		return plugins().filter(plugin -> {
+			try
+			{
+				return !sourcesImplementing(PLUGINS.resolve(plugin).resolve("src/main/java"),
+					"PluginMenuContribution").isEmpty();
+			}
+			catch (IOException exception)
+			{
+				throw new UncheckedIOException(exception);
+			}
+		});
 	}
 
 	static Stream<String> plugins()

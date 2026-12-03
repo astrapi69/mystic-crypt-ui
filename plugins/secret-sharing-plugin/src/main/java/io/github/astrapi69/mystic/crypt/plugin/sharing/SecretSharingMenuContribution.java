@@ -49,7 +49,7 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -59,10 +59,16 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem splitAndCombine = new JMenuItem("Split and Combine", icon);
+		JMenuItem splitAndCombine = new JMenuItem("Split and Combine");
 		splitAndCombine.addActionListener(
 			event -> openInternalFrame("Split and Combine", new SecretSharingPanel()));
 		return List.of(splitAndCombine);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

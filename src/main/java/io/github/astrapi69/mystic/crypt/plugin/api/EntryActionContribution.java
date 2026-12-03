@@ -53,7 +53,7 @@ public interface EntryActionContribution extends ExtensionPoint
 	String getActionName();
 
 	/**
-	 * The plugin's icon, the same a plugin with a menu sets on its menu items (#1192): its
+	 * The plugin's icon, the same a plugin with a menu shows on its submenu (#1192): its
 	 * {@code icon-16.png} and {@code icon-32.png}, read next to the contribution class, as one
 	 * {@code BaseMultiResolutionImage}
 	 *

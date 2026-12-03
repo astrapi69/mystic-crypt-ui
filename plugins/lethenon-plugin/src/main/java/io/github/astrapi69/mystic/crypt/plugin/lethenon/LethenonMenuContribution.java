@@ -70,7 +70,7 @@ public class LethenonMenuContribution implements PluginMenuContribution
 	public static final String WALLET_KEY = "lethenon.menu.item.wallet";
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -126,9 +126,15 @@ public class LethenonMenuContribution implements PluginMenuContribution
 		final Supplier<Component> panel, final boolean withBadge)
 	{
 		String title = LethenonMessages.getString(key, defaultTitle);
-		JMenuItem item = new JMenuItem(title, icon);
+		JMenuItem item = new JMenuItem(title);
 		item.addActionListener(event -> openInternalFrame(title, panel.get(), withBadge));
 		return item;
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

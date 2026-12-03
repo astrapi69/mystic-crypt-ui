@@ -63,7 +63,7 @@ public class PasswordHashMenuContribution implements PluginMenuContribution
 	}
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -73,10 +73,16 @@ public class PasswordHashMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem passwordHashing = new JMenuItem("Password Hashing", icon);
+		JMenuItem passwordHashing = new JMenuItem("Password Hashing");
 		passwordHashing.addActionListener(
 			event -> openInternalFrame("Password Hashing", new PasswordHashPanel()));
 		return List.of(passwordHashing);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

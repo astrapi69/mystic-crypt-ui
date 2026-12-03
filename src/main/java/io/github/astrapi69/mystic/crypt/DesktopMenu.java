@@ -716,6 +716,7 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 					// group this plugin's items under its own submenu of the "Plugins" menu
 					JMenu pluginSubmenu = new JMenu(menuName);
 					pluginSubmenu.setName(menuName);
+					pluginSubmenu.setIcon(contribution.getMenuIcon());
 					items.forEach(pluginSubmenu::add);
 					if (contribution.isUsableWithoutAVault())
 					{

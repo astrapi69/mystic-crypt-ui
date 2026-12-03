@@ -53,7 +53,7 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -64,16 +64,22 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem status = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"), icon);
+			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"));
 		status.addActionListener(event -> open(
 			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
 			ReleaseKeyStatusPanel::new));
 		JMenuItem offlineMedia = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"), icon);
+			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"));
 		offlineMedia.addActionListener(event -> open(
 			ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
 			OfflineMediaPanel::new));
 		return List.of(status, offlineMedia);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

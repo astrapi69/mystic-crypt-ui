@@ -37,7 +37,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,9 +57,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * Every plugin under {@code plugins/} shows an icon of its own on its menu items (#1192): each item
- * a user clicks in a plugin's submenu of the "Plugins" menu carries a 16 px icon with a 32 px
- * variant for a scaled screen, and no two plugins show the same picture.
+ * Every plugin under {@code plugins/} shows an icon of its own on its menu (#1192): the submenu a
+ * plugin has in the "Plugins" menu carries a 16 px icon with a 32 px variant for a scaled screen,
+ * no two plugins show the same picture, and no item a user clicks in a submenu shows the plugin's
+ * picture again, since the submenu says once whose items they are.
  * <p>
  * The plugins are read from the directory and installed from their built zips, the way a user
  * installs them, so a new plugin is measured here by existing, and its icon is looked up through
@@ -78,29 +78,31 @@ class EveryPluginShowsAnIconOfItsOwnUiTest extends AbstractUiTest
 	private static final int SCALED_ICON_SIZE = 32;
 
 	@Test
-	@DisplayName("every plugin under plugins/ shows an icon of its own on every menu item")
-	void everyPluginShowsAnIconOfItsOwnOnEveryMenuItem() throws Exception
+	@DisplayName("every plugin under plugins/ shows an icon of its own on its menu, and on none of its items")
+	void everyPluginShowsAnIconOfItsOwnOnItsMenu_andOnNoneOfItsItems() throws Exception
 	{
 		List<String> installed = installEveryPluginRequiringItBuilt(Set.of());
 		File databaseFile = new File(tempHome, "plugin-icons.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD).showMainFrame();
 
-		Map<String, List<ItemIcon>> iconsByPlugin = iconsByPlugin();
+		Map<String, Icon> iconByPlugin = PluginMenuEntries.iconsOfThePluginSubmenus();
 		List<String> withoutAMenu = installed.stream().filter(plugin -> !bringsAMenu(plugin))
 			.toList();
-		assertEquals(installed.size() - withoutAMenu.size(), iconsByPlugin.size(),
+		assertEquals(installed.size() - withoutAMenu.size(), iconByPlugin.size(),
 			"every plugin under plugins/ with a menu contribution must have its submenu in the "
 				+ "Plugins menu, installed: " + installed + ", without a menu (their entry action "
 				+ "carries the icon, WifiQrPluginUiTest): " + withoutAMenu + ", submenus: "
-				+ iconsByPlugin.keySet());
+				+ iconByPlugin.keySet());
 
 		List<String> defects = new ArrayList<>();
-		iconsByPlugin.values().forEach(
-			itemIcons -> itemIcons.forEach(itemIcon -> defectOf(itemIcon).ifPresent(defects::add)));
-		assertEquals(List.of(), defects, "every plugin menu item must carry the plugin's icon");
+		iconByPlugin.forEach((plugin, icon) -> defectOf(plugin, icon).ifPresent(defects::add));
+		assertEquals(List.of(), defects, "every plugin's menu must carry the plugin's icon");
 
-		assertEquals(Map.of(), sharedPictures(iconsByPlugin),
+		assertEquals(List.of(), itemsShowingThePictureOfTheirMenu(iconByPlugin),
+			"no menu item may show its plugin's icon again, the plugin's menu shows it once");
+
+		assertEquals(Map.of(), sharedPictures(iconByPlugin),
 			"no two plugins may show the same picture");
 	}
 
@@ -131,45 +133,52 @@ class EveryPluginShowsAnIconOfItsOwnUiTest extends AbstractUiTest
 		}
 	}
 
-	/** A menu item of a plugin's submenu with the icon it shows */
-	private record ItemIcon(String plugin, String item, Icon icon) {
-		String where()
-		{
-			return "'" + item + "' in the plugin menu '" + plugin + "'";
-		}
-	}
-
-	private static Map<String, List<ItemIcon>> iconsByPlugin()
+	/**
+	 * The items that show the picture of their plugin's menu again, each as the place it stands in.
+	 * An item may carry an icon of its own, for what it does; the plugin's icon stands on the menu
+	 */
+	private static List<String> itemsShowingThePictureOfTheirMenu(
+		final Map<String, Icon> iconByPlugin)
 	{
 		Map<String, List<JMenuItem>> itemsByPlugin = PluginMenuEntries.clickableItemsByPlugin();
 		return GuiActionRunner.execute(() -> {
-			Map<String, List<ItemIcon>> iconsByPlugin = new LinkedHashMap<>();
-			itemsByPlugin.forEach((plugin, items) -> iconsByPlugin.put(plugin, items.stream()
-				.map(item -> new ItemIcon(plugin, item.getText(), item.getIcon())).toList()));
-			return iconsByPlugin;
+			List<String> repeating = new ArrayList<>();
+			itemsByPlugin.forEach((plugin,
+				items) -> pictureOf(iconByPlugin.get(plugin)).ifPresent(picture -> items.stream()
+					.filter(item -> pictureOf(item.getIcon()).filter(picture::equals).isPresent())
+					.forEach(item -> repeating
+						.add("'" + item.getText() + "' in the plugin menu '" + plugin + "'"))));
+			return repeating;
 		});
 	}
 
-	/**
-	 * What is wrong with an item's icon, if anything: missing, not 16 px, or without the 32 px
-	 * variant a scaled screen draws
-	 */
-	private static Optional<String> defectOf(final ItemIcon itemIcon)
+	/** The 16 px pixels of an icon that is an image; nothing for no icon or another kind of icon */
+	private static Optional<String> pictureOf(final Icon icon)
 	{
-		Icon icon = itemIcon.icon();
+		return Optional.ofNullable(icon).filter(ImageIcon.class::isInstance)
+			.map(ImageIcon.class::cast).map(imageIcon -> pixelsOf(imageIcon.getImage()));
+	}
+
+	/**
+	 * What is wrong with the icon of a plugin's menu, if anything: missing, not 16 px, or without
+	 * the 32 px variant a scaled screen draws
+	 */
+	private static Optional<String> defectOf(final String plugin, final Icon icon)
+	{
+		String where = "the plugin menu '" + plugin + "'";
 		if (icon == null)
 		{
-			return Optional.of(itemIcon.where() + " has no icon");
+			return Optional.of(where + " has no icon");
 		}
 		if (icon.getIconWidth() != ICON_SIZE || icon.getIconHeight() != ICON_SIZE)
 		{
-			return Optional.of(itemIcon.where() + " has an icon of " + icon.getIconWidth() + " x "
+			return Optional.of(where + " has an icon of " + icon.getIconWidth() + " x "
 				+ icon.getIconHeight() + " px instead of " + ICON_SIZE + " x " + ICON_SIZE);
 		}
 		List<String> sizes = variantSizes(icon);
 		if (!sizes.contains(SCALED_ICON_SIZE + " x " + SCALED_ICON_SIZE))
 		{
-			return Optional.of(itemIcon.where() + " has no " + SCALED_ICON_SIZE
+			return Optional.of(where + " has no " + SCALED_ICON_SIZE
 				+ " px variant for a scaled screen, its sizes are " + sizes);
 		}
 		return Optional.empty();
@@ -186,19 +195,12 @@ class EveryPluginShowsAnIconOfItsOwnUiTest extends AbstractUiTest
 		return List.of(icon.getIconWidth() + " x " + icon.getIconHeight());
 	}
 
-	/**
-	 * The pictures more than one plugin shows, each with the plugins that show it; a plugin is
-	 * represented by the 16 px pixels of its first item's icon
-	 */
-	private static Map<String, List<String>> sharedPictures(
-		final Map<String, List<ItemIcon>> iconsByPlugin)
+	/** The pictures more than one plugin shows on its menu, each with the plugins that show it */
+	private static Map<String, List<String>> sharedPictures(final Map<String, Icon> iconByPlugin)
 	{
 		Map<String, List<String>> pluginsByPicture = new TreeMap<>();
-		iconsByPlugin.forEach((plugin, itemIcons) -> itemIcons.stream().findFirst()
-			.map(ItemIcon::icon).filter(ImageIcon.class::isInstance).map(ImageIcon.class::cast)
-			.ifPresent(icon -> pluginsByPicture
-				.computeIfAbsent(pixelsOf(icon.getImage()), picture -> new ArrayList<>())
-				.add(plugin)));
+		iconByPlugin.forEach((plugin, icon) -> pictureOf(icon).ifPresent(picture -> pluginsByPicture
+			.computeIfAbsent(picture, shown -> new ArrayList<>()).add(plugin)));
 		pluginsByPicture.values().removeIf(plugins -> plugins.size() < 2);
 		Map<String, List<String>> shared = new TreeMap<>();
 		pluginsByPicture.values().forEach(plugins -> shared.put(plugins.get(0), plugins));

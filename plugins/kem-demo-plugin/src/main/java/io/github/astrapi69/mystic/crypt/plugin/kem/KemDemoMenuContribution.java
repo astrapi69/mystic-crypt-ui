@@ -50,7 +50,7 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -60,13 +60,19 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem keyExchange = new JMenuItem("Key Exchange", icon);
+		JMenuItem keyExchange = new JMenuItem("Key Exchange");
 		keyExchange
 			.addActionListener(event -> openInternalFrame("Key Exchange", new KeyExchangePanel()));
-		JMenuItem kemDemo = new JMenuItem("Key Encapsulation Demo", icon);
+		JMenuItem kemDemo = new JMenuItem("Key Encapsulation Demo");
 		kemDemo.addActionListener(
 			event -> openInternalFrame("Key Encapsulation Demo", new KemDemoPanel()));
 		return List.of(keyExchange, kemDemo);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override

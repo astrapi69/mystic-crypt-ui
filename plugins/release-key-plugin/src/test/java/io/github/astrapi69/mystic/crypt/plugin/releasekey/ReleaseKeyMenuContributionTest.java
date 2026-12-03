@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -52,8 +53,9 @@ class ReleaseKeyMenuContributionTest
 		assertEquals("Release Key", contribution.getMenuName());
 		assertEquals(List.of("Key Status", "Offline Media"),
 			items.stream().map(JMenuItem::getText).toList());
-		assertTrue(items.stream().allMatch(item -> item.getIcon() != null),
-			"every item carries the plugin's icon");
+		assertNotNull(contribution.getMenuIcon(), "the plugin's menu carries the plugin's icon");
+		assertTrue(items.stream().noneMatch(item -> item.getIcon() == contribution.getMenuIcon()),
+			"no item repeats the plugin's icon, its menu shows it once");
 	}
 
 	@Test

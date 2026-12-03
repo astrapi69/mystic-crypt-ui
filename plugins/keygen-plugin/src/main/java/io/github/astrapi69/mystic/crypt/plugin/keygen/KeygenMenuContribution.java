@@ -53,7 +53,7 @@ public class KeygenMenuContribution implements PluginMenuContribution
 {
 
 	/**
-	 * The plugin's icon on its menu items: the 16 px image, with the 32 px image as the variant a
+	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
 	 */
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
@@ -63,7 +63,7 @@ public class KeygenMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem keyGeneration = new JMenuItem("Key Generation", icon);
+		JMenuItem keyGeneration = new JMenuItem("Key Generation");
 		keyGeneration.addActionListener(event -> {
 			MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
 			if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
@@ -78,6 +78,12 @@ public class KeygenMenuContribution implements PluginMenuContribution
 				internalFrame, instance);
 		});
 		return List.of(keyGeneration);
+	}
+
+	@Override
+	public Icon getMenuIcon()
+	{
+		return icon;
 	}
 
 	@Override
