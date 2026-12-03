@@ -70,6 +70,9 @@ public class LethenonWalletPanelModel
 
 	private String notice = "";
 
+	/** Whether the overview shows the whole address; it starts short (A3 of #804) */
+	private boolean wholeAddressShown;
+
 	public WalletView getView()
 	{
 		return view;
@@ -229,6 +232,28 @@ public class LethenonWalletPanelModel
 	public void setNotice(String notice)
 	{
 		this.notice = notice == null ? "" : notice;
+	}
+
+	/**
+	 * Whether the overview shows the whole address rather than its beginning, its end and its
+	 * length (A3 of #804)
+	 *
+	 * @return true while the whole address is shown
+	 */
+	public boolean isWholeAddressShown()
+	{
+		return wholeAddressShown;
+	}
+
+	/**
+	 * Sets whether the overview shows the whole address
+	 *
+	 * @param wholeAddressShown
+	 *            true to show it whole, false to show it short
+	 */
+	public void setWholeAddressShown(boolean wholeAddressShown)
+	{
+		this.wholeAddressShown = wholeAddressShown;
 	}
 
 }

@@ -81,6 +81,16 @@ class LethenonWalletPanelBindingTest
 		return new LethenonWalletPanel(vault, Locale.ENGLISH);
 	}
 
+	/**
+	 * The overview shows the wallet with that address: the model holds it whole, the field shows it
+	 * short (A3 of #804)
+	 */
+	private static void assertShowsTheAddress(final LethenonWalletPanel panel, final String address)
+	{
+		assertEquals(address, panel.getModelObject().getChosen().address());
+		assertEquals(LongValues.shortened(address, Locale.ENGLISH), textOf(panel, "txtAddress"));
+	}
+
 	@Test
 	@DisplayName("a vault without a wallet shows \"No wallet in the vault yet\" and the three ways to get one")
 	void anEmptyVault_showsTheEmptyState()
@@ -146,9 +156,9 @@ class LethenonWalletPanelBindingTest
 		assertEquals("Your backup is not checked yet. Check your 24 words once, then you know "
 			+ "you can restore the wallet.", textOf(panel, "txtBackupNotice"));
 		assertTrue(textOf(panel, "lblWord1").isEmpty(), "no word is left on the screen");
-		assertEquals(address, textOf(panel, "txtAddress"));
-		assertEquals("Test network", textOf(panel, "txtNetwork"));
-		assertEquals("lethenon wallet (testnet)", textOf(panel, "txtWalletTitle"));
+		assertShowsTheAddress(panel, address);
+		assertEquals("TESTNET", textOf(panel, "lblNetworkBadge"));
+		assertEquals("lethenon wallet (testnet)", panel.getModelObject().getChosen().title());
 	}
 
 	@Test
@@ -212,7 +222,7 @@ class LethenonWalletPanelBindingTest
 		panel.onRestoreConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertEquals(lost.address().toText(), textOf(panel, "txtAddress"));
+		assertShowsTheAddress(panel, lost.address().toText());
 		assertEquals("", panel.getModelObject().getWords(), "the typed words are cleared");
 	}
 
@@ -288,7 +298,7 @@ class LethenonWalletPanelBindingTest
 		panel.onRestoreConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertEquals(lost.address().toText(), textOf(panel, "txtAddress"));
+		assertShowsTheAddress(panel, lost.address().toText());
 		JLabel qr = Windows.component(panel, "lblAddressQr", JLabel.class);
 		assertTrue(qr.isVisible(), "the overview shows the address as a QR code (#874)");
 		assertEquals(AddressQrCode.imageOf(lost.address().toText()).orElseThrow().getWidth(),
@@ -333,7 +343,7 @@ class LethenonWalletPanelBindingTest
 		panel.onTakeOverConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertEquals(existing.address().toText(), textOf(panel, "txtAddress"));
+		assertShowsTheAddress(panel, existing.address().toText());
 		assertTrue(Files.exists(file));
 		assertTrue(textOf(panel, "txtNotice").contains("my.lethwf"), textOf(panel, "txtNotice"));
 	}
@@ -392,9 +402,9 @@ class LethenonWalletPanelBindingTest
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
 		assertEquals(2, panel.getModelObject().getWallets().size());
 		panel.choose(panel.getModelObject().getWallets().get(1));
-		assertEquals(second.address().toText(), textOf(panel, "txtAddress"));
-		assertEquals("Main network", textOf(panel, "txtNetwork"));
-		assertFalse(textOf(panel, "txtWalletTitle").isEmpty());
+		assertShowsTheAddress(panel, second.address().toText());
+		assertEquals("MAIN NETWORK", textOf(panel, "lblNetworkBadge"));
+		assertFalse(panel.getModelObject().getChosen().title().isEmpty());
 	}
 
 	@Test

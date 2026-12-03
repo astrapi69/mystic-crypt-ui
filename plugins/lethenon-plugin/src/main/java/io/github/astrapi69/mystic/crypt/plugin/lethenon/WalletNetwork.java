@@ -73,25 +73,4 @@ public enum WalletNetwork
 		return LethenonMessages.getString(key, defaultName, locale);
 	}
 
-	/**
-	 * The network an entry's hint names
-	 *
-	 * @param hint
-	 *            the value of {@code lethenon.network}, may be empty
-	 * @param locale
-	 *            the language of the window
-	 * @return its name, or "Network unknown" for a missing or unknown hint
-	 */
-	static String nameOf(final String hint, final Locale locale)
-	{
-		for (WalletNetwork network : values())
-		{
-			if (network.hint.equals(hint))
-			{
-				return network.displayName(locale);
-			}
-		}
-		return LethenonMessages.getString("lethenon.wallet.network.unknown", "Network unknown",
-			locale);
-	}
 }

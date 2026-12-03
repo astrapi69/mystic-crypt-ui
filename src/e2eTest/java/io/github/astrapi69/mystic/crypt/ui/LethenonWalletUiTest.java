@@ -109,8 +109,10 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 		List<MysticCryptEntryModelBean> wallets = walletsOfTheVault();
 		assertEquals(1, wallets.size());
+		click(tool, "btnShowWholeAddress");
 		assertEquals(VaultEntryProperties.valuesOf(wallets.get(0)).get("lethenon.address"),
-			textOf(tool, "txtAddress"), "the overview shows the address the entry records");
+			textOf(tool, "txtAddress"),
+			"the overview shows the address the entry records, whole on request (A3 of #804)");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
 			"the new entry is a change of the vault, to be saved");
 		assertTrue(textOf(tool, "txtBackupNotice").startsWith("Your backup is not checked yet"),
@@ -180,8 +182,20 @@ class LethenonWalletUiTest extends AbstractUiTest
 		click(tool, "btnRestoreConfirmed");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 
-		assertEquals(wallet.address().toText(), textOf(tool, "txtAddress"),
-			"the overview shows the restored wallet's address");
+		String whole = wallet.address().toText();
+		String shown = textOf(tool, "txtAddress");
+		assertTrue(shown.length() < 60 && shown.endsWith("(" + whole.length() + " characters)"),
+			"the overview shows the address short, its beginning, its end and its length "
+				+ "(A3 of #804): " + shown);
+		assertTrue(shown.startsWith(whole.substring(0, 12)), shown);
+		click(tool, "btnShowWholeAddress");
+		assertEquals(whole, textOf(tool, "txtAddress"),
+			"\"Show the whole address\" shows the restored wallet's address whole");
+		click(tool, "btnCopyAddress");
+		assertEquals(
+			whole, GuiActionRunner.execute(() -> (String)Toolkit.getDefaultToolkit()
+				.getSystemClipboard().getData(DataFlavor.stringFlavor)),
+			"\"Copy address\" copies the whole address");
 		assertEquals(1, walletsOfTheVault().size(), "the restored wallet is an entry of the vault");
 		assertTrue(GuiActionRunner.execute(() -> {
 			JLabel qr = tool.label("lblAddressQr").target();
