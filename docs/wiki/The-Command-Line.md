@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 13.13 in this release.
+built on, mystic-crypt 13.14 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -222,7 +222,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 13.13. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 13.14. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
