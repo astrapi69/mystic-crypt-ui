@@ -4,8 +4,10 @@
 # pinning a path that does not exist there turns every target into "no such file or directory"
 # (#333). Where the pinned JDK is present it still wins, which is the whole point of the pin.
 # Which JDK that is, .sdkmanrc says - the same one `sdk env` sets the shell to, so that make and
-# ./gradlew share a daemon - and nothing here repeats its version (#586)
-PINNED_JAVA_HOME := $(HOME)/.sdkman/candidates/java/$(shell sed -n 's/^java=//p' .sdkmanrc)
+# ./gradlew share a daemon - and nothing here repeats its version (#586). Packaging takes no fallback: it starts
+# with pinned-jdk, which fails where the pinned JDK is not installed.
+SDKMAN_JAVA := $(shell sed -n 's/^java=//p' .sdkmanrc)
+PINNED_JAVA_HOME := $(HOME)/.sdkman/candidates/java/$(SDKMAN_JAVA)
 JAVA_HOME := $(if $(wildcard $(PINNED_JAVA_HOME)),$(PINNED_JAVA_HOME),$(JAVA_HOME))
 # the daemon arguments of gradle.properties, for the plugin builds: they are builds of their own
 # without a gradle.properties, and with these they share the host's daemon instead of starting one of
@@ -42,7 +44,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer izpack-installer izpack-installer-signed \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -316,6 +318,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/gradle_slot_guard_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
+	python3 scripts/pinned_jdk_test.py
 endif
 
 # build all internal plugins and install them into the app's plugins directory
@@ -374,7 +377,17 @@ clean-build-installer: plugins ## [release] plugins, the signed runnable jar, th
 # environment and no other process's (scripts/with-signing-passwords.sh, #579). It runs without a
 # daemon: a daemon started from it would keep that environment for hours after the build.
 SIGNING := scripts/with-signing-passwords.sh
-izpack-installer: plugins ## [release] plugins, the signed runnable jar with the installer, then its checksums; needs the release keystore
+
+# The release is packaged with the JDK .sdkmanrc names, and the release text names that JDK (release-workflow.md
+# step 8). Where it is not installed, JAVA_HOME above falls back to the shell's, and an installer built that way
+# would carry another JDK than its text says: so packaging starts here and stops with the command that installs it.
+pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where SDKMAN puts it
+	@test -x "$(PINNED_JAVA_HOME)/bin/java" || { \
+		echo "pinned-jdk: the JDK .sdkmanrc names is not installed: $(PINNED_JAVA_HOME)/bin/java is missing." >&2; \
+		echo "pinned-jdk: install it with: sdk install java $(SDKMAN_JAVA)" >&2; exit 1; }
+	@echo "==> the JDK .sdkmanrc names: $(PINNED_JAVA_HOME)"
+
+izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable jar with the installer, then its checksums; needs the release keystore
 	JAVA_HOME=$(JAVA_HOME) $(SIGNING) ./gradlew --no-daemon createAllDependendiesJar -PcreateIzPackInstaller=true $(GRADLE_FLAGS)
 	JAVA_HOME=$(JAVA_HOME) ./gradlew checksumInstaller $(GRADLE_FLAGS)
 
@@ -385,7 +398,7 @@ verify-installer: ## [release] checks the installer after its checksums are writ
 	JAVA_HOME=$(JAVA_HOME) scripts/verify-installer.sh $(or $(VERSION),$(shell sed -n 's/^projectVersion=//p' gradle.properties)) \
 		$(if $(PREVIOUS),--previous $(PREVIOUS)) $(if $(INSTALLER),--installer $(INSTALLER))
 
-izpack-installer-signed: plugins ## [release] plugins, then the installer from the signed jar
+izpack-installer-signed: pinned-jdk plugins ## [release] plugins, then the installer from the signed jar
 	JAVA_HOME=$(JAVA_HOME) $(SIGNING) ./gradlew --no-daemon createIzPackInstallerFromSignedJar $(GRADLE_FLAGS)
 
 dependencies: ## [quality] gradlew dependencies
