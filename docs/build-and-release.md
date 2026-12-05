@@ -501,10 +501,11 @@ requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, mer
 request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`), build the
 installer on the gated commit with
-`make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no` and
+`make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
+the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
 `make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
-with the installer and its checksums, published once every run of the tagged commit is green and
+with the installer, its checksums and its signature, published once every run of the tagged commit is green and
 the installer downloaded from the draft passed `verify-installer` again (release-workflow.md, step 8).
 
 ### Two things to know before you tag

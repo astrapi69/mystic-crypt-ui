@@ -526,13 +526,13 @@ The canonical inventory is the `plugins:` target in the Makefile.
 
 ## TS-0015 The installer (release rounds) (release smoke)
 
-`make verify-installer PREVIOUS=<last release>` runs the measurable checks; this is the rest.
+`make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs the measurable checks; this is the rest.
 
 - [ ] TC-0150 Install from the izpack jar on a machine or fresh directory without a
       development build, start from the installed launcher. - manual only (the install step
       and the generated launcher on a machine without a development build run no test; the
-      installer file itself, its checksums and the application jar inside it are checked by
-      `make verify-installer`, `scripts/verify-installer.sh`)
+      installer file itself, its checksums, its signature and the application jar inside it are
+      checked by `make without-slot TARGET=verify-installer`, `scripts/verify-installer.sh`)
 - [ ] TC-0151 Help > Info (the menu entry is "Info", not "About") names the released version.
       - automated by `ApplicationInfoPanelTest#showsTheGivenApplicationNameVersionCopyrightAndLicense`
       (the panel shows the version it is given) and
@@ -649,8 +649,9 @@ points there instead of carrying numbers that age.
   `KeePassRoundTripUiTest`) are in `src/e2eTest`, not here.
 - `src/test` (task `test`) - the unit suites, including `WikiLinksTest` (TS-0014's
   automated half), `VaultFileWriterTest` (TS-0002) and the vault format round trips.
-- `make verify-installer PREVIOUS=<release>` - archive, checksums, signer, class
-  major, mystic-crypt against Central, plugins, the jar tests, a start.
+- `make without-slot TARGET=verify-installer PREVIOUS=<release>` - archive, checksums, the
+  OpenPGP signature, the jar's signer, class major, mystic-crypt against Central, plugins, the jar
+  tests, a start.
 
 ## What PART B cannot do
 

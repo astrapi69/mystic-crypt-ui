@@ -108,9 +108,22 @@ Prompt triggers: "release new version", "new release".
      normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
+   - **the maintainer signs the installer after the checksums are written**, with the release key
+     (#1108); only he does, no agent touches the key:
+     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     writes the `.asc` next to it. The fingerprint is the primary key's, written without `!`: gpg then
+     signs with its signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97 10E2 BD8D`, the primary
+     key staying offline (AG-051), and after a renewal (AG-055) with the new one; with `!` gpg would
+     ask for the offline primary key and refuse (measured on a key of the same shape, 2026-12-05).
+     verify-installer accepts a good signature by the primary key or any of its subkeys. At once
+     `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
+     8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
+     7C97 10E2 BD8D`; anything else stops the release. Any later build of the installer writes a new
+     file (next point): it needs a new signature, and verify-installer fails until it has one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
-     describe: it opens as an archive, and
-     `sha256sum -c` / `sha512sum -c` pass. Verifying before the checksums verifies a file that is
+     describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
+     signature by the release key. Verifying before the checksums verifies a file that is
      then replaced: `checksumInstaller` depends on `izPackCreateInstaller`, which re-runs and
      rewrites the jar (measured 2026-09-07: 81743356 bytes verified, 81743359 bytes shipped).
      `make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs these checks and the
@@ -146,16 +159,18 @@ Prompt triggers: "release new version", "new release".
    the other direction: master carries nothing develop does not.
 8. **GitHub release, a draft until every station is green** (RL-083). From the CHANGELOG entry:
    `gh release create RELEASE-X.Y.Z --draft --verify-tag --title "mystic-crypt-ui X.Y.Z"
-   --notes-file <notes> <installer> <installer>.sha256 <installer>.sha512`, the installer AND the
-   checksum files `make izpack-installer` writes next to it. A release without them gives a
-   downloader no way to tell a tampered file from the real one. `--verify-tag` refuses when the tag
+   --notes-file <notes> <installer> <installer>.sha256 <installer>.sha512 <installer>.asc`, the
+   installer, the checksum files `make izpack-installer` writes next to it AND the signature of
+   step 5. Checksums on the same page do not reveal a replaced installer, since whoever can replace
+   it can replace them too; the signature does, once its key is compared with the fingerprint
+   SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
    of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
    develop. The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
    - every run of the tagged commit has concluded with success
      (`gh run list --commit <sha> --json workflowName,status,conclusion`): at 8.16 the release was
      published at 12:58:54 UTC while three runs of the push to `master` were still running, the last
      until 13:06:20 UTC;
-   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the three files,
+   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the four files,
      each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
      INSTALLER=<that directory>/mystic-crypt-ui-X.Y.Z-installer.jar` passed (the second run of step 5).
