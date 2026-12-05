@@ -319,6 +319,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/installer_pack_test.py
 	python3 scripts/release_signature_test.py
 	python3 scripts/pinned_jdk_test.py
+	python3 scripts/check_jdk_build_test.py
 endif
 
 # build all internal plugins and install them into the app's plugins directory
