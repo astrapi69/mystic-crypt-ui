@@ -53,6 +53,23 @@ class CheckJdkBuildTest(unittest.TestCase):
         self.assertIn("25.0.5.0+8-tem", line)
         self.assertIn("25.0.5.1+2-LTS", line)
 
+    def test_the_full_build_of_a_four_part_identifier_is_compared_not_only_its_first_three_fields(self):
+        """setup-java reads 25.0.5.1+2-tem as the range 25.0.5 (#1284); this check reads all of it."""
+        same, line = check_jdk_build.check(self.sdkmanrc("java=25.0.5.1+2-tem"), self.java(TEMURIN_25_0_5_1_2))
+        self.assertEqual(0, same, line)
+        self.assertIn("25.0.5.1+2 (25.0.5.1+2-tem)", line)
+        others = {
+            "the fourth field missing": "java.runtime.version = 25.0.5+2-LTS\njava.vendor = Eclipse Adoptium",
+            "another fourth field": "java.runtime.version = 25.0.5.2+2-LTS\njava.vendor = Eclipse Adoptium",
+            "another build of the same four fields": "java.runtime.version = 25.0.5.1+3-LTS\njava.vendor = Eclipse Adoptium",
+            "the build before the respin": "java.runtime.version = 25.0.5+8-LTS\njava.vendor = Eclipse Adoptium",
+        }
+        for name, properties in others.items():
+            with self.subTest(name):
+                code, line = check_jdk_build.check(self.sdkmanrc("java=25.0.5.1+2-tem"), self.java(properties))
+                self.assertEqual(1, code, line)
+                self.assertIn("instead of 25.0.5.1+2", line)
+
     def test_every_difference_answers_1(self):
         cases = {
             "the build number": ("java=25.0.5+8-tem", "java.runtime.version = 25.0.5+2-LTS\njava.vendor = Eclipse Adoptium"),
