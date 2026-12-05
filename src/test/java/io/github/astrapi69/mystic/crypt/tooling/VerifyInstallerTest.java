@@ -58,7 +58,8 @@ import org.junit.jupiter.params.provider.CsvSource;
  * which reads what the installer packs, and {@code scripts/verify-installer.sh}, which fails when
  * any check failed or could not run. The installers here are built in the test the way IzPack packs
  * its files, zlib streams one after another in {@code resources/packs/<pack>}; none of them is
- * signed, so no check that needs the application jar, the network or a build runs
+ * signed or has an {@code .asc}, so no check that needs the application jar, the network or a build
+ * runs
  */
 class VerifyInstallerTest
 {
@@ -142,9 +143,10 @@ class VerifyInstallerTest
 
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
-		assertEquals(List.of("archive", "sha256", "sha512", "application jar", "signature",
-			"class major", "mystic-crypt", "plugins", "jar tests", "start"), reported,
-			run.output());
+		assertEquals(
+			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "signature",
+				"class major", "mystic-crypt", "plugins", "jar tests", "start"),
+			reported, run.output());
 	}
 
 	@ParameterizedTest(name = "an installer without resources/packs/{0} fails the check {1}")
@@ -182,12 +184,15 @@ class VerifyInstallerTest
 		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
-		for (String check : List.of("sha256", "sha512", "application jar", "signature",
+		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
 			"class major", "mystic-crypt", "jar tests", "start"))
 		{
 			assertTrue(run.output().lines().anyMatch(line -> line.startsWith("FAILED " + check)),
 				check + " is not reported FAILED:\n" + run.output());
 		}
+		String noSignature = "FAILED openpgp: no " + installer.getFileName()
+			+ ".asc next to the installer";
+		assertTrue(run.output().lines().anyMatch(noSignature::equals), run.output());
 		assertTrue(run.output().lines().anyMatch(line -> line.startsWith("ok archive")),
 			"the archive opens:\n" + run.output());
 		assertFalse(run.output().contains("ok sha256"), run.output());
