@@ -146,11 +146,42 @@ permissions that let another account write to the directory, or anything else -
 is as serious as a defect in the application itself. Report it through the
 private path above, not on #1093.
 
-### The installer is published with checksums
+### The installer is published with checksums and a signature
 
 Each release publishes `mystic-crypt-ui-<version>-installer.jar` together with a
-`.sha256` and a `.sha512` file. Verify the download against them before running
-it; a mismatch is worth a report on its own.
+`.sha256` and a `.sha512` file and, from 8.18 on, an `.asc` file. Verify the
+download before running it; a mismatch is worth a report on its own.
+
+A checksum shows that the download is complete. It does not show who made it:
+whoever can replace the installer on the release page can replace its checksums
+too. The `.asc` is a detached OpenPGP signature of the installer, made with the
+release key:
+
+| | |
+|---|---|
+| release key | `5B2F A6B1 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75` |
+| on | keys.openpgp.org and keyserver.ubuntu.com |
+
+```bash
+gpg --keyserver hkps://keys.openpgp.org --recv-keys 5B2FA6B11E298BC09287F423D8C403518C49CA75
+gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<version>-installer.jar
+```
+
+`gpg` reports a good signature and prints the primary key fingerprint; compare it
+with the one above. The key that made the signature may be a subkey of it.
+
+The application jar inside the installer is signed as well, with a self-signed
+certificate. Once installed, compare its fingerprint with the one published
+here:
+
+| | |
+|---|---|
+| jar certificate | `CN=Asterios Raptis, O=mystic-crypt-ui`, valid until 2036-08-21 |
+| SHA-256 | `8C:9D:0E:6F:A0:AE:82:DD:B0:3C:37:3E:CD:28:43:7D:D7:40:C0:F8:39:86:78:6D:A3:02:3F:64:40:AA:61:A3` |
+
+```bash
+keytool -printcert -jarfile <installation directory>/mystic-crypt-ui.jar
+```
 
 ## What belongs elsewhere
 
