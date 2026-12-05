@@ -10,6 +10,13 @@
 #
 # pull_request_target, so that a pull request from a fork gets its status too; the job checks out
 # develop's scripts only and runs nothing a pull request brings.
+#
+# Since 2026-12-02 GitHub blocks pull_request_target in a public repository unless an Actions event
+# policy allows it. This repository has one, "release-freeze", which allows pull_request_target for
+# this file only (#1279): without it every run on a pull request ends as startup_failure with no
+# job, no pull request gets the status, and nothing merges. A run that fails to start on a pull
+# request is that policy missing or changed, not this workflow; until it is back, a
+# workflow_dispatch on develop sets the status of every open pull request.
 name: Release freeze
 
 on:
