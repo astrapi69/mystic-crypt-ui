@@ -1,6 +1,74 @@
 ## Change log
 ----------------------
 
+Version 8.18
+-------------
+
+The release that fixes two security issues whose advisories follow after it is published, shows a Wi-Fi entry as a QR
+code a phone scans (#1120), shows the Lethenon wallet's address as a QR code and short in the overview (#874, #804),
+lets the release key plugin show what an offline medium holds (#642), merges a KeePass import into the entry with the
+same UUID (#1119), puts a plugin's icon on its menu (#1192), and publishes the installer with an OpenPGP signature made
+with the release key (#1108). It takes mystic-crypt 13.14. The vault format does not change. Built with Temurin
+25.0.5.1+2 (`.sdkmanrc`).
+
+SECURITY:
+- Fixes two security issues; their advisories follow after the release is published.
+- mystic-crypt-ui takes mystic-crypt 13.14, which carries the fix 13.13 made for GHSA-qmg9-6hvp-3942 in `--cli`: the
+  error line rendered picocli markup, and text from file names, key stores, key rings, exception messages and key
+  exchange messages was printed with its control characters unchanged, so such text could restyle, overwrite or add
+  lines to what the terminal showed, the fingerprint line of `keyx receive` among it. 13.13 renders no markup in that
+  text and prints `?` in place of each control or format character and line or paragraph separator (#1280).
+
+ADDED:
+- The overview of the Lethenon wallet shows the address as a QR code, for a phone to read it off the screen (#874).
+- A new internal plugin shows a Wi-Fi entry as a QR code a phone scans to join the network, from the context menu of
+  the entry table (#1120).
+- A KeePass import merges an entry whose UUID the vault already holds instead of adding it a second time: the entry
+  stays in its group in the vault, the version modified later becomes current and the other goes into the entry's
+  history; with equal modification times, or the same content, the vault's version stays and no history is written
+  (#1119).
+- The release key plugin shows what an offline medium holds of a key (#642, stage 1b): "Plugins > Release Key > Offline
+  Media" reads the folder of a mounted medium and says, per key, whether the secret copy holds the primary key itself or
+  only a stub, whether the public copy and a revocation certificate that verifies are there, and when the key expires.
+  It also names the working folders of the release-key steps that are still in your home directory. It only reads:
+  nothing is written onto the medium, nothing is decrypted and no passphrase is asked for; the command line's
+  `release-key status --medium` reads a medium the same way.
+- `--cli verify-openpgp` checks a detached OpenPGP signature over a file against a public key or a KEYS file and says
+  which key signed; exit code 0 means valid, 1 not valid, 2 that the check could not be made. Whether to trust the key
+  stays the caller's choice of the key file (mystic-crypt 13.13, #1280).
+- The installer of a release comes with a detached OpenPGP signature (`.asc`) made with the release key, beside its
+  checksums. README and SECURITY.md publish the release key's fingerprint and the SHA-256 fingerprint of the
+  certificate that signs the application jar, with the commands to check both (#1108).
+
+CHANGED:
+- A plugin's icon stands on its menu under "Plugins" instead of on every item in that menu, so the menu says once whose
+  items they are (#1192). For authors of plugins: `PluginMenuContribution` has a new method `getMenuIcon()` for it, a
+  default method that returns no icon, so a plugin built before this release keeps working, with a menu without an icon
+  and with whatever icons it set on its own items.
+- The lethenon wallet overview shows the address short, its beginning, its end and its length, with "Show the whole
+  address" beside "Copy address" to see it whole and compare it character by character (#804). "Copy address" still
+  copies the whole address. The fields "Entry" and "Network" are gone from the overview: the wallet chooser names the
+  wallet and the badge its network.
+- `--cli obfuscate` and `--cli disentangle` split each `--rule` at its first `=` with the library's own code instead of
+  picocli's; a rule that names no single character before the `=` is still refused with exit code 2, and the error
+  line now says `a rule names one character before '=', as in a=x, but named '...'` (mystic-crypt 13.14, #1280).
+- `--cli` reads no argument files any more: an argument that starts with `@` is taken as it is written. Pass the
+  arguments themselves, for example through `xargs`. A parse error is answered as the `mystic-crypt` command line
+  answers it, with exit code 2 as before (mystic-crypt 13.14, #1282).
+
+FIXED:
+- Operated Obfuscation: a rule table that holds a rule added through the form of the window is imported again. Since
+  8.15 the import refused such a file with "This file names the type java.util.SortedSet, which no rule table
+  holds", so a table a user had filled and exported could not be read back; the exported files themselves were
+  intact and are read now (#1266)
+- `--cli cert --key-usage ,` (commas only) names no key usage in its confirmation; it named an empty one, `()`
+  (mystic-crypt 13.14, #1280).
+
+KNOWN ISSUES:
+- A UI test of the settings dialog lost its click on a settings tab in two CI runs, the last on 2026-12-01. The cause
+  is not found yet; since #1273 the failure names the window that took the click, and no run has lost one since.
+  #962 stays open for it.
+
 Version 8.17
 -------------
 
