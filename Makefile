@@ -6,8 +6,7 @@
 # Which JDK that is, .sdkmanrc says - the same one `sdk env` sets the shell to, so that make and
 # ./gradlew share a daemon - and nothing here repeats its version (#586). Packaging takes no fallback: it starts
 # with pinned-jdk, which fails where the pinned JDK is not installed.
-SDKMAN_JAVA := $(shell sed -n 's/^java=//p' .sdkmanrc)
-PINNED_JAVA_HOME := $(HOME)/.sdkman/candidates/java/$(SDKMAN_JAVA)
+PINNED_JAVA_HOME := $(HOME)/.sdkman/candidates/java/$(shell sed -n 's/^java=//p' .sdkmanrc)
 JAVA_HOME := $(if $(wildcard $(PINNED_JAVA_HOME)),$(PINNED_JAVA_HOME),$(JAVA_HOME))
 # the daemon arguments of gradle.properties, for the plugin builds: they are builds of their own
 # without a gradle.properties, and with these they share the host's daemon instead of starting one of
@@ -384,7 +383,7 @@ SIGNING := scripts/with-signing-passwords.sh
 pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where SDKMAN puts it
 	@test -x "$(PINNED_JAVA_HOME)/bin/java" || { \
 		echo "pinned-jdk: the JDK .sdkmanrc names is not installed: $(PINNED_JAVA_HOME)/bin/java is missing." >&2; \
-		echo "pinned-jdk: install it with: sdk install java $(SDKMAN_JAVA)" >&2; exit 1; }
+		echo "pinned-jdk: install it with: sdk install java $(notdir $(PINNED_JAVA_HOME))" >&2; exit 1; }
 	@echo "==> the JDK .sdkmanrc names: $(PINNED_JAVA_HOME)"
 
 izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable jar with the installer, then its checksums; needs the release keystore
