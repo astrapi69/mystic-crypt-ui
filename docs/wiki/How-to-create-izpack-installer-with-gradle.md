@@ -36,20 +36,28 @@ mystic-crypt-ui-<version>-installer.jar.sha512
 ```
 
 Each checksum file holds one line, `<hash>  <file name>`, the form `sha256sum` and `sha512sum`
-read and write, and the form this application's own **Verify Checksum** tool reads. A download
-is checked with:
+read and write, and the form this application's own **Verify Checksum** tool reads. The checksums
+show that a download is complete:
 
 ```bash
 sha256sum -c mystic-crypt-ui-<version>-installer.jar.sha256
 sha512sum -c mystic-crypt-ui-<version>-installer.jar.sha512
 ```
 
+They do not show who made it: whoever can replace the installer on the release page can replace
+its checksums too. From 8.18 on a release also carries `mystic-crypt-ui-<version>-installer.jar.asc`,
+the maintainer's OpenPGP signature with the release key, which `gpg --verify` checks; SECURITY.md
+names the key and gives the commands.
+
 Check the installer only after `make izpack-installer` has finished, against the file the
-checksums describe: `checksumInstaller` runs `izPackCreateInstaller` again, which writes the jar
-anew. `make verify-installer PREVIOUS=<last release>` runs the checks of a release on it: that
-it opens as an archive, both checksum files, a signer equal to the previous release's,
-and more. With `INSTALLER=<file>` it checks another file, such as the one downloaded from the
-release.
+checksums describe: running `checksumInstaller` runs `izPackCreateInstaller`, which writes the
+jar anew. For a release the maintainer then signs that file, `gpg --armor --detach-sign` with the
+release key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
+PREVIOUS=<last release>` runs the checks of a release on it: that it opens as an archive, both
+checksum files, the `.asc` as a good signature by the release key, the application jar's signer
+equal to the previous release's, and more. An installer without an `.asc`, such as a developer
+build, fails that check. With `INSTALLER=<file>` it checks another file, such as the one
+downloaded from the release.
 
 Two more targets build an installer without the checksum files: `make izpack-installer-signed`
 runs `createIzPackInstallerFromSignedJar` (`clean`, `withAllDependendiesJar`, `jar` and

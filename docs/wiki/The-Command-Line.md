@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 13.12 in this release.
+built on, mystic-crypt 13.14 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -222,7 +222,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 13.12. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 13.14. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -239,6 +239,7 @@ The list below is the library's root command in mystic-crypt 13.12. Run `mystic-
 | `keystore` | Inspect and manage a Java key store (PKCS12, JKS or JCEKS), through six subcommands. |
 | `sign` | Sign a file (or standard input) with an RSA, ECDSA, DSA, Ed25519, ML-DSA or SLH-DSA private key, from a PEM or DER file. |
 | `verify-signature` | Verify a signature made by `sign`, with the public key. Exit code 0 = valid, 1 = invalid, 2 = an error before verification. |
+| `verify-openpgp` | Verify a detached OpenPGP signature (`.asc`) over a file against a public key or a KEYS file, and say which key signed; whether to trust that key is up to you. Exit code 0 = valid, 1 = not valid, 2 = an error before verification. |
 | `encrypt` | Encrypt a file or a text with a passphrase (AES-GCM, PBKDF2-HMAC-SHA256). Exit code 0 = encrypted, 2 = error. |
 | `decrypt` | Decrypt a file or a text encrypted by `encrypt`. Exit code 0 = decrypted, 1 = wrong passphrase or altered data, 2 = error. |
 | `share` | Split a secret into shares and combine them back (Shamir secret sharing). |
@@ -300,6 +301,10 @@ secrets](#passwords-passphrases-and-other-secrets).
   (required), the private key, PEM or DER; `--signature` (required), where the raw signature goes.
 - **`verify-signature`**: the same four, with `--key` the public key and `--signature` the file to
   check.
+- **`verify-openpgp`**: `--in` (required), the signed file; `--signature` (required), the detached
+  signature, armored (`.asc`) or binary (`.sig`); `--key`, a file with the signer's armored public
+  key, or `--keys`, a file with several armored public keys, as the KEYS file of an Apache project
+  is; give one of the two.
 - **`encrypt`**: `-i`, `--in`, a file or `-` for standard input; `-t`, `--text`; `--text-stdin`;
   `-o`, `--out`, without which the result is printed as base64; `--passphrase-stdin`; `-p`,
   `--passphrase` (deprecated).

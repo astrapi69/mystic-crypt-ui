@@ -8,7 +8,11 @@
 #        make verify-installer [PREVIOUS=<version>]
 #
 #   --installer   the installer to check; default build/distributions/mystic-crypt-ui-<version>-installer.jar, with
-#                 its .sha256 and .sha512 next to it
+#                 its .sha256, .sha512 and .asc next to it
+#
+# The .asc is the maintainer's detached OpenPGP signature of the installer (#1108). It passes when it is good and made
+# by the release key (release_key below), or by one of its subkeys; scripts/release-signature.py
+# checks it with the key fetched from keys.openpgp.org, the way a user checks it.
 #   --previous    a published release whose signer certificate the installer's must equal; its application jar is
 #                 fetched with scripts/fetch-release-jar.sh
 #
@@ -61,6 +65,14 @@ for sum in sha256 sha512; do
   elif (cd "$dir" && "${sum}sum" -c "$name.$sum") > "$out/$sum.txt" 2>&1; then ok "$sum" "$(cat "$out/$sum.txt")"
   else fail "$sum" "$(head -1 "$out/$sum.txt")"; fi
 done
+
+# the release key that docs/decisions/release-key-openpgp-2026-10-29.md names, with the fingerprint lethenon's
+# docs/launch/release-key.md publishes
+release_key="5B2FA6B11E298BC09287F423D8C403518C49CA75"
+if [ ! -f "$dir/$name.asc" ]; then fail openpgp "no $name.asc next to the installer"
+elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.asc" "$release_key" > "$out/openpgp.txt" 2>&1
+then ok openpgp "$(tail -1 "$out/openpgp.txt")"
+else fail openpgp "$(tail -1 "$out/openpgp.txt")"; fi
 
 if python3 -I "$scripts/installer-pack.py" application-jar "$installer" "$app" "$version" > "$out/application-jar.txt" 2>&1
 then ok "application jar" "$(stat -c %s "$app") bytes, Implementation-Version $version"

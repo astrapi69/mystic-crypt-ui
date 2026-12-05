@@ -183,7 +183,7 @@ knows and exits with 2.
 
 The hashing and the checking are done by the mystic-crypt library and BouncyCastle, nothing is
 implemented in the tool itself except the way an scrypt result is written down. With the library
-version this ships with (mystic-crypt 13.12) the parameters are: Argon2id with 3 passes over 64 MB
+version this ships with (mystic-crypt 13.14) the parameters are: Argon2id with 3 passes over 64 MB
 at parallelism 1, a 16 byte random salt and a 32 byte hash; PBKDF2 with HMAC-SHA256 over 600000
 iterations, a 16 byte salt and a 256 bit result; bcrypt at 2^10 rounds; scrypt at N=16384, r=8,
 p=1 with a 16 byte salt and a 32 byte hash. The command line uses the same values, except for

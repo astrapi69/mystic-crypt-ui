@@ -233,6 +233,10 @@ public final class MysticCryptUiCli
 	 * (#1189). Without it picocli's default printed the stack trace and ended with 1, the code
 	 * {@code verify-signature} and {@code decrypt} answer an invalid signature and a wrong
 	 * passphrase with. The handler is public since mystic-crypt 13.12 (#1194).
+	 * <p>
+	 * Once the plugin commands are added, {@link MysticCryptCli#harden} sets the command line up
+	 * the way the library sets up its own: a parse error shows the argument as it is written, and
+	 * every argument is taken as it is written, without argument files.
 	 *
 	 * @param contributions
 	 *            the contributions of the started plugins
@@ -242,13 +246,12 @@ public final class MysticCryptUiCli
 	{
 		// the library's root command carries all of its own subcommands; picocli instantiates it
 		// itself, which also works with the non-public constructor it declares
-		CommandLine commandLine = new CommandLine(MysticCryptCli.class)
-			.setExecutionExceptionHandler(MysticCryptCli::answerFailure);
+		CommandLine commandLine = new CommandLine(MysticCryptCli.class);
 		for (Object command : commands(contributions))
 		{
 			addUnlessTheNameIsTaken(commandLine, command);
 		}
-		return commandLine;
+		return MysticCryptCli.harden(commandLine);
 	}
 
 

@@ -53,17 +53,24 @@ import java.util.zip.ZipOutputStream;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.pf4j.DefaultPluginManager;
 import org.pf4j.Plugin;
+import org.pf4j.PluginManager;
 
 import io.github.astrapi69.mystic.crypt.ForkedJvm;
 import io.github.astrapi69.mystic.crypt.StartMysticCryptApplication;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
+import picocli.CommandLine;
+import picocli.CommandLine.Model.ArgSpec;
+import picocli.CommandLine.Model.OptionSpec;
 
 /**
  * What a successful {@code --cli} run writes to standard error (#986), for every command of the
@@ -281,6 +288,84 @@ class CommandLineStandardErrorTest
 
 		assertEquals(0, run.exitCode(), run.err());
 		assertTrue(run.err().contains("WARNING: " + WarningPlugin.WARNING), run.err());
+	}
+
+	@Test
+	@DisplayName("with the shipped plugins, no option or parameter of the command line has picocli "
+		+ "split its value, by a split regex or into a map's key and value")
+	void noArgumentOfTheCommandLineWithTheShippedPlugins_hasPicocliSplitItsValue() throws Exception
+	{
+		List<String> splitting = splittingWithTheShippedPlugins();
+
+		assertEquals(List.of(), splitting.stream().sorted().toList(),
+			"picocli prints a warning of its own for an unbalanced quote in a split value or a "
+				+ "map's key=value");
+	}
+
+	/**
+	 * The options and parameters of the command line with the shipped plugins whose value picocli
+	 * splits, by a split regex or into a map's key and value. The plugins are loaded and started in
+	 * this JVM the way {@code --cli} loads them, and the command line is built the way
+	 * {@code --cli} builds it
+	 */
+	private static List<String> splittingWithTheShippedPlugins() throws IOException
+	{
+		Path pluginsDirectory = Files
+			.createDirectories(homes.resolve("command-line-model").resolve(PLUGINS_UNDER_HOME));
+		for (Path zip : shippedPlugins)
+		{
+			Files.copy(zip, pluginsDirectory.resolve(zip.getFileName()));
+		}
+		PluginManager pluginManager = new DefaultPluginManager(pluginsDirectory);
+		try
+		{
+			pluginManager.loadPlugins();
+			pluginManager.startPlugins();
+			assertEquals(shippedPlugins.size(), pluginManager.getStartedPlugins().size(),
+				"every shipped plugin started: " + pluginManager.getPlugins().stream()
+					.map(plugin -> plugin.getPluginId() + " " + plugin.getPluginState()).toList());
+			List<String> splitting = new ArrayList<>();
+			collectSplitting(MysticCryptUiCli.newCommandLine(
+				pluginManager.getExtensions(PluginCommandContribution.class)), splitting);
+			return splitting;
+		}
+		finally
+		{
+			try
+			{
+				pluginManager.stopPlugins();
+			}
+			catch (RuntimeException exception)
+			{
+				// pf4j trips over its own list of started plugins while stopping them, as
+				// MysticCryptUiCli notes; the command line was read before, so it stays the answer
+				System.err.println("the plugins could not be stopped cleanly: " + exception);
+			}
+		}
+	}
+
+	private static void collectSplitting(final CommandLine commandLine,
+		final List<String> splitting)
+	{
+		commandLine.getCommandSpec().args().stream()
+			.filter(CommandLineStandardErrorTest::picocliSplitsItsValue)
+			.map(argument -> commandLine.getCommandName() + " " + nameOf(argument))
+			.forEach(splitting::add);
+		commandLine.getSubcommands().values()
+			.forEach(subcommand -> collectSplitting(subcommand, splitting));
+	}
+
+	private static boolean picocliSplitsItsValue(final ArgSpec argument)
+	{
+		boolean splitByRegex = !argument.splitRegex().isEmpty();
+		boolean splitAsKeyAndValue = argument.typeInfo().isMap()
+			&& argument.parameterConsumer() == null;
+		return splitByRegex || splitAsKeyAndValue;
+	}
+
+	private static String nameOf(final ArgSpec argument)
+	{
+		return argument.isOption() ? ((OptionSpec)argument).longestName() : argument.paramLabel();
 	}
 
 	/** A plugin that warns when it starts, the way a plugin reports a problem */

@@ -57,6 +57,20 @@ java -jar mystic-crypt-ui-<version>-installer.jar
 If Java 25 is installed but is not your default, point at it explicitly, for example
 `~/.sdkman/candidates/java/25-tem/bin/java -jar ...`.
 
+Check the download first. From 8.18 on, the installer comes with a detached OpenPGP signature
+(`.asc`) made with the release key `5B2F A6B1 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75`:
+
+```bash
+gpg --keyserver hkps://keys.openpgp.org --recv-keys 5B2FA6B11E298BC09287F423D8C403518C49CA75
+gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<version>-installer.jar
+```
+
+The application jar it installs is signed with the certificate whose SHA-256 fingerprint is
+`8C:9D:0E:6F:A0:AE:82:DD:B0:3C:37:3E:CD:28:43:7D:D7:40:C0:F8:39:86:78:6D:A3:02:3F:64:40:AA:61:A3`
+(`keytool -printcert -jarfile <installation directory>/mystic-crypt-ui.jar`).
+[SECURITY.md](SECURITY.md#the-installer-is-published-with-checksums-and-a-signature) says what
+each check shows.
+
 The installer offers three packs: the application itself, an optional command-line interface, and
 the internal plugins (preselected). It also registers a desktop entry, so the application shows up
 in your desktop environment's menu.
