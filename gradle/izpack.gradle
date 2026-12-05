@@ -64,8 +64,8 @@ tasks.register('checksumInstaller') {
  * The floor is a sanity floor, not a release check. Anything below a megabyte cannot be this
  * installer, which packs the signed application jar and every shipped plugin. Whether an installer
  * is a complete release artifact is asked by verify-installer, against the file the checksums
- * describe: its archive, its checksums, its application jar and its plugins (release-workflow.md
- * step 5).
+ * describe: its archive, its checksums, its OpenPGP signature, its application jar and its plugins
+ * (release-workflow.md step 5).
  */
 tasks.register('discardBrokenInstaller') {
     description = "Removes an installer file that a failed build left behind."

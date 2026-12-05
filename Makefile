@@ -381,7 +381,7 @@ izpack-installer: plugins ## [release] plugins, the signed runnable jar with the
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER
 # another installer file, for the one downloaded from the release
-verify-installer: ## [release] checks the installer after its checksums are written: [VERSION=] [PREVIOUS=<release>] [INSTALLER=<file>]
+verify-installer: ## [release] checks the installer after its checksums and its signature are written: [VERSION=] [PREVIOUS=<release>] [INSTALLER=<file>]
 	JAVA_HOME=$(JAVA_HOME) scripts/verify-installer.sh $(or $(VERSION),$(shell sed -n 's/^projectVersion=//p' gradle.properties)) \
 		$(if $(PREVIOUS),--previous $(PREVIOUS)) $(if $(INSTALLER),--installer $(INSTALLER))
 
