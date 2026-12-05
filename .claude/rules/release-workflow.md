@@ -108,11 +108,19 @@ Prompt triggers: "release new version", "new release".
      normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
-   - **the maintainer signs the installer after the checksums are written**, with the release key:
-     `gpg --armor --detach-sign build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar` writes the
-     `.asc` next to it (#1108). Only he does; no agent touches the key. Any later build of the
-     installer writes a new file (next point): it needs a new signature, and verify-installer fails
-     until it has one.
+   - **the maintainer signs the installer after the checksums are written**, with the release key
+     (#1108); only he does, no agent touches the key:
+     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     writes the `.asc` next to it. The fingerprint is the primary key's, written without `!`: gpg then
+     signs with its signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97 10E2 BD8D`, the primary
+     key staying offline (AG-051), and after a renewal (AG-055) with the new one; with `!` gpg would
+     ask for the offline primary key and refuse (measured on a key of the same shape, 2026-12-05).
+     verify-installer accepts a good signature by the primary key or any of its subkeys. At once
+     `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
+     8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
+     7C97 10E2 BD8D`; anything else stops the release. Any later build of the installer writes a new
+     file (next point): it needs a new signature, and verify-installer fails until it has one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
      signature by the release key. Verifying before the checksums verifies a file that is
