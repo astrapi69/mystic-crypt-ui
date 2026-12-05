@@ -12,7 +12,8 @@ with the release key (#1108). It takes mystic-crypt 13.14. The vault format does
 25.0.5.1+2 (`.sdkmanrc`).
 
 SECURITY:
-- Fixes two security issues; their advisories follow after the release is published.
+- Fixes two security issues; their advisories follow after the release is published (GHSA-cjh2-rf7h-rxx9,
+  GHSA-x644-g47q-mm4j).
 - mystic-crypt-ui takes mystic-crypt 13.14, which carries the fix 13.13 made for GHSA-qmg9-6hvp-3942 in `--cli`: the
   error line rendered picocli markup, and text from file names, key stores, key rings, exception messages and key
   exchange messages was printed with its control characters unchanged, so such text could restyle, overwrite or add
