@@ -112,6 +112,13 @@ class RepositoryOfTest(unittest.TestCase):
     def test_a_remote_that_is_not_github(self):
         self.assertIsNone(repository_of("/home/user/backup.git"))
 
+    def test_a_host_whose_name_only_ends_in_github_com_is_not_github(self):
+        for url in ("https://notgithub.com/astrapi69/mystic-crypt-ui.git",
+                    "git@notgithub.com:astrapi69/mystic-crypt-ui.git",
+                    "ssh://git@notgithub.com/astrapi69/mystic-crypt-ui.git",
+                    "https://github.com.example.org/astrapi69/mystic-crypt-ui"):
+            self.assertIsNone(repository_of(url), url)
+
 
 class MainTest(unittest.TestCase):
 
@@ -142,6 +149,12 @@ class MainTest(unittest.TestCase):
     def test_a_remote_that_is_not_github_asks_nothing(self):
         github = FakeGitHub(failure="must not be asked")
         code, _ = run(push_line("chore/x"), github, url="/home/user/backup.git")
+        self.assertEqual(0, code)
+        self.assertEqual([], github.asked)
+
+    def test_a_remote_on_a_host_that_only_ends_in_github_com_asks_nothing(self):
+        github = FakeGitHub(failure="must not be asked")
+        code, _ = run(push_line("chore/x"), github, url="git@notgithub.com:astrapi69/mystic-crypt-ui.git")
         self.assertEqual(0, code)
         self.assertEqual([], github.asked)
 
