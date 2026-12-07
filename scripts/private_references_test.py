@@ -9,6 +9,12 @@ The check is driven the way its callers drive it: as a program, with git's pre-p
 Code's hook input on standard input; the pre-push hook through a real git push to a bare repository
 beside the test's own; the tool hook through the command .claude/settings.json gives it.
 
+GitHub is never asked: every sandbox puts a fake gh first on PATH, which answers from a file the test
+writes, the way gh 2.46.0 answers (measured 2026-12-07): a found advisory as JSON with exit 0; a 404
+with the error body on standard output, "gh: Not Found (HTTP 404)" on standard error and exit 1; no
+connection with nothing on standard output, the URL on standard error and exit 1. Without that file
+it answers as without a connection, so a test that asks GitHub unexpectedly fails visibly.
+
 Run: python3 scripts/private_references_test.py
 """
 
@@ -39,6 +45,71 @@ PATTERNS = "\n".join([
 ])
 REPOSITORY_LINE, HOME_LINE, RULE_LINE = 2, 3, 4
 
+# made up too: the shape of a GitHub advisory id, naming no advisory. Built at run time, so that this
+# file carries no advisory id: the check refuses a pushed line with an id GitHub does not know
+ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
+# the repositories whose own advisories the check asks about, in its order
+FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
+
+FAKE_GH = '''
+import json, os, sys
+arguments = sys.argv[1:]
+with open(os.environ["FAKE_GH_CALLS"], "a", encoding="utf-8") as calls:
+    calls.write(" ".join(arguments) + "\\n")
+endpoint = arguments[1] if len(arguments) > 1 and arguments[0] == "api" else None
+try:
+    with open(os.environ["FAKE_GH_ANSWERS"], encoding="utf-8") as handle:
+        answers = json.load(handle)
+except FileNotFoundError:
+    answers = {"offline": True}
+if answers.get("logged_out"):
+    print("To get started with GitHub CLI, please run:  gh auth login", file=sys.stderr)
+    sys.exit(4)
+if answers.get("offline") or endpoint is None:
+    print(f'Get "https://api.github.com/{endpoint}": dial tcp: connect: connection refused', file=sys.stderr)
+    sys.exit(1)
+if endpoint in answers.get("errors", {}):
+    print(f"gh: Forbidden (HTTP {answers['errors'][endpoint]})", file=sys.stderr)
+    sys.exit(1)
+if endpoint in answers.get("advisories", {}):
+    print(json.dumps(answers["advisories"][endpoint]))
+    sys.exit(0)
+print(json.dumps({"message": "Not Found", "status": "404"}))
+print("gh: Not Found (HTTP 404)", file=sys.stderr)
+sys.exit(1)
+'''
+
+
+def global_advisory(advisory_id=ADVISORY):
+    return f"advisories/{advisory_id}"
+
+
+def repository_advisory(repository, advisory_id=ADVISORY):
+    return f"repos/astrapi69/{repository}/security-advisories/{advisory_id}"
+
+
+PUBLISHED = {
+    "published in the global advisory database": {
+        global_advisory(): {"published_at": "2026-11-01T00:00:00Z", "withdrawn_at": None}},
+    "published by a repository of the family": {repository_advisory("mystic-crypt"): {"state": "published"}},
+}
+
+NOT_PUBLISHED = {
+    "a draft": ({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}}, "a draft"),
+    "in triage": ({"advisories": {repository_advisory("crypt-data"): {"state": "triage"}}}, "in triage"),
+    "closed": ({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "closed"}}}, "closed"),
+    "withdrawn from the global advisory database": (
+        {"advisories": {global_advisory(): {"published_at": "2026-11-01T00:00:00Z",
+                                            "withdrawn_at": "2026-11-02T00:00:00Z"}}}, "withdrawn"),
+    "unknown": ({"advisories": {}}, "unknown"),
+    "without a network": ({"offline": True}, "cannot be asked"),
+    "gh not logged in": ({"logged_out": True}, "cannot be asked: gh is not logged in"),
+    "GitHub refusing every request": (
+        {"errors": {endpoint: 403 for endpoint in
+                    [global_advisory()] + [repository_advisory(repository) for repository in FAMILY]}},
+        "cannot be asked: GitHub answered HTTP 403"),
+}
+
 
 def push_line(branch, local_sha, remote_sha):
     return f"refs/heads/{branch} {local_sha} refs/heads/{branch} {remote_sha}\n"
@@ -63,11 +134,18 @@ class Sandbox(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.directory, ignore_errors=True)
         self.patterns = self.write("patterns.txt", PATTERNS)
         self.global_config = self.write("gitconfig", "")
+        self.answers = self.directory / "gh-answers.json"
+        self.calls = self.directory / "gh-calls.txt"
+        fake_gh = self.write("bin/gh", f"#!{sys.executable}\n{FAKE_GH}")
+        fake_gh.chmod(0o755)
         # CLAUDE_PROJECT_DIR too: the tool hook reads the git config of that checkout
         self.environment = {key: value for key, value in os.environ.items()
                             if key not in (VARIABLE, "CLAUDE_PROJECT_DIR") and not key.startswith("GIT_")}
         self.environment.update({
             "HOME": str(self.directory),
+            "PATH": f"{fake_gh.parent}{os.pathsep}{os.environ.get('PATH', '')}",
+            "FAKE_GH_ANSWERS": str(self.answers),
+            "FAKE_GH_CALLS": str(self.calls),
             "GIT_CONFIG_GLOBAL": str(self.global_config),
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_AUTHOR_NAME": "Test Person",
@@ -75,6 +153,14 @@ class Sandbox(unittest.TestCase):
             "GIT_COMMITTER_NAME": "Test Person",
             "GIT_COMMITTER_EMAIL": "test@example.invalid",
         })
+
+    def answer(self, answers):
+        """What the fake gh answers from now on, and a fresh log of what it is asked"""
+        self.answers.write_text(json.dumps(answers), encoding="utf-8")
+        self.calls.unlink(missing_ok=True)
+
+    def gh_calls(self):
+        return self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
 
     def write(self, name, text):
         path = self.directory / name
@@ -155,11 +241,25 @@ class SettingTest(Sandbox):
         return self.check(["--push", "origin", str(self.repository.remote)], self.lines, environment,
                           self.repository.work)
 
-    def test_without_a_setting_the_push_goes_through_and_says_that_it_did_not_check(self):
+    def test_without_a_setting_the_push_is_refused_and_says_how_to_name_the_list_or_switch_it_off(self):
+        result = self.push_check(self.environment)
+        self.assertEqual(1, result.returncode, "a check that cannot check does not report green")
+        self.assertIn("push refused, no pattern list is named", result.stderr)
+        self.assertIn(VARIABLE, result.stderr)
+        self.assertIn(GIT_KEY, result.stderr)
+        self.assertIn("none", result.stderr)
+
+    def test_none_in_the_variable_switches_the_check_off_and_says_so(self):
+        result = self.push_check(self.named("none"))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(f"not checked, switched off: the variable {VARIABLE} is none", result.stderr)
+        self.assertNotIn("none found", result.stderr)
+
+    def test_none_in_the_git_config_key_switches_the_check_off_and_says_so(self):
+        self.repository.git("config", "--file", str(self.global_config), GIT_KEY, "none")
         result = self.push_check(self.environment)
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("not checked", result.stderr)
-        self.assertNotIn("none found", result.stderr)
+        self.assertIn(f"not checked, switched off: the git config key {GIT_KEY} is none", result.stderr)
 
     def test_a_list_that_cannot_be_read_refuses_the_push_without_printing_its_path(self):
         missing = self.directory / "missing.txt"
@@ -289,6 +389,22 @@ class PushTest(Sandbox):
         self.assertIn(f"commit {head[:12]} README.md line 2: pattern on line {HOME_LINE}", result.stderr)
         self.assertNotIn("other.md", result.stderr, "what the remote has is not checked again")
 
+    def test_a_commit_message_that_names_an_advisory_in_draft_refuses_the_push(self):
+        self.answer({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}})
+        head = self.repository.commit({"a.md": "fine\n"}, message=f"a subject\n\nthe fix of {ADVISORY}")
+        result = self.push(push_line("main", head, self.base))
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn(f"commit {head[:12]} message line 3: an advisory id, a draft", result.stderr)
+        self.assertNotIn(ADVISORY, result.stderr, "an unpublished id stays out of the message")
+
+    def test_an_added_line_that_names_a_published_advisory_goes_through_and_says_so(self):
+        self.answer({"advisories": PUBLISHED["published by a repository of the family"]})
+        head = self.repository.commit({"CHANGELOG.md": f"- the fix of {ADVISORY}\n"})
+        result = self.push(push_line("main", head, self.base))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("1 added line and 1 commit message checked against 3 patterns, none found, "
+                      "1 advisory id named and published", result.stderr)
+
 
 class FileTest(Sandbox):
     """--file: a text before it is sent, for example a body file before gh"""
@@ -310,11 +426,98 @@ class FileTest(Sandbox):
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn("cannot be read", result.stderr)
 
-    def test_without_a_setting_a_file_is_not_checked_and_says_so(self):
-        body = self.write("body.md", "see private-scratchbook\n")
+    def test_without_a_setting_a_file_is_refused(self):
+        body = self.write("body.md", "nothing private\n")
         result = self.check(["--file", str(body)], environment=self.environment)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("refused, no pattern list is named", result.stderr)
+
+    def test_none_switches_the_check_of_a_file_off_and_asks_github_nothing(self):
+        body = self.write("body.md", f"see private-scratchbook and {ADVISORY}\n")
+        result = self.check(["--file", str(body)], environment=self.named("none"))
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("not checked", result.stderr)
+        self.assertIn("not checked, switched off", result.stderr)
+        self.assertEqual([], self.gh_calls())
+
+
+class AdvisoryTest(Sandbox):
+    """A GitHub advisory id passes only when its advisory is published, which gh is asked (#1103)"""
+
+    def check_body(self, text):
+        self.body = self.write("body.md", f"A title\n\n{text}\n")
+        return self.check(["--file", str(self.body)])
+
+    def test_an_id_whose_advisory_is_published_passes_and_says_so(self):
+        for case, advisories in PUBLISHED.items():
+            with self.subTest(case):
+                self.answer({"advisories": advisories})
+                result = self.check_body(f"fixed in {ADVISORY}")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn("1 file of 3 lines checked against 3 patterns, none found, "
+                              "1 advisory id named and published", result.stderr)
+
+    def test_an_id_whose_advisory_is_not_published_is_refused_with_the_reason_and_without_the_id(self):
+        for case, (answers, reason) in NOT_PUBLISHED.items():
+            with self.subTest(case):
+                self.answer(answers)
+                result = self.check_body(f"fixed in {ADVISORY}")
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn(f"{self.body} line 3: an advisory id, {reason}", result.stderr)
+                self.assertNotIn(ADVISORY.lower(), result.stderr.lower(), "an unpublished id stays out")
+
+    def test_an_id_is_refused_when_gh_is_not_installed(self):
+        environment = self.named()
+        environment["PATH"] = str(self.directory / "empty")
+        (self.directory / "empty").mkdir()
+        result = self.check(["--file", str(self.write("body.md", f"fixed in {ADVISORY}\n"))],
+                            environment=environment)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("an advisory id, cannot be asked: gh is not installed", result.stderr)
+
+    def test_without_a_network_github_is_asked_once_and_the_message_names_no_url_of_the_id(self):
+        self.answer({"offline": True})
+        result = self.check_body(f"fixed in {ADVISORY}")
+        self.assertIn("cannot be asked: GitHub did not answer", result.stderr)
+        self.assertNotIn("api.github.com", result.stderr)
+        self.assertEqual([f"api {global_advisory()}"], self.gh_calls(), "the next call would fail the same way")
+
+    def test_the_answer_of_a_repository_wins_over_an_error_of_another(self):
+        for advisory, expected_code, expected in (
+                ({"state": "draft"}, 1, "an advisory id, a draft"),
+                ({"state": "published"}, 0, "1 advisory id named and published")):
+            with self.subTest(state=advisory["state"]):
+                self.answer({"errors": {global_advisory(): 403, repository_advisory("mystic-crypt-ui"): 403},
+                             "advisories": {repository_advisory("crypt-api"): advisory}})
+                result = self.check_body(f"fixed in {ADVISORY}")
+                self.assertEqual(expected_code, result.returncode, result.stderr)
+                self.assertIn(expected, result.stderr)
+
+    def test_the_repositories_are_asked_in_order_until_one_knows_the_id(self):
+        self.answer({"advisories": {repository_advisory("crypt-data"): {"state": "published"}}})
+        self.assertEqual(0, self.check_body(f"fixed in {ADVISORY}").returncode)
+        self.assertEqual([f"api {global_advisory()}"] + [f"api {repository_advisory(repository)}"
+                                                         for repository in FAMILY[:3]], self.gh_calls())
+
+    def test_an_id_is_found_in_any_case_and_inside_an_advisory_url(self):
+        self.answer(NOT_PUBLISHED["a draft"][0])
+        for text in (f"fixed in {ADVISORY.upper()}", f"fixed in {ADVISORY.lower()}",
+                     f"see https://github.com/astrapi69/mystic-crypt-ui/security/advisories/{ADVISORY}"):
+            with self.subTest(text=text):
+                result = self.check_body(text)
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn("an advisory id, a draft", result.stderr)
+
+    def test_each_id_is_asked_once_per_run(self):
+        self.answer({"advisories": PUBLISHED["published in the global advisory database"]})
+        result = self.check_body(f"{ADVISORY} once\n{ADVISORY} twice, {ADVISORY.lower()} thrice")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([f"api {global_advisory()}"], self.gh_calls())
+
+    def test_a_text_without_an_id_asks_github_nothing(self):
+        result = self.check_body("GHSA alone, GHSA-abc-defg-2345 too short, XGHSA-abcd-efgh-2345 inside a word")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("no advisory id named", result.stderr)
+        self.assertEqual([], self.gh_calls())
 
 
 class ToolCallTest(Sandbox):
@@ -435,19 +638,42 @@ class ToolCallTest(Sandbox):
         self.assertSilent(self.call("Read", {"file_path": "/home/someone/x"}))
         self.assertSilent(self.call("mcp__other__create_note", {"body": "private-scratchbook"}))
 
-    def test_without_a_setting_a_publishing_call_goes_through_and_says_that_it_did_not_check(self):
-        result = self.bash(f"gh pr create --title t --body-file {self.dirty}", self.environment)
+    def test_without_a_setting_a_publishing_call_is_blocked(self):
+        result = self.bash(f"gh pr create --title t --body-file {self.clean}", self.environment)
+        self.assertBlocked(result, "call blocked, no pattern list is named", VARIABLE, "none")
+
+    def test_without_a_setting_a_call_that_publishes_nothing_stays_silent(self):
+        for command in ("gh pr view 7", "ls -la", "git status"):
+            with self.subTest(command=command):
+                self.assertSilent(self.bash(command, self.environment))
+
+    def test_none_lets_a_publishing_call_through_and_says_that_it_is_switched_off(self):
+        result = self.bash(f"gh pr create --title t --body-file {self.dirty}", self.named("none"))
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("not checked", result.stdout)
+        self.assertIn("not checked, switched off", result.stdout)
+
+    def test_a_body_file_that_names_an_advisory_in_draft_blocks_the_call(self):
+        self.answer(NOT_PUBLISHED["a draft"][0])
+        body = self.write("advisory.md", f"Summary\n\nthe fix of {ADVISORY}\n")
+        result = self.bash(f"gh pr create --title t --body-file {body}")
+        self.assertBlocked(result, f"{body} line 3: an advisory id, a draft")
+        self.assertNotIn(ADVISORY, result.stderr)
+
+    def test_a_title_that_names_a_published_advisory_goes_through(self):
+        self.answer({"advisories": PUBLISHED["published in the global advisory database"]})
+        result = self.bash(f"gh pr create --title 'the fix of {ADVISORY}' --body-file {self.clean}")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("1 advisory id named and published", result.stdout)
 
     def test_a_setting_whose_list_cannot_be_read_blocks_a_publishing_call(self):
         result = self.bash(f"gh pr create --title t --body-file {self.clean}",
                            self.named(self.directory / "missing.txt"))
         self.assertBlocked(result, "cannot be read")
 
-    def test_hook_input_that_is_not_json_blocks_only_where_a_list_is_named(self):
+    def test_hook_input_that_is_not_json_blocks_unless_the_check_is_switched_off(self):
         self.assertEqual(2, self.check(["--tool-call"], "not json").returncode)
-        self.assertEqual(0, self.check(["--tool-call"], "not json", self.environment).returncode)
+        self.assertEqual(2, self.check(["--tool-call"], "not json", self.environment).returncode)
+        self.assertEqual(0, self.check(["--tool-call"], "not json", self.named("none")).returncode)
 
 
 class ClaudeSettingsTest(Sandbox):
@@ -528,11 +754,18 @@ class PrePushHookTest(Sandbox):
         self.assertIn("1 added line and 1 commit message checked against 3 patterns, none found", result.stderr)
         self.assertTrue(self.repository.on_remote("feature/x"))
 
-    def test_without_a_setting_the_push_reaches_the_remote_and_says_that_it_was_not_checked(self):
-        self.repository.commit({"notes.md": "see private-scratchbook\n"})
+    def test_without_a_setting_the_push_is_refused_before_it_reaches_the_remote(self):
+        self.repository.commit({"notes.md": "nothing private\n"})
         result = self.push("feature/x", self.environment)
+        self.assertNotEqual(0, result.returncode, result.stderr)
+        self.assertIn("no pattern list is named", result.stderr)
+        self.assertFalse(self.repository.on_remote("feature/x"))
+
+    def test_with_the_check_switched_off_the_push_reaches_the_remote_and_says_so(self):
+        self.repository.commit({"notes.md": "see private-scratchbook\n"})
+        result = self.push("feature/x", self.named("none"))
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertIn("not checked", result.stderr)
+        self.assertIn("not checked, switched off", result.stderr)
         self.assertTrue(self.repository.on_remote("feature/x"))
 
 
