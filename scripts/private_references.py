@@ -13,13 +13,28 @@ The list holds one Python regular expression per line, searched in every line of
 whose first character that is not a blank is # is a comment, blank lines are skipped, and the
 whitespace around a pattern is not part of it.
 
-- Without a setting nothing is checked, and the check says so: "not checked". A clone without the
-  private notes has no private reference to leak (the maintainer's decision of 2026-11-24).
+- Without a setting the check refuses: a push, a file, and a call that would publish a text. The
+  message says how to name the list, or to switch the check off (the maintainer's decision of
+  2026-12-07; until then it passed with "not checked", and every push from his machine went unchecked
+  that way, since no list was ever named there).
+- The setting none switches the check off, declared: nothing is checked, GitHub is not asked, and the
+  check says so ("not checked, switched off"). A clone that is not the maintainer's sets it.
 - A setting whose list cannot be read, holds no pattern or holds one that is no regular expression
   refuses: a check that cannot check does not report green.
+- Every GitHub advisory id in a text (GHSA and three groups of four letters or digits, each after a
+  hyphen, in any case) passes only when its advisory is published, which gh is asked once per id and
+  run. A made-up id, in a test or an example, is an id GitHub does not know: build it at run time, or
+  describe its shape, as this paragraph does. A draft, an advisory in triage, a closed or a
+  withdrawn one, an id nobody asked knows, and an id whose state cannot be asked (no gh, no login, no
+  network, an HTTP error) are findings, each with its reason. gh asks the global advisory database
+  first, which lists the published advisories of third-party code but not the family's own (a 404
+  for the advisories this repository published, measured 2026-12-07 with gh 2.46.0), then the
+  repositories of ADVISORY_REPOSITORIES in turn, each of which knows the state of its own advisories.
 - A clean run says what it checked, so "none found" and "nothing checked" never read the same.
-- A finding is named by where it is and the line of the list that found it, never by the pattern or
-  the text it matched: the message can end up in a transcript or a report.
+- A finding is named by where it is and the line of the list that found it, or the reason an advisory
+  id cannot pass, never by the pattern, the text it matched or the id: the message can end up in a
+  transcript or a report. For the same reason gh's own error text, which carries the URL and with it
+  the id, is not passed on.
 
 Three entry points:
 
@@ -44,10 +59,19 @@ import sys
 NAME = "private references"
 VARIABLE = "MYSTIC_CRYPT_PRIVATE_REFERENCES"
 GIT_KEY = "mysticcrypt.privateReferences"
+SWITCHED_OFF = "none"
 ZERO = "0" * 40
-NOT_CHECKED = (f"{NAME}: not checked, no pattern list is named (the variable {VARIABLE} or the git config "
-               f"key {GIT_KEY})")
+NOT_NAMED = (f"no pattern list is named (the variable {VARIABLE} or the git config key {GIT_KEY}): name the "
+             f"list, or set either to {SWITCHED_OFF} to switch the check off")
 BLOCK = 2
+
+ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
+ADVISORY_OWNER = "astrapi69"
+ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
+ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed", "withdrawn": "withdrawn"}
+HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
+GH_LOGGED_OUT = 4
+GH_TIMEOUT = 20
 
 HUNK = re.compile(r"^(@@+) (?:-\d+(?:,\d+)? )+\+(\d+)(?:,\d+)? @@")
 PUNCTUATION = set("();<>|&\n")
@@ -111,18 +135,143 @@ def load_patterns(source, path):
     return compiled
 
 
-def findings_in_line(where, number, line, patterns):
-    return [f"{where} line {number}: pattern on line {list_line} of the list"
-            for list_line, pattern in patterns if pattern.search(line)]
+def configured_patterns(environ, cwd):
+    """(what names the list, its patterns), the patterns None where the setting switches the check off;
+    refuses where nothing names a list, since a check that is not set up cannot check"""
+    setting = located_setting(environ, cwd)
+    if setting is None:
+        raise Refusal(NOT_NAMED)
+    source, value = setting
+    if value.strip() == SWITCHED_OFF:
+        return source, None
+    return source, load_patterns(source, value)
 
 
-def findings_in_text(where, text, patterns):
-    """(findings, number of lines) of one text"""
-    lines = text.splitlines()
-    findings = []
-    for number, line in enumerate(lines, 1):
-        findings.extend(findings_in_line(where, number, line, patterns))
-    return findings, len(lines)
+def switched_off(source):
+    return f"{NAME}: not checked, switched off: {source} is {SWITCHED_OFF}"
+
+
+class Unanswered(Exception):
+    """gh gave no answer about an advisory; final where asking the next endpoint cannot answer either"""
+
+    def __init__(self, reason, final=False):
+        super().__init__(reason)
+        self.final = final
+
+
+def gh_get(endpoint):
+    """The advisory gh api answers for the endpoint, or None for a 404. gh's own error text is never
+    passed on: it carries the URL, and with it the advisory id"""
+    try:
+        result = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, timeout=GH_TIMEOUT)
+    except FileNotFoundError:
+        raise Unanswered("gh is not installed", final=True)
+    except subprocess.TimeoutExpired:
+        raise Unanswered(f"GitHub did not answer within {GH_TIMEOUT} seconds", final=True)
+    if result.returncode == 0:
+        try:
+            advisory = json.loads(result.stdout)
+        except ValueError:
+            advisory = None
+        if not isinstance(advisory, dict):
+            raise Unanswered("gh answered with something that is no advisory")
+        return advisory
+    if result.returncode == GH_LOGGED_OUT:
+        raise Unanswered("gh is not logged in", final=True)
+    status = HTTP_STATUS.search(result.stderr)
+    if status is None:
+        raise Unanswered(f"GitHub did not answer (gh exited {result.returncode})", final=True)
+    if status.group(1) == "404":
+        return None
+    raise Unanswered(f"GitHub answered HTTP {status.group(1)}")
+
+
+def advisory_endpoints(advisory_id):
+    """(endpoint, whether it is the global database) in the order they are asked"""
+    yield f"advisories/{advisory_id}", True
+    for repository in ADVISORY_REPOSITORIES:
+        yield f"repos/{ADVISORY_OWNER}/{repository}/security-advisories/{advisory_id}", False
+
+
+def state_refusal(advisory, global_database):
+    """None for a published advisory, else why its id cannot pass"""
+    if global_database:
+        return "withdrawn" if advisory.get("withdrawn_at") else None
+    state = advisory.get("state")
+    if state == "published":
+        return None
+    return ADVISORY_STATES.get(state, f"in the state {state}")
+
+
+class Advisories:
+    """Why each advisory id may not be published, None where it may, asked of gh once per id and run"""
+
+    def __init__(self):
+        self.refusals = {}
+
+    def __len__(self):
+        return len(self.refusals)
+
+    def refusal(self, advisory_id):
+        key = canonical(advisory_id)
+        if key not in self.refusals:
+            self.refusals[key] = asked(key)
+        return self.refusals[key]
+
+
+def canonical(advisory_id):
+    """GHSA in capitals and the rest in small letters, the way GitHub writes an advisory id"""
+    return "GHSA" + advisory_id[4:].lower()
+
+
+def asked(advisory_id):
+    """The first answer decides: an advisory is in exactly one repository. Where no endpoint knows the id
+    and one could not be asked, that one might have known it, so the id cannot pass either way"""
+    failure = None
+    for endpoint, global_database in advisory_endpoints(advisory_id):
+        try:
+            advisory = gh_get(endpoint)
+        except Unanswered as unanswered:
+            failure = failure or str(unanswered)
+            if unanswered.final:
+                break
+            continue
+        if advisory is not None:
+            return state_refusal(advisory, global_database)
+    if failure:
+        return f"cannot be asked: {failure}"
+    return "unknown to GitHub's advisory database and to the family's repositories"
+
+
+class Checker:
+    """What one run checks every line against: the patterns of the list, and the state of every advisory
+    id, which a finding names by its reason only"""
+
+    def __init__(self, patterns):
+        self.patterns = patterns
+        self.advisories = Advisories()
+
+    def line(self, where, number, text):
+        findings = [f"{where} line {number}: pattern on line {list_line} of the list"
+                    for list_line, pattern in self.patterns if pattern.search(text)]
+        for advisory_id in dict.fromkeys(canonical(found) for found in ADVISORY_ID.findall(text)):
+            reason = self.advisories.refusal(advisory_id)
+            if reason:
+                findings.append(f"{where} line {number}: an advisory id, {reason}")
+        return findings
+
+    def text(self, where, text):
+        """(findings, number of lines) of one text"""
+        lines = text.splitlines()
+        findings = []
+        for number, line in enumerate(lines, 1):
+            findings.extend(self.line(where, number, line))
+        return findings, len(lines)
+
+    def summary(self):
+        """What a clean run says about the advisory ids, after what it says about the patterns"""
+        named = len(self.advisories)
+        return ", no advisory id named" if named == 0 else f", {counted(named, 'advisory id')} named and published"
 
 
 def reason(failure):
@@ -209,11 +358,11 @@ def check_push(arguments, stdin, out, environ):
     # read to the end first, so the hook that writes the lines never writes into a closed pipe
     ref_lines = stdin.read().splitlines()
     try:
-        setting = located_setting(environ, None)
-        if setting is None:
-            print(NOT_CHECKED, file=out)
+        source, patterns = configured_patterns(environ, None)
+        if patterns is None:
+            print(switched_off(source), file=out)
             return 0
-        patterns = load_patterns(*setting)
+        checker = Checker(patterns)
         remote_option = remote_branches(arguments[0] if arguments else None)
         commits = []
         for local, remote in pushed_refs(ref_lines):
@@ -224,8 +373,8 @@ def check_push(arguments, stdin, out, environ):
         for sha in commits:
             for path, number, text in added_lines(sha):
                 lines += 1
-                findings.extend(findings_in_line(f"commit {sha[:12]} {path}", number, text, patterns))
-            found, _ = findings_in_text(f"commit {sha[:12]} message", git("show", "-s", "--format=%B", sha), patterns)
+                findings.extend(checker.line(f"commit {sha[:12]} {path}", number, text))
+            found, _ = checker.text(f"commit {sha[:12]} message", git("show", "-s", "--format=%B", sha))
             findings.extend(found)
     except Refusal as failure:
         print(f"{NAME}: push refused, {failure}", file=out)
@@ -234,14 +383,14 @@ def check_push(arguments, stdin, out, environ):
         print(f"{NAME}: nothing to check, the push adds no commit the remote does not have", file=out)
         return 0
     if findings:
-        print(f"{NAME}: push refused, {counted(len(findings), 'reference')} to the private notes:", file=out)
+        print(f"{NAME}: push refused, {counted(len(findings), 'finding')}:", file=out)
         for finding in findings:
             print(f"  {finding}", file=out)
-        print("  None of these commits is pushed yet: rewrite them so that no commit carries the reference "
+        print("  None of these commits is pushed yet: rewrite them so that no commit carries what was found "
               "(a new commit on top leaves it readable), then push again.", file=out)
         return 1
     print(f"{NAME}: {counted(lines, 'added line')} and {counted(len(commits), 'commit message')} checked against "
-          f"{counted(len(patterns), 'pattern')}, none found", file=out)
+          f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
     return 0
 
 
@@ -250,28 +399,28 @@ def check_push(arguments, stdin, out, environ):
 
 def check_files(paths, out, environ):
     try:
-        setting = located_setting(environ, None)
-        if setting is None:
-            print(NOT_CHECKED, file=out)
+        source, patterns = configured_patterns(environ, None)
+        if patterns is None:
+            print(switched_off(source), file=out)
             return 0
-        patterns = load_patterns(*setting)
         if not paths:
             raise Refusal("no file was named")
+        checker = Checker(patterns)
         findings, lines = [], 0
         for path in paths:
-            found, count = findings_in_text(path, read_text(path, path), patterns)
+            found, count = checker.text(path, read_text(path, path))
             findings.extend(found)
             lines += count
     except Refusal as failure:
         print(f"{NAME}: refused, {failure}", file=out)
         return 1
     if findings:
-        print(f"{NAME}: {counted(len(findings), 'reference')} to the private notes:", file=out)
+        print(f"{NAME}: {counted(len(findings), 'finding')}:", file=out)
         for finding in findings:
             print(f"  {finding}", file=out)
         return 1
     print(f"{NAME}: {counted(len(paths), 'file')} of {counted(lines, 'line')} checked against "
-          f"{counted(len(patterns), 'pattern')}, none found", file=out)
+          f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
     return 0
 
 
@@ -474,11 +623,11 @@ def invocations_of(raw):
     return []
 
 
-def check_texts(invocations, patterns):
+def check_texts(invocations, checker):
     """(findings, texts, lines, skipped) over every invocation a pattern list does not name as its target"""
     findings, texts, lines, skipped = [], 0, 0, 0
     for invocation in invocations:
-        if any(pattern.search(target) for target in invocation.targets for _, pattern in patterns):
+        if any(pattern.search(target) for target in invocation.targets for _, pattern in checker.patterns):
             skipped += 1
             continue
         for label, kind, value in invocation.items:
@@ -488,7 +637,7 @@ def check_texts(invocations, patterns):
             if kind == "file":
                 label = f"{label} {value}"
                 value = read_text(value, f"the file of {label}")
-            found, count = findings_in_text(label, value, patterns)
+            found, count = checker.text(label, value)
             findings.extend(found)
             texts += 1
             lines += count
@@ -510,30 +659,29 @@ def check_tool_call(stdin, out, err, environ):
             unreadable = failure
         if unreadable is None and not invocations:
             return 0
-        setting = located_setting(environ, project_directory(environ))
-        if setting is None:
-            if unreadable is None:
-                print(NOT_CHECKED, file=out)
+        source, patterns = configured_patterns(environ, project_directory(environ))
+        if patterns is None:
+            print(switched_off(source), file=out)
             return 0
-        patterns = load_patterns(*setting)
         if unreadable is not None:
             raise Refusal(f"the call cannot be read, so what it would publish cannot be checked: {unreadable}")
-        findings, texts, lines, skipped = check_texts(invocations, patterns)
+        checker = Checker(patterns)
+        findings, texts, lines, skipped = check_texts(invocations, checker)
     except Refusal as failure:
         print(f"{NAME}: call blocked, {failure}", file=err)
         return BLOCK
     if findings:
-        print(f"{NAME}: call blocked, what it would publish names the private notes "
-              f"({counted(len(findings), 'reference')}):", file=err)
+        print(f"{NAME}: call blocked, what it would publish names the private notes or an advisory that is not "
+              f"published ({counted(len(findings), 'finding')}):", file=err)
         for finding in findings:
             print(f"  {finding}", file=err)
-        print("  Write the text without the reference and call again.", file=err)
+        print("  Write the text without it and call again.", file=err)
         return BLOCK
     if texts == 0 and skipped:
         print(f"{NAME}: not checked, the call writes into a repository the pattern list names", file=out)
         return 0
     print(f"{NAME}: {counted(texts, 'text')} of {counted(lines, 'line')} checked against "
-          f"{counted(len(patterns), 'pattern')}, none found", file=out)
+          f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
     return 0
 
 

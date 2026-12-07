@@ -33,10 +33,16 @@ names:
 ```bash
 git config --global mysticcrypt.privateReferences <path to the list>
 export MYSTIC_CRYPT_PRIVATE_REFERENCES=<path to the list>    # wins over the key
+git config --local mysticcrypt.privateReferences none          # a clone without the notes: the check is off
 ```
 
 The list holds one Python regular expression per line, searched in every line of a text; a line that
-starts with `#` is a comment. Two places run the check:
+starts with `#` is a comment. Besides the list, every GitHub advisory id in a text (`GHSA` and three
+groups of four letters or digits) passes only when its advisory is published, which `gh` is asked: the
+global advisory database, then the repositories the script names in `ADVISORY_REPOSITORIES`. A draft, an
+advisory in triage, a closed or withdrawn one, an unknown id and an id whose state cannot be asked (no
+`gh`, no login, no network) are findings. A made-up id, in a test or an example, is an unknown id: a test
+builds it at run time, and a text describes its shape instead. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -45,9 +51,12 @@ starts with `#` is a comment. Two places run the check:
   private notes, and an MCP write whose text does. A write into a repository the list itself names is
   not checked, since that is the private notes.
 
-Without a setting nothing is checked, and both say so ("not checked"); a setting whose list cannot be
-read refuses the push or blocks the call. A text can be checked by hand before it is sent:
-`python3 scripts/private_references.py --file <file>`.
+Without a setting the push is refused and a call that would publish a text is blocked, and the message
+says how to name the list or switch the check off; `none` switches it off, declared, and both say so
+("not checked, switched off"). A call that publishes nothing is never held up. A setting whose list
+cannot be read refuses the push or blocks the call. A finding names where it is and the line of the list,
+or why an advisory id cannot pass, never the pattern, the text or the id. A text can be checked by hand
+before it is sent: `python3 scripts/private_references.py --file <file>`.
 
 `.claude/settings.json` holds this hook and nothing else. Personal settings for this project, plugins
 for example, belong in `.claude/settings.local.json`, which Claude Code applies over the committed file
