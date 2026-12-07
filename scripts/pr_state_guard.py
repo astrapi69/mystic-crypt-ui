@@ -26,7 +26,10 @@ import sys
 
 ZERO = "0" * 40
 LONG_LIVED = {"develop", "master", "main"}
-GITHUB_URL = re.compile(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$")
+# the host is github.com exactly, at the start of the URL: a search for "github.com" anywhere also
+# took a host that merely ends in it (notgithub.com) for GitHub
+GITHUB_URL = re.compile(r"^(?:(?:ssh|https?|git)://(?:[^@/]+@)?github\.com(?::\d+)?/|(?:[^@/:]+@)?github\.com:)"
+                        r"([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)/([A-Za-z0-9._-]+?)(?:\.git)?/?$", re.IGNORECASE)
 
 
 class GhError(Exception):
@@ -50,9 +53,12 @@ def branches_pushed(stdin):
 
 
 def repository_of(url):
-    """owner/name of a GitHub remote URL, or None for a remote that is not GitHub"""
-    match = GITHUB_URL.search(url)
-    return f"{match.group(1)}/{match.group(2)}" if match else None
+    """owner/name of the repository on github.com a remote URL names (https, ssh or scp-like), or None
+    for a remote that is not GitHub"""
+    match = GITHUB_URL.match(url)
+    if not match or match.group(2) in (".", ".."):
+        return None
+    return f"{match.group(1)}/{match.group(2)}"
 
 
 def verdict(branch, pulls):

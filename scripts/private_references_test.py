@@ -439,6 +439,9 @@ class PushTest(Sandbox):
                  f"{refused}; whether the target is private cannot be told: GitHub answered HTTP 403"),
                 ("a remote that is no GitHub repository", str(self.repository.remote),
                  {"found": {**DRAFT, **VISIBILITY}}, 1,
+                 f"{refused}; whether the target is private cannot be told: the remote is no GitHub repository"),
+                ("a host whose name only ends in github.com", f"git@notgithub.com:{PRIVATE_REPOSITORY}.git",
+                 {"found": {**DRAFT, **VISIBILITY}}, 1,
                  f"{refused}; whether the target is private cannot be told: the remote is no GitHub repository")):
             with self.subTest(case):
                 self.answer(answers)
@@ -725,7 +728,13 @@ class ToolCallTest(Sandbox):
                 (f"gh api -X POST repos/{PRIVATE_REPOSITORY}/issues -F body=@{body}", 0, LET_THROUGH),
                 (f"gh issue create -R {PUBLIC_REPOSITORY} --title t --body-file {body}", 2, refused),
                 (f"gh issue create -R someone/not-shown --title t --body-file {body}", 2,
-                 f"{refused}; whether the target is private cannot be told: GitHub does not show it")):
+                 f"{refused}; whether the target is private cannot be told: GitHub does not show it"),
+                (f"gh issue create -R notgithub.com/{PRIVATE_REPOSITORY} --title t --body-file {body}", 2,
+                 f"{refused}; whether the target is private cannot be told: the call names no single repository "
+                 f"on github.com"),
+                (f"gh api -X POST repos/{PRIVATE_REPOSITORY}/issues --hostname example.org -F body=@{body}", 2,
+                 f"{refused}; whether the target is private cannot be told: the call names no single repository "
+                 f"on github.com")):
             with self.subTest(command=command):
                 self.answer({"found": {**DRAFT, **VISIBILITY}})
                 result = self.bash(command)
