@@ -46,7 +46,9 @@ Prompt triggers: "release new version", "new release".
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
    `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both as `docs: changelog for vX.Y.Z`,
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both with
+   `git commit -F ../_work/changelog-commit.txt`, the file written with the file tool and holding
+   `docs: changelog for vX.Y.Z`,
    write the intro sentence under the version heading by hand. For an advisory published with
    this release the release pull request carries one neutral SECURITY line, without the
    advisory's id and without a description of the defect (AG-032, AG-117); the script refuses a
@@ -136,9 +138,13 @@ Prompt triggers: "release new version", "new release".
      `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
      installer, after the checksums are written. The tag waits for his go after this hand test
      (#948).
-6. **Tag + push**: `make tag-release`, which is where the tag's SHAPE is decided -
-   `gradle/tagging.gradle` builds it as `RELEASE-${projectVersion}`, so a release is
-   `RELEASE-8.4` and never `v8.4`. Manually it is `git tag -a RELEASE-X.Y.Z` + push, but
+6. **Tag + push**: `make without-slot TARGET=tag-release` (the target starts Gradle, so outside
+   CI it runs through the slot script or deliberately without one), which is where the tag's
+   SHAPE is decided - `gradle/tagging.gradle` builds it as `RELEASE-${projectVersion}`, so a
+   release is `RELEASE-8.4` and never `v8.4`, with the message `New release in version X.Y.Z`.
+   Manually it is `git tag -a RELEASE-X.Y.Z -F ../_work/tag-message.txt` and a push, the file
+   written with the file tool and holding that same message, never `-m` typed on the command
+   line, but
    prefer the target: a shape retyped from prose is a shape that drifts, and this line said
    `vX.Y.Z` through three releases while every tag in the repository said otherwise (#291).
    **A pushed tag is never deleted or moved.** If the publishing workflow it triggers
@@ -157,10 +163,15 @@ Prompt triggers: "release new version", "new release".
    release branch, and a reader could not tell which release it corresponded to without checking
    the tags (#248). It is a numbered step here rather than a habit for exactly that reason. Never
    the other direction: master carries nothing develop does not.
-8. **GitHub release, a draft until every station is green** (RL-083). From the CHANGELOG entry:
-   `gh release create RELEASE-X.Y.Z --draft --verify-tag --title "mystic-crypt-ui X.Y.Z"
-   --notes-file <notes> <installer> <installer>.sha256 <installer>.sha512 <installer>.asc`, the
-   installer, the checksum files `make izpack-installer` writes next to it AND the signature of
+8. **GitHub release, a draft until every station is green** (RL-083). From the CHANGELOG entry,
+   the title (`mystic-crypt-ui X.Y.Z`) and the notes each written with the file tool into
+   `../_work/`:
+
+   ```bash
+   gh release create RELEASE-X.Y.Z --draft --verify-tag --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc
+   ```
+
+   It uploads the installer, the checksum files `make izpack-installer` writes next to it AND the signature of
    step 5. Checksums on the same page do not reveal a replaced installer, since whoever can replace
    it can replace them too; the signature does, once its key is compared with the fingerprint
    SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
