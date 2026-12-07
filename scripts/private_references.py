@@ -22,14 +22,23 @@ whitespace around a pattern is not part of it.
 - A setting whose list cannot be read, holds no pattern or holds one that is no regular expression
   refuses: a check that cannot check does not report green.
 - Every GitHub advisory id in a text (GHSA and three groups of four letters or digits, each after a
-  hyphen, in any case) passes only when its advisory is published, which gh is asked once per id and
-  run. A made-up id, in a test or an example, is an id GitHub does not know: build it at run time, or
-  describe its shape, as this paragraph does. A draft, an advisory in triage, a closed or a
-  withdrawn one, an id nobody asked knows, and an id whose state cannot be asked (no gh, no login, no
-  network, an HTTP error) are findings, each with its reason. gh asks the global advisory database
-  first, which lists the published advisories of third-party code but not the family's own (a 404
-  for the advisories this repository published, measured 2026-12-07 with gh 2.46.0), then the
-  repositories of ADVISORY_REPOSITORIES in turn, each of which knows the state of its own advisories.
+  hyphen, in any case) passes when its advisory is public: published, or published and withdrawn
+  since (the maintainer's decision of 2026-12-07), which gh is asked once per id and run. A made-up
+  id, in a test or an example, is an id GitHub does not know: build it at run time, or describe its
+  shape, as this paragraph does. A draft, an advisory in triage, a closed one, an id nobody asked
+  knows, and an id whose state cannot be asked (no gh, no login, no network, an HTTP error) are not
+  published. gh asks the global advisory database first, which lists the published advisories of
+  third-party code but not the family's own (a 404 for the advisories this repository published,
+  measured 2026-12-07 with gh 2.46.0), then the repositories of ADVISORY_REPOSITORIES in turn, each of
+  which knows the state of its own advisories.
+- An id that is not published passes where the text goes to a private repository, and only there (the
+  maintainer's decision of 2026-12-07): for a push the repository of the remote URL, for a call the
+  repository it names itself (gh --repo, a repos/OWNER/REPO endpoint of gh api, the owner and repo of
+  a GitHub MCP write). gh api repos/OWNER/REPO is asked whether it is private, once per run and only
+  when such an id is found. Everywhere else the id is a finding with its reason: a public target, a
+  call that names no repository, and --file, which has no target. Where whether the target is private
+  cannot be told (a remote that is no GitHub repository, a repository GitHub does not show, an HTTP
+  error, no network) the finding says so too.
 - A clean run says what it checked, so "none found" and "nothing checked" never read the same.
 - A finding is named by where it is and the line of the list that found it, or the reason an advisory
   id cannot pass, never by the pattern, the text it matched or the id: the message can end up in a
@@ -68,10 +77,18 @@ BLOCK = 2
 ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
 ADVISORY_OWNER = "astrapi69"
 ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
-ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed", "withdrawn": "withdrawn"}
+ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed"}
+PUBLIC_STATES = {"published", "withdrawn"}
 HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
 GH_LOGGED_OUT = 4
 GH_TIMEOUT = 20
+GITHUB = "github.com"
+GITHUB_REMOTE = re.compile(r"^(?:(?:ssh|https?|git)://(?:[^@/]+@)?github\.com(?::\d+)?/|(?:[^@/:]+@)?github\.com:)"
+                           r"([^/]+)/([^/]+?)(?:\.git)?/?$", re.IGNORECASE)
+OWNER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?")
+REPOSITORY_NAME = re.compile(r"[A-Za-z0-9._-]+")
+API_REPOSITORY = re.compile(r"^/?repos/([^/?#]+)/([^/?#]+)")
+NO_SINGLE_REPOSITORY = "the call names no single repository on github.com"
 
 HUNK = re.compile(r"^(@@+) (?:-\d+(?:,\d+)? )+\+(\d+)(?:,\d+)? @@")
 PUNCTUATION = set("();<>|&\n")
@@ -152,7 +169,8 @@ def switched_off(source):
 
 
 class Unanswered(Exception):
-    """gh gave no answer about an advisory; final where asking the next endpoint cannot answer either"""
+    """gh gave no answer about an advisory or a repository; final where asking the next endpoint cannot
+    answer either"""
 
     def __init__(self, reason, final=False):
         super().__init__(reason)
@@ -160,8 +178,8 @@ class Unanswered(Exception):
 
 
 def gh_get(endpoint):
-    """The advisory gh api answers for the endpoint, or None for a 404. gh's own error text is never
-    passed on: it carries the URL, and with it the advisory id"""
+    """The JSON object gh api answers for the endpoint (an advisory, a repository), or None for a 404.
+    gh's own error text is never passed on: it carries the URL, and with it the advisory id"""
     try:
         result = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, timeout=GH_TIMEOUT)
     except FileNotFoundError:
@@ -174,7 +192,7 @@ def gh_get(endpoint):
         except ValueError:
             advisory = None
         if not isinstance(advisory, dict):
-            raise Unanswered("gh answered with something that is no advisory")
+            raise Unanswered("gh answered with something that is no JSON object")
         return advisory
     if result.returncode == GH_LOGGED_OUT:
         raise Unanswered("gh is not logged in", final=True)
@@ -194,11 +212,13 @@ def advisory_endpoints(advisory_id):
 
 
 def state_refusal(advisory, global_database):
-    """None for a published advisory, else why its id cannot pass"""
+    """None for an advisory that was published, withdrawn ones included since they stay public (the
+    maintainer's decision of 2026-12-07), else why its id cannot pass. The global database lists
+    published advisories only"""
     if global_database:
-        return "withdrawn" if advisory.get("withdrawn_at") else None
+        return None
     state = advisory.get("state")
-    if state == "published":
+    if state in PUBLIC_STATES:
         return None
     return ADVISORY_STATES.get(state, f"in the state {state}")
 
@@ -243,13 +263,96 @@ def asked(advisory_id):
     return "unknown to GitHub's advisory database and to the family's repositories"
 
 
+def is_repository(owner, name):
+    return bool(OWNER.fullmatch(owner) and REPOSITORY_NAME.fullmatch(name)) and name not in (".", "..")
+
+
+def remote_repository(url):
+    """owner/name of the repository on github.com a remote URL names (ssh, scp-like or https), else None"""
+    match = GITHUB_REMOTE.match(url)
+    if match and is_repository(match.group(1), match.group(2)):
+        return f"{match.group(1)}/{match.group(2)}"
+    return None
+
+
+def named_repository(spec):
+    """owner/name of the repository on github.com a gh --repo value names ([HOST/]OWNER/REPO or a URL),
+    else None"""
+    repository = remote_repository(spec)
+    if repository:
+        return repository
+    parts = spec.strip("/").split("/")
+    if len(parts) == 3 and parts[0].lower() == GITHUB:
+        parts = parts[1:]
+    return "/".join(parts) if len(parts) == 2 and is_repository(*parts) else None
+
+
+class Target:
+    """The repository a text goes to, and whether it is private, which gh is asked only when an advisory
+    id that is not published needs it, and then once. A repository of None cannot be told, for the
+    reason the target carries"""
+
+    def __init__(self, repository, unknown=None):
+        self.repository = repository
+        self.unknown = unknown
+        self.answer = None
+
+    def private(self):
+        """(True, None) for a private repository, (False, None) for a public one, (None, why) where it
+        cannot be told"""
+        if self.answer is None:
+            self.answer = self.asked()
+        return self.answer
+
+    def asked(self):
+        if self.repository is None:
+            return None, self.unknown
+        try:
+            repository = gh_get(f"repos/{self.repository}")
+        except Unanswered as unanswered:
+            return None, str(unanswered)
+        if repository is None:
+            return None, "GitHub does not show it"
+        private = repository.get("private")
+        if not isinstance(private, bool):
+            return None, "GitHub did not say whether it is private"
+        return private, None
+
+
+def named_target(specs):
+    """The target of a call that names its repository (gh --repo, an MCP owner and repo), None for a call
+    that names none"""
+    if not specs:
+        return None
+    repositories = {named_repository(spec) for spec in specs}
+    if len(repositories) != 1 or None in repositories:
+        return Target(None, NO_SINGLE_REPOSITORY)
+    return Target(repositories.pop())
+
+
+def endpoint_target(endpoint, hostname):
+    """The target of a gh api call whose endpoint is a repository's (repos/OWNER/REPO/...), None for any
+    other endpoint"""
+    match = API_REPOSITORY.match(endpoint or "")
+    if not match:
+        return None
+    if hostname and hostname.lower() != GITHUB:
+        return Target(None, NO_SINGLE_REPOSITORY)
+    owner, name = match.groups()
+    return Target(f"{owner}/{name}") if is_repository(owner, name) else Target(None, NO_SINGLE_REPOSITORY)
+
+
 class Checker:
     """What one run checks every line against: the patterns of the list, and the state of every advisory
-    id, which a finding names by its reason only"""
+    id, which a finding names by its reason only. An id that is not published passes where the target
+    is a private repository (the maintainer's decision of 2026-12-07); without a target, as for --file
+    and for a call that names no repository, it does not"""
 
-    def __init__(self, patterns):
+    def __init__(self, patterns, target=None):
         self.patterns = patterns
         self.advisories = Advisories()
+        self.target = target
+        self.let_through = set()
 
     def line(self, where, number, text):
         findings = [f"{where} line {number}: pattern on line {list_line} of the list"
@@ -257,8 +360,22 @@ class Checker:
         for advisory_id in dict.fromkeys(canonical(found) for found in ADVISORY_ID.findall(text)):
             reason = self.advisories.refusal(advisory_id)
             if reason:
+                reason = self.unpublished(advisory_id, reason)
+            if reason:
                 findings.append(f"{where} line {number}: an advisory id, {reason}")
         return findings
+
+    def unpublished(self, advisory_id, reason):
+        """Why an id that is not published cannot pass here, or None where the target is private"""
+        if self.target is None:
+            return reason
+        private, unknown = self.target.private()
+        if private:
+            self.let_through.add(advisory_id)
+            return None
+        if private is None:
+            return f"{reason}; whether the target is private cannot be told: {unknown}"
+        return reason
 
     def text(self, where, text):
         """(findings, number of lines) of one text"""
@@ -271,7 +388,12 @@ class Checker:
     def summary(self):
         """What a clean run says about the advisory ids, after what it says about the patterns"""
         named = len(self.advisories)
-        return ", no advisory id named" if named == 0 else f", {counted(named, 'advisory id')} named and published"
+        if named == 0:
+            return ", no advisory id named"
+        if not self.let_through:
+            return f", {counted(named, 'advisory id')} named and published"
+        return (f", {counted(named, 'advisory id')} named, {len(self.let_through)} not published and let through: "
+                f"the target is a private repository")
 
 
 def reason(failure):
@@ -354,6 +476,13 @@ def added_lines(sha):
         number += 1
 
 
+def push_target(arguments):
+    """The repository the push goes to, from the URL git hands the hook"""
+    if len(arguments) < 2:
+        return Target(None, "the push names no remote URL")
+    return Target(remote_repository(arguments[1]), "the remote is no GitHub repository")
+
+
 def check_push(arguments, stdin, out, environ):
     # read to the end first, so the hook that writes the lines never writes into a closed pipe
     ref_lines = stdin.read().splitlines()
@@ -362,7 +491,7 @@ def check_push(arguments, stdin, out, environ):
         if patterns is None:
             print(switched_off(source), file=out)
             return 0
-        checker = Checker(patterns)
+        checker = Checker(patterns, push_target(arguments))
         remote_option = remote_branches(arguments[0] if arguments else None)
         commits = []
         for local, remote in pushed_refs(ref_lines):
@@ -428,12 +557,14 @@ def check_files(paths, out, environ):
 
 
 class Invocation:
-    """One call that publishes texts: where they go, and the texts as (label, kind, value), kind being
+    """One call that publishes texts: where they go (as the call names it, and as the Target of the
+    repository it names, None where it names none), and the texts as (label, kind, value), kind being
     "text" (the value is the text), "file" (the value is a path) or "stdin" (a text nobody can see)"""
 
-    def __init__(self, targets, items):
+    def __init__(self, targets, items, target=None):
         self.targets = targets
         self.items = items
+        self.target = target
 
 
 def words_of(command):
@@ -545,7 +676,7 @@ def gh_invocation(words, cwd):
             items.append((option, "text", value))
         else:
             items.append(file_item(option, value, cwd, stdin_file))
-    return Invocation(targets, items) if items else None
+    return Invocation(targets, items, named_target(targets)) if items else None
 
 
 def file_item(option, value, cwd, stdin_file):
@@ -555,7 +686,7 @@ def file_item(option, value, cwd, stdin_file):
 
 
 def api_invocation(words, cwd, stdin_file):
-    method, endpoint, items = None, None, []
+    method, endpoint, hostname, items = None, None, None, []
     index = words.index("api") + 1
     while index < len(words):
         word = words[index]
@@ -564,6 +695,8 @@ def api_invocation(words, cwd, stdin_file):
             option, value, index = found
             if option in ("-X", "--method"):
                 method = value.upper()
+            elif option == "--hostname":
+                hostname = value
             elif option == "--input":
                 items.append(file_item(option, value, cwd, stdin_file))
             elif option in API_FIELD_OPTIONS:
@@ -578,7 +711,7 @@ def api_invocation(words, cwd, stdin_file):
         index += 1
     if method == "GET" or not items:
         return None
-    return Invocation([endpoint] if endpoint else [], items)
+    return Invocation([endpoint] if endpoint else [], items, endpoint_target(endpoint, hostname))
 
 
 def strings_of(value, label=""):
@@ -602,7 +735,7 @@ def mcp_invocation(tool_name, tool_input):
     if isinstance(repository, str):
         targets.append(f"{owner}/{repository}" if isinstance(owner, str) else repository)
     items = [(label, "text", text) for label, text in strings_of(tool_input)]
-    return Invocation(targets, items) if items else None
+    return Invocation(targets, items, named_target(targets)) if items else None
 
 
 def invocations_of(raw):
@@ -630,6 +763,7 @@ def check_texts(invocations, checker):
         if any(pattern.search(target) for target in invocation.targets for _, pattern in checker.patterns):
             skipped += 1
             continue
+        checker.target = invocation.target
         for label, kind, value in invocation.items:
             if kind == "stdin":
                 raise Refusal(f"{label} takes its text from standard input, which this check cannot see; give it a "

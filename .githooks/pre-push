@@ -4,10 +4,11 @@
 #
 # - scripts/private_references.py refuses a push whose commits name the private notes (#1103): an
 #   added line or a commit message that a pattern of the list matches, or that names a GitHub
-#   advisory that is not published. The list lives outside this repository; the variable
-#   MYSTIC_CRYPT_PRIVATE_REFERENCES or the git config key mysticcrypt.privateReferences names it.
-#   Without either the push is refused; set to none, the check is switched off and says so. It asks
-#   GitHub only about advisory ids, so it runs first.
+#   advisory that is not published, unless the remote is a private repository. The list lives
+#   outside this repository; the variable MYSTIC_CRYPT_PRIVATE_REFERENCES or the git config key
+#   mysticcrypt.privateReferences names it. Without either the push is refused; set to none, the
+#   check is switched off and says so. It asks GitHub only about advisory ids and, for one that is
+#   not published, about the remote, so it runs first.
 # - scripts/pr_state_guard.py refuses a push to the branch of a pull request that is merged or
 #   closed (AG-061). When GitHub cannot be asked, the push is refused too.
 #
