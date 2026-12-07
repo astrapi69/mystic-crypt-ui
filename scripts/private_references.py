@@ -65,6 +65,11 @@ import shlex
 import subprocess
 import sys
 
+# run as python3 -I, which leaves the script's own directory off the path; appended, not prepended,
+# so that nothing here shadows the standard library
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from pr_state_guard import repository_of  # noqa: E402
+
 NAME = "private references"
 VARIABLE = "MYSTIC_CRYPT_PRIVATE_REFERENCES"
 GIT_KEY = "mysticcrypt.privateReferences"
@@ -83,10 +88,6 @@ HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
 GH_LOGGED_OUT = 4
 GH_TIMEOUT = 20
 GITHUB = "github.com"
-GITHUB_REMOTE = re.compile(r"^(?:(?:ssh|https?|git)://(?:[^@/]+@)?github\.com(?::\d+)?/|(?:[^@/:]+@)?github\.com:)"
-                           r"([^/]+)/([^/]+?)(?:\.git)?/?$", re.IGNORECASE)
-OWNER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?")
-REPOSITORY_NAME = re.compile(r"[A-Za-z0-9._-]+")
 API_REPOSITORY = re.compile(r"^/?repos/([^/?#]+)/([^/?#]+)")
 NO_SINGLE_REPOSITORY = "the call names no single repository on github.com"
 
@@ -263,28 +264,14 @@ def asked(advisory_id):
     return "unknown to GitHub's advisory database and to the family's repositories"
 
 
-def is_repository(owner, name):
-    return bool(OWNER.fullmatch(owner) and REPOSITORY_NAME.fullmatch(name)) and name not in (".", "..")
-
-
-def remote_repository(url):
-    """owner/name of the repository on github.com a remote URL names (ssh, scp-like or https), else None"""
-    match = GITHUB_REMOTE.match(url)
-    if match and is_repository(match.group(1), match.group(2)):
-        return f"{match.group(1)}/{match.group(2)}"
-    return None
-
-
 def named_repository(spec):
-    """owner/name of the repository on github.com a gh --repo value names ([HOST/]OWNER/REPO or a URL),
-    else None"""
-    repository = remote_repository(spec)
-    if repository:
-        return repository
-    parts = spec.strip("/").split("/")
-    if len(parts) == 3 and parts[0].lower() == GITHUB:
-        parts = parts[1:]
-    return "/".join(parts) if len(parts) == 2 and is_repository(*parts) else None
+    """owner/name of the repository on github.com a gh --repo value names (a URL, HOST/OWNER/REPO or
+    OWNER/REPO), else None; read by the parser of remote URLs, which takes github.com exactly"""
+    for url in (spec, f"https://{spec}", f"https://{GITHUB}/{spec}"):
+        repository = repository_of(url)
+        if repository:
+            return repository
+    return None
 
 
 class Target:
@@ -338,8 +325,8 @@ def endpoint_target(endpoint, hostname):
         return None
     if hostname and hostname.lower() != GITHUB:
         return Target(None, NO_SINGLE_REPOSITORY)
-    owner, name = match.groups()
-    return Target(f"{owner}/{name}") if is_repository(owner, name) else Target(None, NO_SINGLE_REPOSITORY)
+    repository = named_repository("/".join(match.groups()))
+    return Target(repository) if repository else Target(None, NO_SINGLE_REPOSITORY)
 
 
 class Checker:
@@ -480,7 +467,7 @@ def push_target(arguments):
     """The repository the push goes to, from the URL git hands the hook"""
     if len(arguments) < 2:
         return Target(None, "the push names no remote URL")
-    return Target(remote_repository(arguments[1]), "the remote is no GitHub repository")
+    return Target(repository_of(arguments[1]), "the remote is no GitHub repository")
 
 
 def check_push(arguments, stdin, out, environ):
