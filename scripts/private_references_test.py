@@ -71,8 +71,8 @@ if answers.get("offline") or endpoint is None:
 if endpoint in answers.get("errors", {}):
     print(f"gh: Forbidden (HTTP {answers['errors'][endpoint]})", file=sys.stderr)
     sys.exit(1)
-if endpoint in answers.get("advisories", {}):
-    print(json.dumps(answers["advisories"][endpoint]))
+if endpoint in answers.get("found", {}):
+    print(json.dumps(answers["found"][endpoint]))
     sys.exit(0)
 print(json.dumps({"message": "Not Found", "status": "404"}))
 print("gh: Not Found (HTTP 404)", file=sys.stderr)
@@ -88,20 +88,33 @@ def repository_advisory(repository, advisory_id=ADVISORY):
     return f"repos/astrapi69/{repository}/security-advisories/{advisory_id}"
 
 
+def repository(owner_and_name):
+    return f"repos/{owner_and_name}"
+
+
+# a withdrawn advisory was published, so it is public: it passes (the maintainer, 2026-12-07)
 PUBLISHED = {
     "published in the global advisory database": {
         global_advisory(): {"published_at": "2026-11-01T00:00:00Z", "withdrawn_at": None}},
     "published by a repository of the family": {repository_advisory("mystic-crypt"): {"state": "published"}},
+    "withdrawn from the global advisory database": {
+        global_advisory(): {"published_at": "2026-11-01T00:00:00Z", "withdrawn_at": "2026-11-02T00:00:00Z"}},
+    "withdrawn by a repository of the family": {repository_advisory("crypt-api"): {"state": "withdrawn"}},
 }
 
+DRAFT = {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}
+
+# made up: one private and one public repository, as gh api repos/<owner>/<name> answers for them
+PRIVATE_REPOSITORY, PUBLIC_REPOSITORY = "someone/private-lab", "someone/public-project"
+VISIBILITY = {repository(PRIVATE_REPOSITORY): {"private": True, "visibility": "private"},
+              repository(PUBLIC_REPOSITORY): {"private": False, "visibility": "public"}}
+LET_THROUGH = "1 advisory id named, 1 not published and let through: the target is a private repository"
+
 NOT_PUBLISHED = {
-    "a draft": ({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}}, "a draft"),
-    "in triage": ({"advisories": {repository_advisory("crypt-data"): {"state": "triage"}}}, "in triage"),
-    "closed": ({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "closed"}}}, "closed"),
-    "withdrawn from the global advisory database": (
-        {"advisories": {global_advisory(): {"published_at": "2026-11-01T00:00:00Z",
-                                            "withdrawn_at": "2026-11-02T00:00:00Z"}}}, "withdrawn"),
-    "unknown": ({"advisories": {}}, "unknown"),
+    "a draft": ({"found": DRAFT}, "a draft"),
+    "in triage": ({"found": {repository_advisory("crypt-data"): {"state": "triage"}}}, "in triage"),
+    "closed": ({"found": {repository_advisory("mystic-crypt-ui"): {"state": "closed"}}}, "closed"),
+    "unknown": ({"found": {}}, "unknown"),
     "without a network": ({"offline": True}, "cannot be asked"),
     "gh not logged in": ({"logged_out": True}, "cannot be asked: gh is not logged in"),
     "GitHub refusing every request": (
@@ -390,7 +403,7 @@ class PushTest(Sandbox):
         self.assertNotIn("other.md", result.stderr, "what the remote has is not checked again")
 
     def test_a_commit_message_that_names_an_advisory_in_draft_refuses_the_push(self):
-        self.answer({"advisories": {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}})
+        self.answer({"found": {repository_advisory("mystic-crypt-ui"): {"state": "draft"}}})
         head = self.repository.commit({"a.md": "fine\n"}, message=f"a subject\n\nthe fix of {ADVISORY}")
         result = self.push(push_line("main", head, self.base))
         self.assertEqual(1, result.returncode, result.stderr)
@@ -398,12 +411,56 @@ class PushTest(Sandbox):
         self.assertNotIn(ADVISORY, result.stderr, "an unpublished id stays out of the message")
 
     def test_an_added_line_that_names_a_published_advisory_goes_through_and_says_so(self):
-        self.answer({"advisories": PUBLISHED["published by a repository of the family"]})
+        self.answer({"found": PUBLISHED["published by a repository of the family"]})
         head = self.repository.commit({"CHANGELOG.md": f"- the fix of {ADVISORY}\n"})
         result = self.push(push_line("main", head, self.base))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("1 added line and 1 commit message checked against 3 patterns, none found, "
                       "1 advisory id named and published", result.stderr)
+
+    def push_to(self, url, lines):
+        return self.check(["--push", "origin", url], lines, cwd=self.repository.work)
+
+    def test_an_unpublished_advisory_passes_only_where_the_remote_is_a_private_repository(self):
+        head = self.repository.commit({"a.md": "fine\n"}, message=f"a subject\n\nthe fix of {ADVISORY}")
+        refused = f"commit {head[:12]} message line 3: an advisory id, a draft"
+        for case, url, answers, code, expected in (
+                ("a private repository over ssh", f"git@github.com:{PRIVATE_REPOSITORY}.git",
+                 {"found": {**DRAFT, **VISIBILITY}}, 0, LET_THROUGH),
+                ("a private repository over https", f"https://github.com/{PRIVATE_REPOSITORY}",
+                 {"found": {**DRAFT, **VISIBILITY}}, 0, LET_THROUGH),
+                ("a public repository", f"git@github.com:{PUBLIC_REPOSITORY}.git",
+                 {"found": {**DRAFT, **VISIBILITY}}, 1, refused),
+                ("a repository GitHub does not show", "git@github.com:someone/not-shown.git",
+                 {"found": {**DRAFT, **VISIBILITY}}, 1,
+                 f"{refused}; whether the target is private cannot be told: GitHub does not show it"),
+                ("a repository GitHub refuses to say anything about", f"git@github.com:{PRIVATE_REPOSITORY}.git",
+                 {"found": DRAFT, "errors": {repository(PRIVATE_REPOSITORY): 403}}, 1,
+                 f"{refused}; whether the target is private cannot be told: GitHub answered HTTP 403"),
+                ("a remote that is no GitHub repository", str(self.repository.remote),
+                 {"found": {**DRAFT, **VISIBILITY}}, 1,
+                 f"{refused}; whether the target is private cannot be told: the remote is no GitHub repository")):
+            with self.subTest(case):
+                self.answer(answers)
+                result = self.push_to(url, push_line("main", head, self.base))
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertIn(expected, result.stderr)
+                self.assertNotIn(ADVISORY, result.stderr)
+
+    def test_a_published_advisory_asks_nothing_about_the_remote(self):
+        self.answer({"found": {**PUBLISHED["published in the global advisory database"], **VISIBILITY}})
+        head = self.repository.commit({"a.md": f"the fix of {ADVISORY}\n"})
+        result = self.push_to(f"git@github.com:{PUBLIC_REPOSITORY}.git", push_line("main", head, self.base))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([f"api {global_advisory()}"], self.gh_calls())
+
+    def test_the_remote_is_asked_about_once_per_push(self):
+        self.answer({"found": {**DRAFT, **VISIBILITY}})
+        self.repository.commit({"a.md": f"the fix of {ADVISORY}\n"}, message=f"names {ADVISORY.lower()} too")
+        head = self.repository.commit({"b.md": f"and {ADVISORY} again\n"})
+        result = self.push_to(f"git@github.com:{PRIVATE_REPOSITORY}.git", push_line("main", head, self.base))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(1, self.gh_calls().count(f"api {repository(PRIVATE_REPOSITORY)}"))
 
 
 class FileTest(Sandbox):
@@ -450,7 +507,7 @@ class AdvisoryTest(Sandbox):
     def test_an_id_whose_advisory_is_published_passes_and_says_so(self):
         for case, advisories in PUBLISHED.items():
             with self.subTest(case):
-                self.answer({"advisories": advisories})
+                self.answer({"found": advisories})
                 result = self.check_body(f"fixed in {ADVISORY}")
                 self.assertEqual(0, result.returncode, result.stderr)
                 self.assertIn("1 file of 3 lines checked against 3 patterns, none found, "
@@ -487,13 +544,13 @@ class AdvisoryTest(Sandbox):
                 ({"state": "published"}, 0, "1 advisory id named and published")):
             with self.subTest(state=advisory["state"]):
                 self.answer({"errors": {global_advisory(): 403, repository_advisory("mystic-crypt-ui"): 403},
-                             "advisories": {repository_advisory("crypt-api"): advisory}})
+                             "found": {repository_advisory("crypt-api"): advisory}})
                 result = self.check_body(f"fixed in {ADVISORY}")
                 self.assertEqual(expected_code, result.returncode, result.stderr)
                 self.assertIn(expected, result.stderr)
 
     def test_the_repositories_are_asked_in_order_until_one_knows_the_id(self):
-        self.answer({"advisories": {repository_advisory("crypt-data"): {"state": "published"}}})
+        self.answer({"found": {repository_advisory("crypt-data"): {"state": "published"}}})
         self.assertEqual(0, self.check_body(f"fixed in {ADVISORY}").returncode)
         self.assertEqual([f"api {global_advisory()}"] + [f"api {repository_advisory(repository)}"
                                                          for repository in FAMILY[:3]], self.gh_calls())
@@ -508,7 +565,7 @@ class AdvisoryTest(Sandbox):
                 self.assertIn("an advisory id, a draft", result.stderr)
 
     def test_each_id_is_asked_once_per_run(self):
-        self.answer({"advisories": PUBLISHED["published in the global advisory database"]})
+        self.answer({"found": PUBLISHED["published in the global advisory database"]})
         result = self.check_body(f"{ADVISORY} once\n{ADVISORY} twice, {ADVISORY.lower()} thrice")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual([f"api {global_advisory()}"], self.gh_calls())
@@ -659,8 +716,40 @@ class ToolCallTest(Sandbox):
         self.assertBlocked(result, f"{body} line 3: an advisory id, a draft")
         self.assertNotIn(ADVISORY, result.stderr)
 
+    def test_an_unpublished_advisory_passes_only_in_a_call_whose_target_is_a_private_repository(self):
+        body = self.write("advisory.md", f"Summary\n\nthe fix of {ADVISORY}\n")
+        refused = f"{body} line 3: an advisory id, a draft"
+        for command, code, expected in (
+                (f"gh issue create -R {PRIVATE_REPOSITORY} --title t --body-file {body}", 0, LET_THROUGH),
+                (f"gh pr comment 3 --repo=github.com/{PRIVATE_REPOSITORY} --body-file {body}", 0, LET_THROUGH),
+                (f"gh api -X POST repos/{PRIVATE_REPOSITORY}/issues -F body=@{body}", 0, LET_THROUGH),
+                (f"gh issue create -R {PUBLIC_REPOSITORY} --title t --body-file {body}", 2, refused),
+                (f"gh issue create -R someone/not-shown --title t --body-file {body}", 2,
+                 f"{refused}; whether the target is private cannot be told: GitHub does not show it")):
+            with self.subTest(command=command):
+                self.answer({"found": {**DRAFT, **VISIBILITY}})
+                result = self.bash(command)
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertIn(expected, result.stdout + result.stderr)
+
+    def test_a_call_without_a_target_of_its_own_gets_no_exception_and_asks_nothing_about_a_repository(self):
+        self.answer({"found": {**DRAFT, **VISIBILITY}})
+        body = self.write("advisory.md", f"Summary\n\nthe fix of {ADVISORY}\n")
+        result = self.bash(f"gh pr create --title t --body-file {body}")
+        self.assertBlocked(result, f"{body} line 3: an advisory id, a draft")
+        self.assertNotIn("cannot be told", result.stderr)
+        self.assertEqual([], [call for call in self.gh_calls() if "advisories" not in call])
+
+    def test_a_github_mcp_write_into_a_private_repository_lets_an_unpublished_advisory_through(self):
+        self.answer({"found": {**DRAFT, **VISIBILITY}})
+        owner, name = PRIVATE_REPOSITORY.split("/")
+        result = self.call("mcp__github__add_issue_comment",
+                           {"owner": owner, "repo": name, "issue_number": 5, "body": f"the fix of {ADVISORY}"})
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(LET_THROUGH, result.stdout)
+
     def test_a_title_that_names_a_published_advisory_goes_through(self):
-        self.answer({"advisories": PUBLISHED["published in the global advisory database"]})
+        self.answer({"found": PUBLISHED["published in the global advisory database"]})
         result = self.bash(f"gh pr create --title 'the fix of {ADVISORY}' --body-file {self.clean}")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn("1 advisory id named and published", result.stdout)
