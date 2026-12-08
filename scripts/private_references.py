@@ -53,8 +53,8 @@ Three entry points:
                            adds, a commit the remote already has excluded. Exit 1 refuses the push.
   --file <path>...         checks files, for example a body file before gh. Exit 1 on a finding.
   --tool-call              the PreToolUse hook of .claude/settings.json: Claude Code's hook input
-                           on standard input. Checks what a gh call (a title, a body, a body file)
-                           or a write tool of the GitHub MCP server would publish. Exit 2 blocks the
+                           on standard input. Checks what a gh call (a title, a body, a body file,
+                           the file of a value "$(cat <file>)") or a write tool of the GitHub MCP server would publish. Exit 2 blocks the
                            call, which is Claude Code's exit code for that; a write into a repository
                            the list itself names is not checked, since that is the private notes.
 """
@@ -97,6 +97,7 @@ SHELLS = {"bash", "sh", "zsh", "dash"}
 GH_TEXT_GROUPS = {"pr", "issue", "release"}
 GH_TEXT_OPTIONS = {"--title", "-t", "--body", "-b", "--notes", "-n", "--subject"}
 GH_FILE_OPTIONS = {"--body-file", "-F", "--notes-file"}
+READ_BY_THE_SHELL = re.compile(r"\$\(\s*(?:cat\s+|<\s*)([^\s()]+)\s*\)")
 GH_REPOSITORY_OPTIONS = {"--repo", "-R"}
 API_FIELD_OPTIONS = {"-f": False, "--raw-field": False, "-F": True, "--field": True}
 API_VALUE_OPTIONS = {"-X", "--method", "-H", "--header", "-q", "--jq", "-t", "--template", "--hostname",
@@ -660,7 +661,7 @@ def gh_invocation(words, cwd):
         if option in GH_REPOSITORY_OPTIONS:
             targets.append(value)
         elif option in GH_TEXT_OPTIONS:
-            items.append((option, "text", value))
+            items.append(text_item(option, value, cwd, stdin_file))
         else:
             items.append(file_item(option, value, cwd, stdin_file))
     return Invocation(targets, items, named_target(targets)) if items else None
@@ -670,6 +671,13 @@ def file_item(option, value, cwd, stdin_file):
     if value == "-":
         return (option, "file", stdin_file) if stdin_file else (option, "stdin", None)
     return option, "file", resolved(cwd, value)
+
+
+def text_item(label, value, cwd, stdin_file):
+    """A text written out, or, for a value that is exactly $(cat <file>) or $(< <file>), the file the shell
+    reads it from: the shell publishes that file's content, and its path is never published"""
+    read = READ_BY_THE_SHELL.fullmatch(value.strip())
+    return file_item(label, read.group(1), cwd, stdin_file) if read else (label, "text", value)
 
 
 def api_invocation(words, cwd, stdin_file):
@@ -691,7 +699,7 @@ def api_invocation(words, cwd, stdin_file):
                 if API_FIELD_OPTIONS[option] and field.startswith("@"):
                     items.append(file_item(f"{option} {key}", field[1:], cwd, stdin_file))
                 else:
-                    items.append((f"{option} {key}", "text", field))
+                    items.append(text_item(f"{option} {key}", field, cwd, stdin_file))
             continue
         if endpoint is None and not word.startswith("-") and not is_operator(word):
             endpoint = word
