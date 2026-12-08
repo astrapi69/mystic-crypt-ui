@@ -506,6 +506,18 @@ The canonical inventory is the `plugins:` target in the Makefile.
       entry is offered, and a plugin tool opens from its entry (#1006). - automated by
       `EverySignInOffersThePluginEntriesUiTest#aSignInAfterACancelledStartOffersThePluginEntries`
       (the sign-in cancelled in its dialog, then the File menu item Open Database...)
+- [ ] TC-0184 Plugins > Checksum > Verify OpenPGP Signature against a real release (#1257):
+      download the installer of 8.18 and its `.asc` from the GitHub release, and the release key
+      from keys.openpgp.org (`gpg --export --armor 5B2FA6B11E298BC09287F423D8C403518C49CA75`
+      after the `--recv-keys` of SECURITY.md); choose the installer and the key, leave
+      Signature empty, type the fingerprint SECURITY.md publishes. Expected: Signature names the
+      `.asc` beside the installer, the result line reads `the signature is valid and made by the
+      key with the expected fingerprint`, Signer names the primary key `5B2F A6B1 1E29 8BC0 9287
+      F423 D8C4 0351 8C49 CA75` and the signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97
+      10E2 BD8D`. Then choose the `.sha256` file as the file: `the signature is NOT valid`. -
+      the same flow with a key made at run time is automated by
+      `SignatureCheckUiTest#aSignedReleaseChecksOutAndAChangedOneDoesNot`; a real release key and
+      a real installer manual only
 
 ## TS-0014 Help buttons and the wiki
 
