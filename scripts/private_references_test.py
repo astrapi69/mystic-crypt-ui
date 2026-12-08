@@ -50,6 +50,9 @@ REPOSITORY_LINE, HOME_LINE, RULE_LINE = 2, 3, 4
 ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
 # the repositories whose own advisories the check asks about, in its order
 FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
+# the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, these four
+# outside FAMILY (gh api repos/astrapi69/<name>/security-advisories for every public repository)
+OUTSIDE_THE_FIRST_FIVE = ("adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions")
 
 FAKE_GH = '''
 import json, os, sys
@@ -557,6 +560,16 @@ class AdvisoryTest(Sandbox):
         self.assertEqual(0, self.check_body(f"fixed in {ADVISORY}").returncode)
         self.assertEqual([f"api {global_advisory()}"] + [f"api {repository_advisory(repository)}"
                                                          for repository in FAMILY[:3]], self.gh_calls())
+
+    def test_a_published_advisory_of_a_repository_outside_the_first_five(self):
+        """A published advisory passes whichever public repository of astrapi69 published it, not only one
+        of the five the check started with"""
+        for name in OUTSIDE_THE_FIRST_FIVE:
+            with self.subTest(name):
+                self.answer({"found": {repository_advisory(name): {"state": "published"}}})
+                result = self.check_body(f"fixed in {ADVISORY}")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn("1 advisory id named and published", result.stderr)
 
     def test_an_id_is_found_in_any_case_and_inside_an_advisory_url(self):
         self.answer(NOT_PUBLISHED["a draft"][0])
