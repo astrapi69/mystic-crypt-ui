@@ -190,6 +190,9 @@ class AdvisoryPublishedTest(unittest.TestCase):
             ("a published advisory of mystic-crypt-ui",
              gh_answering({repository_advisory("mystic-crypt-ui"): {
                  "state": "published", "published_at": "2026-11-18T07:41:08Z"}}), True),
+            ("a published advisory of bibliogon, outside the first five repositories asked",
+             gh_answering({repository_advisory("bibliogon"): {
+                 "state": "published", "published_at": "2026-12-08T00:00:00Z"}}), True),
             ("a draft of a family repository",
              gh_answering({repository_advisory("mystic-crypt"): {"state": "draft",
                                                                  "published_at": None}}), False),
@@ -217,6 +220,7 @@ class CommandLineTest(unittest.TestCase):
         (repository / "scripts").mkdir(parents=True)
         self.script = repository / "scripts" / SCRIPT.name
         shutil.copy(SCRIPT, self.script)
+        shutil.copy(SCRIPT.parent / "advisory_repositories.py", self.script.parent)
         self.changelog = repository / "CHANGELOG.md"
         self.changelog.write_text(CHANGELOG, encoding="utf-8")
         (repository / "changelog.d").mkdir()

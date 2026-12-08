@@ -30,7 +30,8 @@ whitespace around a pattern is not part of it.
   published. gh asks the global advisory database first, which lists the published advisories of
   third-party code but not the family's own (a 404 for the advisories this repository published,
   measured 2026-12-07 with gh 2.46.0), then the repositories of ADVISORY_REPOSITORIES in turn, each of
-  which knows the state of its own advisories.
+  which knows the state of its own advisories: every public repository of astrapi69 that has advisories,
+  listed once in advisory_repositories.py for this script and assemble_changelog.py.
 - An id that is not published passes where the text goes to a private repository, and only there (the
   maintainer's decision of 2026-12-07): for a push the repository of the remote URL, for a call the
   repository it names itself (gh --repo, a repos/OWNER/REPO endpoint of gh api, the owner and repo of
@@ -68,6 +69,7 @@ import sys
 # run as python3 -I, which leaves the script's own directory off the path; appended, not prepended,
 # so that nothing here shadows the standard library
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES  # noqa: E402
 from pr_state_guard import repository_of  # noqa: E402
 
 NAME = "private references"
@@ -80,8 +82,6 @@ NOT_NAMED = (f"no pattern list is named (the variable {VARIABLE} or the git conf
 BLOCK = 2
 
 ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
-ADVISORY_OWNER = "astrapi69"
-ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
 ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed"}
 PUBLIC_STATES = {"published", "withdrawn"}
 HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
