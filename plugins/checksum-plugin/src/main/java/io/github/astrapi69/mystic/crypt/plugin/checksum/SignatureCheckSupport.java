@@ -183,7 +183,7 @@ public final class SignatureCheckSupport
 	 * around.
 	 * <p>
 	 * The same replacement as mystic-crypt's command line ({@code CliSupport.printable}), which is
-	 * not public; written here a second time until the library offers it.
+	 * not public; written here a second time until the library offers it (mystic-crypt#402).
 	 *
 	 * @param text
 	 *            the text, from a key or from the library
