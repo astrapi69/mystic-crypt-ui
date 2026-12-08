@@ -41,7 +41,8 @@ starts with `#` is a comment. Besides the list, every GitHub advisory id in a te
 groups of four letters or digits) passes when its advisory is public, published or withdrawn after it
 was published, which `gh` is asked: the global advisory database, then the repositories of
 `scripts/advisory_repositories.py`, every public repository of astrapi69 that has advisories, which the
-changelog assembly asks too. A draft, an advisory in triage, a closed one, an unknown id and an id
+changelog assembly asks too; the workflow `advisory-repositories.yml` checks every week that the list misses
+no repository with a published advisory, and names the one it misses. A draft, an advisory in triage, a closed one, an unknown id and an id
 whose state cannot be asked (no `gh`, no login, no network) are not published, and pass only into a
 private repository: the remote of a push, or the repository a call names itself (`gh --repo`, a
 `repos/OWNER/REPO` endpoint of `gh api`, the owner and repo of an MCP write). `gh api repos/OWNER/REPO`
