@@ -220,6 +220,7 @@ class CommandLineTest(unittest.TestCase):
         (repository / "scripts").mkdir(parents=True)
         self.script = repository / "scripts" / SCRIPT.name
         shutil.copy(SCRIPT, self.script)
+        shutil.copy(SCRIPT.parent / "advisory_repositories.py", self.script.parent)
         self.changelog = repository / "CHANGELOG.md"
         self.changelog.write_text(CHANGELOG, encoding="utf-8")
         (repository / "changelog.d").mkdir()

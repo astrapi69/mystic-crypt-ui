@@ -20,9 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ADVISORY_ID = re.compile(r"GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}", re.IGNORECASE)
+from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES
 
-ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
+ADVISORY_ID = re.compile(r"GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}", re.IGNORECASE)
 
 SECTION_ORDER = ("security", "added", "changed", "fixed", "deprecated", "removed")
 
@@ -79,7 +79,7 @@ def advisory_published(advisory_id, run=subprocess.run):
     check fails closed. ``run`` is subprocess.run, a parameter so that a test can answer for gh."""
     if gh_advisory(f"advisories/{advisory_id}", run).get("published_at"):
         return True
-    return any(gh_advisory(f"repos/astrapi69/{repository}/security-advisories/{advisory_id}",
+    return any(gh_advisory(f"repos/{ADVISORY_OWNER}/{repository}/security-advisories/{advisory_id}",
                            run).get("state") == "published"
                for repository in ADVISORY_REPOSITORIES)
 

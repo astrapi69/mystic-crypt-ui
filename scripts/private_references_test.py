@@ -48,11 +48,12 @@ REPOSITORY_LINE, HOME_LINE, RULE_LINE = 2, 3, 4
 # made up too: the shape of a GitHub advisory id, naming no advisory. Built at run time, so that this
 # file carries no advisory id: the check refuses a pushed line with an id GitHub does not know
 ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
-# the repositories whose own advisories the check asks about, in its order
-FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer")
 # the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, these four
-# outside FAMILY (gh api repos/astrapi69/<name>/security-advisories for every public repository)
+# outside the five the check first asked (gh api repos/astrapi69/<name>/security-advisories for every public
+# repository)
 OUTSIDE_THE_FIRST_FIVE = ("adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions")
+# the repositories whose own advisories the check asks about, in its order
+FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer") + OUTSIDE_THE_FIRST_FIVE
 
 FAKE_GH = '''
 import json, os, sys
@@ -562,8 +563,8 @@ class AdvisoryTest(Sandbox):
                                                          for repository in FAMILY[:3]], self.gh_calls())
 
     def test_a_published_advisory_of_a_repository_outside_the_first_five(self):
-        """A published advisory passes whichever public repository of astrapi69 published it, not only one
-        of the five the check started with"""
+        """A published advisory passes whichever public repository of astrapi69 with advisories published
+        it, not only one of the five the check started with"""
         for name in OUTSIDE_THE_FIRST_FIVE:
             with self.subTest(name):
                 self.answer({"found": {repository_advisory(name): {"state": "published"}}})
@@ -839,8 +840,10 @@ class PrePushHookTest(Sandbox):
         self.repository = Repository(self)
         self.repository.commit({"README.md": "a project\n"})
         self.repository.publish()
-        # the hook and the two scripts it runs, where a clone has them; untracked, so no push carries them
-        for name in (".githooks/pre-push", "scripts/private_references.py", "scripts/pr_state_guard.py"):
+        # the hook, the two scripts it runs and the list of advisory repositories one of them reads, where a
+        # clone has them; untracked, so no push carries them
+        for name in (".githooks/pre-push", "scripts/private_references.py", "scripts/pr_state_guard.py",
+                     "scripts/advisory_repositories.py"):
             target = self.repository.work / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
