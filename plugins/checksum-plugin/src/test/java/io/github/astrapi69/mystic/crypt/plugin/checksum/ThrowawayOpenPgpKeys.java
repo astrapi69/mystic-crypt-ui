@@ -110,17 +110,15 @@ final class ThrowawayOpenPgpKeys
 	 */
 	static String sign(final OpenPGPKey key, final byte[] data) throws PGPException, IOException
 	{
-		return API.createDetachedSignature()
-			.addSigningKey(key.getSecretKey(signingKeyOf(key)), (char[])null,
-				new SignatureParameters.Callback()
+		return API.createDetachedSignature().addSigningKey(key.getSecretKey(signingKeyOf(key)),
+			(char[])null, new SignatureParameters.Callback()
+			{
+				@Override
+				public SignatureParameters apply(final SignatureParameters parameters)
 				{
-					@Override
-					public SignatureParameters apply(final SignatureParameters parameters)
-					{
-						return parameters;
-					}
-				})
-			.sign(new ByteArrayInputStream(data)).get(0).toAsciiArmoredString();
+					return parameters;
+				}
+			}).sign(new ByteArrayInputStream(data)).get(0).toAsciiArmoredString();
 	}
 
 	/**

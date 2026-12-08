@@ -34,8 +34,7 @@ import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
  * @param expected
  *            how the expected fingerprint compares
  */
-public record SignatureCheckAnswer(OpenPgpSignatureCheck check, ExpectedFingerprint expected)
-{
+public record SignatureCheckAnswer(OpenPgpSignatureCheck check, ExpectedFingerprint expected) {
 
 	/** Not built yet */
 	public enum ExpectedFingerprint

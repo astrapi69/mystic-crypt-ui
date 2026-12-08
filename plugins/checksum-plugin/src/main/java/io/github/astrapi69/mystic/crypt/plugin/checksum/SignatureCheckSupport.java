@@ -50,8 +50,9 @@ public final class SignatureCheckSupport
 	public static SignatureCheckAnswer check(final String file, final String signature,
 		final String keys, final String expectedFingerprint) throws IOException
 	{
-		return new SignatureCheckAnswer(OpenPgpSignatures.verifyDetached(Path.of(file),
-			Path.of(signature), Path.of(keys)), ExpectedFingerprint.NOT_GIVEN);
+		return new SignatureCheckAnswer(
+			OpenPgpSignatures.verifyDetached(Path.of(file), Path.of(signature), Path.of(keys)),
+			ExpectedFingerprint.NOT_GIVEN);
 	}
 
 	public static String normalizedFingerprint(final String typed)

@@ -43,8 +43,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The signature window of the checksum plugin speaks English and German (#1257). The German file
- * is read as it is, not through a {@link ResourceBundle}, which would fill a missing key from the
+ * The signature window of the checksum plugin speaks English and German (#1257). The German file is
+ * read as it is, not through a {@link ResourceBundle}, which would fill a missing key from the
  * English file and so hide it.
  */
 class SignatureCheckGermanBundleTest
@@ -53,7 +53,8 @@ class SignatureCheckGermanBundleTest
 	/** The keys of the signature window and of its menu item */
 	private static boolean ofTheSignatureWindow(final String key)
 	{
-		return key.startsWith("checksum.signature.") || key.equals("checksum.menu.verify.signature");
+		return key.startsWith("checksum.signature.")
+			|| key.equals("checksum.menu.verify.signature");
 	}
 
 	@Test
@@ -63,8 +64,8 @@ class SignatureCheckGermanBundleTest
 		Properties english = read("checksum/messages.properties");
 		Properties german = read("checksum/messages_de.properties");
 		Set<String> wanted = new TreeSet<>();
-		english.stringPropertyNames().stream().filter(SignatureCheckGermanBundleTest::ofTheSignatureWindow)
-			.forEach(wanted::add);
+		english.stringPropertyNames().stream()
+			.filter(SignatureCheckGermanBundleTest::ofTheSignatureWindow).forEach(wanted::add);
 
 		assertTrue(wanted.size() > 10, "the English texts were found: " + wanted.size());
 		assertEquals(wanted, new TreeSet<>(german.stringPropertyNames()),

@@ -100,14 +100,19 @@ class SignatureCheckSupportTest
 		assertEquals("the signature is valid: the file is signed by the key below",
 			answer.verdict());
 		String details = answer.details();
-		assertTrue(details.contains("Primary key: "
-			+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.fingerprintOf(alice))), details);
-		assertTrue(details.contains("Signing subkey: "
-			+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.signingFingerprintOf(alice))),
+		assertTrue(
+			details.contains("Primary key: "
+				+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.fingerprintOf(alice))),
+			details);
+		assertTrue(
+			details.contains("Signing subkey: "
+				+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.signingFingerprintOf(alice))),
 			details);
 		assertTrue(details.contains("User ID: " + ALICE), details);
-		assertTrue(details.contains("Made at: " + answer.check().created()
-			+ " (the time the signature states)"), details);
+		assertTrue(
+			details.contains(
+				"Made at: " + answer.check().created() + " (the time the signature states)"),
+			details);
 		assertTrue(details.contains("Kind: a binary signature"), details);
 		assertFalse(details.toLowerCase().contains("trusted"),
 			"valid says signed by this key, never that the key is to be trusted: " + details);
@@ -126,8 +131,10 @@ class SignatureCheckSupportTest
 
 		assertTrue(answer.check().valid(), answer.check().reason());
 		assertFalse(answer.check().signedBySubkey());
-		assertTrue(answer.details().contains("Primary key: "
-			+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.fingerprintOf(bob))),
+		assertTrue(
+			answer.details()
+				.contains("Primary key: "
+					+ SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.fingerprintOf(bob))),
 			answer.details());
 		assertFalse(answer.details().contains("Signing subkey:"), answer.details());
 	}
@@ -279,7 +286,8 @@ class SignatureCheckSupportTest
 			Arguments.of("one digit over 40", "6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D0"),
 			Arguments.of("one digit short of 64",
 				"6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D6D67F8442A6FCC96BD7C1B5"),
-			Arguments.of("a letter that is no hex digit", "6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8G"));
+			Arguments.of("a letter that is no hex digit",
+				"6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8G"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -291,8 +299,10 @@ class SignatureCheckSupportTest
 		IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
 			() -> checkAlicesSignature(expected));
 
-		assertEquals("the expected fingerprint is not a full one: it has 40 or 64 hexadecimal "
-			+ "digits, spaces allowed; a key ID is too short to name a key", refusal.getMessage());
+		assertEquals(
+			"the expected fingerprint is not a full one: it has 40 or 64 hexadecimal "
+				+ "digits, spaces allowed; a key ID is too short to name a key",
+			refusal.getMessage());
 	}
 
 	static Stream<Arguments> fullFingerprints()
@@ -328,8 +338,8 @@ class SignatureCheckSupportTest
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("somethingNotChosen")
 	@DisplayName("what is not chosen is named before anything is read")
-	void whatIsNotChosenIsNamed(final String description, final String file,
-		final String signature, final String keys, final String message) throws Exception
+	void whatIsNotChosenIsNamed(final String description, final String file, final String signature,
+		final String keys, final String message) throws Exception
 	{
 		write("release.bin", SIGNED_CONTENT);
 		write("unsigned.bin", SIGNED_CONTENT);
@@ -358,7 +368,8 @@ class SignatureCheckSupportTest
 
 	static Stream<Arguments> signaturesBesideTheFile()
 	{
-		return Stream.of(Arguments.of("an .asc", new String[] { "release.bin.asc" }, "release.bin.asc"),
+		return Stream.of(
+			Arguments.of("an .asc", new String[] { "release.bin.asc" }, "release.bin.asc"),
 			Arguments.of("a .sig", new String[] { "release.bin.sig" }, "release.bin.sig"),
 			Arguments.of("both, the .asc first",
 				new String[] { "release.bin.sig", "release.bin.asc" }, "release.bin.asc"),
@@ -428,7 +439,8 @@ class SignatureCheckSupportTest
 	{
 		return Stream.of(Arguments.of("a line feed", "a\nb", "a?b"),
 			Arguments.of("a carriage return", "a\rb", "a?b"),
-			Arguments.of("an escape", "a\u001Bb", "a?b"), Arguments.of("a delete", "a\u007Fb", "a?b"),
+			Arguments.of("an escape", "a\u001Bb", "a?b"),
+			Arguments.of("a delete", "a\u007Fb", "a?b"),
 			Arguments.of("a C1 control", "a\u009Bb", "a?b"),
 			Arguments.of("a right-to-left override", "a\u202Eb", "a?b"),
 			Arguments.of("a line separator", "a\u2028b", "a?b"),
@@ -439,8 +451,7 @@ class SignatureCheckSupportTest
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("unprintableCharacters")
 	@DisplayName("text from a key or the library is shown on one line, as the library's command shows it")
-	void textIsShownPrintable(final String description, final String text,
-		final String printable)
+	void textIsShownPrintable(final String description, final String text, final String printable)
 	{
 		assertEquals(printable, SignatureCheckSupport.printable(text));
 	}

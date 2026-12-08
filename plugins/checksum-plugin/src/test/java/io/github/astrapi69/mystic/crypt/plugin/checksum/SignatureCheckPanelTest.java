@@ -98,8 +98,7 @@ class SignatureCheckPanelTest
 
 		for (String name : new String[] { "txtSignedFile", "btnBrowseSignedFile",
 				"txtSignatureFile", "btnBrowseSignatureFile", "txtKeyFile", "btnBrowseKeyFile",
-				"txtExpectedFingerprint", "btnVerifySignature", "txtSigner",
-				"lblSignatureResult" })
+				"txtExpectedFingerprint", "btnVerifySignature", "txtSigner", "lblSignatureResult" })
 		{
 			String tooltip = find(panel, name, JComponent.class).getToolTipText();
 			assertTrue(tooltip != null && !tooltip.isBlank(), name + " has no tooltip");
@@ -135,8 +134,8 @@ class SignatureCheckPanelTest
 		assertTrue(signer.contains(
 			SignatureCheckSupport.grouped(ThrowawayOpenPgpKeys.fingerprintOf(alice))), signer);
 		assertEquals(signer, panel.getModelObject().getSigner());
-		assertTrue(onTheEventThread(
-			() -> find(panel, "btnVerifySignature", JButton.class).isEnabled()),
+		assertTrue(
+			onTheEventThread(() -> find(panel, "btnVerifySignature", JButton.class).isEnabled()),
 			"the button is on again once the answer is there");
 	}
 
