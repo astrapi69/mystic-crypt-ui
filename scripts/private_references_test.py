@@ -651,6 +651,28 @@ class ToolCallTest(Sandbox):
     def test_a_body_file_that_cannot_be_read_blocks_the_call(self):
         self.assertBlocked(self.bash("gh pr create --title t --body-file missing.md"), "cannot be read")
 
+    def test_a_text_read_from_a_file_by_the_shell_is_checked_as_that_file_not_as_its_path(self):
+        # The family's way to give gh a title is --title "$(cat <file>)": the shell publishes the file's
+        # content. Pinned as it is today: the substitution itself is checked as the text, so its path
+        # decides and the file's content is never read.
+        clean = self.write("private-scratchbook/title.txt", "fix: a clean title\n")
+        dirty = self.write("title.txt", "fix: as QX-917 says\n")
+        for command in (f'gh pr create --title "$(cat {clean})" --body-file {self.clean}',
+                        f'gh pr create -t "$(< {clean})" --body-file {self.clean}',
+                        'gh pr create --title "$(cat private-scratchbook/title.txt)" --body-file clean.md',
+                        f'gh release create RELEASE-1 --title "$(cat {clean})" --notes-file {self.clean}',
+                        f'gh api repos/o/r/issues -f title="$(cat {clean})" -F body=@{self.clean}'):
+            with self.subTest(command=command):
+                self.assertBlocked(self.bash(command), f"line 1: pattern on line {REPOSITORY_LINE}")
+        for command in (f'gh pr create --title "$(cat {dirty})" --body-file {self.clean}',
+                        'gh pr create --title "$(< title.txt)" --body-file clean.md',
+                        f'gh api repos/o/r/issues -f title="$(cat {dirty})" -F body=@{self.clean}'):
+            with self.subTest(command=command):
+                result = self.bash(command)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn("2 texts of 4 lines checked", result.stdout)
+        self.assertEqual(0, self.bash('gh pr create --title "$(cat missing.txt)" --body-file clean.md').returncode)
+
     def test_a_clean_gh_call_says_what_it_checked(self):
         result = self.bash(f"gh pr create --title 'a title' --body-file {self.clean}")
         self.assertEqual(0, result.returncode, result.stderr)
