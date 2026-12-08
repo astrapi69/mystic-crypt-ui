@@ -54,6 +54,9 @@ sourceSets {
 // the e2eTest configuration does not exist until the source sets above are created
 dependencies {
     e2eTestImplementation libs.lethenon
+    // SignatureCheckUiTest makes its throwaway key and signature with Bouncy Castle's OpenPGP API (#1257);
+    // the application has bcpg only through mystic-crypt, and a library a test uses is declared directly
+    e2eTestImplementation libs.bcpg.jdk18on
 }
 
 def e2eSuites = ['e2eTest', 'e2eLockTest', 'e2eKdbxTest']

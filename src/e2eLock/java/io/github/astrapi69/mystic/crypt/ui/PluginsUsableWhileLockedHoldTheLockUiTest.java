@@ -101,7 +101,7 @@ class PluginsUsableWhileLockedHoldTheLockUiTest extends AbstractUiTest
 	 * pass: the two plugins that declare themselves usable without a vault today
 	 */
 	private static final Set<String> MUST_BE_CLICKED = Set.of("Verify Checksum", "Checksum and MAC",
-		"Password Hashing");
+		"Verify OpenPGP Signature", "Password Hashing");
 
 	@Test
 	@DisplayName("a locked workspace survives everything a plugin offers while locked")

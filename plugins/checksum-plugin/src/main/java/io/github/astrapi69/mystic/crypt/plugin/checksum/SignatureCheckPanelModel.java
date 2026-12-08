@@ -24,32 +24,37 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.checksum;
 
-/** Not built yet (#1257): only what the tests compile against. */
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Everything the {@link SignatureCheckPanel} holds: the three paths and the expected fingerprint
+ * the user entered, the signer the last check found and the message shown below the form.
+ * <p>
+ * Every component of the panel is bound to one of these fields, so the state of the window can be
+ * read here at any moment. The fields start empty rather than {@code null}, as a text component
+ * without text holds empty text.
+ */
+@Getter
+@Setter
 public class SignatureCheckPanelModel
 {
 
-	public String getSignedFile()
-	{
-		return null;
-	}
+	/** The path of the file that was signed */
+	private String signedFile = "";
 
-	public String getSignatureFile()
-	{
-		return null;
-	}
+	/** The path of the signature; blank for the one beside the file */
+	private String signatureFile = "";
 
-	public String getKeyFile()
-	{
-		return null;
-	}
+	/** The path of the signer's public key, or of a KEYS file with several */
+	private String keyFile = "";
 
-	public String getExpectedFingerprint()
-	{
-		return null;
-	}
+	/** The fingerprint the signer published, as the user typed it; blank for none */
+	private String expectedFingerprint = "";
 
-	public String getSigner()
-	{
-		return null;
-	}
+	/** The signer the last check found, one fact a line; empty when it found none */
+	private String signer = "";
+
+	/** What the panel last said about the check; a space keeps the label its height */
+	private String resultMessage = " ";
 }
