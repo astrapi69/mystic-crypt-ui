@@ -61,6 +61,11 @@ dependencies {
     compileOnly libs.menu.action
     compileOnly libs.lombok
     annotationProcessor libs.lombok
+    // the OpenPGP signature check (#1257): mystic-crypt's OpenPgpSignatures verifies, Bouncy Castle's
+    // OpenPGP reader tells a binary secret key apart before the library reads the key file; the host
+    // brings both at runtime (bcpg through mystic-crypt)
+    compileOnly libs.mystic.crypt
+    compileOnly libs.bcpg.jdk18on
 
     compileOnly libs.pf4j
     // required so the @Extension annotation processor runs and writes META-INF/extensions.idx
@@ -87,6 +92,10 @@ dependencies {
     // the user's downloads directory and enables its clear buttons from a document; the host brings
     // these three at runtime
     testImplementation libs.swing.base.components
+    // the signature check's tests verify with mystic-crypt and make their throwaway keys and
+    // signatures with Bouncy Castle's OpenPGP API at run time (#1257)
+    testImplementation libs.mystic.crypt
+    testImplementation libs.bcpg.jdk18on
 
 }
 

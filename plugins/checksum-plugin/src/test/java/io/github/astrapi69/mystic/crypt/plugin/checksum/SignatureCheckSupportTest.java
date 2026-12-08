@@ -408,7 +408,7 @@ class SignatureCheckSupportTest
 	void aUserIdWithControlCharactersIsShownPrintable() throws Exception
 	{
 		OpenPGPKey mallory = ThrowawayOpenPgpKeys
-			.ed25519WithSigningSubkey("Mallory ‮gro.elpmaxe@yrollam‬\nUser ID: Alice");
+			.ed25519WithSigningSubkey("Mallory \u202Egro.elpmaxe@yrollam\u202C\nUser ID: Alice");
 		Path file = write("release.bin", SIGNED_CONTENT);
 		Path signature = write("release.bin.asc",
 			ThrowawayOpenPgpKeys.sign(mallory, SIGNED_CONTENT));
@@ -430,9 +430,9 @@ class SignatureCheckSupportTest
 			Arguments.of("a carriage return", "a\rb", "a?b"),
 			Arguments.of("an escape", "a\u001Bb", "a?b"), Arguments.of("a delete", "a\u007Fb", "a?b"),
 			Arguments.of("a C1 control", "a\u009Bb", "a?b"),
-			Arguments.of("a right-to-left override", "a‮b", "a?b"),
-			Arguments.of("a line separator", "a b", "a?b"),
-			Arguments.of("a paragraph separator", "a b", "a?b"),
+			Arguments.of("a right-to-left override", "a\u202Eb", "a?b"),
+			Arguments.of("a line separator", "a\u2028b", "a?b"),
+			Arguments.of("a paragraph separator", "a\u2029b", "a?b"),
 			Arguments.of("plain text with umlauts", "Jürgen Müller", "Jürgen Müller"));
 	}
 
