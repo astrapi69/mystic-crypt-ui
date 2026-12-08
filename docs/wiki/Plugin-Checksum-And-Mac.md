@@ -14,10 +14,11 @@ is described at the end of the section *Using it* below.
 
 Menu **Plugins**, submenu **Checksum**, item **Checksum and MAC**.
 
-The submenu holds two items: **Verify Checksum** and **Checksum and MAC**. This page is mostly
-about the second one. The **Plugins** menu only exists once at least one plugin is installed; see
-[[install-a-plugin]]. Both items can be used without a database: before you sign in, and while
-the workspace is locked.
+The submenu holds three items: **Verify Checksum**, **Checksum and MAC** and **Verify OpenPGP
+Signature**. This page is mostly about the second one; the third has a page of its own,
+[[Plugin-Verify-OpenPGP-Signature]]. The **Plugins** menu only exists once at least one plugin is
+installed; see [[install-a-plugin]]. All three items can be used without a database: before you
+sign in, and while the workspace is locked.
 
 Choosing the item opens a window titled *Checksum and MAC* inside the main window. If the
 application is currently showing your database, it switches to its desktop view first, which is
@@ -256,6 +257,8 @@ is open, and is never written to disk, into the settings, or into any message th
 
 ## See also
 
+- [[Plugin-Verify-OpenPGP-Signature]] - when the download comes with a signature instead of, or
+  besides, a checksum
 - [[install-a-plugin]] - how the Plugins menu comes to exist
 - [[The-Command-Line]] - the `checksum` command and the other commands
 - [[Getting-Started]] - first launch, database and sign-in

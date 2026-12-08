@@ -65,6 +65,10 @@ gpg --keyserver hkps://keys.openpgp.org --recv-keys 5B2FA6B11E298BC09287F423D8C4
 gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<version>-installer.jar
 ```
 
+From 8.19 on, an installed release checks the next one without `gpg` as well:
+**Plugins > Checksum > Verify OpenPGP Signature**
+([wiki page](docs/wiki/Plugin-Verify-OpenPGP-Signature.md)).
+
 The application jar it installs is signed with the certificate whose SHA-256 fingerprint is
 `8C:9D:0E:6F:A0:AE:82:DD:B0:3C:37:3E:CD:28:43:7D:D7:40:C0:F8:39:86:78:6D:A3:02:3F:64:40:AA:61:A3`
 (`keytool -printcert -jarfile <installation directory>/mystic-crypt-ui.jar`).

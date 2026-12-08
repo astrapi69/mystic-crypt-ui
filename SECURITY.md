@@ -170,6 +170,12 @@ gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<versio
 `gpg` reports a good signature and prints the primary key fingerprint; compare it
 with the one above. The key that made the signature may be a subkey of it.
 
+From 8.19 on, an installed release can make the same check on the next one without
+`gpg`: **Plugins > Checksum > Verify OpenPGP Signature** takes the installer, its
+`.asc`, the release key as a file and the fingerprint above, and says whether the
+signature is valid and made by that key
+([the wiki page](docs/wiki/Plugin-Verify-OpenPGP-Signature.md)).
+
 The application jar inside the installer is signed as well, with a self-signed
 certificate. Once installed, compare its fingerprint with the one published
 here:

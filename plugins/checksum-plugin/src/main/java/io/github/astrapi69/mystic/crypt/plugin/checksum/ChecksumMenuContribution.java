@@ -43,8 +43,9 @@ import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 /**
  * Contributes the checksum verifier to the host's "Plugins" menu. Like the obfuscation plugin, the
  * checksum feature used to be wired straight into the application menu and now ships as an internal
- * pf4j plugin instead. The single tool computes the checksum of a file or of entered text with a
- * chosen algorithm
+ * pf4j plugin instead. Its tools compute the checksum of a file or of entered text with a chosen
+ * algorithm, compute and compare a message authentication code, and check a detached OpenPGP
+ * signature over a file (#1257)
  */
 @Extension
 public class ChecksumMenuContribution implements PluginMenuContribution
@@ -53,7 +54,8 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	/**
 	 * Checking a checksum touches no vault - it reads a file the user points at and compares a
 	 * digest. That is the case #232 was raised for, so this plugin declares itself usable without
-	 * one
+	 * one. Checking a signature reads three files the user points at and touches no vault either
+	 * (#1257)
 	 *
 	 * @return always true
 	 */
@@ -80,7 +82,12 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC");
 		checksumAndMac.addActionListener(
 			event -> openInternalFrame("Checksum and MAC", new ChecksumAndMacPanel()));
-		return List.of(verifyChecksum, checksumAndMac);
+		String verifySignatureText = ChecksumMessages.getString("checksum.menu.verify.signature",
+			"Verify OpenPGP Signature");
+		JMenuItem verifySignature = new JMenuItem(verifySignatureText);
+		verifySignature.addActionListener(
+			event -> openInternalFrame(verifySignatureText, new SignatureCheckPanel()));
+		return List.of(verifyChecksum, checksumAndMac, verifySignature);
 	}
 
 	private void openInternalFrame(String title, java.awt.Component panel)

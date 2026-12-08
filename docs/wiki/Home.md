@@ -42,7 +42,7 @@ with settings of their own in the settings dialog:
 |---|---|
 | **Keys and certificates** | [[Plugin-Key-Generator]], [[Plugin-Key-Store]], [[Plugin-Certificate-Wizard]], [[Plugin-Key-Conversion]] |
 | **Protecting things** | [[Plugin-File-Encryption]], [[Plugin-Secret-Sharing]], [[Plugin-Password-Hashing]] |
-| **Proving things** | [[Plugin-Signatures]], [[Plugin-Checksum-And-Mac]], [[Plugin-Release-Key]] |
+| **Proving things** | [[Plugin-Signatures]], [[Plugin-Checksum-And-Mac]], [[Plugin-Verify-OpenPGP-Signature]], [[Plugin-Release-Key]] |
 | **Exchanging a key** | [[Plugin-Key-Exchange]] |
 | **A wallet** | [[Plugin-Lethenon-Wallet]] |
 | **The rest** | [[Plugin-Obfuscation]], [[Plugin-Console]] |

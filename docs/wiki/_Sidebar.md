@@ -23,6 +23,7 @@
   * [Secret sharing](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Secret-Sharing)
   * [Password hashing](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Password-Hashing)
   * [Checksum and MAC](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Checksum-And-Mac)
+  * [Verify OpenPGP signature](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Verify-OpenPGP-Signature)
   * [Obfuscation](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Obfuscation)
   * [Console](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Console)
   * [Lethenon wallet](https://github.com/astrapi69/mystic-crypt-ui/wiki/Plugin-Lethenon-Wallet)
