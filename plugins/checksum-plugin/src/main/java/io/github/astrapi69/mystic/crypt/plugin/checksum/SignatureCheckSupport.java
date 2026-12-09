@@ -68,9 +68,6 @@ public final class SignatureCheckSupport
 	/** A full fingerprint: 40 hexadecimal digits for a version 4 key, 64 for a version 6 key */
 	private static final Pattern FULL_FINGERPRINT = Pattern.compile("[0-9A-F]{40}|[0-9A-F]{64}");
 
-	/** Every character a text component or a terminal acts on instead of showing it */
-	private static final Pattern UNPRINTABLE = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]");
-
 	/** Four digits and the place after them, unless the fingerprint ends there */
 	private static final Pattern GROUP_OF_FOUR = Pattern.compile("(.{4})(?!$)");
 
@@ -173,25 +170,6 @@ public final class SignatureCheckSupport
 	public static String grouped(final String fingerprint)
 	{
 		return GROUP_OF_FOUR.matcher(fingerprint).replaceAll("$1 ");
-	}
-
-	/**
-	 * The text on one line, with {@code ?} for every character a text component or a terminal would
-	 * act on instead of showing it: control characters, format characters such as the direction
-	 * overrides, and the line and paragraph separators. A user ID is chosen by whoever made the
-	 * key, and must not start a line that looks like one the window wrote, nor turn its text
-	 * around.
-	 * <p>
-	 * The same replacement as mystic-crypt's command line ({@code CliSupport.printable}), which is
-	 * not public; written here a second time until the library offers it (mystic-crypt#402).
-	 *
-	 * @param text
-	 *            the text, from a key or from the library
-	 * @return the text on one line
-	 */
-	public static String printable(final String text)
-	{
-		return UNPRINTABLE.matcher(String.valueOf(text)).replaceAll("?");
 	}
 
 	/**
