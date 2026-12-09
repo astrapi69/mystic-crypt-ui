@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * The answer of the signature check (#1257): the library's judgement, how the key that signed
@@ -69,10 +70,11 @@ public record SignatureCheckAnswer(OpenPgpSignatureCheck check, ExpectedFingerpr
 	{
 		if (!check.valid())
 		{
-			return MessageFormat.format(
-				ChecksumMessages.getString("checksum.signature.verdict.not.valid",
-					"the signature is NOT valid: {0}"),
-				SignatureCheckSupport.printable(check.reason()));
+			return MessageFormat
+				.format(
+					ChecksumMessages.getString("checksum.signature.verdict.not.valid",
+						"the signature is NOT valid: {0}"),
+					PrintableText.neutralize(check.reason()));
 		}
 		return switch (expected)
 		{
@@ -135,7 +137,7 @@ public record SignatureCheckAnswer(OpenPgpSignatureCheck check, ExpectedFingerpr
 		String userIdLine = ChecksumMessages.getString("checksum.signature.details.user.id",
 			"User ID: {0}");
 		check.userIds().forEach(userId -> lines
-			.add(MessageFormat.format(userIdLine, SignatureCheckSupport.printable(userId))));
+			.add(MessageFormat.format(userIdLine, PrintableText.neutralize(userId))));
 		return lines;
 	}
 

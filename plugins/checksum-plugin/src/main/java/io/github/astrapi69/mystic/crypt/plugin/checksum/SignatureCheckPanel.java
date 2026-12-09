@@ -38,6 +38,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -194,7 +195,7 @@ public class SignatureCheckPanel extends JPanel
 		showSigner("");
 		showResult(MessageFormat.format(
 			ChecksumMessages.getString("checksum.signature.not.checked", "not checked: {0}"),
-			SignatureCheckSupport.printable(ChecksumForms.message(failure))));
+			PrintableText.neutralize(ChecksumForms.message(failure))));
 	}
 
 	private void showSigner(final String signer)

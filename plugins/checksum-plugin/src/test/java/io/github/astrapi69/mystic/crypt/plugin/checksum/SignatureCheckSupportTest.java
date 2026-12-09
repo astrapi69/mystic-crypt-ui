@@ -34,6 +34,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.bouncycastle.openpgp.api.OpenPGPKey;
@@ -46,6 +48,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureKind;
 import io.github.astrapi69.mystic.crypt.plugin.checksum.SignatureCheckAnswer.ExpectedFingerprint;
 
@@ -66,6 +69,9 @@ class SignatureCheckSupportTest
 		.getBytes(StandardCharsets.UTF_8);
 
 	private static final String ALICE = "Alice <alice@example.org>";
+
+	/** A fingerprint in the library's form, for a check built without a key */
+	private static final String A_FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567";
 
 	private static OpenPGPKey alice;
 
@@ -445,15 +451,29 @@ class SignatureCheckSupportTest
 			Arguments.of("a right-to-left override", "a\u202Eb", "a?b"),
 			Arguments.of("a line separator", "a\u2028b", "a?b"),
 			Arguments.of("a paragraph separator", "a\u2029b", "a?b"),
+			Arguments.of("a format character outside the basic plane", "a\uDB40\uDC01b", "a?b"),
 			Arguments.of("plain text with umlauts", "Jürgen Müller", "Jürgen Müller"));
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("unprintableCharacters")
-	@DisplayName("text from a key or the library is shown on one line, as the library's command shows it")
+	@DisplayName("a user ID and a reason are shown on one line, as the library's command shows them")
 	void textIsShownPrintable(final String description, final String text, final String printable)
 	{
-		assertEquals(printable, SignatureCheckSupport.printable(text));
+		OpenPgpSignatureCheck signedByTheKey = new OpenPgpSignatureCheck(true, "",
+			OpenPgpSignatureKind.BINARY, A_FINGERPRINT, A_FINGERPRINT, List.of(text),
+			Instant.EPOCH);
+		OpenPgpSignatureCheck notValid = new OpenPgpSignatureCheck(false, text,
+			OpenPgpSignatureKind.BINARY, "", "", List.of(), Instant.EPOCH);
+
+		List<String> details = new SignatureCheckAnswer(signedByTheKey,
+			ExpectedFingerprint.NOT_GIVEN, Path.of("file.asc")).details().lines().toList();
+		String verdict = new SignatureCheckAnswer(notValid, ExpectedFingerprint.NOT_GIVEN,
+			Path.of("file.asc")).verdict();
+
+		assertTrue(details.stream().anyMatch(line -> line.endsWith(": " + printable)),
+			"the user ID line: " + String.join(" | ", details));
+		assertTrue(verdict.endsWith(": " + printable), "the verdict: " + verdict);
 	}
 
 	@ParameterizedTest
