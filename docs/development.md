@@ -54,7 +54,8 @@ test builds it at run time, and a text describes its shape instead. Two places r
   commits the remote already has left out, and names the commit, the file and the line of a finding.
 - **The tool hook** in `.claude/settings.json` runs before every `Bash` call and every tool of the
   GitHub MCP server. It blocks a `gh` call whose title, body, body file or `gh api` field names the
-  private notes, and an MCP write whose text does. A write into a repository the list itself names is
+  private notes, and an MCP write whose text does. A value the shell reads from a file,
+  `--title "$(cat <file>)"`, is checked as that file, like a body file. A write into a repository the list itself names is
   not checked, since that is the private notes.
 
 Without a setting the push is refused and a call that would publish a text is blocked, and the message
