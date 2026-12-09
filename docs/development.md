@@ -41,7 +41,9 @@ starts with `#` is a comment. Besides the list, every GitHub advisory id in a te
 groups of four letters or digits) passes when its advisory is public, published or withdrawn after it
 was published, which `gh` is asked: the global advisory database, then the repositories of
 `scripts/advisory_repositories.py`, every public repository of astrapi69 that has advisories, which the
-changelog assembly asks too, letting the same states pass. A draft, an advisory in triage, a closed one, an unknown id and an id
+changelog assembly asks too, letting the same states pass; the workflow `advisory-repositories.yml` checks
+every week that the list misses no repository with a published advisory, and names the one it misses. A
+draft, an advisory in triage, a closed one, an unknown id and an id
 whose state cannot be asked (no `gh`, no login, no network) are not published, and pass only into a
 private repository: the remote of a push, or the repository a call names itself (`gh --repo`, a
 `repos/OWNER/REPO` endpoint of `gh api`, the owner and repo of an MCP write). `gh api repos/OWNER/REPO`
@@ -53,7 +55,8 @@ test builds it at run time, and a text describes its shape instead. Two places r
   commits the remote already has left out, and names the commit, the file and the line of a finding.
 - **The tool hook** in `.claude/settings.json` runs before every `Bash` call and every tool of the
   GitHub MCP server. It blocks a `gh` call whose title, body, body file or `gh api` field names the
-  private notes, and an MCP write whose text does. A write into a repository the list itself names is
+  private notes, and an MCP write whose text does. A value the shell reads from a file,
+  `--title "$(cat <file>)"`, is checked as that file, like a body file. A write into a repository the list itself names is
   not checked, since that is the private notes.
 
 Without a setting the push is refused and a call that would publish a text is blocked, and the message
