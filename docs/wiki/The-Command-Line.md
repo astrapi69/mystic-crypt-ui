@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 13.14 in this release.
+built on, mystic-crypt 13.15 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -222,7 +222,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 13.14. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 13.15. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -283,8 +283,9 @@ secrets](#passwords-passphrases-and-other-secrets).
   optionally with a path length as in `ca,pathlen=1`; `--key-usage`, comma separated
   (`digitalSignature`, `nonRepudiation`, `keyEncipherment`, `dataEncipherment`, `keyAgreement`,
   `keyCertSign`, `cRLSign`, `encipherOnly`, `decipherOnly`); `--san type:value`, repeatable
-  (`dns:`, `ip:`, `email:`, `uri:`); `--critical`, which of `basic-constraints`, `key-usage` and
-  `san` to mark critical.
+  (`dns:`, `ip:`, `email:`, `uri:`); `--critical`, comma separated, which of `basic-constraints`,
+  `key-usage` and `san` to mark critical; any other name is refused with exit code 2 and no
+  certificate is written.
 - **`keystore`**, subcommands `list`, `create`, `add-keypair`, `import-cert`, `export-cert` and
   `delete`. All of them take `-f`, `--file` (required); `-t`, `--type` `PKCS12` (default), `JKS` or
   `JCEKS`; `--password-stdin`; and `-p`, `--password`, which asks in the terminal when it is given
@@ -332,6 +333,12 @@ secrets](#passwords-passphrases-and-other-secrets).
   key expires, read only and never with a passphrase; `--json`. Exit code 0 = read, 1 = the key
   named with `--key` is not in the home, 2 = the home or a medium cannot be read.
 - **`help`**: the command to describe, as its argument.
+
+`encrypt`, `decrypt`, `sign`, `verify-signature`, `convert`, `share split`, `share combine`, `keyx
+send` and `keyx receive` read their input whole, so they refuse one larger than the Java heap
+allows before reading it, with exit code 2 and one line naming the size and the limit; each
+command's `--help` names its limit. `checksum` reads its file in blocks and takes a file of any
+size.
 
 ## 4. Plugin commands come and go with the plugin
 
