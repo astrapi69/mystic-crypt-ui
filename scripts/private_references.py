@@ -69,7 +69,7 @@ import sys
 # run as python3 -I, which leaves the script's own directory off the path; appended, not prepended,
 # so that nothing here shadows the standard library
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES  # noqa: E402
+from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES, PUBLIC_STATES  # noqa: E402
 from pr_state_guard import repository_of  # noqa: E402
 
 NAME = "private references"
@@ -83,7 +83,6 @@ BLOCK = 2
 
 ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
 ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed"}
-PUBLIC_STATES = {"published", "withdrawn"}
 HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
 GH_LOGGED_OUT = 4
 GH_TIMEOUT = 20

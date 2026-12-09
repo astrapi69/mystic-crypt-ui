@@ -20,7 +20,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES
+from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES, PUBLIC_STATES
 
 ADVISORY_ID = re.compile(r"GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}", re.IGNORECASE)
 
@@ -73,14 +73,14 @@ def gh_advisory(path, run=subprocess.run):
 def advisory_published(advisory_id, run=subprocess.run):
     """True when the advisory is published: the global advisory database lists it with a
     publication date, as it does the advisories of third-party dependencies (it holds no
-    drafts), or one of ADVISORY_REPOSITORIES reports its own advisory as published, since the
-    global database does not list the family's. A draft, an unknown id and a failed call answer
-    False, and so does an advisory that only a repository not asked reports as published: the
-    check fails closed. ``run`` is subprocess.run, a parameter so that a test can answer for gh."""
+    drafts), or one of ADVISORY_REPOSITORIES reports its own advisory in one of PUBLIC_STATES
+    (published, or withdrawn after it was published), since the global database does not list the
+    family's. A draft, an unknown id and a failed call answer False, and so does an advisory
+    that only a repository not asked reports as published: the check fails closed. ``run`` is subprocess.run, a parameter so that a test can answer for gh."""
     if gh_advisory(f"advisories/{advisory_id}", run).get("published_at"):
         return True
     return any(gh_advisory(f"repos/{ADVISORY_OWNER}/{repository}/security-advisories/{advisory_id}",
-                           run).get("state") == "published"
+                           run).get("state") in PUBLIC_STATES
                for repository in ADVISORY_REPOSITORIES)
 
 

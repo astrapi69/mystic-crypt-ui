@@ -13,7 +13,13 @@ The list holds every public repository of astrapi69 that had an advisory, in any
 `gh api repos/astrapi69/<name>/security-advisories` for each, plus crypt-api, which the first list
 named. Only a public repository can publish an advisory. Ordered by how likely a text names one of
 theirs: the first answer decides, and every repository asked before it costs a call.
+
+PUBLIC_STATES are the states a repository reports for an advisory whose id may be named in public: a
+published one, and a withdrawn one, which was published first and stays public (the maintainer's
+decision of 2026-12-07). Every other state (draft, triage, closed) is refused.
 """
+
+PUBLIC_STATES = frozenset({"published", "withdrawn"})
 
 ADVISORY_OWNER = "astrapi69"
 

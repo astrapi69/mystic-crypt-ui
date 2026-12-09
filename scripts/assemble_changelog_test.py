@@ -193,6 +193,9 @@ class AdvisoryPublishedTest(unittest.TestCase):
             ("a published advisory of bibliogon, outside the first five repositories asked",
              gh_answering({repository_advisory("bibliogon"): {
                  "state": "published", "published_at": "2026-12-08T00:00:00Z"}}), True),
+            ("a withdrawn advisory of mystic-crypt, public since its publication",
+             gh_answering({repository_advisory("mystic-crypt"): {
+                 "state": "withdrawn", "published_at": "2026-11-20T09:00:00Z"}}), True),
             ("a draft of a family repository",
              gh_answering({repository_advisory("mystic-crypt"): {"state": "draft",
                                                                  "published_at": None}}), False),
