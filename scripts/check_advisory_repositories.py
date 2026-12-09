@@ -7,9 +7,9 @@ in that list says it is published; an advisory of a repository missing there is 
 that publishes its first advisory does not tell this one, so the workflow advisory-repositories.yml runs this check
 every week: it lists the public repositories of the owner (`gh api --paginate users/<owner>/repos`), asks each for
 its advisories (`gh api --paginate repos/<owner>/<name>/security-advisories`) and fails, naming the repository, for
-each one with a published advisory that the list does not hold. A withdrawn advisory was published, so it counts; a
-draft, one in triage and a closed one do not, and a token that is no security manager of a repository sees none of
-those anyway.
+each one with a published advisory that the list does not hold. A withdrawn advisory was published, so it counts
+(PUBLIC_STATES, the states the other two scripts let pass); a draft, one in triage and a closed one do not, and a
+token that is no security manager of a repository sees none of those anyway.
 
 Exit 0 when none is missing, 1 when one is, 2 when the check could not ask (gh missing, a refused or unreadable
 answer, no public repository at all): a check that cannot ask reports no green (quality-checks.md, gate principles).
@@ -24,11 +24,10 @@ import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
-from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES  # noqa: E402
+from advisory_repositories import ADVISORY_OWNER, ADVISORY_REPOSITORIES, PUBLIC_STATES  # noqa: E402
 
 PREFIX = "advisory repositories:"
 LIST_FILE = "scripts/advisory_repositories.py"
-PUBLISHED_STATES = {"published", "withdrawn"}
 GH_TIMEOUT = 60
 
 
@@ -74,7 +73,7 @@ def public_repositories():
 def has_published_advisory(name):
     """True when the repository has an advisory that is or was published"""
     endpoint = f"repos/{ADVISORY_OWNER}/{name}/security-advisories?per_page=100"
-    return any(isinstance(entry, dict) and entry.get("state") in PUBLISHED_STATES for entry in pages(endpoint))
+    return any(isinstance(entry, dict) and entry.get("state") in PUBLIC_STATES for entry in pages(endpoint))
 
 
 def repositories(count):
