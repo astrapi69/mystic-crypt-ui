@@ -69,7 +69,7 @@ Prompt triggers: "release new version", "new release".
    is no remote publish since #453. So a bump that reddens CI in a signing, publishing or packaging task is
    this switch, not the release being wrong.
 5. **Full gate**, once, on the merged state that will be tagged (ALL mandatory; a red result
-   aborts the release).
+   aborts the release, except for the one restart Troubleshooting allows).
    - **the gate runs in GitHub Actions**, never on the maintainer's machine (AG-021, RL-072, #1156):
      `gh workflow run gradle.yml --ref <ref> -f force=true` and the same for `e2e.yml`, `<ref>` the
      branch to tag; both runs' `headSha` must be the commit to be tagged. Forced, gradle.yml
@@ -216,3 +216,9 @@ Prompt triggers: "release new version", "new release".
 Tests fail right before release: abort, fix in its own commit, restart from step 1.
 Checklist items touching safety (tests green, build successful, correct version) are
 never skipped, not even on instruction; postpone rather than ship broken.
+
+A gate run whose log names one of two reasons outside the commit, a repository server that answered
+HTTP 429 or 5xx or a lost runner, is started again once with `gh run rerun <run-id>`, which keeps
+its commit and inputs, and the reason and both attempts go with the release's evidence (the
+maintainer's decision of 2026-12-10, RL-055). A failed test or an artifact that differs aborts the
+release whatever else the log names, and so do any other red result and a second red attempt.
