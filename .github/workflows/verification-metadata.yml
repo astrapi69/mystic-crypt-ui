@@ -1,0 +1,105 @@
+# Writes gradle/verification-metadata.xml: the SHA-256 checksum of every artifact the host build downloads, which
+# Gradle's dependency verification then compares each download with (#1109). A build with the file refuses an
+# artifact whose checksum is not in it.
+#
+# The file is written on a runner, from an empty Gradle home, and uploaded as the artifact verification-metadata. A
+# pull request that changes what the build downloads (a dependency, a Gradle plugin, gradle/actions, which brings the
+# dependency graph plugin) starts this workflow on its branch and commits the file it wrote (docs/development.md):
+#
+#   gh workflow run verification-metadata.yml --ref <branch>
+name: Dependency verification metadata
+
+on:
+  workflow_dispatch:
+  # MEASUREMENT ONLY, removed before the merge: a workflow that is not on the default branch yet cannot be started
+  # by hand, so the pull request that adds it runs it on its own pushes
+  push:
+    branches: [ 'chore/1109-dependency-verification-sha256' ]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  write:
+    name: write the verification metadata
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+
+    env:
+      # Without the configuration cache: the file is written from what this very invocation resolves
+      WRITE: --write-verification-metadata sha256 --no-configuration-cache
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Setup Gradle, without a cache and with the dependency graph plugin
+        # v5.0.2, not v6, as in gradle.yml. No cache: every artifact is downloaded for this run, so a checksum is
+        # the one of what the repository serves today and not of what an earlier run left behind. The dependency
+        # graph plugin is applied to every invocation below, as dependency-submission.yml applies it, so that the
+        # file knows the plugin too; nothing is submitted
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-disabled: true
+          dependency-graph: generate
+      - name: Write the host's file from nothing
+        # From nothing: writing adds to a file that exists and never removes an entry, so a file written on top of
+        # the old one would keep every version the build once used
+        run: |
+          count() {
+            printf '%s: %s components, %s artifacts, %s bytes\n' "$1" "$(grep -c '<component ' "$2")" \
+              "$(grep -c '<artifact ' "$2")" "$(wc -c < "$2")" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          out="$RUNNER_TEMP/measurement"
+          mkdir -p "$out"
+          rm -f gradle/verification-metadata.xml
+          ./gradlew $WRITE help
+          count "host after help" gradle/verification-metadata.xml
+          cp gradle/verification-metadata.xml "$out/host-1-help.xml"
+          ./gradlew $WRITE spotlessCheck
+          count "host after spotlessCheck" gradle/verification-metadata.xml
+          cp gradle/verification-metadata.xml "$out/host-2-spotless.xml"
+          ./gradlew $WRITE assemble testClasses e2eTestClasses e2eLockClasses e2eKdbxClasses
+          count "host after assemble and the classes of every test source set" gradle/verification-metadata.xml
+          cp gradle/verification-metadata.xml "$out/host-3-assemble.xml"
+          sha256sum gradle/verification-metadata.xml | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the host's file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 14
+      - name: Measure the plugin builds (measurement only)
+        # every plugin build is a Gradle build of its own, with a root of its own: what would its file hold?
+        run: |
+          count() {
+            printf '%s: %s components, %s artifacts, %s bytes\n' "$1" "$(grep -c '<component ' "$2")" \
+              "$(grep -c '<artifact ' "$2")" "$(wc -c < "$2")" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          out="$RUNNER_TEMP/measurement"
+          # the first build that is checked against the host's file: it publishes the host the plugins compile against
+          ./gradlew publishToMavenLocal -x test
+          for build in plugins/*/build.gradle; do
+            plugin="$(basename "$(dirname "$build")")"
+            rm -f "plugins/$plugin/gradle/verification-metadata.xml"
+            ./gradlew -p "plugins/$plugin" $WRITE help spotlessCheck
+            count "$plugin" "plugins/$plugin/gradle/verification-metadata.xml"
+            cp "plugins/$plugin/gradle/verification-metadata.xml" "$out/$plugin.xml"
+          done
+      - name: Upload the measurement (measurement only)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata-measurement
+          path: ${{ runner.temp }}/measurement
+          if-no-files-found: error
+          retention-days: 14
