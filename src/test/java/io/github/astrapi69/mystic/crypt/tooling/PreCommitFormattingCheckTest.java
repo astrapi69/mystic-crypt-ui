@@ -76,8 +76,19 @@ class PreCommitFormattingCheckTest
 	@DisplayName("a commit outside Spotless's reach costs no Gradle run")
 	void stagedFilesOutsideSpotless_runNoGradle() throws Exception
 	{
-		stage("plugins/some-plugin/src/main/java/A.java", "docs/notes.txt",
-			"gradle/libs.versions.toml");
+		stage("docs/notes.txt", "gradle/libs.versions.toml");
+
+		Run run = check(0);
+
+		assertEquals(0, run.exit(), run.output());
+		assertEquals(List.of(), run.gradleCalls());
+	}
+
+	@Test
+	@DisplayName("a staged Java source of a plugin build is not checked: no Gradle run")
+	void aStagedJavaSourceOfAPluginBuild_runsNoGradle() throws Exception
+	{
+		stage("plugins/some-plugin/src/main/java/A.java");
 
 		Run run = check(0);
 
