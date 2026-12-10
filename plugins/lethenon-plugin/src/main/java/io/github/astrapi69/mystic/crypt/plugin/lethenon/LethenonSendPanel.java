@@ -500,10 +500,7 @@ public class LethenonSendPanel extends JPanel
 			public Component getListCellRendererComponent(final JList<?> list, final Object value,
 				final int index, final boolean selected, final boolean focused)
 			{
-				Object shown = value instanceof SignatureSuite suite
-					? LethenonMessages.format("lethenon.send.suite", "your {0} account", locale,
-						AnswerFields.suiteName(suite))
-					: value;
+				Object shown = value instanceof SignatureSuite suite ? payingAccount(suite) : value;
 				return super.getListCellRendererComponent(list, shown, index, selected, focused);
 			}
 		});
@@ -524,6 +521,23 @@ public class LethenonSendPanel extends JPanel
 		});
 	}
 
+	/**
+	 * The paying account as a person reads it, without its signature scheme (A3 of #804): "your
+	 * account" for Ed25519, "your quantum-safe account" for ML-DSA-65
+	 *
+	 * @param suite
+	 *            the suite of the paying account
+	 * @return its name in the window
+	 */
+	private String payingAccount(final SignatureSuite suite)
+	{
+		return switch (suite)
+		{
+			case ED25519 -> text("lethenon.send.suite", "your account");
+			case ML_DSA_65 -> text("lethenon.send.suite.quantum.safe", "your quantum-safe account");
+		};
+	}
+
 	private void explainTheComponents()
 	{
 		txtChainFile.setToolTipText(text("lethenon.send.tooltip.chain.file",
@@ -536,7 +550,7 @@ public class LethenonSendPanel extends JPanel
 		cbxSuite.setToolTipText(text("lethenon.send.tooltip.suite",
 			"which of your accounts pays: your wallet has one for each kind of signature"));
 		cbxRecipientKind.setToolTipText(text("lethenon.send.tooltip.recipient.kind",
-			"an account key is named on the chain as it is; a published address is paid at a "
+			"an account is named on the chain as it is; an address is paid at a "
 				+ "one-time destination that a reader of the chain cannot connect to the address, "
 				+ "while its holder and the sender can; the sender and the amount are on the chain "
 				+ "either way"));

@@ -184,6 +184,24 @@ public class LethenonBalancePanel extends JPanel
 	}
 
 	/**
+	 * The label of an account, without its signature scheme (A3 of #804): "Your account:" for
+	 * Ed25519, "Your quantum-safe account:" for ML-DSA-65
+	 *
+	 * @param suite
+	 *            the suite of the account
+	 * @return the label
+	 */
+	private String accountLabel(final SignatureSuite suite)
+	{
+		return switch (suite)
+		{
+			case ED25519 -> text("lethenon.balance.label.account", "Your account:");
+			case ML_DSA_65 -> text("lethenon.balance.label.account.quantum.safe",
+				"Your quantum-safe account:");
+		};
+	}
+
+	/**
 	 * The sentence that answers what the window was opened for (#604, rule 1): what the accounts
 	 * hold together, and what waits for a sweep named apart and never added to it
 	 *
@@ -383,8 +401,7 @@ public class LethenonBalancePanel extends JPanel
 		for (SignatureSuite suite : SignatureSuite.values())
 		{
 			String id = suite.identifier();
-			add(new JLabel(LethenonMessages.format("lethenon.balance.label.account",
-				"Your {0} account:", locale, AnswerFields.suiteName(suite))));
+			add(new JLabel(accountLabel(suite)));
 			add(txtAccounts.get(id), WITH_BUTTON);
 			add(AnswerFields.copyButton("btnCopyAccount_" + id, () -> modelObject.getAccount(id),
 				copyAccount, locale), OWN_WIDTH);

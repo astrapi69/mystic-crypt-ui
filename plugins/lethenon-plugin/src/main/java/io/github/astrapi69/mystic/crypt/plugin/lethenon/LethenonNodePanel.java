@@ -665,8 +665,8 @@ public class LethenonNodePanel extends JPanel
 		txtPeers.setToolTipText(text("lethenon.node.tooltip.peers",
 			"other nodes to connect to, as host:port, separated by spaces or commas; may be empty"));
 		chkMine.setToolTipText(text("lethenon.node.tooltip.mine",
-			"also look for new blocks; every block your node finds pays the Ed25519 account of "
-				+ "your wallet"));
+			"also look for new blocks; every block your node finds pays the account of your "
+				+ "wallet"));
 		txtWalletFile.setToolTipText(text("lethenon.node.tooltip.wallet.file",
 			"your wallet file; only needed when your node finds blocks"));
 		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
