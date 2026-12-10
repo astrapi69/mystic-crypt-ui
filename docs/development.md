@@ -94,6 +94,13 @@ cloud sessions" there), and the list has to be at the path the variable names in
 `GRADLE_FLAGS` passes extra Gradle options to every target, for example
 `make test GRADLE_FLAGS=--info`.
 
+`make merge-pr` waits until every check of the pull request has reported, for at most
+`MERGE_PR_WAIT_SECONDS` seconds (default 2400). At that limit it refuses with `not merging`, merges
+nothing and can be started again. A pull request into a hotfix branch runs the end-to-end suites as one
+of its checks, and a full run of them takes longer than the default (`gh run list --workflow e2e.yml`
+shows the durations): give that merge more time, for example
+`MERGE_PR_WAIT_SECONDS=4200 make merge-pr PR=<number> TARGET=hotfix/X.Y.Z`.
+
 A target that starts Gradle, directly or through another target or a script, runs only inside the build
 slot: the slot script that queues the builds of a shared machine sets `GRADLE_SLOT`, and without it the
 target refuses and names itself. Run such a target through the slot, or deliberately without one with
