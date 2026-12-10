@@ -85,9 +85,6 @@ public class LethenonMinePanel extends JPanel
 	/** As many variations of the pun as lethenon's command line tries by default */
 	static final long ATTEMPTS = 10_000_000L;
 
-	/** A field that shares its cell with the button that fills it from a file chooser */
-	private static final String WITH_BUTTON = "growx, split 2";
-
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
 
@@ -120,6 +117,9 @@ public class LethenonMinePanel extends JPanel
 
 	/** The wallet the window signs with: the vault's, or a wallet file (#706) */
 	private final transient WalletRow walletRow;
+
+	/** The chain file the window works on: the settings', or the field (#804, A2) */
+	private final transient ChainFileRow chainFileRow;
 
 	private final JMTextArea txtAnswer = AnswerFields
 		.answerArea(text("lethenon.mine.tooltip.answer",
@@ -210,6 +210,8 @@ public class LethenonMinePanel extends JPanel
 		this.locale = locale;
 		walletRow = new WalletRow(vault, locale, txtWalletFile, () -> LethenonSwing
 			.chooseFile(this, modelObject.getWalletFile()).ifPresent(txtWalletFile::setText));
+		chainFileRow = new ChainFileRow(locale, txtChainFile, () -> LethenonSwing
+			.chooseFile(this, modelObject.getChainFile()).ifPresent(txtChainFile::setText));
 		btnDetails = LethenonSwing.button("btnDetails",
 			AnswerFields.detailsButtonText(false, locale), event -> onDetails(),
 			text("lethenon.mine.tooltip.details",
@@ -449,13 +451,7 @@ public class LethenonMinePanel extends JPanel
 
 	private void layOutTheInputs()
 	{
-		add(new JLabel(text("lethenon.input.label.chain.file", "Chain file:")));
-		add(txtChainFile, WITH_BUTTON);
-		add(LethenonSwing.button("btnBrowseChainFile", "...",
-			event -> LethenonSwing.chooseFile(this, modelObject.getChainFile())
-				.ifPresent(txtChainFile::setText),
-			text("lethenon.input.tooltip.browse.chain.file", "pick the chain file on your disk")),
-			OWN_WIDTH);
+		chainFileRow.addTo(this);
 		walletRow.addTo(this);
 		add(new JLabel(text("lethenon.input.label.password", "Password:")));
 		add(txtPassword, ToolForm.FIELD);

@@ -81,9 +81,6 @@ public class LethenonNodePanel extends JPanel
 	/** How often the status is read from the running node */
 	private static final int REFRESH_MILLIS = 1_000;
 
-	/** A field that shares its cell with the button that fills it from a file chooser */
-	private static final String WITH_BUTTON = "growx, split 2";
-
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
 
@@ -106,6 +103,9 @@ public class LethenonNodePanel extends JPanel
 
 	/** The wallet the window signs with: the vault's, or a wallet file (#706) */
 	private final transient WalletRow walletRow;
+
+	/** The chain file the window works on: the settings', or the field (#804, A2) */
+	private final transient ChainFileRow chainFileRow;
 
 	private final JMCheckBox chkMine = new JMCheckBox(
 		text("lethenon.node.check.mine", "find blocks too, paid to my wallet"));
@@ -215,6 +215,8 @@ public class LethenonNodePanel extends JPanel
 		this.locale = locale;
 		walletRow = new WalletRow(vault, locale, txtWalletFile, () -> LethenonSwing
 			.chooseFile(this, modelObject.getWalletFile()).ifPresent(txtWalletFile::setText));
+		chainFileRow = new ChainFileRow(locale, txtChainFile, () -> LethenonSwing
+			.chooseFile(this, modelObject.getChainFile()).ifPresent(txtChainFile::setText));
 		btnDetails = LethenonSwing.button("btnDetails",
 			AnswerFields.detailsButtonText(false, locale), event -> onDetails(), text(
 				"lethenon.node.tooltip.details", "show why connections to your node were refused"));
@@ -706,13 +708,7 @@ public class LethenonNodePanel extends JPanel
 
 	private void layOutTheInputs()
 	{
-		add(new JLabel(text("lethenon.input.label.chain.file", "Chain file:")));
-		add(txtChainFile, WITH_BUTTON);
-		add(LethenonSwing.button("btnBrowseChainFile", "...",
-			event -> LethenonSwing.chooseFile(this, modelObject.getChainFile())
-				.ifPresent(txtChainFile::setText),
-			text("lethenon.input.tooltip.browse.chain.file", "pick the chain file on your disk")),
-			OWN_WIDTH);
+		chainFileRow.addTo(this);
 		add(new JLabel(text("lethenon.node.label.port", "Port:")));
 		add(txtPort, OWN_WIDTH);
 		add(new JLabel(text("lethenon.node.label.peers", "Other nodes (optional):")));
