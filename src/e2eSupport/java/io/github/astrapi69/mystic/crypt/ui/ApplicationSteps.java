@@ -81,6 +81,15 @@ final class ApplicationSteps
 
 	private final Robot robot;
 
+	/**
+	 * The wallet window this sign-in opened, null until {@link #openLethenonWallet()} opened one.
+	 * The application's desktop pane is one for the whole JVM ({@code SingletonDesktopPane} of
+	 * swing-base-components), so the windows of an earlier test of the same class are still on it:
+	 * a wallet window found by its title alone can be theirs, out of sight and with a plugin
+	 * installed for another test (#804 A1)
+	 */
+	private javax.swing.JInternalFrame lethenonWallet;
+
 	ApplicationSteps(Robot robot)
 	{
 		this.robot = robot;
@@ -2040,19 +2049,7 @@ final class ApplicationSteps
 	 */
 	ApplicationSteps openPluginTool(String menuItemText, String internalFrameTitle)
 	{
-		JMenuItem menuItem = robot.finder()
-			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
-			{
-				@Override
-				protected boolean isMatching(JMenuItem candidate)
-				{
-					// exclude JMenu: a single-item plugin's submenu header can share the item's
-					// text (e.g. "Console"), and only the leaf item opens the tool
-					return !(candidate instanceof javax.swing.JMenu)
-						&& menuItemText.equals(candidate.getText());
-				}
-			});
-		SwingUtilities.invokeLater(menuItem::doClick);
+		firePluginMenuItem(menuItemText);
 		Pause.pause(new Condition("plugin internal frame '" + internalFrameTitle + "' is open")
 		{
 			@Override
@@ -2066,10 +2063,63 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Fires the Plugins-menu item with the given text; plugin menu items have no stable name, so
+	 * they are matched by text
+	 *
+	 * @param menuItemText
+	 *            the item's text
+	 */
+	private void firePluginMenuItem(String menuItemText)
+	{
+		JMenuItem menuItem = robot.finder()
+			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
+			{
+				@Override
+				protected boolean isMatching(JMenuItem candidate)
+				{
+					// exclude JMenu: a single-item plugin's submenu header can share the item's
+					// text (e.g. "Console"), and only the leaf item opens the tool
+					return !(candidate instanceof javax.swing.JMenu)
+						&& menuItemText.equals(candidate.getText());
+				}
+			});
+		SwingUtilities.invokeLater(menuItem::doClick);
+	}
+
+	/**
+	 * Opens a new wallet window from the Plugins menu and keeps it as this sign-in's wallet window,
+	 * the one {@link #openLethenonTool(String)} opens the tools from (#804 A1)
+	 *
+	 * @return these steps
+	 */
+	ApplicationSteps openLethenonWallet()
+	{
+		lethenonWallet = newInternalFrame(LETHENON_WALLET,
+			() -> firePluginMenuItem(LETHENON_WALLET));
+		UiTestSpeed.step();
+		return this;
+	}
+
+	/**
+	 * The wallet window this sign-in opened, opened first when it has none yet; never a wallet
+	 * window an earlier test left on the desktop pane (#804 A1)
+	 *
+	 * @return the wallet window
+	 */
+	javax.swing.JInternalFrame lethenonWallet()
+	{
+		if (lethenonWallet == null)
+		{
+			openLethenonWallet();
+		}
+		return lethenonWallet;
+	}
+
+	/**
 	 * Opens a lethenon tool the way a user does since A1 of #804: from the wallet window, whose
-	 * "More ..." lists every tool the overview has no button of its own for. The wallet window is
-	 * opened first when it is not open yet; then its showing "More ..." is pressed, the entry with
-	 * the tool's title is chosen, and the tool's window is waited for.
+	 * "More ..." lists every tool the overview has no button of its own for. This sign-in's wallet
+	 * window is opened first when it has none yet; then its showing "More ..." is pressed, the
+	 * entry with the tool's title is chosen, and the tool's new window is waited for.
 	 *
 	 * @param toolTitle
 	 *            the entry's text, which is also the title of the tool's window
@@ -2077,11 +2127,7 @@ final class ApplicationSteps
 	 */
 	ApplicationSteps openLethenonTool(String toolTitle)
 	{
-		if (internalFrame(LETHENON_WALLET) == null)
-		{
-			openPluginTool(LETHENON_WALLET, LETHENON_WALLET);
-		}
-		javax.swing.JInternalFrame wallet = requireInternalFrame(LETHENON_WALLET);
+		javax.swing.JInternalFrame wallet = lethenonWallet();
 		GenericTypeMatcher<javax.swing.JButton> more = new GenericTypeMatcher<javax.swing.JButton>(
 			javax.swing.JButton.class, true)
 		{
@@ -2100,11 +2146,56 @@ final class ApplicationSteps
 			}
 		}, 10000);
 		javax.swing.JButton moreButton = robot.finder().find(wallet, more);
-		SwingUtilities.invokeLater(moreButton::doClick);
-		chooseFromShowingPopup(toolTitle);
-		requireInternalFrame(toolTitle);
+		newInternalFrame(toolTitle, () -> {
+			SwingUtilities.invokeLater(moreButton::doClick);
+			chooseFromShowingPopup(toolTitle);
+		});
 		UiTestSpeed.step();
 		return this;
+	}
+
+	/**
+	 * Runs the given opener and waits for a window with the given title that was not on the desktop
+	 * pane before, which a window an earlier test left there cannot be (#804 A1); a window that
+	 * never appears fails naming it (#575)
+	 *
+	 * @param title
+	 *            the window's title
+	 * @param opener
+	 *            opens the window
+	 * @return the new window
+	 */
+	private javax.swing.JInternalFrame newInternalFrame(String title, Runnable opener)
+	{
+		List<javax.swing.JInternalFrame> earlier = internalFrames(title);
+		opener.run();
+		try
+		{
+			Pause.pause(new Condition("a new internal frame '" + title + "' is on the desktop")
+			{
+				@Override
+				public boolean test()
+				{
+					return firstNotIn(title, earlier) != null;
+				}
+			}, 10000);
+		}
+		catch (org.assertj.swing.exception.WaitTimedOutError neverAppeared)
+		{
+			throw new AssertionError("a new internal frame '" + title + "' never appeared (#575)",
+				neverAppeared);
+		}
+		return firstNotIn(title, earlier);
+	}
+
+	/**
+	 * The first window with the given title that is not one of the given ones, or null
+	 */
+	private static javax.swing.JInternalFrame firstNotIn(String title,
+		List<javax.swing.JInternalFrame> earlier)
+	{
+		return internalFrames(title).stream().filter(candidate -> !earlier.contains(candidate))
+			.findFirst().orElse(null);
 	}
 
 	/**
@@ -2199,22 +2290,31 @@ final class ApplicationSteps
 	 */
 	private static javax.swing.JInternalFrame findInternalFrameByTitle(String title)
 	{
+		return internalFrames(title).stream().findFirst().orElse(null);
+	}
+
+	/**
+	 * Every visible internal frame with the given title, in the desktop pane's order, read on the
+	 * EDT (#364, see {@link #findInternalFrameByTitle(String)})
+	 *
+	 * @param title
+	 *            the internal frames' title
+	 * @return the internal frames, empty when there are none
+	 */
+	private static List<javax.swing.JInternalFrame> internalFrames(String title)
+	{
 		return GuiActionRunner.execute(() -> {
 			MysticCryptApplicationFrame applicationFrame = MysticCryptApplicationFrame
 				.getInstance();
 			if (applicationFrame == null || applicationFrame.getDesktopPanePanel() == null)
 			{
-				return null;
+				return List.<javax.swing.JInternalFrame> of();
 			}
-			for (javax.swing.JInternalFrame internalFrame : applicationFrame.getDesktopPanePanel()
-				.getDesktopPane().getAllFrames())
-			{
-				if (title.equals(internalFrame.getTitle()) && internalFrame.isVisible())
-				{
-					return internalFrame;
-				}
-			}
-			return null;
+			return Arrays
+				.stream(applicationFrame.getDesktopPanePanel().getDesktopPane().getAllFrames())
+				.filter(internalFrame -> title.equals(internalFrame.getTitle())
+					&& internalFrame.isVisible())
+				.toList();
 		});
 	}
 

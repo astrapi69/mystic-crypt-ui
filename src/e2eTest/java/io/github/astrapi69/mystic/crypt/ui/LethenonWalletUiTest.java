@@ -581,8 +581,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		application.showMainFrame();
-		application.openPluginTool("Wallet", "Wallet");
-		return new JInternalFrameFixture(robot, application.internalFrame("Wallet"));
+		application.openLethenonWallet();
+		return new JInternalFrameFixture(robot, application.lethenonWallet());
 	}
 
 	private String createAWalletUpToTheWords(final JInternalFrameFixture tool)
