@@ -1,0 +1,91 @@
+# Writes gradle/verification-metadata.xml: the SHA-256 checksum of every artifact the host build downloads, which
+# Gradle's dependency verification then compares each download with (#1109). A build with the file refuses an
+# artifact whose checksum is not in it.
+#
+# The file is written on a runner, from an empty Gradle home, and uploaded as the artifact verification-metadata. A
+# pull request that changes what the build downloads (a dependency, a Gradle plugin, gradle/actions, which brings the
+# dependency graph plugin) starts this workflow on its branch and commits the file it wrote (docs/development.md):
+#
+#   gh workflow run verification-metadata.yml --ref <branch>
+name: Dependency verification metadata
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  write:
+    name: write the verification metadata
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Setup Gradle, without a cache and with the dependency graph plugin
+        # v5.0.2, not v6, as in gradle.yml. No cache: every artifact is downloaded for this run, so a checksum is
+        # the one of what the repository serves today and not of what an earlier run left behind. The dependency
+        # graph plugin is applied to the invocation below, as dependency-submission.yml applies it, so that the
+        # file knows the plugin too; nothing is submitted
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          cache-disabled: true
+          dependency-graph: generate
+      - name: Write the entries from nothing, under the configuration the file has
+        # The entries from nothing: writing adds to a file that exists and never removes an entry, so a file written
+        # on top of the old one would keep every version the build once used. The <components> block is therefore
+        # removed first. The <configuration> above it stays: it is the part a hand writes (what is verified, and the
+        # two file name patterns that are trusted without a check, the sources and javadoc jars an IDE fetches and
+        # no build downloads), and Gradle copies it into the file it writes. A file without the block Gradle writes
+        # stops the step, and so does a missing file: its configuration would be gone with it.
+        #
+        # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
+        # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
+        # every runtime module and of its parents (gradle/runtime-licences.gradle), where Gradle otherwise reads the
+        # module file. Measured: 625 artifacts after help, 671 after spotlessCheck (run 48579204602), 729 after
+        # runtimeLicences, and no more after buildHealth, createAllDependendiesJar, javadoc (run 48586591415) or
+        # assemble and the classes of every source set (run 48579204602). A task that starts to download when it
+        # runs is added here; the build that fails for it names the artifact.
+        #
+        # --rerun-tasks, because a task that does not execute downloads nothing: in a workspace that had run these
+        # tasks before, the Spotless tasks came from the build cache or were up to date, and the same invocation
+        # wrote 694 artifacts (run 48586591415). Without the configuration cache, since the file is written from
+        # what this invocation resolves.
+        #
+        # A file without an artifact is no result: the step fails instead of uploading it
+        run: |
+          sed -i '/^ *<components>$/,/^ *<\/components>$/d' gradle/verification-metadata.xml
+          if grep -q '<component' gradle/verification-metadata.xml; then
+            echo "the entries could not be removed: the file has no <components> block of the shape Gradle writes"
+            exit 1
+          fi
+          ./gradlew --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck runtimeLicences
+          components="$(grep -c '<component ' gradle/verification-metadata.xml || true)"
+          artifacts="$(grep -c '<artifact ' gradle/verification-metadata.xml || true)"
+          trusted="$(grep -c '<trust ' gradle/verification-metadata.xml || true)"
+          {
+            echo "gradle/verification-metadata.xml: $components components, $artifacts artifacts, $trusted trusted patterns"
+            sha256sum gradle/verification-metadata.xml
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$artifacts" -eq 0 ]; then
+            echo "the file names no artifact: nothing was resolved"
+            exit 1
+          fi
+      - name: Upload the file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata
+          path: gradle/verification-metadata.xml
+          if-no-files-found: error
+          retention-days: 14

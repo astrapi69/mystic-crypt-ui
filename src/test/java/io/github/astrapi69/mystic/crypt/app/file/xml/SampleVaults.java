@@ -82,20 +82,29 @@ final class SampleVaults
 			.title("the mail".toCharArray()).password(TestPasswords.throwawayChars()).build();
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = BaseTreeNode
 			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(1L)
-			.value(group("root", entry)).leaf(false).build();
+			.value(group("root", List.of(entry))).leaf(false).build();
 		root.addChild(
 			BaseTreeNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-				.id(2L).value(group("mykeys", second)).parent(root).leaf(false).build());
+				.id(2L).value(group("mykeys", List.of(second))).parent(root).leaf(false).build());
 		return ApplicationModelBean.builder().rootTreeAsMap(BaseTreeNodeTransformer.toKeyMap(root))
 			.lastId(2L).build();
 	}
 
-	private static GenericTreeElement<List<MysticCryptEntryModelBean>> group(final String name,
-		final MysticCryptEntryModelBean entry)
+	/**
+	 * A group as the application keeps it: an element with its entries as the default content
+	 *
+	 * @param name
+	 *            the group's name
+	 * @param entries
+	 *            its entries, copied
+	 * @return the element
+	 */
+	static GenericTreeElement<List<MysticCryptEntryModelBean>> group(final String name,
+		final List<MysticCryptEntryModelBean> entries)
 	{
 		GenericTreeElement<List<MysticCryptEntryModelBean>> element = GenericTreeElement
 			.<List<MysticCryptEntryModelBean>> builder().name(name).build();
-		element.setDefaultContent(new ArrayList<>(List.of(entry)));
+		element.setDefaultContent(new ArrayList<>(entries));
 		return element;
 	}
 
