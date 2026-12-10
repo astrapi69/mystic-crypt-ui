@@ -7,7 +7,8 @@
 #   gh workflow run reproducible-build.yml --ref develop
 #   gh workflow run reproducible-build.yml --ref develop -f commit=<tag or commit>
 # It also runs on a pull request that changes this setup itself, so that such a change shows the result on its own
-# head.
+# head. The release gate starts it on the commit to be tagged, with no commit input
+# (.claude/rules/release-workflow.md, step 5).
 #
 # The installer is not compared: it records the directory and the clock of its build, and the jars in it carry a
 # signature (#920).

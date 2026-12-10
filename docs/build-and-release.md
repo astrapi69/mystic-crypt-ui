@@ -499,7 +499,8 @@ the version per SemVer, run the dependency currency check in GitHub Actions
 (`gh workflow run gradle.yml --ref develop -f dependency-updates=true`) and merge its bump pull
 requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
-(`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`), build the
+(`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
+double build with `gh workflow run reproducible-build.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
 the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
@@ -542,10 +543,11 @@ Among the workflows under `.github/workflows/`:
   covering tests for every mutation, so it is far slower than a normal build.
 - **`reproducible-build.yml`** ("Reproducible build"), on `workflow_dispatch` and on pull requests that
   change the workflow, `scripts/double-build.sh` or `gradle/reproducible-archives.gradle`, never on a push.
+  The release gate starts it on the commit to be tagged (release-workflow.md, step 5).
   It runs `scripts/double-build.sh` in its `archives` mode: the host jars and every plugin zip are built
   twice from one commit, the second time in another language, time zone and directory, and compared by
-  SHA-256. An artifact that differs, or that only one build has, fails the job; the table goes into the
-  job summary. `-f commit=<tag or commit>` builds another commit than the head. The installer is not
+  SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
+  failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another commit than the head. The installer is not
   compared (#920).
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the

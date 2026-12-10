@@ -100,14 +100,24 @@ Prompt triggers: "release new version", "new release".
      a window manager are in no cache key, and both produced a green-looking result that said
      nothing about the machine it ran on (8.5). A run on a push or pull request builds without
      `--rerun`, so an unchanged suite comes back from the cache there (#319).
+   - **the double build is part of the gate** (the maintainer's decision of 2026-12-10, AG-093):
+     `gh workflow run reproducible-build.yml --ref <ref>`, the same `<ref>` and no `-f commit`, which
+     would build another commit than the run's `headSha`; that `headSha` must be the commit to be
+     tagged too. It builds the host jars and every plugin zip twice from that commit, the second
+     time in another language, time zone and directory, and compares them by SHA-256. Green is
+     `N artifacts, all identical` in the job summary, whose first line names the built commit, N
+     being the two host jars and one zip per directory under `plugins/`; an artifact that differs
+     or that only one build has, none compared, or a failed build is red. The summary goes with
+     the release's evidence. Not compared (#920): the installer and the signed jars in it; on a
+     release version the run signs with a throwaway key and compares the unsigned jars.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names
      that commit. Building beforehand from the release branch ties the release to a commit the tag
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
-     `git rev-parse HEAD` is both runs' `headSha`, without the tests the gate ran there, from a
-     normal terminal:
+     `git rev-parse HEAD` is the `headSha` of all three gate runs, without the tests the gate ran
+     there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
    - **the maintainer signs the installer after the checksums are written**, with the release key
@@ -133,7 +143,8 @@ Prompt triggers: "release new version", "new release".
      plugins, the jar tests, a start); run it again on the installer downloaded from the draft release
      (step 8, #793).
    - First release this way: 8.16, gate runs 45600604264 (gradle.yml) and 45600609197 (e2e.yml) on
-     `0031c500`, which `RELEASE-8.16` names.
+     `0031c500`, which `RELEASE-8.16` names. The double build joined the gate on 2026-12-10, after
+     8.18.
    - **the maintainer runs the release smoke by hand**: the `release smoke` subset of
      `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
      installer, after the checksums are written. The tag waits for his go after this hand test
