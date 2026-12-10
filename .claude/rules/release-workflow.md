@@ -69,7 +69,7 @@ Prompt triggers: "release new version", "new release".
    is no remote publish since #453. So a bump that reddens CI in a signing, publishing or packaging task is
    this switch, not the release being wrong.
 5. **Full gate**, once, on the merged state that will be tagged (ALL mandatory; a red result
-   aborts the release, except for the one restart Troubleshooting allows).
+   aborts the release, except for the one re-run Troubleshooting allows).
    - **the gate runs in GitHub Actions**, never on the maintainer's machine (AG-021, RL-072, #1156):
      `gh workflow run gradle.yml --ref <ref> -f force=true` and the same for `e2e.yml`, `<ref>` the
      branch to tag; both runs' `headSha` must be the commit to be tagged. Forced, gradle.yml
@@ -188,10 +188,10 @@ Prompt triggers: "release new version", "new release".
    SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
    of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
    develop. The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
-   - every run of the tagged commit has concluded with success
-     (`gh run list --commit <sha> --json workflowName,status,conclusion`): at 8.16 the release was
-     published at 12:58:54 UTC while three runs of the push to `master` were still running, the last
-     until 13:06:20 UTC;
+   - every run of the tagged commit has concluded with success, at the latest in the one re-run
+     Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
+     at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
+     still running, the last until 13:06:20 UTC;
    - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the four files,
      each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
@@ -217,8 +217,12 @@ Tests fail right before release: abort, fix in its own commit, restart from step
 Checklist items touching safety (tests green, build successful, correct version) are
 never skipped, not even on instruction; postpone rather than ship broken.
 
-A gate run whose log names one of two reasons outside the commit, a repository server that answered
-HTTP 429 or 5xx or a lost runner, is started again once with `gh run rerun <run-id>`, which keeps
-its commit and inputs, and the reason and both attempts go with the release's evidence (the
-maintainer's decision of 2026-12-10, RL-055). A failed test or an artifact that differs aborts the
-release whatever else the log names, and so do any other red result and a second red attempt.
+A gate run, or a run of the tagged commit that step 8 waits for, that went red because of one of
+three reasons outside the commit, as its log shows, may be re-run once with `gh run rerun <run-id>`,
+which keeps its commit and inputs, and the reason and both attempts go with the release's evidence
+(the maintainer's decisions of 2026-12-10, RL-055). The reasons: a repository server answered HTTP
+429 or 5xx; the runner was lost; the step that installs packages on the runner failed before the
+build, and no line of its package refresh read the distribution's archive (a package that no archive
+carries is no such case). A failed test, an artifact that differs, any other red result and a second
+red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
+draft, the tag stays (RL-056) and the maintainer decides what ships.
