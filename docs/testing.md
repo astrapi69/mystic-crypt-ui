@@ -503,7 +503,7 @@ The reasons, all recorded in that file:
   measure first, then set it just below what was reached, so it guards against regressions.
 
 **When it runs:** every week, by hand, which is how it is run before a release, and on pull
-requests into `develop` or `master` that touch the measured packages,
+requests into `develop`, `master` or a hotfix branch that touch the measured packages,
 `gradle/mutation-testing.gradle` or the workflow. `.claude/rules/quality-checks.md` adds:
 surviving mutants in crypto, vault format or key handling get tests immediately, surviving
 mutants in trivial code are ignored or documented.
@@ -563,7 +563,7 @@ stack frame of a failure.
 ### `mutation.yml` - "Mutation testing"
 
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
-pull requests against `master` or `develop` **only** when paths under
+pull requests against `master`, `develop` or a hotfix branch **only** when paths under
 `src/main/java/.../menu|lock|vault|keepass|settings`, the matching test paths,
 `gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
 workflow, no display needed because the UI is out of scope.
@@ -575,7 +575,9 @@ no report was produced, it says so in the summary. The HTML report is uploaded a
 `pitest-report` artifact with 14 days retention.
 
 Note that the summary step reports numbers but does not fail on them, and PIT itself has no
-threshold configured. This workflow currently informs, it does not block.
+threshold configured: the numbers fail nothing. A red run still holds the merge of its pull request
+(`.claude/rules/quality-checks.md`), and `make merge-pr`, which merges a pull request into a hotfix
+branch, waits for the run and refuses a red one.
 
 ---
 
