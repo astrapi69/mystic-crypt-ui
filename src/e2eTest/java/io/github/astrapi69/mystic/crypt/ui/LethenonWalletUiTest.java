@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
@@ -46,6 +47,7 @@ import javax.swing.TransferHandler;
 import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.finder.JFileChooserFinder;
 import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
@@ -57,6 +59,7 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.Wallet;
+import io.github.astrapi69.lethenon.WalletFile;
 import io.github.astrapi69.lethenon.transport.Node;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
@@ -87,22 +90,11 @@ class LethenonWalletUiTest extends AbstractUiTest
 		assertEquals("No wallet in the vault yet", labelOf(tool, "lblEmptyTitle"));
 
 		createAWalletUpToTheWords(tool);
-		List<String> words = new ArrayList<>();
-		for (int position = 1; position <= 24; position++)
-		{
-			words.add(labelOf(tool, "lblWord" + position).replaceFirst("^\\d+\\. ", ""));
-		}
+		List<String> words = wordsOnScreen(tool);
 		click(tool, "btnWrittenDown");
 		answerTheThreeWords(tool, words);
 		click(tool, "btnQuestionConfirmed");
-		Pause.pause(new Condition("step 3, the export, is shown")
-		{
-			@Override
-			public boolean test()
-			{
-				return GuiActionRunner.execute(() -> tool.button("btnDone").target().isShowing());
-			}
-		}, 10000);
+		Pause.pause(stepThreeShown(tool), 10000);
 		assertTrue(labelOf(tool, "lblWord1").isEmpty(), "no word is left in the window");
 		click(tool, "btnDone");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
@@ -341,24 +333,13 @@ class LethenonWalletUiTest extends AbstractUiTest
 	{
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-remove-words.mcrdb");
 		createAWalletUpToTheWords(tool);
-		List<String> words = new ArrayList<>();
-		for (int position = 1; position <= 24; position++)
-		{
-			words.add(labelOf(tool, "lblWord" + position).replaceFirst("^\\d+\\. ", ""));
-		}
+		List<String> words = wordsOnScreen(tool);
 		click(tool, "btnWrittenDown");
 		answerTheThreeWords(tool, words);
 		SwingUtilities.invokeLater(() -> tool.checkBox("chkStoreWords").target().doClick());
 		robot.waitForIdle();
 		click(tool, "btnQuestionConfirmed");
-		Pause.pause(new Condition("step 3, the export, is shown")
-		{
-			@Override
-			public boolean test()
-			{
-				return GuiActionRunner.execute(() -> tool.button("btnDone").target().isShowing());
-			}
-		}, 10000);
+		Pause.pause(stepThreeShown(tool), 10000);
 		click(tool, "btnDone");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 		assertEquals(String.join(" ", words),
@@ -384,6 +365,52 @@ class LethenonWalletUiTest extends AbstractUiTest
 			.isVisible()), "the action stays after the words are gone");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
 			"the removal is a change of the vault, to be saved");
+	}
+
+	@Test
+	@DisplayName("\"Export the wallet file ...\" in the overview's \"More ...\" writes the wallet's sealed file under the proposed name once the box is ticked, and \"Done\" goes back to the overview (A7 of #804)")
+	void theExportFromTheOverview_writesTheSealedFile() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-export.mcrdb");
+		String walletPassword = createAWalletUpToTheWords(tool);
+		List<String> words = wordsOnScreen(tool);
+		click(tool, "btnWrittenDown");
+		answerTheThreeWords(tool, words);
+		click(tool, "btnQuestionConfirmed");
+		Pause.pause(stepThreeShown(tool), 10000);
+		click(tool, "btnDone");
+		Pause.pause(shown(tool, "txtAddress"), 10000);
+
+		SwingUtilities.invokeLater(() -> tool.button("btnMore").target().doClick());
+		application.chooseFromShowingPopup("Export the wallet file ...");
+		Pause.pause(stepThreeShown(tool), 10000);
+		assertEquals("Export the wallet file", labelOf(tool, "lblExportTitle"),
+			"the export of its own has a title of its own, not the backup's step 3");
+		SwingUtilities.invokeLater(() -> tool.checkBox("chkExportUnderstood").target().doClick());
+		robot.waitForIdle();
+		SwingUtilities.invokeLater(() -> tool.button("btnChooseExportFile").target().doClick());
+		JFileChooser chooser = JFileChooserFinder.findFileChooser()
+			.withTimeout(10, TimeUnit.SECONDS).using(robot).target();
+		File proposed = GuiActionRunner.execute(chooser::getSelectedFile);
+		assertEquals("lethenon-testnet.lethwf", proposed.getName(),
+			"the save dialog proposes the name with the wallet's network");
+		SwingUtilities.invokeLater(chooser::approveSelection);
+		robot.waitForIdle();
+		Pause.pause(shown(tool, "txtChecksum"), 10000);
+
+		assertEquals(addressOnTheEntry(),
+			WalletFile.read(proposed.toPath(), walletPassword.toCharArray()).address().toText(),
+			"the file is the wallet of the overview, sealed with its password");
+		click(tool, "btnDone");
+		Pause.pause(new Condition("the overview is shown again")
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(() -> tool.button("btnMore").target().isShowing());
+			}
+		}, 10000);
+		assertEquals(1, walletsOfTheVault().size(), "the export added or removed no entry");
 	}
 
 	/** Brings a new chain file up to the node's tip through the plugin's sync window */
@@ -429,23 +456,12 @@ class LethenonWalletUiTest extends AbstractUiTest
 	{
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-mismatch.mcrdb");
 		String walletPassword = createAWalletUpToTheWords(tool);
-		List<String> words = new ArrayList<>();
-		for (int position = 1; position <= 24; position++)
-		{
-			words.add(labelOf(tool, "lblWord" + position).replaceFirst("^\\d+\\. ", ""));
-		}
+		List<String> words = wordsOnScreen(tool);
 		String actual = Wallet.fromPhrase(String.join(" ", words)).address().toText();
 		click(tool, "btnWrittenDown");
 		answerTheThreeWords(tool, words);
 		click(tool, "btnQuestionConfirmed");
-		Pause.pause(new Condition("step 3, the export, is shown")
-		{
-			@Override
-			public boolean test()
-			{
-				return GuiActionRunner.execute(() -> tool.button("btnDone").target().isShowing());
-			}
-		}, 10000);
+		Pause.pause(stepThreeShown(tool), 10000);
 		click(tool, "btnDone");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 		String foreign = Wallet.create().address().toText();
@@ -618,6 +634,30 @@ class LethenonWalletUiTest extends AbstractUiTest
 		SwingUtilities.invokeLater(() -> tool.button(button).target().doClick());
 		robot.waitForIdle();
 		UiTestSpeed.step();
+	}
+
+	/** The 24 words step 1 shows, without the numbers in front of them */
+	private List<String> wordsOnScreen(final JInternalFrameFixture tool)
+	{
+		List<String> words = new ArrayList<>();
+		for (int position = 1; position <= 24; position++)
+		{
+			words.add(labelOf(tool, "lblWord" + position).replaceFirst("^\\d+\\. ", ""));
+		}
+		return words;
+	}
+
+	/** Step 3 of the backup, the sealed file, is on screen: its "Done" shows */
+	private static Condition stepThreeShown(final JInternalFrameFixture tool)
+	{
+		return new Condition("step 3, the export, is shown")
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(() -> tool.button("btnDone").target().isShowing());
+			}
+		};
 	}
 
 	private static Condition shown(final JInternalFrameFixture tool, final String field)

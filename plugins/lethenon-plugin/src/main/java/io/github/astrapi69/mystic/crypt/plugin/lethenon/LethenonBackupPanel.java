@@ -110,6 +110,9 @@ public class LethenonBackupPanel extends JPanel
 	/** What stands in their place once the entry keeps the words already (#821) */
 	private JTextArea txtWordsKept;
 
+	/** The title of step 3: the backup's, or the export's of its own (#804 A7) */
+	private JLabel lblExportTitle;
+
 	private final JMTextField txtExportFile = new JMTextField(34);
 
 	private final JMCheckBox chkExportUnderstood = new JMCheckBox();
@@ -211,6 +214,19 @@ public class LethenonBackupPanel extends JPanel
 	}
 
 	/**
+	 * Starts the export of its own (#804 A7): straight to the sealed file of step 3, under a title
+	 * of its own, without the password and the words, which the sealed file does not need
+	 *
+	 * @param id
+	 *            the wallet's entry identifier
+	 */
+	void startExport(final UUID id)
+	{
+		walletId = id;
+		showTheExport(text("lethenon.backup.export.own.title", "Export the wallet file"));
+	}
+
+	/**
 	 * Starts the check of all 24 words
 	 *
 	 * @param id
@@ -291,7 +307,7 @@ public class LethenonBackupPanel extends JPanel
 		pending = null;
 		modelObject.setShownWords(new char[0]);
 		clearTheAnswers();
-		show(BackupStep.EXPORT);
+		showTheExport(backupExportTitle());
 	}
 
 	/**
@@ -462,6 +478,25 @@ public class LethenonBackupPanel extends JPanel
 		modelObject.setAnswer1("");
 		modelObject.setAnswer2("");
 		modelObject.setAnswer3("");
+	}
+
+	/**
+	 * Shows step 3 under the given title, which says whether it ends a backup or is the export of
+	 * its own (#804 A7)
+	 *
+	 * @param title
+	 *            the title of the step
+	 */
+	private void showTheExport(final String title)
+	{
+		lblExportTitle.setText(title);
+		show(BackupStep.EXPORT);
+	}
+
+	private String backupExportTitle()
+	{
+		return text("lethenon.backup.export.title",
+			"Backup, step 3 of 3: the wallet file on a stick");
 	}
 
 	private void show(final BackupStep step)
@@ -667,8 +702,8 @@ public class LethenonBackupPanel extends JPanel
 	private JPanel exportStep()
 	{
 		JPanel step = new JPanel(ToolForm.newLayout());
-		step.add(LethenonWalletPanel.title("lblExportTitle", text("lethenon.backup.export.title",
-			"Backup, step 3 of 3: the wallet file on a stick")), ToolForm.WIDE);
+		lblExportTitle = LethenonWalletPanel.title("lblExportTitle", backupExportTitle());
+		step.add(lblExportTitle, ToolForm.WIDE);
 		JTextArea warning = LethenonWalletPanel.message("txtExportWarning", true);
 		warning.setText(text("lethenon.backup.export.warning",
 			"The file will then be outside the vault. It is sealed: the wallet password opens it, "
