@@ -24,29 +24,110 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
 
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.swing.model.component.JMTextField;
+
 /**
- * The row of a lethenon window that says which chain file an action works on (#804, decision A2): a
- * stub until the row is built
+ * The row of a lethenon window that says which chain file an action works on (#804, the
+ * maintainer's decision A2 of 10 December 2026): the chain file the plugin's settings name, shown
+ * as text, or, while they name none or a file that is not there, the chain file field and its
+ * button. The field stays the one the window's model is bound to, prefilled from the settings, so
+ * the action reads the file the text shows. One component for every window that works on a chain,
+ * so they cannot drift apart.
  */
 final class ChainFileRow
 {
 
-	private ChainFileRow()
+	private final Locale locale;
+
+	private final JMTextField txtChainFile;
+
+	private final JMTextField txtChainFromSettings;
+
+	private final JButton btnBrowseChainFile;
+
+	/**
+	 * Instantiates a new {@link ChainFileRow}
+	 *
+	 * @param locale
+	 *            the language of the window
+	 * @param chainFile
+	 *            the window's chain file field, bound to its model
+	 * @param browse
+	 *            what the file chooser button does
+	 */
+	ChainFileRow(final Locale locale, final JMTextField chainFile, final Runnable browse)
 	{
+		this.locale = locale;
+		this.txtChainFile = chainFile;
+		txtChainFromSettings = AnswerFields.readOnly("txtChainFromSettings", text(
+			"lethenon.input.tooltip.chain.from.settings",
+			"the chain file the plugin's settings name; to work on another chain, change it there"));
+		btnBrowseChainFile = LethenonSwing.button("btnBrowseChainFile", "...",
+			event -> browse.run(),
+			text("lethenon.input.tooltip.browse.chain.file", "pick the chain file on your disk"));
 	}
 
 	/**
-	 * The chain file the settings name, while it is there
+	 * The chain file a window takes from the settings without a field
 	 *
 	 * @param chainFile
-	 *            what the settings hold
-	 * @return nothing yet: the stub of the red run
+	 *            the chain file the settings hold
+	 * @return the file, or nothing while the settings name none, or a name that is no file there
 	 */
 	static Optional<Path> configured(final String chainFile)
 	{
-		return Optional.empty();
+		if (chainFile == null || chainFile.isBlank())
+		{
+			return Optional.empty();
+		}
+		try
+		{
+			Path named = Path.of(chainFile.trim());
+			return Files.isRegularFile(named) ? Optional.of(named) : Optional.empty();
+		}
+		catch (InvalidPathException noFileName)
+		{
+			return Optional.empty();
+		}
+	}
+
+	/**
+	 * Adds the row to a window's form and shows the chain file of the settings, or the field
+	 *
+	 * @param form
+	 *            the form, laid out by {@link ToolForm}
+	 */
+	void addTo(final JPanel form)
+	{
+		form.add(new JLabel(text("lethenon.input.label.chain.file", "Chain file:")));
+		form.add(txtChainFromSettings, ToolForm.FIELD + ", hidemode 3");
+		form.add(txtChainFile, "growx, split 2, hidemode 3");
+		form.add(btnBrowseChainFile, "alignx left, width pref!, hidemode 3");
+		show(configured(LethenonSettingsContribution.chainFile()));
+	}
+
+	private void show(final Optional<Path> configured)
+	{
+		configured.ifPresent(
+			chainFile -> AnswerFields.setText(txtChainFromSettings, chainFile.toString()));
+		txtChainFromSettings.setVisible(configured.isPresent());
+		txtChainFile.setVisible(configured.isEmpty());
+		btnBrowseChainFile.setVisible(configured.isEmpty());
+	}
+
+	private String text(final String key, final String defaultValue)
+	{
+		return LethenonMessages.getString(key, defaultValue, locale);
 	}
 }

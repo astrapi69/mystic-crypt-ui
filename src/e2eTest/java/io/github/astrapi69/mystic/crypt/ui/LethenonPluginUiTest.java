@@ -263,7 +263,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("a balance once read is remembered: the next \"Show a Balance\" starts with its chain and wallet, never the password (#605)")
+	@DisplayName("a balance once read is remembered: the next \"Show a Balance\" starts with its chain, shown as text, and its wallet, never the password (#605, #804)")
 	void thePlugin_remembersTheChainAndTheWalletThatWorked() throws Exception
 	{
 		installPluginRequiringItBuilt(LETHENON_ZIP);
@@ -302,6 +302,11 @@ class LethenonPluginUiTest extends AbstractUiTest
 
 		assertEquals(chainFile.getAbsolutePath(), textOf(second, "txtChainFile"),
 			"the chain that worked is what the next window starts with");
+		assertEquals(chainFile.getAbsolutePath(), textOf(second, "txtChainFromSettings"),
+			"and what it shows, as text (#804, A2)");
+		assertTrue(shows(second, "txtChainFromSettings"), "the chain is shown");
+		assertFalse(shows(second, "txtChainFile"),
+			"no chain file field while the settings name a chain file that is there");
 		assertEquals(walletFile.getAbsolutePath(), textOf(second, "txtWalletFile"),
 			"so is the wallet that opened");
 		assertTrue(textOf(second, "txtPassword").isEmpty(), "the password is never remembered");
@@ -724,8 +729,9 @@ class LethenonPluginUiTest extends AbstractUiTest
 			.execute(() -> sweep.textBox("txtCost").target().getToolTipText());
 		assertTrue(whole.contains("Receiving is unlinkable; spending is the moment that ends"),
 			whole);
+		assertEquals(chainFile.getAbsolutePath(), textOf(sweep, "txtChainFromSettings"),
+			"the sweep works on the chain the send used, from the settings (#804, A2)");
 		GuiActionRunner.execute(() -> {
-			sweep.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			sweep.textBox("txtWalletFile").target().setText(payeeFile.getAbsolutePath());
 			sweep.textBox("txtPassword").target().setText(payeePassword);
 		});
@@ -1025,7 +1031,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * Mines the next block through the "Mine a Pun" window, which is opened when it is not open yet
+	 * Mines the next block through the "Mine a Pun" window, which is opened when it is not open
+	 * yet, on the chain file an earlier action of the test left in the settings (#804, A2)
 	 */
 	private void mineThroughTheWindow(final ApplicationSteps application, final File chainFile,
 		final File walletFile, final String walletPassword, final String pun)
@@ -1036,9 +1043,10 @@ class LethenonPluginUiTest extends AbstractUiTest
 		}
 		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));
+		assertEquals(chainFile.getAbsolutePath(), textOf(mine, "txtChainFromSettings"),
+			"the window mines on the chain of the settings");
 		GuiActionRunner.execute(() -> {
 			field(mine, "txtAnswer").setText("");
-			mine.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			mine.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
 			mine.textBox("txtPassword").target().setText(walletPassword);
 			mine.textBox("txtPun").target().setText(pun);
@@ -1092,6 +1100,16 @@ class LethenonPluginUiTest extends AbstractUiTest
 	{
 		return tool.robot().finder().findByName(tool.target(), componentName, JTextComponent.class,
 			false);
+	}
+
+	/**
+	 * Whether a component of the window is visible, found shown or hidden; read on the event
+	 * dispatch thread
+	 */
+	private static boolean shows(final JInternalFrameFixture tool, final String componentName)
+	{
+		return GuiActionRunner.execute(() -> tool.robot().finder()
+			.findByName(tool.target(), componentName, java.awt.Component.class, false).isVisible());
 	}
 
 	/**

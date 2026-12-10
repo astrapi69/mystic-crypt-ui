@@ -123,6 +123,9 @@ public class LethenonBalancePanel extends JPanel
 	/** The answer and the sentence in its place (#820) */
 	private final transient AnswerArea answerArea;
 
+	/** The chain file the window works on: the settings', or the field (#804, A2) */
+	private final transient ChainFileRow chainFileRow;
+
 	/**
 	 * Instantiates a new {@link LethenonBalancePanel}, prefilled with the chain file from the
 	 * plugin's settings
@@ -159,6 +162,8 @@ public class LethenonBalancePanel extends JPanel
 			text("lethenon.balance.tooltip.details",
 				"show what was checked to get this answer: the blocks, transfers and signatures of "
 					+ "the chain, and all the money there is"));
+		chainFileRow = new ChainFileRow(locale, txtChainFile, () -> LethenonSwing
+			.chooseFile(this, modelObject.getChainFile()).ifPresent(txtChainFile::setText));
 		nameAndExplainTheInputs();
 		bindToTheModel();
 		layOutTheInputs();
@@ -339,13 +344,7 @@ public class LethenonBalancePanel extends JPanel
 
 	private void layOutTheInputs()
 	{
-		add(new JLabel(text("lethenon.input.label.chain.file", "Chain file:")));
-		add(txtChainFile, WITH_BUTTON);
-		add(LethenonSwing.button("btnBrowseChainFile", "...",
-			event -> LethenonSwing.chooseFile(this, modelObject.getChainFile())
-				.ifPresent(txtChainFile::setText),
-			text("lethenon.input.tooltip.browse.chain.file", "pick the chain file on your disk")),
-			OWN_WIDTH);
+		chainFileRow.addTo(this);
 		add(new JLabel(text("lethenon.input.label.wallet.file", "Wallet file:")));
 		add(txtWalletFile, WITH_BUTTON);
 		add(LethenonSwing.button("btnBrowseWalletFile", "...",
