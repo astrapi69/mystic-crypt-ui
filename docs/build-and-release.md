@@ -99,10 +99,10 @@ one-line descriptions cannot say:
 
 ### Tests
 
-Mutation testing has no Make target: run `./gradlew pitest`, report in
-`build/reports/pitest`. Its scope is configured in `gradle/mutation-testing.gradle` and is
-deliberately limited to headless logic classes (menu, KeePass converters, settings), never
-the Swing UI.
+Mutation testing has no Make target and never runs locally: `mutation.yml` runs it in CI
+(`gh workflow run mutation.yml --ref <branch>`). Its scope is configured in
+`gradle/mutation-testing.gradle` and is deliberately limited to headless logic classes (menu,
+lock, vault, KeePass converters, settings), never the Swing UI.
 
 Test configuration worth knowing (from `gradle/testing.gradle` and `build.gradle`):
 
@@ -524,9 +524,9 @@ the installer downloaded from the draft passed `verify-installer` again (release
 
 Among the workflows under `.github/workflows/`:
 
-- **`gradle.yml`** ("Java CI with Gradle"), on push and pull request against `master` and
-  `develop`. Temurin JDK 25, `gradle/actions/setup-gradle`, installs Xvfb, fluxbox, wmctrl,
-  x11-utils and iproute2, builds the plugins and runs the compile, the unit tests and Spotless: the required
+- **`gradle.yml`** ("Java CI with Gradle"), on push and pull request against `master`,
+  `develop` and `hotfix/**`. Temurin JDK 25, `gradle/actions/setup-gradle`, installs Xvfb,
+  fluxbox, wmctrl, x11-utils and iproute2, builds the plugins and runs the compile, the unit tests and Spotless: the required
   check `build`. The three end-to-end suites run in **`e2e.yml`** ("UI tests") after every merge, nightly, on a
   pull request into a hotfix branch and by hand, since 2026-12-10 not on a pull request into `develop`; their
   test tasks bring their own display (#505), so the AssertJ-Swing tests really

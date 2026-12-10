@@ -83,7 +83,7 @@ lives elsewhere, edit that one line or invoke `./gradlew` directly with your own
 | One plugin | `make plugin-{name}` | Publishes the host to the local Maven cache, then runs `test pluginZip` in that plugin's build |
 | All plugins | `make plugins` | Every `plugin-{name}` target; this list is the canonical plugin inventory |
 | Coverage numbers | `make jacoco-report` | `./gradlew jacocoTestReport` (`build/reports/jacoco`) |
-| Mutation | `./gradlew pitest` | Report in `build/reports/pitest` |
+| Mutation | `gh workflow run mutation.yml --ref <branch>` | In CI only, never locally; numbers in the job summary, HTML report in the artifact `pitest-report` |
 | Full build with all checks | `make build-full` | `./gradlew clean build`, then the runnable jar |
 
 Note that `make test` already includes the e2e tests: the root `test` task has no package
@@ -452,14 +452,17 @@ the same change (`.claude/rules/architecture.md`), and the `plugins:` target in 
 
 ## 5. Mutation testing
 
-Configured in `gradle/mutation-testing.gradle`, run with `./gradlew pitest`, report in
-`build/reports/pitest`.
+Configured in `gradle/mutation-testing.gradle`. It runs in CI only, never locally: `mutation.yml`
+runs `./gradlew pitest`, writes the numbers into the job summary and uploads the HTML report as the
+artifact `pitest-report`.
 
 The scope is deliberately narrow:
 
 ```groovy
 targetClasses = [
         "io.github.astrapi69.mystic.crypt.menu.*",
+        "io.github.astrapi69.mystic.crypt.lock.*",
+        "io.github.astrapi69.mystic.crypt.vault.*",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings",
@@ -468,6 +471,8 @@ targetClasses = [
 // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests
 targetTests = [
         "io.github.astrapi69.mystic.crypt.menu.*",
+        "io.github.astrapi69.mystic.crypt.lock.*",
+        "io.github.astrapi69.mystic.crypt.vault.*",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverterTest",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverterTest",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettingsTest",
@@ -497,8 +502,9 @@ The reasons, all recorded in that file:
 * There is deliberately **no** `mutationThreshold` yet. The plan recorded in the file is to
   measure first, then set it just below what was reached, so it guards against regressions.
 
-**When it runs:** weekly and on demand, plus on pull requests that touch the measured code.
-`.claude/rules/quality-checks.md` adds: nightly or before a release, not per commit;
+**When it runs:** every week, by hand, which is how it is run before a release, and on pull
+requests into `develop` or `master` that touch the measured packages,
+`gradle/mutation-testing.gradle` or the workflow. `.claude/rules/quality-checks.md` adds:
 surviving mutants in crypto, vault format or key handling get tests immediately, surviving
 mutants in trivial code are ignored or documented.
 
@@ -506,7 +512,8 @@ mutants in trivial code are ignored or documented.
 
 ## 6. CI workflows
 
-Two workflows, both under `.github/workflows/`.
+Two of the workflows under `.github/workflows/` are described here, the build and the mutation
+tests; `docs/build-and-release.md` ("Continuous integration") names the others.
 
 ### `gradle.yml` - "Java CI with Gradle"
 
@@ -557,9 +564,9 @@ stack frame of a failure.
 
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
 pull requests against `master` or `develop` **only** when paths under
-`src/main/java/.../menu|keepass|settings|cli`, the matching test paths, or
-`gradle/mutation-testing.gradle` change. Same runner and JDK as the build workflow, no
-display needed because the UI is out of scope.
+`src/main/java/.../menu|lock|vault|keepass|settings`, the matching test paths,
+`gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
+workflow, no display needed because the UI is out of scope.
 
 It runs `./gradlew pitest`, then, with `if: always()`, parses
 `build/reports/pitest/mutations.xml` and writes a killed / survived / not covered / total

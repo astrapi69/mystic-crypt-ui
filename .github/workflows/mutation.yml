@@ -3,7 +3,8 @@
 # Deliberately separate from the build workflow and deliberately not on every push: PIT reruns the
 # covering tests for every single mutation, so it is far slower than a normal build. Keeping it out
 # of the push path leaves the regular feedback loop fast, and mutation quality changes slowly enough
-# that a weekly run plus a manual trigger is enough.
+# that a weekly run, a manual trigger and a run on the pull requests that touch what it measures are
+# enough. It never runs locally.
 #
 # The scope is configured in gradle/mutation-testing.gradle: only the headless logic classes, never
 # the Swing user interface. No display is needed here for that reason.
