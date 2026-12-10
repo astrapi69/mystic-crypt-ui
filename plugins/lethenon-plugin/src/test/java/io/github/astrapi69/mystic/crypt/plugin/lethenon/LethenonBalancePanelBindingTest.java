@@ -68,7 +68,7 @@ import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 class LethenonBalancePanelBindingTest
 {
 
-	private static final String PASSWORD = "correct horse battery staple";
+	private static final String PASSWORD = String.valueOf(ThrowawayPasswords.next());
 
 	private static final String ED25519 = SignatureSuite.ED25519.identifier();
 

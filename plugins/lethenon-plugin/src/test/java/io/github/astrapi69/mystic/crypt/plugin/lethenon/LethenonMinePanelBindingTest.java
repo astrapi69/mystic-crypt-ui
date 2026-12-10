@@ -74,7 +74,7 @@ import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 class LethenonMinePanelBindingTest
 {
 
-	private static final String PASSWORD = "correct horse battery staple";
+	private static final String PASSWORD = String.valueOf(ThrowawayPasswords.next());
 
 	@TempDir
 	File configurationDirectory;
