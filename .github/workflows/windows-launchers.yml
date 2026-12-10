@@ -1,6 +1,7 @@
 # Runs the tests of the Windows starters (start.bat, mystic-crypt.bat and the Java search find-java.bat) on a Windows
 # runner, which is the only place a batch file can run (#1195). It is not a required check: it runs when the starters,
-# their test or this workflow change, and by hand: gh workflow run windows-launchers.yml --ref <branch>
+# their test or this workflow change (on a pull request into develop or a hotfix branch, and after a merge into
+# develop), and by hand: gh workflow run windows-launchers.yml --ref <branch>
 name: Windows launchers
 
 on:
@@ -11,7 +12,7 @@ on:
       - 'scripts/windows_launcher_test.py'
       - '.github/workflows/windows-launchers.yml'
   pull_request:
-    branches: [ develop ]
+    branches: [ develop, 'hotfix/**' ]
     paths:
       - 'src/main/resources/doc/**'
       - 'scripts/windows_launcher_test.py'

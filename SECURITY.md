@@ -217,8 +217,9 @@ installer is this project's choice, and a user can only update the application.
 
 So that a report can start from what is known rather than from zero:
 
-- **CodeQL** runs on every push and pull request to `master` and `develop`, plus
-  weekly ([`codeql.yml`](.github/workflows/codeql.yml)).
+- **CodeQL** runs on every push and pull request to `master` and `develop`, and to the
+  hotfix branches (`hotfix/**`) of the releases after 8.18, plus weekly
+  ([`codeql.yml`](.github/workflows/codeql.yml)).
 - **Mutation testing** runs weekly over the headless logic, and on the pull
   requests that touch it ([`mutation.yml`](.github/workflows/mutation.yml)), so a
   test that passes without actually catching the bug is visible rather than

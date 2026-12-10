@@ -1,10 +1,12 @@
 name: CodeQL
 
 on:
+  # a hotfix branch is a release in the making: the scan runs on a pull request into it and on every push to it.
+  # A hotfix branch runs the workflow files of the release it was cut from: this holds from the release after 8.18
   push:
-    branches: [ master, develop ]
+    branches: [ master, develop, 'hotfix/**' ]
   pull_request:
-    branches: [ master, develop ]
+    branches: [ master, develop, 'hotfix/**' ]
   schedule:
     - cron: '30 4 * * 1'
 
