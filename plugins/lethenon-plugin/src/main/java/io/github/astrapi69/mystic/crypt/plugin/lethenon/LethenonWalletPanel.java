@@ -53,6 +53,7 @@ import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextArea;
@@ -783,6 +784,16 @@ public class LethenonWalletPanel extends JPanel
 		show(WalletView.BACKUP);
 	}
 
+	/**
+	 * Starts the export of the chosen wallet's sealed file, without the backup's password and words
+	 * (#804 A7)
+	 */
+	void onExport()
+	{
+		backup.startExport(modelObject.getChosen().id());
+		show(WalletView.BACKUP);
+	}
+
 	/** Opens the confirmation that removes the 24 words from the vault (#821) */
 	void onRemoveWords()
 	{
@@ -910,6 +921,7 @@ public class LethenonWalletPanel extends JPanel
 		view.add(ToolForm.buttons(moreButton("btnEmptyMore",
 			List.of(LethenonTool.SEND, LethenonTool.MINE, LethenonTool.SHOW_BALANCE,
 				LethenonTool.SWEEP),
+			List.of(),
 			text("lethenon.wallet.tooltip.more.empty",
 				"sending, mining, a balance or sweeping with a wallet file, and the tools that need no wallet"))),
 			ToolForm.BUTTON_ROW);
@@ -937,23 +949,26 @@ public class LethenonWalletPanel extends JPanel
 	}
 
 	/**
-	 * "More ...": the given tools of a wallet, then the tools that need no wallet, in a menu that
-	 * opens under the button (#804 A1). The menu is also the button's popup menu, which is how a
-	 * test reads it without showing it.
+	 * "More ...": the given tools of a wallet and the window's own entries, then the tools that
+	 * need no wallet, in a menu that opens under the button (#804 A1, A7). The menu is also the
+	 * button's popup menu, which is how a test reads it without showing it.
 	 *
 	 * @param name
 	 *            the button's name
 	 * @param walletTools
 	 *            the tools listed first
+	 * @param ownEntries
+	 *            what this window does itself, listed after the tools
 	 * @param tooltip
 	 *            what the button offers
 	 * @return the button
 	 */
 	private JButton moreButton(final String name, final List<LethenonTool> walletTools,
-		final String tooltip)
+		final List<JMenuItem> ownEntries, final String tooltip)
 	{
 		JPopupMenu more = new JPopupMenu();
 		walletTools.forEach(tool -> more.add(ToolWindows.entry(tool, locale, toolOpener)));
+		ownEntries.forEach(more::add);
 		more.addSeparator();
 		LethenonTool.WITHOUT_A_WALLET
 			.forEach(tool -> more.add(ToolWindows.entry(tool, locale, toolOpener)));
@@ -963,6 +978,23 @@ public class LethenonWalletPanel extends JPanel
 		button.setComponentPopupMenu(more);
 		button.addActionListener(event -> more.show(button, 0, button.getHeight()));
 		return button;
+	}
+
+	/**
+	 * "Export the wallet file ...", the overview's entry for the sealed file of the chosen wallet
+	 * (#804 A7); "Back up" stays the button for the everyday case
+	 *
+	 * @return the menu entry
+	 */
+	private JMenuItem exportEntry()
+	{
+		JMenuItem entry = new JMenuItem(
+			text("lethenon.wallet.menu.export", "Export the wallet file ..."));
+		entry.setName("mnuExportWalletFile");
+		entry.setToolTipText(text("lethenon.wallet.tooltip.export",
+			"write the sealed wallet file to a place outside the vault, for example a USB stick"));
+		entry.addActionListener(event -> onExport());
+		return entry;
 	}
 
 	private JPanel overviewView()
@@ -1019,9 +1051,10 @@ public class LethenonWalletPanel extends JPanel
 					LethenonTool.MINE,
 					text("lethenon.wallet.tooltip.mine",
 						"mine a block with your pun, in a window of its own")),
-				moreButton("btnMore", List.of(LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP), text(
-					"lethenon.wallet.tooltip.more",
-					"a wallet file's balance, sweeping one-time payments, and the tools that need no wallet"))),
+				moreButton("btnMore", List.of(LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP),
+					List.of(exportEntry()),
+					text("lethenon.wallet.tooltip.more",
+						"a wallet file's balance, sweeping one-time payments, exporting the wallet file, and the tools that need no wallet"))),
 			ToolForm.BUTTON_ROW);
 		cbxWallet.setName("cbxWallet");
 		cbxWallet.setToolTipText(text("lethenon.wallet.tooltip.choose",
