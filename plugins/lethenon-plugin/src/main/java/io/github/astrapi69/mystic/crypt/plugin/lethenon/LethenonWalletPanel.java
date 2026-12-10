@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
@@ -53,6 +54,7 @@ import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
@@ -163,6 +165,11 @@ public class LethenonWalletPanel extends JPanel
 	/** Stops following the vault's wallet, when the window closes */
 	private final transient Runnable unfollow;
 
+	/**
+	 * Opens the window of a tool beside this one: Send, Mine, Sync and every "More ..." (#804 A1)
+	 */
+	private final transient Consumer<LethenonTool> toolOpener;
+
 	/** The balance of the wallet shown, null until it is read */
 	private transient AccountsBalance balance;
 
@@ -212,11 +219,33 @@ public class LethenonWalletPanel extends JPanel
 	LethenonWalletPanel(final LethenonVault vault, final Locale locale, final Executor background,
 		final Executor ui)
 	{
+		this(vault, locale, background, ui, ToolWindows::open);
+	}
+
+	/**
+	 * Instantiates a new {@link LethenonWalletPanel} that opens the windows of its tools through
+	 * the given opener (#804 A1)
+	 *
+	 * @param vault
+	 *            the plugin's view of the vault
+	 * @param locale
+	 *            the language of the window
+	 * @param background
+	 *            where the chain is replayed and scanned
+	 * @param ui
+	 *            where a result is shown
+	 * @param toolOpener
+	 *            opens the window of a tool beside this one
+	 */
+	LethenonWalletPanel(final LethenonVault vault, final Locale locale, final Executor background,
+		final Executor ui, final Consumer<LethenonTool> toolOpener)
+	{
 		super(new MigLayout("fillx, insets 0, gap 0, wrap 1", "[grow,fill]", "[][]push"));
 		this.vault = vault;
 		this.background = background;
 		this.ui = ui;
 		this.locale = locale;
+		this.toolOpener = toolOpener;
 		backup = new LethenonBackupPanel(vault, locale, this::refresh);
 		txtAddress.setToolTipText(text("lethenon.wallet.tooltip.address",
 			"your address: give it to whoever pays you; it is public and opens nothing"));
@@ -878,7 +907,62 @@ public class LethenonWalletPanel extends JPanel
 		JLabel practice = new JLabel(text("lethenon.wallet.empty.practice",
 			"On the test network you practise without real value."));
 		view.add(practice, ToolForm.WIDE);
+		view.add(ToolForm.buttons(moreButton("btnEmptyMore",
+			List.of(LethenonTool.SEND, LethenonTool.MINE, LethenonTool.SHOW_BALANCE,
+				LethenonTool.SWEEP),
+			text("lethenon.wallet.tooltip.more.empty",
+				"sending, mining, a balance or sweeping with a wallet file, and the tools that need no wallet"))),
+			ToolForm.BUTTON_ROW);
 		return view;
+	}
+
+	/**
+	 * A button that opens the window of a tool beside this one, the window the menu opened before
+	 * A1 of #804
+	 *
+	 * @param name
+	 *            the button's name
+	 * @param label
+	 *            the button's text
+	 * @param tool
+	 *            the tool it opens
+	 * @param tooltip
+	 *            what the button does
+	 * @return the button
+	 */
+	private JButton toolButton(final String name, final String label, final LethenonTool tool,
+		final String tooltip)
+	{
+		return LethenonSwing.button(name, label, event -> toolOpener.accept(tool), tooltip);
+	}
+
+	/**
+	 * "More ...": the given tools of a wallet, then the tools that need no wallet, in a menu that
+	 * opens under the button (#804 A1). The menu is also the button's popup menu, which is how a
+	 * test reads it without showing it.
+	 *
+	 * @param name
+	 *            the button's name
+	 * @param walletTools
+	 *            the tools listed first
+	 * @param tooltip
+	 *            what the button offers
+	 * @return the button
+	 */
+	private JButton moreButton(final String name, final List<LethenonTool> walletTools,
+		final String tooltip)
+	{
+		JPopupMenu more = new JPopupMenu();
+		walletTools.forEach(tool -> more.add(ToolWindows.entry(tool, locale, toolOpener)));
+		more.addSeparator();
+		LethenonTool.WITHOUT_A_WALLET
+			.forEach(tool -> more.add(ToolWindows.entry(tool, locale, toolOpener)));
+		JButton button = new JButton(text("lethenon.wallet.button.more", "More ..."));
+		button.setName(name);
+		button.setToolTipText(tooltip);
+		button.setComponentPopupMenu(more);
+		button.addActionListener(event -> more.show(button, 0, button.getHeight()));
+		return button;
 	}
 
 	private JPanel overviewView()
@@ -921,6 +1005,24 @@ public class LethenonWalletPanel extends JPanel
 			event -> onCheckIncoming(), text("lethenon.wallet.tooltip.check.incoming",
 				"the wallet password finds payments to your address; nothing is kept")));
 		view.add(pnlCheckIncoming, ToolForm.BUTTON_ROW + ", hidemode 3");
+		view.add(
+			ToolForm.buttons(
+				toolButton("btnSend", text("lethenon.wallet.button.send", "Send"),
+					LethenonTool.SEND,
+					text("lethenon.wallet.tooltip.send",
+						"sign a transfer from this wallet, in a window of its own")),
+				toolButton("btnSyncChain", text("lethenon.wallet.button.sync", "Sync the chain"),
+					LethenonTool.SYNC,
+					text("lethenon.wallet.tooltip.sync",
+						"bring your chain file up to date from a node, in a window of its own")),
+				toolButton("btnMine", text("lethenon.wallet.button.mine", "Mine"),
+					LethenonTool.MINE,
+					text("lethenon.wallet.tooltip.mine",
+						"mine a block with your pun, in a window of its own")),
+				moreButton("btnMore", List.of(LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP), text(
+					"lethenon.wallet.tooltip.more",
+					"a wallet file's balance, sweeping one-time payments, and the tools that need no wallet"))),
+			ToolForm.BUTTON_ROW);
 		cbxWallet.setName("cbxWallet");
 		cbxWallet.setToolTipText(text("lethenon.wallet.tooltip.choose",
 			"the wallets of this vault; choose the one to show"));

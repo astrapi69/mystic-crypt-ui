@@ -24,25 +24,18 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import java.awt.Component;
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Puts this plugin's tools under a "Lethenon" submenu of the host's "Plugins" menu.
@@ -63,7 +56,7 @@ public class LethenonMenuContribution implements PluginMenuContribution
 	 */
 	public static final String FOR_OPERATORS_KEY = "lethenon.menu.item.for.operators";
 
-	/** The key of the submenu that holds what a wallet's user does not need every day (#708) */
+	/** The key of the submenu that holds the tools that need no wallet (#708, #804 A1) */
 	public static final String MORE_KEY = "lethenon.menu.more";
 
 	/** The key of the menu item that opens the wallet window, the way into the plugin (#680) */
@@ -80,55 +73,22 @@ public class LethenonMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		return List.of(item(WALLET_KEY, "Wallet", LethenonWalletPanel::new, false),
-			item("lethenon.menu.item.verify", "Verify a Chain", LethenonChainPanel::new, true),
-			item("lethenon.menu.item.show.chain", "Show a Chain", LethenonChainViewPanel::new,
-				true),
-			item("lethenon.menu.item.show.balance", "Show a Balance", LethenonBalancePanel::new,
-				true),
-			item("lethenon.menu.item.send", "Send LETH", LethenonSendPanel::new, true),
-			item("lethenon.menu.item.mine", "Mine a Pun", LethenonMinePanel::new, true),
-			item("lethenon.menu.item.sweep", "Sweep One-Time Payments", LethenonSweepPanel::new,
-				true),
-			item("lethenon.menu.item.sync", "Synchronise with a Node", LethenonSyncPanel::new,
-				true),
-			item("lethenon.menu.item.node", "Run a Node", LethenonNodePanel::new, true), more());
+		return List.of(
+			ToolWindows.entry(LethenonTool.WALLET, Locale.getDefault(), ToolWindows::open), more());
 	}
 
 	/**
-	 * "More ...": what a wallet's user does not need every day, today the launch checklist for
-	 * operators (README decision 3, #708)
+	 * "More ...": the tools that need no wallet (#708, #804 A1). Send, Mine, Sweep and Show a
+	 * Balance start from the wallet window.
 	 *
 	 * @return the submenu
 	 */
 	private JMenuItem more()
 	{
 		JMenu more = new JMenu(LethenonMessages.getString(MORE_KEY, "More ..."));
-		more.add(item(FOR_OPERATORS_KEY, "For Operators", LethenonBeforeYouStartPanel::new, true));
+		LethenonTool.WITHOUT_A_WALLET.forEach(
+			tool -> more.add(ToolWindows.entry(tool, Locale.getDefault(), ToolWindows::open)));
 		return more;
-	}
-
-	/**
-	 * A menu item that opens a new tool window, titled like the item, on every click
-	 *
-	 * @param key
-	 *            the key of the item's text in the plugin's messages
-	 * @param defaultTitle
-	 *            the text when the key is missing
-	 * @param panel
-	 *            makes the window's content, anew for every window
-	 * @param withBadge
-	 *            whether the window gets the network badge above its content; the wallet window
-	 *            shows its own in the overview
-	 * @return the menu item
-	 */
-	private JMenuItem item(final String key, final String defaultTitle,
-		final Supplier<Component> panel, final boolean withBadge)
-	{
-		String title = LethenonMessages.getString(key, defaultTitle);
-		JMenuItem item = new JMenuItem(title);
-		item.addActionListener(event -> openInternalFrame(title, panel.get(), withBadge));
-		return item;
 	}
 
 	@Override
@@ -141,20 +101,5 @@ public class LethenonMenuContribution implements PluginMenuContribution
 	public String getMenuName()
 	{
 		return LethenonMessages.getString("lethenon.menu.name", "Lethenon");
-	}
-
-	private void openInternalFrame(String title, Component panel, boolean withBadge)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		Component content = withBadge
-			? NetworkHeader.around(panel, LethenonVault.current(), Locale.getDefault())
-			: panel;
-		JInternalFrameExtensions.addInternalFrameToMainFrame(content, internalFrame, instance);
 	}
 }
