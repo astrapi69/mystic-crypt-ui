@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * The state of {@link LethenonSweepPanel}, in one object rather than scattered across its widgets
@@ -35,10 +34,6 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * transfers wait, and behind "Show details" how many transfers wait and what the sweep showed the
  * chain. The warning before signing is a sentence in plain words; the whole cost statement is kept
  * apart and shown as its explanation and again behind the details.
- * <p>
- * The password is a {@code char[]}, never a String, and {@link #setPassword} overwrites the array
- * it replaces - the same rule as {@link LethenonSendPanelModel} and the host's sign-in model
- * (#351).
  */
 public class LethenonSweepPanelModel
 {
@@ -50,7 +45,6 @@ public class LethenonSweepPanelModel
 
 	private String walletFile = "";
 
-	private transient char[] password = new char[0];
 
 	private String fee = "0";
 
@@ -96,33 +90,6 @@ public class LethenonSweepPanelModel
 		this.walletFile = walletFile;
 	}
 
-	/**
-	 * The password typed so far
-	 *
-	 * @return the array itself, not a copy; never null
-	 */
-	public char[] getPassword()
-	{
-		return password;
-	}
-
-	/**
-	 * Replaces the password, overwriting the array it replaces unless both hold the same characters
-	 * (#351: an equal-content replacement re-enters from the field's own document listener while
-	 * its caller still holds the first array)
-	 *
-	 * @param password
-	 *            the new password; null clears it
-	 */
-	public void setPassword(char[] password)
-	{
-		char[] replacement = password == null ? new char[0] : password;
-		if (!java.util.Arrays.equals(this.password, replacement))
-		{
-			SecretBuffers.wipe(this.password);
-		}
-		this.password = replacement;
-	}
 
 	public String getFee()
 	{

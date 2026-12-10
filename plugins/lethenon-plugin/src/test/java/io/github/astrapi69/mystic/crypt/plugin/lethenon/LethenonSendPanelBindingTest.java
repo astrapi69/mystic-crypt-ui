@@ -27,7 +27,6 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.component;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textsOf;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -311,14 +310,15 @@ class LethenonSendPanelBindingTest
 	}
 
 	@Test
-	@DisplayName("the password is gone from the model once the transfer was signed, and was in no text")
-	void sending_dropsThePassword() throws Exception
+	@DisplayName("the password typed at the click is overwritten once the transfer was signed, and was in no text")
+	void sending_overwritesThePassword() throws Exception
 	{
 		LethenonSendPanel panel = filledPanel(password, "1");
 
 		panel.onSend();
 
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 		assertFalse(textsOf(panel).stream().anyMatch(text -> text.contains(password)));
 		assertFalse(panel.getModelObject().getResultText().contains(password));
 	}
@@ -357,7 +357,7 @@ class LethenonSendPanelBindingTest
 		LethenonSendPanel panel = filledPanel("not the password at all", "1");
 		panel.onSend();
 		assertFalse(anyAnswerShows(panel), "an answer shows after the failure");
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 
 		panel.onSend();
 
@@ -373,7 +373,7 @@ class LethenonSendPanelBindingTest
 		LethenonSendPanel panel = filledPanel(password, "1");
 		panel.onSend();
 		panel.getModelObject().setAmount("300");
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 
 		panel.onSend();
 
@@ -401,7 +401,7 @@ class LethenonSendPanelBindingTest
 		panel.onSend();
 		new ChainFile(chainFile).writePending(List.of());
 		panel.getModelObject().setAmount("300");
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 
 		panel.onSend();
 
@@ -414,7 +414,8 @@ class LethenonSendPanelBindingTest
 		assertTrue(result.startsWith("the transfer was not signed"), result);
 		assertTrue(result.contains("holds 3.00000000"), result);
 		assertEquals(List.of(), new ChainFile(chainFile).readPending(), "no transfer waits");
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -431,20 +432,17 @@ class LethenonSendPanelBindingTest
 			result.contains("this password does not open wallet.lethenon-wallet; type it again"),
 			result);
 		assertFalse(result.contains("not the password at all"), result);
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
-	@Test
-	@DisplayName("replacing the password overwrites the array it replaces")
-	void setPassword_wipesTheReplacedArray()
+	/** The answer to the password question at the window's next click (A2.2 of #804) */
+	private TypedPassword typed;
+
+	private void typesAtTheClick(final LethenonSendPanel panel, final String walletPassword)
 	{
-		LethenonSendPanelModel model = new LethenonSendPanelModel();
-		char[] first = "first".toCharArray();
-		model.setPassword(first);
-
-		model.setPassword(ThrowawayPasswords.next());
-
-		assertArrayEquals(new char[5], first);
+		typed = TypedPassword.typing(walletPassword.toCharArray());
+		panel.askThePasswordWith(typed);
 	}
 
 	private LethenonSendPanel filledPanel(final String walletPassword, final String amount)
@@ -452,7 +450,7 @@ class LethenonSendPanelBindingTest
 		LethenonSendPanel panel = OnTheTestNetwork.sendPanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(walletPassword.toCharArray());
+		typesAtTheClick(panel, walletPassword);
 		panel.getModelObject().setRecipient(recipient.toString());
 		panel.getModelObject().setAmount(amount);
 		panel.getModelObject().setMemo("watching is not protecting");

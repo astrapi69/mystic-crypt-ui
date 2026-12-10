@@ -27,7 +27,6 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.component;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textsOf;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -230,14 +229,14 @@ class LethenonBalancePanelBindingTest
 	}
 
 	@Test
-	@DisplayName("the password is gone from the model once it was used, and was in no text")
-	void showing_theBalance_dropsThePassword() throws Exception
+	@DisplayName("the password typed at the click is overwritten once it was used, and was in no text")
+	void showing_theBalance_overwritesThePassword() throws Exception
 	{
 		LethenonBalancePanel panel = filledPanel(PASSWORD);
 
 		panel.onShow();
 
-		assertEquals(0, panel.getModelObject().getPassword().length,
+		assertTrue(typed.everyAnswerOverwritten(),
 			"a password that opened the wallet once has no reason to stay in memory");
 		assertFalse(textsOf(panel).stream().anyMatch(text -> text.contains(PASSWORD)));
 		assertFalse(panel.getModelObject().getResultText().contains(PASSWORD));
@@ -249,7 +248,7 @@ class LethenonBalancePanelBindingTest
 	{
 		LethenonBalancePanel panel = filledPanel(PASSWORD);
 		panel.onShow();
-		panel.getModelObject().setPassword("not the password at all".toCharArray());
+		typesAtTheClick(panel, "not the password at all");
 
 		panel.onShow();
 
@@ -262,7 +261,8 @@ class LethenonBalancePanelBindingTest
 		assertEquals("the balance could not be read: this password does not open "
 			+ "wallet.lethenon-wallet; type it again, and check that it is the wallet you meant ("
 			+ walletFile.toAbsolutePath() + ")", model.getResultText());
-		assertEquals(0, model.getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -272,7 +272,7 @@ class LethenonBalancePanelBindingTest
 		LethenonBalancePanel panel = filledPanel("not the password at all");
 		panel.onShow();
 		assertFalse(Windows.shows(panel, "txtAnswer"), "an answer shows after the failure");
-		panel.getModelObject().setPassword(PASSWORD.toCharArray());
+		typesAtTheClick(panel, PASSWORD);
 
 		panel.onShow();
 
@@ -293,17 +293,13 @@ class LethenonBalancePanelBindingTest
 			panel.getModelObject().getResultText());
 	}
 
-	@Test
-	@DisplayName("replacing the password overwrites the array it replaces")
-	void setPassword_wipesTheReplacedArray()
+	/** The answer to the password question at the window's next click (A2.2 of #804) */
+	private TypedPassword typed;
+
+	private void typesAtTheClick(final LethenonBalancePanel panel, final String walletPassword)
 	{
-		LethenonBalancePanelModel model = new LethenonBalancePanelModel();
-		char[] first = "first".toCharArray();
-		model.setPassword(first);
-
-		model.setPassword("second".toCharArray());
-
-		assertArrayEquals(new char[5], first);
+		typed = TypedPassword.typing(walletPassword.toCharArray());
+		panel.askThePasswordWith(typed);
 	}
 
 	private LethenonBalancePanel filledPanel(final String password)
@@ -311,7 +307,7 @@ class LethenonBalancePanelBindingTest
 		LethenonBalancePanel panel = new LethenonBalancePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 		return panel;
 	}
 }

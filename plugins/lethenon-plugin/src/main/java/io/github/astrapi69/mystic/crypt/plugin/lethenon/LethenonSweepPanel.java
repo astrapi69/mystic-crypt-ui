@@ -27,10 +27,10 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -41,7 +41,6 @@ import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
-import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -57,8 +56,8 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * whoever reads the chain knows they belong to one holder. A window that let a person sweep without
  * telling them would mislead them by omission.
  * <p>
- * The password goes from the field into the model as a {@code char[]}, is wiped by the support
- * class, and is cleared from the field afterwards, whether the sweep was signed or refused.
+ * The password is asked in a dialog at the click on the sweep button (A2.2 of #804) and is
+ * overwritten afterwards, whether the sweep was signed or refused.
  * <p>
  * It answers in fields a child can read (#604): first one sentence in a larger font, "Swept:
  * 4.90000000 LETH from 1 payment onto your account. It counts once the next block is mined.", then
@@ -79,11 +78,12 @@ public class LethenonSweepPanel extends JPanel
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
 
+	/** Whom to ask for the wallet's password at the click (A2.2 of #804) */
+	private transient PasswordQuestion passwordQuestion = PasswordQuestion.ASK;
+
 	private final JMTextField txtChainFile = new JMTextField(34);
 
 	private final JMTextField txtWalletFile = new JMTextField(34);
-
-	private final JMPasswordField txtPassword = new JMPasswordField(34);
 
 	private final JMTextField txtFee = new JMTextField(12);
 
@@ -225,12 +225,13 @@ public class LethenonSweepPanel extends JPanel
 	 */
 	void askThePasswordWith(final PasswordQuestion question)
 	{
+		passwordQuestion = question;
 	}
 
 	/**
-	 * Signs the sweep. The password is used once: the support class wipes the array it gets, and
-	 * the field and the model are cleared afterwards, whether anything was signed or not. A failure
-	 * leaves no value of an earlier sweep on the screen.
+	 * Signs the sweep. The password is asked at the click and used once: it is overwritten
+	 * afterwards, whether anything was signed or not. A failure leaves no value of an earlier sweep
+	 * on the screen.
 	 */
 	void onSweep()
 	{
@@ -243,16 +244,15 @@ public class LethenonSweepPanel extends JPanel
 				showStatus(failure + ": " + ChainConversion.notConverted());
 				return;
 			}
-			char[] password = modelObject.getPassword();
-			SweptPayments swept;
-			try
+			Optional<SweptPayments> signed = walletRow.withAskedPassword(passwordQuestion, this,
+				text("lethenon.password.purpose.sweep", "to sweep its one-time payments"),
+				order.walletFile(), source -> SweepSupport.sweep(order, source));
+			if (signed.isEmpty())
 			{
-				swept = SweepSupport.sweep(order, walletRow.source(password, order.walletFile()));
+				showStatus(failure + ": " + PasswordQuestion.cancelled(locale));
+				return;
 			}
-			finally
-			{
-				Arrays.fill(password, '\0');
-			}
+			SweptPayments swept = signed.get();
 			LethenonSettingsContribution.remember(
 				Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, order.chainFile().toString(),
 					LethenonSettingsContribution.KEY_WALLET_FILE, order.walletFile().toString()));
@@ -268,11 +268,6 @@ public class LethenonSweepPanel extends JPanel
 		catch (IOException unwritable)
 		{
 			showFailure(failure + ": " + unwritable.getMessage(), unwritable);
-		}
-		finally
-		{
-			modelObject.setPassword(null);
-			txtPassword.setText("");
 		}
 	}
 
@@ -439,7 +434,6 @@ public class LethenonSweepPanel extends JPanel
 	{
 		txtChainFile.setName("txtChainFile");
 		txtWalletFile.setName("txtWalletFile");
-		txtPassword.setName("txtPassword");
 		txtFee.setName("txtFee");
 		txtMemo.setName("txtMemo");
 		for (JMTextArea statement : List.of(txtCost, txtCostDetail))
@@ -470,8 +464,6 @@ public class LethenonSweepPanel extends JPanel
 			"why a node that serves your chain file has to be stopped while you sweep"));
 		txtWalletFile.setToolTipText(text("lethenon.sweep.tooltip.wallet.file",
 			"your wallet file; payments to its address are moved onto its Ed25519 account"));
-		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
-			"the password of your wallet file; it is used once and then forgotten"));
 		txtFee.setToolTipText(text("lethenon.sweep.tooltip.fee",
 			"what each payment gives up to whoever mines the block; a payment that holds no more "
 				+ "than this is left where it is"));
@@ -486,8 +478,6 @@ public class LethenonSweepPanel extends JPanel
 	{
 		chainFileRow.addTo(this);
 		walletRow.addTo(this);
-		add(new JLabel(text("lethenon.input.label.password", "Password:")));
-		add(txtPassword, ToolForm.FIELD);
 		add(new JLabel(text("lethenon.sweep.label.fee", "Fee per payment (LETH):")));
 		add(txtFee, OWN_WIDTH);
 		add(new JLabel(text("lethenon.sweep.label.memo", "Note:")));
@@ -535,8 +525,6 @@ public class LethenonSweepPanel extends JPanel
 			.setPropertyModel(LambdaModel.of(modelObject::getChainFile, modelObject::setChainFile));
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
-		txtPassword
-			.setPropertyModel(LambdaModel.of(modelObject::getPassword, modelObject::setPassword));
 		txtFee.setPropertyModel(LambdaModel.of(modelObject::getFee, modelObject::setFee));
 		txtFee.setText(modelObject.getFee());
 		txtMemo.setPropertyModel(LambdaModel.of(modelObject::getMemo, modelObject::setMemo));

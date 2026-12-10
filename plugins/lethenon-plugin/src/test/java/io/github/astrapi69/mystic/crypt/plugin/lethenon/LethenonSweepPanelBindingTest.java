@@ -193,7 +193,8 @@ class LethenonSweepPanelBindingTest
 			"what it cost, repeated behind the details");
 		assertEquals("the sweep was signed and waits next to the chain file",
 			panel.getModelObject().getResultText());
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 		assertTrue(Windows.showsItsAnswer(panel),
 			"the answer stays hidden behind the sentence in its place (#820)");
 	}
@@ -247,7 +248,7 @@ class LethenonSweepPanelBindingTest
 	{
 		LethenonSweepPanel panel = filledPanel(PASSWORD, "0.1");
 		panel.onSweep();
-		panel.getModelObject().setPassword("not the password at all".toCharArray());
+		typesAtTheClick(panel, "not the password at all");
 
 		panel.onSweep();
 
@@ -263,7 +264,17 @@ class LethenonSweepPanelBindingTest
 			result.contains("this password does not open wallet.lethenon-wallet; type it again"),
 			result);
 		assertFalse(result.contains("not the password at all"), result);
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
+	}
+
+	/** The answer to the password question at the window's next click (A2.2 of #804) */
+	private TypedPassword typed;
+
+	private void typesAtTheClick(final LethenonSweepPanel panel, final String walletPassword)
+	{
+		typed = TypedPassword.typing(walletPassword.toCharArray());
+		panel.askThePasswordWith(typed);
 	}
 
 	private LethenonSweepPanel filledPanel(final String password, final String fee)
@@ -271,7 +282,7 @@ class LethenonSweepPanelBindingTest
 		LethenonSweepPanel panel = new LethenonSweepPanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 		panel.getModelObject().setFee(fee);
 		return panel;
 	}

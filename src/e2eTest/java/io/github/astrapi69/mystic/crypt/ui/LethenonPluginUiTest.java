@@ -46,9 +46,11 @@ import java.util.stream.Stream;
 
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
+import org.assertj.swing.core.TypeMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
@@ -211,10 +213,10 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 		});
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> tool.button("btnShowBalance").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 
 		Pause.pause(new Condition("the balance is shown")
 		{
@@ -256,9 +258,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 			assertFalse(textOf(tool, field).contains(walletPassword),
 				"the password is in no text on the screen");
 		}
-		String passwordLeft = GuiActionRunner
-			.execute(() -> tool.textBox("txtPassword").target().getText());
-		assertTrue(passwordLeft.isEmpty(), "the password field is cleared after one use");
+		assertTrue(hasNoPasswordField(tool),
+			"the password is asked at the click, never kept in a field");
 		assertTrue(frame.isEnabled(), "the application is still usable after a balance");
 	}
 
@@ -282,9 +283,9 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			first.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			first.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			first.textBox("txtPassword").target().setText(walletPassword);
 		});
 		SwingUtilities.invokeLater(() -> first.button("btnShowBalance").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 		Pause.pause(new Condition("the balance is read")
 		{
 			@Override
@@ -309,7 +310,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 			"no chain file field while the settings name a chain file that is there");
 		assertEquals(walletFile.getAbsolutePath(), textOf(second, "txtWalletFile"),
 			"so is the wallet that opened");
-		assertTrue(textOf(second, "txtPassword").isEmpty(), "the password is never remembered");
+		assertTrue(hasNoPasswordField(second),
+			"the password is never remembered: the window has no field for it");
 		try (Stream<Path> files = Files.walk(tempHome.toPath().resolve(".config")))
 		{
 			for (Path file : files.filter(Files::isRegularFile).toList())
@@ -344,13 +346,13 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 			tool.textBox("txtRecipient").target().setText(recipient.toString());
 			tool.textBox("txtAmount").target().setText("1.25");
 			tool.textBox("txtMemo").target().setText("watching is not protecting");
 		});
 		UiTestSpeed.step();
 		sendAnswering(tool, "TESTNET");
+		typeThePasswordAtTheClick(walletPassword);
 
 		Pause.pause(new Condition("the transfer is signed")
 		{
@@ -382,9 +384,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 		assertEquals("watching is not protecting", pending.getFirst().body().memo());
 		assertEquals(Destination.direct(recipient), pending.getFirst().body().recipient());
 		assertEquals(Amount.parseLeth("1.25"), pending.getFirst().body().amount());
-		String passwordLeft = GuiActionRunner
-			.execute(() -> tool.textBox("txtPassword").target().getText());
-		assertTrue(passwordLeft.isEmpty(), "the password field is cleared after one use");
+		assertTrue(hasNoPasswordField(tool),
+			"the password is asked at the click, never kept in a field");
 		assertTrue(frame.isEnabled(), "the application is still usable after a transfer");
 	}
 
@@ -410,7 +411,6 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 			tool.textBox("txtRecipient").target().setText(recipient.toString());
 			tool.textBox("txtAmount").target().setText("1");
 		});
@@ -430,8 +430,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 		assertTrue(new ChainFile(chainFile.toPath()).readPending().isEmpty(),
 			"Cancel at the network question signs nothing");
 
-		GuiActionRunner.execute(() -> tool.textBox("txtPassword").target().setText(walletPassword));
 		sendAnswering(tool, "TESTNET");
+		typeThePasswordAtTheClick(walletPassword);
 
 		awaitText(tool, "txtAnswer", "Sent:", "the transfer is signed on the test network");
 		List<SignedTransaction> pending = new ChainFile(chainFile.toPath()).readPending();
@@ -467,11 +467,11 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 			tool.textBox("txtPun").target().setText("a pun against the cameras");
 		});
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> tool.button("btnMine").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 
 		Pause.pause(new Condition("the block is mined")
 		{
@@ -511,9 +511,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 		assertEquals(Amount.parseLeth("2"),
 			Replay.verify(blocks).finalState().balanceOf(recipient));
 		assertTrue(chain.readPending().isEmpty(), "the waiting transfer went into the block");
-		String passwordLeft = GuiActionRunner
-			.execute(() -> tool.textBox("txtPassword").target().getText());
-		assertTrue(passwordLeft.isEmpty(), "the password field is cleared after one use");
+		assertTrue(hasNoPasswordField(tool),
+			"the password is asked at the click, never kept in a field");
 		assertTrue(frame.isEnabled(), "the application is still usable after mining");
 	}
 
@@ -538,7 +537,6 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 		});
 		JComboBoxFixture kinds = tool.comboBox("cbxChainKind");
 		assertTrue(GuiActionRunner.execute(() -> kinds.target().isEnabled()),
@@ -547,6 +545,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 			"a new chain is a test chain unless the main chain is chosen");
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> tool.button("btnMine").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 		awaitText(tool, "txtAnswer", "You started a new chain", "the genesis block is mined");
 
 		assertEquals("0", textOf(tool, "txtBlock"));
@@ -587,7 +586,6 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 		});
 		JComboBoxFixture kinds = tool.comboBox("cbxChainKind");
 		String[] offered = kinds.contents();
@@ -597,6 +595,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		UiTestSpeed.step();
 		kinds.selectItem(1);
 		SwingUtilities.invokeLater(() -> tool.button("btnMine").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 		Pause.pause(new Condition("the window reports why nothing was mined")
 		{
 			@Override
@@ -687,7 +686,6 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			send.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			send.textBox("txtWalletFile").target().setText(payerFile.getAbsolutePath());
-			send.textBox("txtPassword").target().setText(payerPassword);
 			// chosen by value, not by index: EnumComboBoxModel does not keep the declaration order
 			// (measured: PUBLISHED_ADDRESS first in one run, second in another), and the
 			// plugin's enum is not on this classpath, so its name is what is compared
@@ -704,6 +702,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		});
 		UiTestSpeed.step();
 		sendAnswering(send, "TESTNET");
+		typeThePasswordAtTheClick(payerPassword);
 		awaitText(send, "txtAnswer", "Sent:", "the payment is signed");
 		String sendReport = textOf(send, "txtAnswer") + " " + textOf(send, "txtSentTo");
 		Destination oneTime = chain.readPending().getFirst().body().recipient();
@@ -733,10 +732,10 @@ class LethenonPluginUiTest extends AbstractUiTest
 			"the sweep works on the chain the send used, from the settings (#804, A2)");
 		GuiActionRunner.execute(() -> {
 			sweep.textBox("txtWalletFile").target().setText(payeeFile.getAbsolutePath());
-			sweep.textBox("txtPassword").target().setText(payeePassword);
 		});
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> sweep.button("btnSweep").target().doClick());
+		typeThePasswordAtTheClick(payeePassword);
 		awaitText(sweep, "txtAnswer", "Swept:", "the sweep is signed");
 		assertEquals(
 			"Swept: 2.00000000 LETH from 1 payment onto your account. It waits next to "
@@ -886,13 +885,13 @@ class LethenonPluginUiTest extends AbstractUiTest
 			GuiActionRunner.execute(() -> {
 				send.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 				send.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-				send.textBox("txtPassword").target().setText(walletPassword);
 				send.textBox("txtRecipient").target().setText(recipient.toString());
 				send.textBox("txtAmount").target().setText("4");
 				send.textBox("txtNode").target().setText("127.0.0.1:" + port);
 			});
 			UiTestSpeed.step();
 			sendAnswering(send, "TESTNET");
+			typeThePasswordAtTheClick(walletPassword);
 			awaitText(send, "txtAnswer", "The node at 127.0.0.1:" + port,
 				"the transfer is handed to the node");
 			assertEquals("in the pool of the node at 127.0.0.1:" + port,
@@ -934,10 +933,10 @@ class LethenonPluginUiTest extends AbstractUiTest
 			tool.textBox("txtPort").target().setText("0");
 			tool.checkBox("chkMine").target().doClick();
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtPassword").target().setText(walletPassword);
 		});
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> tool.button("btnStartNode").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 		awaitStatus(tool, "has found [1-9]", "the node runs and has found a block");
 
 		String port = textOf(tool, "txtListening");
@@ -949,7 +948,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 			Duration.ofSeconds(30));
 		assertEquals(started, copy.require().subList(0, started.size()),
 			"another node takes the chain from the window's node, the mined blocks after it");
-		assertTrue(textOf(tool, "txtPassword").isEmpty(), "the password field is cleared");
+		assertTrue(hasNoPasswordField(tool),
+			"the password is asked at the click, never kept in a field");
 
 		SwingUtilities.invokeLater(() -> tool.button("btnStopNode").target().doClick());
 		awaitStatus(tool, "has stopped", "the node has stopped");
@@ -1031,6 +1031,31 @@ class LethenonPluginUiTest extends AbstractUiTest
 	}
 
 	/**
+	 * Answers the question for the wallet's password a window asks at the click since A2.2 of #804:
+	 * types the password into it and opens the wallet
+	 */
+	private void typeThePasswordAtTheClick(final String walletPassword)
+	{
+		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
+			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		question.requireTitle("Wallet password");
+		GuiActionRunner.execute(() -> robot.finder()
+			.findByName(question.target(), "txtAskedPassword", JTextComponent.class, false)
+			.setText(walletPassword));
+		question.buttonWithText("Open the wallet").click();
+	}
+
+	/**
+	 * Whether the window has no field of its own for the wallet's password, which is asked at the
+	 * click since A2.2 of #804 and overwritten afterwards
+	 */
+	private static boolean hasNoPasswordField(final JInternalFrameFixture tool)
+	{
+		return GuiActionRunner.execute(() -> tool.robot().finder()
+			.findAll(tool.target(), new TypeMatcher(JPasswordField.class, false)).isEmpty());
+	}
+
+	/**
 	 * Mines the next block through the "Mine a Pun" window, which is opened when it is not open
 	 * yet, on the chain file an earlier action of the test left in the settings (#804, A2)
 	 */
@@ -1048,11 +1073,11 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			field(mine, "txtAnswer").setText("");
 			mine.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			mine.textBox("txtPassword").target().setText(walletPassword);
 			mine.textBox("txtPun").target().setText(pun);
 		});
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> mine.button("btnMine").target().doClick());
+		typeThePasswordAtTheClick(walletPassword);
 		awaitText(mine, "txtAnswer", "is yours", "the block is mined");
 	}
 

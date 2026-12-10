@@ -67,7 +67,10 @@ Three things are worth telling apart:
 
 The wallet password is asked only for an action that needs the wallet's secret keys: showing the
 words again, checking incoming payments, taking them over, sending, sweeping and mining. It opens
-the wallet in memory for that action, and nothing of it is kept.
+the wallet in memory for that action, and nothing of it is kept. **Send LETH**, **Mine a Pun**,
+**Sweep One-Time Payments**, **Show a Balance** and **Run a Node** have no field for it: the click on
+the action asks for it in a dialog, for that action only, and overwrites it afterwards. A node that
+does not mine asks for nothing.
 
 ## The wallet window
 
