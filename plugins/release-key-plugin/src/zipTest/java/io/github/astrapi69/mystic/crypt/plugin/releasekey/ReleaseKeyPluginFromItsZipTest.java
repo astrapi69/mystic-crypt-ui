@@ -151,8 +151,9 @@ class ReleaseKeyPluginFromItsZipTest
 	private void gpg(final Path home, final byte[] input, final String... command)
 		throws IOException, InterruptedException
 	{
+		Path log = directory.resolve("gpg.log");
 		ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
-			.redirectOutput(directory.resolve("gpg.log").toFile());
+			.redirectOutput(log.toFile());
 		builder.environment().put("LC_ALL", "C");
 		builder.environment().remove("GNUPGHOME");
 		Process process = builder.start();
@@ -163,8 +164,24 @@ class ReleaseKeyPluginFromItsZipTest
 				in.write(input);
 			}
 		}
-		assertTrue(process.waitFor(120, TimeUnit.SECONDS), "gpg finished: " + List.of(command));
+		boolean finished = process.waitFor(120, TimeUnit.SECONDS);
+		assertTrue(finished,
+			"gpg finished: " + List.of(command) + ", gpg answered: " + whatGpgWrote(log));
 		assertEquals(0, process.exitValue(),
-			"gpg succeeded, see " + directory.resolve("gpg.log") + ": " + List.of(command));
+			"gpg succeeded: " + List.of(command) + ", gpg answered: " + whatGpgWrote(log));
+	}
+
+	/**
+	 * What gpg wrote, read back from its log, so that a failure carries gpg's reason into the test
+	 * report itself: the log lies in the test's {@code @TempDir}, which JUnit deletes when the test
+	 * ends, and a message that only pointed to it said nothing once the test was over - the lesson
+	 * of #940 for {@code ThrowawayGnuPgHome}, which this test's own helper had not taken yet
+	 */
+	private static String whatGpgWrote(final Path log) throws IOException
+	{
+		String answer = Files.exists(log)
+			? Files.readString(log, StandardCharsets.UTF_8).strip()
+			: "";
+		return answer.isEmpty() ? "nothing" : answer;
 	}
 }
