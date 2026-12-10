@@ -123,9 +123,11 @@ class LethenonWalletUiTest extends AbstractUiTest
 		assertTrue(tool.button("btnFetchChain").target().isShowing(),
 			"the overview offers to fetch the chain (#827)");
 
-		application.openPluginTool("Send LETH", "Send LETH");
+		click(tool, "btnSend");
 		JInternalFrameFixture send = new JInternalFrameFixture(robot,
-			application.internalFrame("Send LETH"));
+			application.requireInternalFrame("Send LETH"));
+		assertTrue(application.internalFrame("Wallet") != null,
+			"the overview's Send opens the send window beside the wallet window (A1 of #804)");
 		assertEquals("TESTNET", labelOf(send, "lblNetworkBadge"),
 			"a tool window shows the network of the wallet the overview shows (#697)");
 		assertEquals("lethenon wallet (testnet), from the vault", textOf(send, "txtFromWallet"),
@@ -138,6 +140,10 @@ class LethenonWalletUiTest extends AbstractUiTest
 							false)
 						.isVisible()),
 			"no note about a file while the vault's wallet is used (#718)");
+
+		application.openLethenonTool("Show a Balance");
+		assertTrue(application.internalFrame("Show a Balance") != null,
+			"the overview's \"More ...\" opens the tools without a button of their own (A1 of #804)");
 	}
 
 	/**

@@ -205,7 +205,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
 
-		application.openPluginTool("Show a Balance", "Show a Balance");
+		application.openLethenonTool("Show a Balance");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Show a Balance"));
 		GuiActionRunner.execute(() -> {
@@ -276,7 +276,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		application.showMainFrame();
-		application.openPluginTool("Show a Balance", "Show a Balance");
+		application.openLethenonTool("Show a Balance");
 		JInternalFrameFixture first = new JInternalFrameFixture(robot,
 			application.internalFrame("Show a Balance"));
 		GuiActionRunner.execute(() -> {
@@ -296,7 +296,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		}, 30000);
 		first.close();
 
-		application.openPluginTool("Show a Balance", "Show a Balance");
+		application.openLethenonTool("Show a Balance");
 		JInternalFrameFixture second = new JInternalFrameFixture(robot,
 			application.internalFrame("Show a Balance"));
 
@@ -333,7 +333,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
 
-		application.openPluginTool("Send LETH", "Send LETH");
+		application.openLethenonTool("Send LETH");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Send LETH"));
 		GuiActionRunner.execute(() -> {
@@ -399,7 +399,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
-		application.openPluginTool("Send LETH", "Send LETH");
+		application.openLethenonTool("Send LETH");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Send LETH"));
 		GuiActionRunner.execute(() -> {
@@ -456,7 +456,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
 
-		application.openPluginTool("Mine a Pun", "Mine a Pun");
+		application.openLethenonTool("Mine a Pun");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));
 		GuiActionRunner.execute(() -> {
@@ -527,7 +527,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		application.showMainFrame();
 
-		application.openPluginTool("Mine a Pun", "Mine a Pun");
+		application.openLethenonTool("Mine a Pun");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));
 		GuiActionRunner.execute(() -> {
@@ -572,7 +572,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		application.showMainFrame();
 
-		application.openPluginTool("Mine a Pun", "Mine a Pun");
+		application.openLethenonTool("Mine a Pun");
 		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));
 		assertEquals(
@@ -639,7 +639,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		}
 		UiTestSpeed.step();
 
-		application.openPluginTool("Mine a Pun", "Mine a Pun");
+		application.openLethenonTool("Mine a Pun");
 		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));
 		GuiActionRunner.execute(() -> mine.textBox("txtChainFile").target()
@@ -676,7 +676,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		FrameFixture frame = application.showMainFrame();
 
 		// the payer pays the payee's published address
-		application.openPluginTool("Send LETH", "Send LETH");
+		application.openLethenonTool("Send LETH");
 		JInternalFrameFixture send = new JInternalFrameFixture(robot,
 			application.internalFrame("Send LETH"));
 		GuiActionRunner.execute(() -> {
@@ -714,7 +714,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 			"the payment arrived at its one-time destination");
 
 		// the payee sweeps it, and is told what that costs before signing
-		application.openPluginTool("Sweep One-Time Payments", "Sweep One-Time Payments");
+		application.openLethenonTool("Sweep One-Time Payments");
 		JInternalFrameFixture sweep = new JInternalFrameFixture(robot,
 			application.internalFrame("Sweep One-Time Payments"));
 		String cost = textOf(sweep, "txtCost");
@@ -874,7 +874,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 				MASTER_PASSWORD);
 			FrameFixture frame = application.showMainFrame();
 
-			application.openPluginTool("Send LETH", "Send LETH");
+			application.openLethenonTool("Send LETH");
 			JInternalFrameFixture send = new JInternalFrameFixture(robot,
 				application.internalFrame("Send LETH"));
 			GuiActionRunner.execute(() -> {
@@ -1032,7 +1032,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 	{
 		if (application.internalFrame("Mine a Pun") == null)
 		{
-			application.openPluginTool("Mine a Pun", "Mine a Pun");
+			application.openLethenonTool("Mine a Pun");
 		}
 		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
 			application.internalFrame("Mine a Pun"));

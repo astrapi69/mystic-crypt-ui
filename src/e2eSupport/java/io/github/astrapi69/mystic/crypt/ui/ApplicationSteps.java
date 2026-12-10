@@ -68,6 +68,9 @@ final class ApplicationSteps
 	/** How long a dialog gets to appear after the action that opens it */
 	private static final int DIALOG_TIMEOUT_SECONDS = 10;
 
+	/** The title of the lethenon plugin's wallet window, which opens every other lethenon tool */
+	private static final String LETHENON_WALLET = "Wallet";
+
 	/**
 	 * How long a KeePass import or export gets before its result dialog appears. The dialog follows
 	 * a key derivation: the KeePassXC fixture's Argon2d took 4.4 to 4.9 seconds per load on a
@@ -2058,6 +2061,48 @@ final class ApplicationSteps
 				return findInternalFrameByTitle(internalFrameTitle) != null;
 			}
 		}, 10000);
+		UiTestSpeed.step();
+		return this;
+	}
+
+	/**
+	 * Opens a lethenon tool the way a user does since A1 of #804: from the wallet window, whose
+	 * "More ..." lists every tool the overview has no button of its own for. The wallet window is
+	 * opened first when it is not open yet; then its showing "More ..." is pressed, the entry with
+	 * the tool's title is chosen, and the tool's window is waited for.
+	 *
+	 * @param toolTitle
+	 *            the entry's text, which is also the title of the tool's window
+	 * @return these steps
+	 */
+	ApplicationSteps openLethenonTool(String toolTitle)
+	{
+		if (internalFrame(LETHENON_WALLET) == null)
+		{
+			openPluginTool(LETHENON_WALLET, LETHENON_WALLET);
+		}
+		javax.swing.JInternalFrame wallet = requireInternalFrame(LETHENON_WALLET);
+		GenericTypeMatcher<javax.swing.JButton> more = new GenericTypeMatcher<javax.swing.JButton>(
+			javax.swing.JButton.class, true)
+		{
+			@Override
+			protected boolean isMatching(javax.swing.JButton candidate)
+			{
+				return "More ...".equals(candidate.getText());
+			}
+		};
+		Pause.pause(new Condition("the wallet window shows \"More ...\"")
+		{
+			@Override
+			public boolean test()
+			{
+				return !robot.finder().findAll(wallet, more).isEmpty();
+			}
+		}, 10000);
+		javax.swing.JButton moreButton = robot.finder().find(wallet, more);
+		SwingUtilities.invokeLater(moreButton::doClick);
+		chooseFromShowingPopup(toolTitle);
+		requireInternalFrame(toolTitle);
 		UiTestSpeed.step();
 		return this;
 	}
