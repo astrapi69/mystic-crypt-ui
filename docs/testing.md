@@ -514,8 +514,9 @@ Triggers: push to `master`, `develop` or `hotfix/**`, and pull requests against 
 Runner: `ubuntu-latest`, Temurin JDK 25, `gradle/actions/setup-gradle` v5.0.2.
 
 Since 2026-11-23 the required check `build` runs the compile (the end-to-end sources included), the unit tests,
-Spotless and the plugin builds; the three end-to-end suites run in `e2e.yml` ("UI tests") on pull requests,
-after every merge, nightly and by hand, and no merge waits for them. The release gate runs every suite. What
+Spotless and the plugin builds; the three end-to-end suites run in `e2e.yml` ("UI tests") after every merge,
+nightly, on a pull request into a hotfix branch and by hand, and no merge into develop waits for them; since
+2026-12-10 a pull request into develop does not run them. The release gate runs every suite. What
 follows describes the task graph of a full local `./gradlew build`, which `make build-full` runs. From
 `./gradlew build --dry-run`, the task graph is, in order:
 

@@ -1,14 +1,18 @@
 # The three end-to-end suites (e2eTest, e2eLockTest, e2eKdbxTest): the Swing UI tests, each on a display of its own.
 # They used to run inside the required job "build" of gradle.yml and made every merge wait 40 minutes. Since the
-# maintainer's decision of 2026-11-23 no merge waits for them: they run on every pull request, after every merge and
-# every night, and a red run on develop is fixed before anything else, or the pull request that caused it is reverted.
+# maintainer's decision of 2026-11-23 no merge waits for them, and since his decision of 2026-12-10 no pull request
+# into develop runs them: a full run takes about 45 minutes (run 48319026385) and no merge read its result. They run
+# after every merge into develop or a hotfix branch, every night and by hand; a red run on develop is fixed before
+# anything else, or the pull request that caused it is reverted. A pull request that changes the user interface or a
+# UI test starts them on its branch before it merges: gh workflow run e2e.yml --ref <branch> -f force=false
 # The release gate runs every suite before a tag: this workflow and gradle.yml, each started by hand with force.
 
 name: UI tests
 
 on:
+  # only into a hotfix branch: a hotfix is a release in the making, and its merge waits for every check
   pull_request:
-    branches: [ master, develop, 'hotfix/**' ]
+    branches: [ 'hotfix/**' ]
   push:
     branches: [ develop, 'hotfix/**' ]
   # A manual run is the release gate's end-to-end part in Actions (the maintainer's decision of 2026-11-25), forced by

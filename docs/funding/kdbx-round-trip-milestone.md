@@ -31,7 +31,8 @@ Each of the four points the application names, with the evidence for it:
 
 The acceptance the application set - "A KDBX file imported and exported again compares equal on
 identity, timestamps and entry count. The test is in the repository and runs in CI." - is what that
-test asserts, in CI, on every pull request that can affect it.
+test asserts, in CI: after every merge into develop, every night and in the gate before every release
+(until 2026-12-10 also on every pull request).
 
 ## The scope
 
