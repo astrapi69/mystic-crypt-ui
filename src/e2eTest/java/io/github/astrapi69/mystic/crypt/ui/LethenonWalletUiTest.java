@@ -136,6 +136,18 @@ class LethenonWalletUiTest extends AbstractUiTest
 		application.openLethenonTool("Show a Balance");
 		assertTrue(application.internalFrame("Show a Balance") != null,
 			"the overview's \"More ...\" opens the tools without a button of their own (A1 of #804)");
+		JInternalFrameFixture balance = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Show a Balance"));
+		assertEquals("lethenon wallet (testnet), from the vault", textOf(balance, "txtFromWallet"),
+			"the balance window reads the wallet in the vault, not a file (A2.3 of #804)");
+		assertFalse(
+			GuiActionRunner
+				.execute(
+					() -> robot.finder()
+						.findByName(balance.target(), "txtWalletFile", java.awt.Component.class,
+							false)
+						.isVisible()),
+			"no wallet file field while the vault holds the wallet (A2.3 of #804)");
 	}
 
 	/**
