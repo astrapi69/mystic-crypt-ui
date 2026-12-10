@@ -189,10 +189,16 @@ gh workflow run verification-metadata.yml --ref <branch>
 ```
 
 The run uploads the file as the artifact `verification-metadata`. `gh run download <run id> -n verification-metadata`
-fetches it, and it replaces `gradle/verification-metadata.xml` in a commit of the same pull request. The file is
+fetches it, and it replaces `gradle/verification-metadata.xml` in a commit of the same pull request. Its entries are
 written from nothing each time, so it holds what the build resolves today and no version it once used. Read the
 diff before the commit: a changed checksum of an artifact whose version did not change means that the repository
 serves other bytes for it than it did, and that is what the file exists to show.
+
+The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is
+verified, and it names two file name patterns that are trusted without a check: `-sources.jar` and `-javadoc.jar`.
+No build downloads those, so the file has no entry for them, and an IDE that fetches them on import can fail on
+them (Gradle's manual, "Securing Dependencies", "Skipping Javadocs and Sources"). The price is the one the manual
+names: a sources or javadoc jar could be replaced without Gradle noticing. Neither is on a class path of a build.
 
 A pull request that changes what the build downloads writes the file again: a version in
 `gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose

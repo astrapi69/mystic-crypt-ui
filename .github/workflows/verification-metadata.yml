@@ -42,9 +42,13 @@ jobs:
         with:
           cache-disabled: true
           dependency-graph: generate
-      - name: Write the file from nothing
-        # From nothing: writing adds to a file that exists and never removes an entry, so a file written on top of
-        # the old one would keep every version the build once used.
+      - name: Write the entries from nothing, under the configuration the file has
+        # The entries from nothing: writing adds to a file that exists and never removes an entry, so a file written
+        # on top of the old one would keep every version the build once used. The <components> block is therefore
+        # removed first. The <configuration> above it stays: it is the part a hand writes (what is verified, and the
+        # two file name patterns that are trusted without a check, the sources and javadoc jars an IDE fetches and
+        # no build downloads), and Gradle copies it into the file it writes. A file without the block Gradle writes
+        # stops the step, and so does a missing file: its configuration would be gone with it.
         #
         # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
         # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
@@ -61,12 +65,17 @@ jobs:
         #
         # A file without an artifact is no result: the step fails instead of uploading it
         run: |
-          rm -f gradle/verification-metadata.xml
+          sed -i '/^ *<components>$/,/^ *<\/components>$/d' gradle/verification-metadata.xml
+          if grep -q '<component' gradle/verification-metadata.xml; then
+            echo "the entries could not be removed: the file has no <components> block of the shape Gradle writes"
+            exit 1
+          fi
           ./gradlew --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck runtimeLicences
           components="$(grep -c '<component ' gradle/verification-metadata.xml || true)"
           artifacts="$(grep -c '<artifact ' gradle/verification-metadata.xml || true)"
+          trusted="$(grep -c '<trust ' gradle/verification-metadata.xml || true)"
           {
-            echo "gradle/verification-metadata.xml: $components components, $artifacts artifacts"
+            echo "gradle/verification-metadata.xml: $components components, $artifacts artifacts, $trusted trusted patterns"
             sha256sum gradle/verification-metadata.xml
           } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$artifacts" -eq 0 ]; then
