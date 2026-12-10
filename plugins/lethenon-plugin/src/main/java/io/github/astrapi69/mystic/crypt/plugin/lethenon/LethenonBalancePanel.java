@@ -80,7 +80,7 @@ public class LethenonBalancePanel extends JPanel
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
 
-	private final Locale locale = Locale.getDefault();
+	private Locale locale = Locale.getDefault();
 
 	private final JMTextField txtChainFile = new JMTextField(34);
 
@@ -144,8 +144,25 @@ public class LethenonBalancePanel extends JPanel
 	 */
 	LethenonBalancePanel(final ChainConversionConsent consent)
 	{
+		this(consent, LethenonVault.current(), Locale.getDefault());
+	}
+
+	/**
+	 * Instantiates a new {@link LethenonBalancePanel} over the given vault
+	 *
+	 * @param consent
+	 *            whom to ask before a chain file is converted
+	 * @param vault
+	 *            the plugin's view of the vault
+	 * @param locale
+	 *            the language of the window
+	 */
+	LethenonBalancePanel(final ChainConversionConsent consent, final LethenonVault vault,
+		final Locale locale)
+	{
 		super(ToolForm.newLayout());
 		this.consent = consent;
+		this.locale = locale;
 		String account = text("lethenon.balance.tooltip.account",
 			"one of your accounts; somebody can pay you here directly, but your address keeps "
 				+ "payments private, so give the address");

@@ -51,13 +51,14 @@ import io.github.astrapi69.lethenon.Replay;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
+import io.github.astrapi69.lethenon.WalletFile;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
- * Mining, sweeping and the mining node with the wallet in the vault (#706): each window names the
- * wallet the overview shows instead of a wallet file, acts with it unsealed in memory, and
- * overwrites the password; the shared {@link WalletRow} shows the file field again while the
- * overview shows no wallet.
+ * Mining, sweeping, the mining node and the balance with the wallet in the vault (#706, A2.3 of
+ * #804): each window names the wallet the overview shows instead of a wallet file, acts with it
+ * unsealed in memory, and overwrites the password; the shared {@link WalletRow} shows the file
+ * field again while the overview shows no wallet.
  */
 class VaultWalletWindowsTest
 {
@@ -149,6 +150,28 @@ class VaultWalletWindowsTest
 	}
 
 	@Test
+	@DisplayName("the balance window reads what the vault's wallet holds, not a wallet file, and the password is overwritten (A2.3 of #804)")
+	void theBalanceWindow_readsTheVaultWallet() throws Exception
+	{
+		LethenonBalancePanel panel = new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
+			Locale.ENGLISH);
+		assertTheVaultWalletIsNamed(panel);
+		panel.getModelObject().setChainFile(chainFile.toString());
+		panel.getModelObject().setWalletFile(directory.resolve("no-wallet-file-here").toString());
+		char[] typed = password.clone();
+		panel.getModelObject().setPassword(typed);
+
+		panel.onShow();
+
+		assertEquals(
+			"You hold 3.00000000 LETH, and 5.00000000 LETH came to your address and "
+				+ "waits for a sweep.",
+			panel.getModelObject().getAnswer(), panel.getModelObject().getResultText());
+		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress());
+		assertArrayEquals(new char[typed.length], typed);
+	}
+
+	@Test
 	@DisplayName("the node window names the vault's wallet for the blocks it mines")
 	void theNodeWindow_namesTheVaultWallet()
 	{
@@ -169,5 +192,28 @@ class VaultWalletWindowsTest
 
 		assertTrue(Windows.component(panel, "txtWalletFile", Component.class).isVisible());
 		assertFalse(Windows.component(panel, "txtFromWallet", Component.class).isVisible());
+	}
+
+	@Test
+	@DisplayName("while the overview shows no wallet, the balance window reads the wallet file (A2.3 of #804)")
+	void withoutAVaultWallet_theBalanceWindowReadsTheWalletFile() throws Exception
+	{
+		vault.choose(null);
+		Path walletFile = directory.resolve("wallet.lethenon-wallet");
+		WalletFile.write(walletFile, wallet, password.clone());
+		LethenonBalancePanel panel = new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
+			Locale.ENGLISH);
+		assertTrue(Windows.component(panel, "txtWalletFile", Component.class).isVisible());
+		assertFalse(Windows.component(panel, "txtFromWallet", Component.class).isVisible());
+		panel.getModelObject().setChainFile(chainFile.toString());
+		panel.getModelObject().setWalletFile(walletFile.toString());
+		char[] typed = password.clone();
+		panel.getModelObject().setPassword(typed);
+
+		panel.onShow();
+
+		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress(),
+			panel.getModelObject().getResultText());
+		assertArrayEquals(new char[typed.length], typed);
 	}
 }
