@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultComboBoxModel;
@@ -163,6 +164,11 @@ public class LethenonWalletPanel extends JPanel
 	/** Stops following the vault's wallet, when the window closes */
 	private final transient Runnable unfollow;
 
+	/**
+	 * Opens the window of a tool beside this one: Send, Mine, Sync and every "More ..." (#804 A1)
+	 */
+	private final transient Consumer<LethenonTool> toolOpener;
+
 	/** The balance of the wallet shown, null until it is read */
 	private transient AccountsBalance balance;
 
@@ -212,11 +218,33 @@ public class LethenonWalletPanel extends JPanel
 	LethenonWalletPanel(final LethenonVault vault, final Locale locale, final Executor background,
 		final Executor ui)
 	{
+		this(vault, locale, background, ui, ToolWindows::open);
+	}
+
+	/**
+	 * Instantiates a new {@link LethenonWalletPanel} that opens the windows of its tools through
+	 * the given opener (#804 A1)
+	 *
+	 * @param vault
+	 *            the plugin's view of the vault
+	 * @param locale
+	 *            the language of the window
+	 * @param background
+	 *            where the chain is replayed and scanned
+	 * @param ui
+	 *            where a result is shown
+	 * @param toolOpener
+	 *            opens the window of a tool beside this one
+	 */
+	LethenonWalletPanel(final LethenonVault vault, final Locale locale, final Executor background,
+		final Executor ui, final Consumer<LethenonTool> toolOpener)
+	{
 		super(new MigLayout("fillx, insets 0, gap 0, wrap 1", "[grow,fill]", "[][]push"));
 		this.vault = vault;
 		this.background = background;
 		this.ui = ui;
 		this.locale = locale;
+		this.toolOpener = toolOpener;
 		backup = new LethenonBackupPanel(vault, locale, this::refresh);
 		txtAddress.setToolTipText(text("lethenon.wallet.tooltip.address",
 			"your address: give it to whoever pays you; it is public and opens nothing"));
