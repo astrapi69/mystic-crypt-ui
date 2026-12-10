@@ -26,12 +26,8 @@ defaults:
 jobs:
   write:
     name: write the verification metadata
-    timeout-minutes: 60
+    timeout-minutes: 30
     runs-on: ubuntu-latest
-
-    env:
-      # Without the configuration cache: the file is written from what this very invocation resolves
-      WRITE: --write-verification-metadata sha256 --no-configuration-cache
 
     steps:
       - name: Checkout sources
@@ -44,62 +40,39 @@ jobs:
       - name: Setup Gradle, without a cache and with the dependency graph plugin
         # v5.0.2, not v6, as in gradle.yml. No cache: every artifact is downloaded for this run, so a checksum is
         # the one of what the repository serves today and not of what an earlier run left behind. The dependency
-        # graph plugin is applied to every invocation below, as dependency-submission.yml applies it, so that the
+        # graph plugin is applied to the invocation below, as dependency-submission.yml applies it, so that the
         # file knows the plugin too; nothing is submitted
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           cache-disabled: true
           dependency-graph: generate
-      - name: Write the host's file from nothing
+      - name: Write the file from nothing
         # From nothing: writing adds to a file that exists and never removes an entry, so a file written on top of
-        # the old one would keep every version the build once used
+        # the old one would keep every version the build once used.
+        #
+        # help makes Gradle resolve every configuration of the build, and spotlessCheck adds the formatter, which
+        # Spotless resolves only when its task runs. Measured in run 48579204602, which wrote the first file: 625
+        # artifacts after help, 671 after spotlessCheck, and no more after assemble and the classes of every source
+        # set. Without the configuration cache, since the file is written from what this invocation resolves.
+        #
+        # A file without an artifact is no result: the step fails instead of uploading it
         run: |
-          count() {
-            printf '%s: %s components, %s artifacts, %s bytes\n' "$1" "$(grep -c '<component ' "$2")" \
-              "$(grep -c '<artifact ' "$2")" "$(wc -c < "$2")" | tee -a "$GITHUB_STEP_SUMMARY"
-          }
-          out="$RUNNER_TEMP/measurement"
-          mkdir -p "$out"
           rm -f gradle/verification-metadata.xml
-          ./gradlew $WRITE help
-          count "host after help" gradle/verification-metadata.xml
-          cp gradle/verification-metadata.xml "$out/host-1-help.xml"
-          ./gradlew $WRITE spotlessCheck
-          count "host after spotlessCheck" gradle/verification-metadata.xml
-          cp gradle/verification-metadata.xml "$out/host-2-spotless.xml"
-          ./gradlew $WRITE assemble testClasses e2eTestClasses e2eLockClasses e2eKdbxClasses
-          count "host after assemble and the classes of every test source set" gradle/verification-metadata.xml
-          cp gradle/verification-metadata.xml "$out/host-3-assemble.xml"
-          sha256sum gradle/verification-metadata.xml | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Upload the host's file
+          ./gradlew --write-verification-metadata sha256 --no-configuration-cache help spotlessCheck
+          components="$(grep -c '<component ' gradle/verification-metadata.xml || true)"
+          artifacts="$(grep -c '<artifact ' gradle/verification-metadata.xml || true)"
+          {
+            echo "gradle/verification-metadata.xml: $components components, $artifacts artifacts"
+            sha256sum gradle/verification-metadata.xml
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$artifacts" -eq 0 ]; then
+            echo "the file names no artifact: nothing was resolved"
+            exit 1
+          fi
+      - name: Upload the file
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-metadata
           path: gradle/verification-metadata.xml
-          if-no-files-found: error
-          retention-days: 14
-      - name: Measure the plugin builds (measurement only)
-        # every plugin build is a Gradle build of its own, with a root of its own: what would its file hold?
-        run: |
-          count() {
-            printf '%s: %s components, %s artifacts, %s bytes\n' "$1" "$(grep -c '<component ' "$2")" \
-              "$(grep -c '<artifact ' "$2")" "$(wc -c < "$2")" | tee -a "$GITHUB_STEP_SUMMARY"
-          }
-          out="$RUNNER_TEMP/measurement"
-          # the first build that is checked against the host's file: it publishes the host the plugins compile against
-          ./gradlew publishToMavenLocal -x test
-          for build in plugins/*/build.gradle; do
-            plugin="$(basename "$(dirname "$build")")"
-            rm -f "plugins/$plugin/gradle/verification-metadata.xml"
-            ./gradlew -p "plugins/$plugin" $WRITE help spotlessCheck
-            count "$plugin" "plugins/$plugin/gradle/verification-metadata.xml"
-            cp "plugins/$plugin/gradle/verification-metadata.xml" "$out/$plugin.xml"
-          done
-      - name: Upload the measurement (measurement only)
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: verification-metadata-measurement
-          path: ${{ runner.temp }}/measurement
           if-no-files-found: error
           retention-days: 14
