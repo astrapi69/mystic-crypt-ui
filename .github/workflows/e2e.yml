@@ -5,7 +5,8 @@
 # after every merge into develop or a hotfix branch, every night and by hand; a red run on develop is fixed before
 # anything else, or the pull request that caused it is reverted. A pull request that changes the user interface or a
 # UI test starts them on its branch before it merges: gh workflow run e2e.yml --ref <branch> -f force=false
-# The release gate runs every suite before a tag: this workflow and gradle.yml, each started by hand with force.
+# The release gate runs every suite before a tag: this workflow and gradle.yml, each started by hand with force,
+# beside the double build of reproducible-build.yml.
 
 name: UI tests
 

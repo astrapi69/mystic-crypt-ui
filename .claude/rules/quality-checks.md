@@ -23,7 +23,7 @@
   Surviving mutants in critical code (crypto, vault format, key handling): add tests
   immediately. In trivial code (formatting, logging): ignore or document.
 - Three heavy workflows stay on pull requests behind their path filters (the maintainer's decision of 2026-12-10,
-  AG-093): `mutation.yml`; `reproducible-build.yml`, which otherwise runs by hand only; and
+  AG-093): `mutation.yml`; `reproducible-build.yml`, which otherwise runs in the release gate and by hand; and
   `lethenon-plugin-platforms.yml`, which also runs after a merge that touches the same paths.
   `windows-launchers.yml` is path-filtered too and takes under a minute. No other heavy suite runs on a pull
   request into `develop`, and no agent widens or removes these filters: both are the maintainer's decision. CodeQL
