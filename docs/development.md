@@ -177,10 +177,10 @@ starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch
 ## Dependency verification
 
 `gradle/verification-metadata.xml` holds the SHA-256 of every artifact the host build downloads: the libraries
-with their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings and the
-dependency graph plugin of `dependency-submission.yml`. Gradle compares every download with it and stops the build
-at an artifact that is not in the file or has another checksum (#1109). The plugin builds are Gradle builds of
-their own and have no such file yet.
+with their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the
+POMs `runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`.
+Gradle compares every download with it and stops the build at an artifact that is not in the file or has another
+checksum (#1109). The plugin builds are Gradle builds of their own and have no such file yet.
 
 Gradle writes the file, on a runner and from an empty Gradle home, never a hand and never a developer's machine:
 
@@ -197,7 +197,14 @@ serves other bytes for it than it did, and that is what the file exists to show.
 A pull request that changes what the build downloads writes the file again: a version in
 `gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose
 `setup-gradle` chooses the version of the dependency graph plugin. Until it does, the required check `build` fails
-at the first artifact the file does not know and names it.
+at the first artifact the file does not know and names it. A task that downloads only when it runs, as
+`spotlessCheck` and `runtimeLicences` do, is named in the workflow's invocation, because the file is written from
+what that invocation resolves; a new task of that kind is added there.
+
+A verified build needs the POM and module files themselves, where a build without the file is content with what
+Gradle remembers of them. A job whose restored Gradle cache no longer holds them downloads them again, so a
+repository that does not answer can fail a build that would otherwise not have asked it; such a run is started
+again.
 
 A candidate of a family library that is published only to `~/.m2` is not in the file. `make bump-check` with
 `-PuseMavenLocal` therefore takes Gradle's option that reports a mismatch without stopping the build

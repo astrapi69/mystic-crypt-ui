@@ -50,15 +50,22 @@ jobs:
         # From nothing: writing adds to a file that exists and never removes an entry, so a file written on top of
         # the old one would keep every version the build once used.
         #
-        # help makes Gradle resolve every configuration of the build, and spotlessCheck adds the formatter, which
-        # Spotless resolves only when its task runs. Measured in run 48579204602, which wrote the first file: 625
-        # artifacts after help, 671 after spotlessCheck, and no more after assemble and the classes of every source
-        # set. Without the configuration cache, since the file is written from what this invocation resolves.
+        # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
+        # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
+        # every runtime module and of its parents (gradle/runtime-licences.gradle), where Gradle otherwise reads the
+        # module file. Measured: 625 artifacts after help, 671 after spotlessCheck (run 48579204602), 729 after
+        # runtimeLicences, and no more after buildHealth, createAllDependendiesJar, javadoc (run 48586591415) or
+        # assemble and the classes of every source set (run 48579204602). A task that starts to download when it
+        # runs is added here; the build that fails for it names the artifact.
+        #
+        # --rerun-tasks, because a task that is up to date downloads nothing: in a workspace that had run both
+        # tasks before, the same invocation wrote 694 artifacts (run 48586591415). Without the configuration cache,
+        # since the file is written from what this invocation resolves.
         #
         # A file without an artifact is no result: the step fails instead of uploading it
         run: |
           rm -f gradle/verification-metadata.xml
-          ./gradlew --write-verification-metadata sha256 --no-configuration-cache help spotlessCheck
+          ./gradlew --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck runtimeLicences
           components="$(grep -c '<component ' gradle/verification-metadata.xml || true)"
           artifacts="$(grep -c '<artifact ' gradle/verification-metadata.xml || true)"
           {
