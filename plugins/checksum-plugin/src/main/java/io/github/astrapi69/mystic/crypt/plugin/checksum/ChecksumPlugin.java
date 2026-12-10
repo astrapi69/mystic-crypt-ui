@@ -30,16 +30,23 @@ import org.pf4j.Plugin;
 import org.pf4j.PluginWrapper;
 
 /**
- * Main class of the internal checksum plugin. The legacy {@code (PluginWrapper wrapper)}
- * constructor is required: it is what {@code DefaultPluginFactory} instantiates plugin classes with
- * in pf4j, despite being marked deprecated in favor of a not-yet-standard {@code PluginContext}
- * alternative.
+ * Main class of the internal checksum plugin.
  */
 public class ChecksumPlugin extends Plugin
 {
 
 	private static final Logger LOGGER = Logger.getLogger(ChecksumPlugin.class.getName());
 
+	/**
+	 * Instantiates the plugin with the wrapper pf4j hands over. pf4j marks
+	 * {@code Plugin(PluginWrapper)} as deprecated in favor of a {@code PluginContext} that an
+	 * application brings itself; this one brings none, so the documented constructor stays and its
+	 * warning is silenced here (#1244, section 5 of docs/plugin-development.md)
+	 *
+	 * @param wrapper
+	 *            the plugin's wrapper, handed over by pf4j
+	 */
+	@SuppressWarnings("deprecation")
 	public ChecksumPlugin(PluginWrapper wrapper)
 	{
 		super(wrapper);

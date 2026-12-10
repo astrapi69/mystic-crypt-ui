@@ -48,11 +48,15 @@ public class LethenonPlugin extends Plugin
 	private static final String SQLITE_DRIVER = "org.sqlite.JDBC";
 
 	/**
-	 * Instantiates a new {@link LethenonPlugin}
+	 * Instantiates the plugin with the wrapper pf4j hands over. pf4j marks
+	 * {@code Plugin(PluginWrapper)} as deprecated in favor of a {@code PluginContext} that an
+	 * application brings itself; this one brings none, so the documented constructor stays and its
+	 * warning is silenced here (#1244, section 5 of docs/plugin-development.md)
 	 *
 	 * @param wrapper
 	 *            the plugin wrapper the host passes in
 	 */
+	@SuppressWarnings("deprecation")
 	public LethenonPlugin(PluginWrapper wrapper)
 	{
 		super(wrapper);

@@ -265,21 +265,27 @@ Read by `org.pf4j.PropertiesPluginDescriptorFinder`, which also understands `plu
 
 ## 5. The plugin class
 
-Minimal, and the constructor signature is not optional
-(`plugins/secret-sharing-plugin/src/main/java/.../SecretSharingPlugin.java`):
+Minimal (`plugins/secret-sharing-plugin/src/main/java/.../SecretSharingPlugin.java`):
 
 ```java
 /**
- * Main class of the internal secret sharing plugin. The legacy {@code (PluginWrapper wrapper)}
- * constructor is required: it is what {@code DefaultPluginFactory} instantiates plugin classes with
- * in pf4j 3.15.0, despite being marked deprecated in favor of a not-yet-standard
- * {@code PluginContext} alternative.
+ * Main class of the internal secret sharing plugin.
  */
 public class SecretSharingPlugin extends Plugin
 {
 
 	private static final Logger LOGGER = Logger.getLogger(SecretSharingPlugin.class.getName());
 
+	/**
+	 * Instantiates the plugin with the wrapper pf4j hands over. pf4j marks
+	 * {@code Plugin(PluginWrapper)} as deprecated in favor of a {@code PluginContext} that an
+	 * application brings itself; this one brings none, so the documented constructor stays and its
+	 * warning is silenced here (#1244, section 5 of docs/plugin-development.md)
+	 *
+	 * @param wrapper
+	 *            the plugin's wrapper, handed over by pf4j
+	 */
+	@SuppressWarnings("deprecation")
 	public SecretSharingPlugin(PluginWrapper wrapper)
 	{
 		super(wrapper);
@@ -299,6 +305,14 @@ public class SecretSharingPlugin extends Plugin
 
 }
 ```
+
+Write the constructor that takes a `PluginWrapper`: it is the one every plugin of this application
+has, and the one pf4j's `DefaultPluginFactory` looks for first. A constructor without arguments is
+taken only where that one is missing (`DefaultPluginFactory.createInstance`, read in the sources of
+pf4j 3.16.1 on 2026-12-10). pf4j marks `Plugin(PluginWrapper)` as deprecated in favor of a
+`PluginContext` that an application brings itself. This application brings none, so the constructor
+stays, and `@SuppressWarnings("deprecation")` on it keeps a warning nobody can act on out of the
+plugin's build (#1244).
 
 Do not put feature logic in `start()`. The extensions are constructed by pf4j when the host asks for
 them, and each one wires itself.
