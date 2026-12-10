@@ -44,10 +44,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The tools that start from the wallet window since A1 of #804: the overview's buttons Send, Sync
- * the chain and Mine, its "More ..." with Show a Balance, Sweep and the tools that need no wallet,
- * and the "More ..." of the empty view, which offers send, mine, balance and sweep for a wallet
- * file (decided on 2026-12-10). Each opens the window it opened from the menu before, beside the
- * wallet window.
+ * the chain and Mine, its "More ..." with Show a Balance, Sweep, the export of the wallet file (A7)
+ * and the tools that need no wallet, and the "More ..." of the empty view, which offers send, mine,
+ * balance and sweep for a wallet file (decided on 2026-12-10). Each opens the window it opened from
+ * the menu before, beside the wallet window.
  */
 class WalletWindowToolsTest
 {
@@ -97,11 +97,11 @@ class WalletWindowToolsTest
 	}
 
 	@Test
-	@DisplayName("the overview's \"More ...\" offers Show a Balance and Sweep, then the tools that need no wallet")
-	void theOverviewsMore_offersBalanceAndSweep_thenTheToolsWithoutAWallet()
+	@DisplayName("the overview's \"More ...\" offers Show a Balance, Sweep and the export of the wallet file, then the tools that need no wallet (A1, A7)")
+	void theOverviewsMore_offersBalanceSweepAndTheExport_thenTheToolsWithoutAWallet()
 	{
-		List<String> expected = new ArrayList<>(
-			List.of("Show a Balance", "Sweep One-Time Payments", SEPARATOR));
+		List<String> expected = new ArrayList<>(List.of("Show a Balance", "Sweep One-Time Payments",
+			"Export the wallet file ...", SEPARATOR));
 		expected.addAll(WITHOUT_A_WALLET);
 
 		assertEquals(expected, entriesOf(more(window(), "btnMore")));
