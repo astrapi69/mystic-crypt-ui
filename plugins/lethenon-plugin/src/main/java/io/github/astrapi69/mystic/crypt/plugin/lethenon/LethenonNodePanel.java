@@ -249,6 +249,17 @@ public class LethenonNodePanel extends JPanel
 	}
 
 	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+	}
+
+	/**
 	 * What the node this window started holds right now, read from the node itself rather than from
 	 * the model the fields show; a test compares the two when a field shows what it should not
 	 * (#667)

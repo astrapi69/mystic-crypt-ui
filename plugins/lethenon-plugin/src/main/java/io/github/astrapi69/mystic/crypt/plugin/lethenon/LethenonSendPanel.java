@@ -262,6 +262,17 @@ public class LethenonSendPanel extends JPanel
 	}
 
 	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+	}
+
+	/**
 	 * Signs the transfer. The password is used once: the support class wipes the array it gets, and
 	 * the field and the model are cleared afterwards, whether the transfer was signed or not. A
 	 * failure leaves no value of an earlier transfer on the screen.

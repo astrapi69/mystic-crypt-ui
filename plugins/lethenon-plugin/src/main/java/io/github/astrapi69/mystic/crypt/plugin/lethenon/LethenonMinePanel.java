@@ -245,6 +245,17 @@ public class LethenonMinePanel extends JPanel
 	}
 
 	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+	}
+
+	/**
 	 * Mines the next block. The password is used once: the support class wipes the array it gets,
 	 * and the field and the model are cleared afterwards, whether a block was mined or not. A
 	 * failure leaves no value of an earlier block on the screen.

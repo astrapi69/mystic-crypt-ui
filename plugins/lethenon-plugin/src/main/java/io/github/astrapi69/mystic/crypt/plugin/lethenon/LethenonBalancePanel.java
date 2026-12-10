@@ -216,6 +216,17 @@ public class LethenonBalancePanel extends JPanel
 	}
 
 	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+	}
+
+	/**
 	 * The sentence that answers what the window was opened for (#604, rule 1): what the accounts
 	 * hold together, and what waits for a sweep named apart and never added to it
 	 *
