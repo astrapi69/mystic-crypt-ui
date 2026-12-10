@@ -11,10 +11,6 @@ name: Dependency verification metadata
 
 on:
   workflow_dispatch:
-  # MEASUREMENT ONLY, removed before the merge: a workflow that is not on the default branch yet cannot be started
-  # by hand, so the pull request that adds it runs it on its own pushes
-  push:
-    branches: [ 'chore/1109-dependency-verification-sha256' ]
 
 permissions:
   contents: read
@@ -58,9 +54,10 @@ jobs:
         # assemble and the classes of every source set (run 48579204602). A task that starts to download when it
         # runs is added here; the build that fails for it names the artifact.
         #
-        # --rerun-tasks, because a task that is up to date downloads nothing: in a workspace that had run both
-        # tasks before, the same invocation wrote 694 artifacts (run 48586591415). Without the configuration cache,
-        # since the file is written from what this invocation resolves.
+        # --rerun-tasks, because a task that does not execute downloads nothing: in a workspace that had run these
+        # tasks before, the Spotless tasks came from the build cache or were up to date, and the same invocation
+        # wrote 694 artifacts (run 48586591415). Without the configuration cache, since the file is written from
+        # what this invocation resolves.
         #
         # A file without an artifact is no result: the step fails instead of uploading it
         run: |
