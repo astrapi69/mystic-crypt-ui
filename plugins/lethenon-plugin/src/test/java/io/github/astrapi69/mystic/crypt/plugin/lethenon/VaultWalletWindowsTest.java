@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,15 +119,16 @@ class VaultWalletWindowsTest
 			Locale.ENGLISH);
 		assertTheVaultWalletIsNamed(panel);
 		panel.getModelObject().setChainFile(chainFile.toString());
-		char[] typed = password.clone();
-		panel.getModelObject().setPassword(typed);
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 		Amount before = ed25519Balance();
 
 		panel.onMine();
 
 		assertEquals(4, new ChainFile(chainFile).require().size(), textOf(panel, "lblResult"));
 		assertTrue(ed25519Balance().compareTo(before) > 0, "the reward went to the vault's wallet");
-		assertArrayEquals(new char[typed.length], typed);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -140,13 +140,14 @@ class VaultWalletWindowsTest
 		assertTheVaultWalletIsNamed(panel);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setFee("0.1");
-		char[] typed = password.clone();
-		panel.getModelObject().setPassword(typed);
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 
 		panel.onSweep();
 
 		assertEquals("4.90000000 LETH", textOf(panel, "txtSwept"));
-		assertArrayEquals(new char[typed.length], typed);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -158,8 +159,8 @@ class VaultWalletWindowsTest
 		assertTheVaultWalletIsNamed(panel);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(directory.resolve("no-wallet-file-here").toString());
-		char[] typed = password.clone();
-		panel.getModelObject().setPassword(typed);
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 
 		panel.onShow();
 
@@ -168,7 +169,8 @@ class VaultWalletWindowsTest
 				+ "waits for a sweep.",
 			panel.getModelObject().getAnswer(), panel.getModelObject().getResultText());
 		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress());
-		assertArrayEquals(new char[typed.length], typed);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -207,13 +209,14 @@ class VaultWalletWindowsTest
 		assertFalse(Windows.component(panel, "txtFromWallet", Component.class).isVisible());
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		char[] typed = password.clone();
-		panel.getModelObject().setPassword(typed);
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 
 		panel.onShow();
 
 		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress(),
 			panel.getModelObject().getResultText());
-		assertArrayEquals(new char[typed.length], typed);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 }

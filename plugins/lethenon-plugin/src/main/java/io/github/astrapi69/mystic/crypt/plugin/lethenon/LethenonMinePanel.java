@@ -30,9 +30,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.swing.BorderFactory;
@@ -51,7 +51,6 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
-import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -64,7 +63,7 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * on the event dispatch thread, as the other tools of this plugin do, so the window does not answer
  * while it mines: at the minimum difficulty that is a fraction of a second, every further bit of
  * difficulty doubles the expected attempts, and the attempts are capped at the command line's
- * default. The password is used once: wiped by the support class, cleared from the field
+ * default. The password is asked in a dialog at the click on Mine (A2.2 of #804) and is overwritten
  * afterwards, whether a block was mined or not.
  * <p>
  * Where the chain file does not exist yet, the block is a genesis block, and the window asks which
@@ -96,11 +95,12 @@ public class LethenonMinePanel extends JPanel
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
 
+	/** Whom to ask for the wallet's password at the click (A2.2 of #804) */
+	private transient PasswordQuestion passwordQuestion = PasswordQuestion.ASK;
+
 	private final JMTextField txtChainFile = new JMTextField(34);
 
 	private final JMTextField txtWalletFile = new JMTextField(34);
-
-	private final JMPasswordField txtPassword = new JMPasswordField(34);
 
 	private final JMComboBox<ChainKind, ComboBoxModel<ChainKind>> cbxChainKind = new JMComboBox<>(
 		new EnumComboBoxModel<>(ChainKind.class, ChainKind.TEST_NETWORK, Set.of()));
@@ -245,9 +245,21 @@ public class LethenonMinePanel extends JPanel
 	}
 
 	/**
-	 * Mines the next block. The password is used once: the support class wipes the array it gets,
-	 * and the field and the model are cleared afterwards, whether a block was mined or not. A
-	 * failure leaves no value of an earlier block on the screen.
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+		passwordQuestion = question;
+	}
+
+	/**
+	 * Mines the next block. The password is asked at the click and used once: it is overwritten
+	 * afterwards, whether a block was mined or not. A failure leaves no value of an earlier block
+	 * on the screen.
 	 */
 	void onMine()
 	{
@@ -260,20 +272,18 @@ public class LethenonMinePanel extends JPanel
 				showStatus(failure + ": " + ChainConversion.notConverted());
 				return;
 			}
-			char[] password = modelObject.getPassword();
 			Path walletFile = Path.of(modelObject.getWalletFile().trim());
-			MinedBlock mined;
-			try
+			MiningOrder order = new MiningOrder(chainFile, walletFile, modelObject.getChainKind(),
+				modelObject.getPun(), ATTEMPTS);
+			Optional<MinedBlock> block = walletRow.withAskedPassword(passwordQuestion, this,
+				text("lethenon.password.purpose.mine", "to mine a block for it"), walletFile,
+				source -> MiningSupport.mine(order, source, System.currentTimeMillis()));
+			if (block.isEmpty())
 			{
-				mined = MiningSupport.mine(
-					new MiningOrder(chainFile, walletFile, modelObject.getChainKind(),
-						modelObject.getPun(), ATTEMPTS),
-					walletRow.source(password, walletFile), System.currentTimeMillis());
+				showStatus(failure + ": " + PasswordQuestion.cancelled(locale));
+				return;
 			}
-			finally
-			{
-				Arrays.fill(password, '\0');
-			}
+			MinedBlock mined = block.get();
 			LethenonSettingsContribution.remember(Map.of(
 				LethenonSettingsContribution.KEY_CHAIN_FILE, chainFile.toString(),
 				LethenonSettingsContribution.KEY_WALLET_FILE, modelObject.getWalletFile().trim()));
@@ -291,8 +301,6 @@ public class LethenonMinePanel extends JPanel
 		}
 		finally
 		{
-			modelObject.setPassword(null);
-			txtPassword.setText("");
 			updateTheChoiceOfChain(modelObject.getChainFile());
 		}
 	}
@@ -410,7 +418,6 @@ public class LethenonMinePanel extends JPanel
 	{
 		txtChainFile.setName("txtChainFile");
 		txtWalletFile.setName("txtWalletFile");
-		txtPassword.setName("txtPassword");
 		cbxChainKind.setName("cbxChainKind");
 		cbxChainKind.setRenderer(new DefaultListCellRenderer()
 		{
@@ -439,8 +446,6 @@ public class LethenonMinePanel extends JPanel
 				+ "file yet, your block starts a new chain"));
 		txtWalletFile.setToolTipText(text("lethenon.mine.tooltip.wallet.file",
 			"your wallet file; the block pays its Ed25519 account"));
-		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
-			"the password of your wallet file; it is used once and then forgotten"));
 		cbxChainKind.setToolTipText(text("lethenon.mine.tooltip.chain.kind",
 			"which chain a new chain file starts; choose the test network to try things out. Once "
 				+ "the file exists, its first block decides, and this choice is closed"));
@@ -453,8 +458,6 @@ public class LethenonMinePanel extends JPanel
 	{
 		chainFileRow.addTo(this);
 		walletRow.addTo(this);
-		add(new JLabel(text("lethenon.input.label.password", "Password:")));
-		add(txtPassword, ToolForm.FIELD);
 		add(pnlBeforeYouStart, WIDE_HIDDEN_WITHOUT_ROOM);
 		add(new JLabel(text("lethenon.mine.label.chain.kind", "New chain:")));
 		add(cbxChainKind, OWN_WIDTH);
@@ -503,8 +506,6 @@ public class LethenonMinePanel extends JPanel
 			.setPropertyModel(LambdaModel.of(modelObject::getChainFile, modelObject::setChainFile));
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
-		txtPassword
-			.setPropertyModel(LambdaModel.of(modelObject::getPassword, modelObject::setPassword));
 		cbxChainKind
 			.setPropertyModel(LambdaModel.of(modelObject::getChainKind, modelObject::setChainKind));
 		txtPun.setPropertyModel(LambdaModel.of(modelObject::getPun, modelObject::setPun));

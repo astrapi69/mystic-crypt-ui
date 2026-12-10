@@ -157,7 +157,7 @@ class WrongVaultPasswordTest
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setPort("0");
 		panel.getModelObject().setMine(true);
-		panel.getModelObject().setPassword(ThrowawayPasswords.next());
+		panel.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 
 		panel.onStart();
 		long deadline = System.currentTimeMillis() + 30_000;
@@ -179,7 +179,7 @@ class WrongVaultPasswordTest
 		panel.getModelObject().setRecipient(recipient);
 		panel.getModelObject().setAmount("1");
 		panel.getModelObject().setFee("0.01");
-		panel.getModelObject().setPassword(password);
+		panel.askThePasswordWith(TypedPassword.typing(password));
 		panel.onSend();
 		return panel;
 	}
@@ -189,7 +189,7 @@ class WrongVaultPasswordTest
 		LethenonMinePanel panel = new LethenonMinePanel(ChainConversionConsent.ASK, vault,
 			Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
-		panel.getModelObject().setPassword(password);
+		panel.askThePasswordWith(TypedPassword.typing(password));
 		panel.onMine();
 		return panel;
 	}
@@ -200,7 +200,7 @@ class WrongVaultPasswordTest
 			Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setFee("0.1");
-		panel.getModelObject().setPassword(password);
+		panel.askThePasswordWith(TypedPassword.typing(password));
 		panel.onSweep();
 		return panel;
 	}
@@ -210,7 +210,7 @@ class WrongVaultPasswordTest
 		LethenonBalancePanel panel = new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
 			Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
-		panel.getModelObject().setPassword(password);
+		panel.askThePasswordWith(TypedPassword.typing(password));
 		panel.onShow();
 		return panel;
 	}

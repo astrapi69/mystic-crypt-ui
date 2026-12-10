@@ -134,7 +134,7 @@ class WalletFileSendAsksForItsNetworkTest
 			confirmation, Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.clone());
+		panel.askThePasswordWith(TypedPassword.typing(password));
 		panel.getModelObject().setRecipient(TransactionSigner
 			.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic()).toString());
 		panel.getModelObject().setAmount("1");

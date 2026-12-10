@@ -24,11 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
@@ -139,6 +142,46 @@ final class WalletRow
 	}
 
 	/**
+	 * Asks for the wallet's password at the click and runs one action with the wallet it opens
+	 * (A2.2 of #804). The password is overwritten once the action ends, whether it succeeded or not
+	 *
+	 * @param <T>
+	 *            what the action gives
+	 * @param question
+	 *            whom to ask
+	 * @param window
+	 *            the window that asks
+	 * @param purpose
+	 *            what the password is asked for, as the window says it
+	 * @param walletFile
+	 *            the wallet file, used only while the overview shows no wallet
+	 * @param action
+	 *            what is done with the wallet
+	 * @return what the action gave, or empty when the person cancelled the question
+	 * @throws IOException
+	 *             if the action cannot read or write a file
+	 */
+	<T> Optional<T> withAskedPassword(final PasswordQuestion question, final JComponent window,
+		final String purpose, final Path walletFile, final WalletAction<T> action)
+		throws IOException
+	{
+		Optional<char[]> asked = question.ask(window, purpose);
+		if (asked.isEmpty())
+		{
+			return Optional.empty();
+		}
+		char[] password = asked.get();
+		try
+		{
+			return Optional.of(action.with(source(password, walletFile)));
+		}
+		finally
+		{
+			Arrays.fill(password, '\0');
+		}
+	}
+
+	/**
 	 * Unseals the vault's wallet for one action. An empty password is asked for, not tried, and one
 	 * that does not open the wallet is refused as for a wallet file, with the wallet named and the
 	 * library's refusal as the cause: the refusal used to leave the click, and the window showed no
@@ -212,5 +255,26 @@ final class WalletRow
 	private String text(final String key, final String defaultValue)
 	{
 		return LethenonMessages.getString(key, defaultValue, locale);
+	}
+
+	/**
+	 * One action with the wallet a source opens
+	 *
+	 * @param <T>
+	 *            what the action gives
+	 */
+	@FunctionalInterface
+	interface WalletAction<T>
+	{
+		/**
+		 * Runs the action
+		 *
+		 * @param source
+		 *            where the wallet comes from
+		 * @return what the action gives
+		 * @throws IOException
+		 *             if the action cannot read or write a file
+		 */
+		T with(WalletSource source) throws IOException;
 	}
 }

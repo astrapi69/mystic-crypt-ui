@@ -147,7 +147,7 @@ class FailurePatternTest
 		LethenonBalancePanel panel = new LethenonBalancePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(ThrowawayPasswords.next());
+		panel.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 
 		panel.onShow();
 
@@ -168,7 +168,7 @@ class FailurePatternTest
 		LethenonMinePanel panel = new LethenonMinePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(ThrowawayPasswords.next());
+		panel.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 
 		panel.onMine();
 

@@ -54,7 +54,6 @@ public class LethenonNodePanelModel
 
 	private String walletFile = "";
 
-	private char[] password;
 
 	private String pun = LethenonMinePanelModel.DEFAULT_PUN;
 
@@ -132,15 +131,6 @@ public class LethenonNodePanelModel
 		this.walletFile = walletFile;
 	}
 
-	public char[] getPassword()
-	{
-		return password;
-	}
-
-	public void setPassword(char[] password)
-	{
-		this.password = password;
-	}
 
 	public String getPun()
 	{

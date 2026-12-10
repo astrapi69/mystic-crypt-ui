@@ -109,7 +109,7 @@ class RememberWhatWorkedTest
 		LethenonBalancePanel panel = new LethenonBalancePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		panel.askThePasswordWith(TypedPassword.typing(password.toCharArray()));
 
 		panel.onShow();
 
@@ -127,7 +127,7 @@ class RememberWhatWorkedTest
 		LethenonBalancePanel panel = new LethenonBalancePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(directory.resolve("typo.wallet").toString());
-		panel.getModelObject().setPassword(ThrowawayPasswords.next());
+		panel.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 
 		panel.onShow();
 
@@ -143,7 +143,7 @@ class RememberWhatWorkedTest
 		LethenonMinePanel panel = new LethenonMinePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		panel.askThePasswordWith(TypedPassword.typing(password.toCharArray()));
 
 		panel.onMine();
 
@@ -158,7 +158,7 @@ class RememberWhatWorkedTest
 		LethenonSendPanel panel = OnTheTestNetwork.sendPanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		panel.askThePasswordWith(TypedPassword.typing(password.toCharArray()));
 		panel.getModelObject().setRecipient(TransactionSigner
 			.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic()).toString());
 		panel.getModelObject().setAmount("1");
@@ -298,12 +298,12 @@ class RememberWhatWorkedTest
 		LethenonBalancePanel balance = new LethenonBalancePanel();
 		balance.getModelObject().setChainFile(chainFile.toString());
 		balance.getModelObject().setWalletFile(walletFile.toString());
-		balance.getModelObject().setPassword(password.toCharArray());
+		balance.askThePasswordWith(TypedPassword.typing(password.toCharArray()));
 		balance.onShow();
 		LethenonMinePanel mine = new LethenonMinePanel();
 		mine.getModelObject().setChainFile(chainFile.toString());
 		mine.getModelObject().setWalletFile(walletFile.toString());
-		mine.getModelObject().setPassword(password.toCharArray());
+		mine.askThePasswordWith(TypedPassword.typing(password.toCharArray()));
 		mine.onMine();
 
 		List<Path> written;

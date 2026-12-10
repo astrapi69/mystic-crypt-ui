@@ -27,10 +27,10 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -41,7 +41,6 @@ import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
-import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -65,9 +64,9 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * overview shows none, the wallet file (A2.3 of #804, through the {@link WalletRow} every window
  * that opens a wallet shares).
  * <p>
- * The password goes from the field into the model as a {@code char[]}, opens the wallet for this
- * read only, and is overwritten and cleared from the field afterwards. It appears in no text this
- * window shows and in no log.
+ * The password is asked in a dialog at the click on "Show my balance" (A2.2 of #804), opens the
+ * wallet for this read only, and is overwritten afterwards. It appears in no text this window shows
+ * and in no log.
  */
 public class LethenonBalancePanel extends JPanel
 {
@@ -85,13 +84,14 @@ public class LethenonBalancePanel extends JPanel
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
 
+	/** Whom to ask for the wallet's password at the click (A2.2 of #804) */
+	private transient PasswordQuestion passwordQuestion = PasswordQuestion.ASK;
+
 	private Locale locale = Locale.getDefault();
 
 	private final JMTextField txtChainFile = new JMTextField(34);
 
 	private final JMTextField txtWalletFile = new JMTextField(34);
-
-	private final JMPasswordField txtPassword = new JMPasswordField(34);
 
 	private final JMTextArea txtAnswer = AnswerFields.answerArea(text(
 		"lethenon.balance.tooltip.answer", "what your wallet holds, read from the chain just now"));
@@ -216,6 +216,18 @@ public class LethenonBalancePanel extends JPanel
 	}
 
 	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+		passwordQuestion = question;
+	}
+
+	/**
 	 * The sentence that answers what the window was opened for (#604, rule 1): what the accounts
 	 * hold together, and what waits for a sweep named apart and never added to it
 	 *
@@ -243,9 +255,9 @@ public class LethenonBalancePanel extends JPanel
 	}
 
 	/**
-	 * Reads the balance. The password is used once: the support class wipes the array it gets, and
-	 * the field and the model are cleared afterwards, whether the wallet opened or not. A failure
-	 * leaves no value of an earlier answer on the screen.
+	 * Reads the balance. The password is asked at the click and used once: it is overwritten
+	 * afterwards, whether the wallet opened or not. A failure leaves no value of an earlier answer
+	 * on the screen.
 	 */
 	void onShow()
 	{
@@ -258,8 +270,16 @@ public class LethenonBalancePanel extends JPanel
 				showStatus(failure + ": " + ChainConversion.notConverted());
 				return;
 			}
-			WalletBalance balance = balanceFromTheSource(chainFile);
-			showTheAnswer(balance);
+			Optional<WalletBalance> balance = walletRow.withAskedPassword(passwordQuestion, this,
+				text("lethenon.password.purpose.balance", "to read its balance"),
+				Path.of(modelObject.getWalletFile().trim()),
+				source -> WalletBalanceSupport.balance(chainFile, source));
+			if (balance.isEmpty())
+			{
+				showStatus(failure + ": " + PasswordQuestion.cancelled(locale));
+				return;
+			}
+			showTheAnswer(balance.get());
 			LethenonSettingsContribution.remember(Map.of(
 				LethenonSettingsContribution.KEY_CHAIN_FILE, chainFile.toString(),
 				LethenonSettingsContribution.KEY_WALLET_FILE, modelObject.getWalletFile().trim()));
@@ -273,28 +293,6 @@ public class LethenonBalancePanel extends JPanel
 		catch (IOException unreadable)
 		{
 			showFailure(failure + ": " + unreadable.getMessage(), unreadable);
-		}
-		finally
-		{
-			modelObject.setPassword(null);
-			txtPassword.setText("");
-		}
-	}
-
-	/**
-	 * Reads the balance of the vault's wallet, unsealed for this read only, or of the wallet file
-	 */
-	private WalletBalance balanceFromTheSource(final Path chainFile) throws IOException
-	{
-		char[] password = modelObject.getPassword();
-		try
-		{
-			return WalletBalanceSupport.balance(chainFile,
-				walletRow.source(password, Path.of(modelObject.getWalletFile().trim())));
-		}
-		finally
-		{
-			Arrays.fill(password, '\0');
 		}
 	}
 
@@ -372,7 +370,6 @@ public class LethenonBalancePanel extends JPanel
 	{
 		txtChainFile.setName("txtChainFile");
 		txtWalletFile.setName("txtWalletFile");
-		txtPassword.setName("txtPassword");
 		lblResult.setName("lblResult");
 		pnlDetails.setName("pnlDetails");
 		lblResult.setFont(lblResult.getFont().deriveFont(Font.BOLD));
@@ -381,16 +378,12 @@ public class LethenonBalancePanel extends JPanel
 				+ "asking anybody"));
 		txtWalletFile.setToolTipText(text("lethenon.balance.tooltip.wallet.file",
 			"the file with your keys, made when you created your wallet"));
-		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
-			"the password of your wallet file; it is used once and then forgotten"));
 	}
 
 	private void layOutTheInputs()
 	{
 		chainFileRow.addTo(this);
 		walletRow.addTo(this);
-		add(new JLabel(text("lethenon.input.label.password", "Password:")));
-		add(txtPassword, ToolForm.FIELD);
 		add(ToolForm.buttons(LethenonSwing.button("btnShowBalance",
 			text("lethenon.balance.button.show", "Show my balance"), event -> onShow(),
 			text("lethenon.balance.tooltip.show",
@@ -447,8 +440,6 @@ public class LethenonBalancePanel extends JPanel
 			.setPropertyModel(LambdaModel.of(modelObject::getChainFile, modelObject::setChainFile));
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
-		txtPassword
-			.setPropertyModel(LambdaModel.of(modelObject::getPassword, modelObject::setPassword));
 		AnswerFields.show(txtAddress, () -> LongValues.shortened(modelObject.getAddress(), locale));
 		txtAccounts.forEach((suite, field) -> AnswerFields.show(field,
 			() -> LongValues.shortened(modelObject.getAccount(suite), locale)));

@@ -74,7 +74,7 @@ import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 class LethenonMinePanelBindingTest
 {
 
-	private static final String PASSWORD = "correct horse battery staple";
+	private static final String PASSWORD = String.valueOf(ThrowawayPasswords.next());
 
 	@TempDir
 	File configurationDirectory;
@@ -201,14 +201,15 @@ class LethenonMinePanelBindingTest
 	}
 
 	@Test
-	@DisplayName("the password is gone from the model once the block was mined, and was in no text")
-	void mining_dropsThePassword() throws Exception
+	@DisplayName("the password typed at the click is overwritten once the block was mined, and was in no text")
+	void mining_overwritesThePassword() throws Exception
 	{
 		LethenonMinePanel panel = filledPanel(PASSWORD);
 
 		panel.onMine();
 
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 		assertFalse(textsOf(panel).stream().anyMatch(text -> text.contains(PASSWORD)));
 		assertFalse(panel.getModelObject().getResultText().contains(PASSWORD));
 	}
@@ -220,7 +221,7 @@ class LethenonMinePanelBindingTest
 		LethenonMinePanel panel = filledPanel(PASSWORD);
 		panel.onMine();
 		byte[] chainBefore = Files.readAllBytes(chainFile);
-		panel.getModelObject().setPassword("not the password at all".toCharArray());
+		typesAtTheClick(panel, "not the password at all");
 
 		panel.onMine();
 
@@ -236,7 +237,8 @@ class LethenonMinePanelBindingTest
 			result);
 		assertFalse(result.contains("not the password at all"), result);
 		assertArrayEquals(chainBefore, Files.readAllBytes(chainFile));
-		assertEquals(0, panel.getModelObject().getPassword().length);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -347,20 +349,7 @@ class LethenonMinePanelBindingTest
 	}
 
 	@Test
-	@DisplayName("replacing the password overwrites the array it replaces")
-	void setPassword_wipesTheReplacedArray()
-	{
-		LethenonMinePanelModel model = new LethenonMinePanelModel();
-		char[] first = "first".toCharArray();
-		model.setPassword(first);
-
-		model.setPassword("second".toCharArray());
-
-		assertArrayEquals(new char[5], first);
-	}
-
-	@Test
-	@DisplayName("declining to convert a chain file of 0.5.0 mines nothing, leaves the file as it was and wipes the password all the same (#581)")
+	@DisplayName("declining to convert a chain file of 0.5.0 mines nothing, leaves the file as it was and asks for no password (#581)")
 	void mining_onAnOldChainFile_thePersonDeclines_minesNothing() throws Exception
 	{
 		Path old = new File(directory, "old.lethenon").toPath();
@@ -369,8 +358,8 @@ class LethenonMinePanelBindingTest
 		LethenonMinePanel panel = new LethenonMinePanel((parent, file) -> false);
 		panel.getModelObject().setChainFile(old.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		char[] password = PASSWORD.toCharArray();
-		panel.getModelObject().setPassword(password);
+		TypedPassword question = TypedPassword.typing(PASSWORD.toCharArray());
+		panel.askThePasswordWith(question);
 
 		panel.onMine();
 
@@ -378,8 +367,7 @@ class LethenonMinePanelBindingTest
 			panel.getModelObject().getResultText());
 		assertArrayEquals(before, Files.readAllBytes(old), "the file stays as it was");
 		assertFalse(Files.exists(ChainFiles.legacyOf(old)), "nothing was converted");
-		assertArrayEquals(new char[password.length], password,
-			"the password is overwritten, not only dropped");
+		assertEquals(List.of(), question.purposes(), "a chain file left as it was needs no wallet");
 	}
 
 	private static ChainState stateOf(final Path file) throws Exception
@@ -387,12 +375,21 @@ class LethenonMinePanelBindingTest
 		return Replay.verify(new ChainFile(file).require()).finalState();
 	}
 
+	/** The answer to the password question at the window's next click (A2.2 of #804) */
+	private TypedPassword typed;
+
+	private void typesAtTheClick(final LethenonMinePanel panel, final String walletPassword)
+	{
+		typed = TypedPassword.typing(walletPassword.toCharArray());
+		panel.askThePasswordWith(typed);
+	}
+
 	private LethenonMinePanel filledPanel(final String password)
 	{
 		LethenonMinePanel panel = new LethenonMinePanel();
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
-		panel.getModelObject().setPassword(password.toCharArray());
+		typesAtTheClick(panel, password);
 		return panel;
 	}
 }

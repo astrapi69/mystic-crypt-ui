@@ -28,7 +28,6 @@ import java.awt.Component;
 import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -49,7 +48,6 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
-import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -68,8 +66,8 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * program for that file. A node outside this program that serves the file does not see a transfer
  * written into it and deletes it at its next block, which the window says next to the node field
  * before anything is sent (#814); this window writes no block. A local node answers at once, so the
- * handover runs in the window like the signing. The password goes from the field into the model as
- * a {@code char[]}, is wiped by the support class, and is cleared from the field afterwards,
+ * handover runs in the window like the signing. The password is asked in a dialog at the click on
+ * Send, after the questions about the network (A2.2 of #804), and is overwritten afterwards,
  * whether the transfer was signed or refused.
  * <p>
  * It answers in fields a child can read (#604): first one sentence in a larger font, "Sent:
@@ -93,11 +91,12 @@ public class LethenonSendPanel extends JPanel
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
 
+	/** Whom to ask for the wallet's password at the click (A2.2 of #804) */
+	private transient PasswordQuestion passwordQuestion = PasswordQuestion.ASK;
+
 	private final JMTextField txtChainFile = new JMTextField(34);
 
 	private final JMTextField txtWalletFile = new JMTextField(34);
-
-	private final JMPasswordField txtPassword = new JMPasswordField(34);
 
 	private final JMComboBox<SignatureSuite, ComboBoxModel<SignatureSuite>> cbxSuite = new JMComboBox<>(
 		new EnumComboBoxModel<>(SignatureSuite.class, SignatureSuite.ED25519, Set.of()));
@@ -262,9 +261,21 @@ public class LethenonSendPanel extends JPanel
 	}
 
 	/**
-	 * Signs the transfer. The password is used once: the support class wipes the array it gets, and
-	 * the field and the model are cleared afterwards, whether the transfer was signed or not. A
-	 * failure leaves no value of an earlier transfer on the screen.
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+		passwordQuestion = question;
+	}
+
+	/**
+	 * Signs the transfer. The password is asked at the click and used once: it is overwritten
+	 * afterwards, whether the transfer was signed or not. A failure leaves no value of an earlier
+	 * transfer on the screen.
 	 */
 	void onSend()
 	{
@@ -283,7 +294,15 @@ public class LethenonSendPanel extends JPanel
 					"you cancelled before anything was signed"));
 				return;
 			}
-			SentTransfer sent = sendFromTheSource(order);
+			Optional<SentTransfer> signed = walletRow.withAskedPassword(passwordQuestion, this,
+				text("lethenon.password.purpose.send", "to sign the transfer"), order.walletFile(),
+				source -> TransferSupport.send(order, source));
+			if (signed.isEmpty())
+			{
+				showStatus(failure + ": " + PasswordQuestion.cancelled(locale));
+				return;
+			}
+			SentTransfer sent = signed.get();
 			rememberWhatWorked(order);
 			showTheAnswer(sent);
 			setResult(sent.node().isEmpty()
@@ -299,11 +318,6 @@ public class LethenonSendPanel extends JPanel
 		catch (IOException unwritable)
 		{
 			showFailure(failure + ": " + unwritable.getMessage(), unwritable);
-		}
-		finally
-		{
-			modelObject.setPassword(null);
-			txtPassword.setText("");
 		}
 	}
 
@@ -339,20 +353,6 @@ public class LethenonSendPanel extends JPanel
 		return new MainNetworkTransfer(LethAmounts.format(amount, locale),
 			LethAmounts.format(fee, locale), LethAmounts.format(amount.plus(fee), locale),
 			order.recipient().trim());
-	}
-
-	/** Signs with the vault's wallet, unsealed for this send only, or with the wallet file */
-	private SentTransfer sendFromTheSource(final TransferOrder order) throws IOException
-	{
-		char[] password = modelObject.getPassword();
-		try
-		{
-			return TransferSupport.send(order, walletRow.source(password, order.walletFile()));
-		}
-		finally
-		{
-			Arrays.fill(password, '\0');
-		}
 	}
 
 	/** Opens or closes "Show details" */
@@ -483,7 +483,6 @@ public class LethenonSendPanel extends JPanel
 	{
 		txtChainFile.setName("txtChainFile");
 		txtWalletFile.setName("txtWalletFile");
-		txtPassword.setName("txtPassword");
 		cbxSuite.setName("cbxSuite");
 		cbxRecipientKind.setName("cbxRecipientKind");
 		txtRecipient.setName("txtRecipient");
@@ -533,8 +532,6 @@ public class LethenonSendPanel extends JPanel
 				+ "reads this file mines a block"));
 		txtWalletFile.setToolTipText(text("lethenon.send.tooltip.wallet.file",
 			"your wallet file; the money is paid from one of its accounts"));
-		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
-			"the password of your wallet file; it is used once and then forgotten"));
 		cbxSuite.setToolTipText(text("lethenon.send.tooltip.suite",
 			"which of your accounts pays: your wallet has one for each kind of signature"));
 		cbxRecipientKind.setToolTipText(text("lethenon.send.tooltip.recipient.kind",
@@ -568,8 +565,6 @@ public class LethenonSendPanel extends JPanel
 	{
 		chainFileRow.addTo(this);
 		walletRow.addTo(this);
-		add(new JLabel(text("lethenon.input.label.password", "Password:")));
-		add(txtPassword, ToolForm.FIELD);
 		add(new JLabel(text("lethenon.send.label.suite", "Pay from:")));
 		add(cbxSuite, OWN_WIDTH);
 		add(new JLabel(text("lethenon.send.label.recipient", "To:")));
@@ -624,8 +619,6 @@ public class LethenonSendPanel extends JPanel
 			.setPropertyModel(LambdaModel.of(modelObject::getChainFile, modelObject::setChainFile));
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
-		txtPassword
-			.setPropertyModel(LambdaModel.of(modelObject::getPassword, modelObject::setPassword));
 		cbxSuite.setPropertyModel(LambdaModel.of(modelObject::getSuite, modelObject::setSuite));
 		cbxRecipientKind.setPropertyModel(
 			LambdaModel.of(modelObject::getRecipientKind, modelObject::setRecipientKind));
