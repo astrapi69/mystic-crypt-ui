@@ -37,7 +37,7 @@ line in the Makefile (#911); `docs/development.md` says which to run for what.
   pre-push the private references check and the pull request check; the same references check runs as
   the tool hook of `.claude/settings.json` (`docs/development.md`, #1103)
 - `make izpack-installer` - installer
-- `make jacoco-report`, `./gradlew pitest` - coverage / mutation reports
+- `make jacoco-report` - coverage report; mutation testing runs in CI only (`mutation.yml`)
 - `make dependency-updates` - dependency currency check
 - `make gradle-update` - raises the Gradle wrapper to the newest stable Gradle, checked against the published
   checksums; before `make version-catalog-update`, each in a pull request of its own
