@@ -161,8 +161,11 @@ make publish-local
 
 `.github/workflows/gradle.yml` on every push and pull request, the required check `build`: `make plugins`,
 `make release-jar`, then the compile (the end-to-end sources included), the unit tests and Spotless.
-`.github/workflows/e2e.yml` runs the three end-to-end suites on every pull request, after every merge into
-develop or a hotfix branch, every night and by hand; no merge waits for it. `make build-full` runs both locally.
+`.github/workflows/e2e.yml` runs the three end-to-end suites after every merge into develop or a hotfix branch,
+every night, on a pull request into a hotfix branch and by hand; no merge into develop waits for it, and since
+2026-12-10 no pull request into develop runs it. A pull request that changes the user interface or a UI test
+starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch> -f force=false`.
+`make build-full` runs both locally.
 
 ## The Lethenon plugin
 
