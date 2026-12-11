@@ -67,7 +67,7 @@ as Ocean, its fix is ready for 8.17.
 | Dependencies | the dependency groups D to H, Renovate for every repository (#1123) |
 | Entries | #1120 a Wi-Fi QR code for an entry, #1122 whether "Remember key files" also keeps key file paths out of the vault |
 | Plugin API, see E2 | #1092 an API module of its own, #1093 the origin of plugin zips |
-| Follow-ups | #1091 OwnedDialogs goes once astrapi69/swing-base-components#29 is fixed, #1010 icons in the tree and in dialogs, #815 the application icon in dialogs, #962 the lost settings tab click |
+| Follow-ups | #1091 OwnedDialogs hands its dialogs to swing-base-components once astrapi69/swing-base-components#29 is fixed, #1010 icons in the tree and in dialogs, #815 the application icon in dialogs, #962 the lost settings tab click |
 
 Precondition: decision E4, so that 8.17 can take mystic-crypt 13.12.
 

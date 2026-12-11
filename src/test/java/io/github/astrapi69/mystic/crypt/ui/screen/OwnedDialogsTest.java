@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.ui.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -77,7 +78,7 @@ class OwnedDialogsTest
 	}
 
 	@Test
-	@DisplayName("the option dialog belongs to the caller's window and returns the option chosen")
+	@DisplayName("the option dialog belongs to the caller's window, returns the option chosen and is disposed then")
 	void theOptionDialog_belongsToTheCallersWindow() throws Exception
 	{
 		JPanel caller = new JPanel();
@@ -98,6 +99,9 @@ class OwnedDialogsTest
 		});
 
 		assertEquals(JOptionPane.OK_OPTION, chosen.get());
+		boolean[] displayable = new boolean[1];
+		SwingUtilities.invokeAndWait(() -> displayable[0] = dialog.isDisplayable());
+		assertFalse(displayable[0], "the dialog is disposed once it is answered");
 	}
 
 	private static JDialog awaitDialog(final String title) throws Exception
