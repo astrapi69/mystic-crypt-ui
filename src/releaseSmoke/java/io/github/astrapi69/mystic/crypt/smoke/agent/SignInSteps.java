@@ -128,8 +128,8 @@ final class SignInSteps
 
 	private void type(final DialogFixture dialog, final String name, final String text)
 	{
-		RealKeyboard.type(SwingSteps.named(robot, dialog.target(), name, JTextComponent.class),
-			text);
+		RealKeyboard.type(robot,
+			SwingSteps.named(robot, dialog.target(), name, JTextComponent.class), text);
 	}
 
 	private JButton button(final DialogFixture dialog, final String name)

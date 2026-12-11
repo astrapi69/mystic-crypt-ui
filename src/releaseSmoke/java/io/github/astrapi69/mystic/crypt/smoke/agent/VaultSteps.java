@@ -265,10 +265,10 @@ final class VaultSteps
 		field(dialog, "txtUsername", userName);
 		field(dialog, "txtUrl", url);
 		field(dialog, "txtNotes", notes);
-		RealKeyboard.type(
+		RealKeyboard.type(robot,
 			SwingSteps.named(robot, dialog.target(), "txtPassword", JTextComponent.class),
 			password);
-		RealKeyboard.type(
+		RealKeyboard.type(robot,
 			SwingSteps.named(robot, dialog.target(), "txtRepeat", JTextComponent.class), password);
 		SwingSteps.clickLater(SwingSteps.buttonWithText(robot, dialog.target(), OK));
 		SwingSteps.waitUntilClosed(dialog.target(), "the dialog " + NEW_ENTRY_TITLE);
@@ -349,8 +349,8 @@ final class VaultSteps
 		SwingSteps.clickLater(SwingSteps.buttonWithText(robot, edit.target(), "Add Property"));
 		DialogFixture dialog = SwingSteps.awaitDialog(robot, NEW_PROPERTY_TITLE);
 		SwingSteps.setText(plainField(dialog), key);
-		RealKeyboard.type(robot.finder().findByType(dialog.target(), JPasswordField.class, false),
-			value);
+		RealKeyboard.type(robot,
+			robot.finder().findByType(dialog.target(), JPasswordField.class, false), value);
 		SwingSteps.clickLater(SwingSteps.buttonWithText(robot, dialog.target(), OK));
 		SwingSteps.waitUntilClosed(dialog.target(), "the dialog " + NEW_PROPERTY_TITLE);
 	}

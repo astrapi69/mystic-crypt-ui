@@ -24,6 +24,10 @@
  */
 package io.github.astrapi69.mystic.crypt.smoke.agent;
 
+import java.awt.Component;
+import java.awt.Dialog;
+import java.awt.Frame;
+import java.awt.KeyboardFocusManager;
 import java.awt.Window;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -34,6 +38,7 @@ import javax.swing.JPasswordField;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
+import org.assertj.swing.core.Robot;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.exception.WaitTimedOutError;
 
@@ -62,14 +67,16 @@ final class RealKeyboard
 	/**
 	 * Types a text into a field and waits until the field holds it
 	 *
+	 * @param robot
+	 *            the robot of the scenarios, which gives the field the keyboard focus
 	 * @param field
 	 *            the field, which is showing and enabled
 	 * @param text
 	 *            the text, ASCII
 	 */
-	static void type(final JTextComponent field, final String text)
+	static void type(final Robot robot, final JTextComponent field, final String text)
 	{
-		giveFocusTo(field);
+		giveFocusTo(robot, field);
 		runXdotool(text);
 		try
 		{
@@ -80,21 +87,56 @@ final class RealKeyboard
 		{
 			throw new IllegalStateException("xdotool typed " + text.length() + " characters into "
 				+ field.getName() + ", which holds " + held(field).length()
-				+ " of them, so the keys went elsewhere or not all arrived", notTyped);
+				+ " of them, so the keys went elsewhere or not all arrived; " + focusState(field),
+				notTyped);
 		}
 	}
 
-	private static void giveFocusTo(final JTextComponent field)
+	private static void giveFocusTo(final Robot robot, final JTextComponent field)
 	{
 		Window window = GuiActionRunner.execute(() -> SwingUtilities.getWindowAncestor(field));
 		SwingSteps.waitUntil("the field " + field.getName() + " is enabled",
 			() -> GuiActionRunner.execute(() -> field.isEnabled() && field.isShowing()));
 		GuiActionRunner.execute(() -> {
 			window.toFront();
-			field.requestFocusInWindow();
 		});
-		SwingSteps.waitUntil("the field " + field.getName() + " has the keyboard focus",
-			() -> GuiActionRunner.execute(() -> field.isFocusOwner() && window.isActive()));
+		robot.focus(field);
+		try
+		{
+			SwingSteps.waitUntil("the field " + field.getName() + " has the keyboard focus",
+				() -> GuiActionRunner.execute(() -> field.isFocusOwner()));
+		}
+		catch (WaitTimedOutError notFocused)
+		{
+			throw new IllegalStateException("the field " + field.getName()
+				+ " did not get the keyboard focus; " + focusState(field), notFocused);
+		}
+	}
+
+	/** Where the keyboard focus is, for the message of a step that failed for want of it */
+	private static String focusState(final JTextComponent field)
+	{
+		return GuiActionRunner.execute(() -> {
+			KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+			Window window = SwingUtilities.getWindowAncestor(field);
+			return "active window " + describe(manager.getActiveWindow()) + ", focused window "
+				+ describe(manager.getFocusedWindow()) + ", focus owner "
+				+ describe(manager.getFocusOwner()) + "; the field's window " + describe(window)
+				+ " is active " + window.isActive() + ", focused " + window.isFocused()
+				+ ", showing " + window.isShowing();
+		});
+	}
+
+	private static String describe(final Component component)
+	{
+		if (component == null)
+		{
+			return "none";
+		}
+		String title = component instanceof Dialog dialog
+			? dialog.getTitle()
+			: component instanceof Frame frame ? frame.getTitle() : component.getName();
+		return component.getClass().getName() + " '" + title + "'";
 	}
 
 	private static void runXdotool(final String text)
