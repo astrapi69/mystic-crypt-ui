@@ -500,7 +500,8 @@ the version per SemVer, run the dependency currency check in GitHub Actions
 requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
-double build with `gh workflow run reproducible-build.yml --ref develop`), build the
+double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
+Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
 the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
@@ -556,8 +557,8 @@ Among the workflows under `.github/workflows/`:
   SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
   commit than the head. The installer is not compared (#920).
-- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, run before every
-  release (#1111). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
+- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, part of the release
+  gate (#1111, release-workflow.md step 5). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
   set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
   needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite

@@ -155,6 +155,7 @@ jobs:
             echo "## Host tests on ${{ matrix.os }} (#1111)"
             echo
             echo '```'
+            echo "built commit: ${{ github.sha }}"
             java -XshowSettings:properties -version 2>&1 | grep -E '^ +(os\.name|os\.arch|java\.version|file\.encoding|native\.encoding|sun\.jnu\.encoding|stdout\.encoding) =' || echo "java -XshowSettings printed none of the properties"
             echo "the unit suite headless: $HEADLESS after ${HEADLESS_SECONDS:-?} s"
             echo "  test: $(counts build/test-results/test)"
