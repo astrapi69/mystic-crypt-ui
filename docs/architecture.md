@@ -354,10 +354,8 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `settings` | `MysticCryptSettings` (application settings as JSON), `PluginSettings` (one properties file per plugin, Swing-free) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | The certificate wizard: the wizard panels, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
 
-Two notes on that table. `wizard/CertificateWizardPanelTest.java` sits in `src/main` and is a
-`main`-method demo launcher for the wizard, not a JUnit test, despite the name. And
-`panel.certificate.wizard` and `wizard` both contain a `CertificateWizardContentPanel`; check
-the package before assuming which one an import means.
+A note on that table: `panel.certificate.wizard` and `wizard` both contain a
+`CertificateWizardContentPanel`; check the package before assuming which one an import means.
 
 ---
 
