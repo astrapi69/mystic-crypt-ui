@@ -204,11 +204,12 @@ class ReleaseSmokeTest
 
 		Run run = run("key-file", plan);
 
+		run.assertEnded();
 		List<String> seen = run.seen("S4");
 		String keyFile = valueOf(seen, "key file ");
 		String whenOpen = valueOf(seen, "lock entry open ");
 		String locked = valueOf(seen, "lock entry locked ");
-		List<String> tree = List.of(LockData.folderLine(), LockData.entryLine(entryPassword));
+		List<String> tree = LockData.tree(entryPassword);
 		List<String> expected = new ArrayList<>();
 		expected.add("key file " + keyFile);
 		expected.add("saved key-file.mcrdb");
@@ -226,12 +227,13 @@ class ReleaseSmokeTest
 			expected.add("foreign " + format + " lock entry " + locked);
 		}
 		expected.addAll(List.of("prompt key file again " + keyFile,
-			"unlocked with its own key file " + LockData.KEY_FILE_NAME));
+			"unlocked with its own key file " + LockData.keyFileName("S4")));
 		tree.forEach(line -> expected.add("after the second unlock " + line));
-		assertAll(() -> run.assertEnded(),
-			() -> assertEquals(expected, seen, "the lines of S4\n" + run.evidence()),
+		assertAll(() -> assertEquals(expected, seen, "the lines of S4\n" + run.evidence()),
 			() -> assertEquals(home.resolve(".config/mystic-crypt-ui"),
 				Path.of(keyFile).getParent(), "Create key file... wrote it into the profile"),
+			() -> assertEquals(LockData.keyFileName("S4"),
+				Path.of(keyFile).getFileName().toString()),
 			() -> assertEquals("Lock workspace", whenOpen),
 			() -> assertNotEquals(whenOpen, locked,
 				"the lock entry says another thing while the database is locked"),
@@ -251,13 +253,14 @@ class ReleaseSmokeTest
 
 		Run run = run("locked", plan);
 
+		run.assertEnded();
 		List<String> seen = run.seen("S5");
 		String keyFile = valueOf(seen, "key file ");
 		String whenOpen = valueOf(seen, "lock entry open ");
 		String locked = valueOf(seen, "lock entry locked ");
 		String closed = valueOf(seen, "closed after ");
 		int seconds = Integer.parseInt(closed.substring(0, closed.indexOf(' ')));
-		List<String> tree = List.of(LockData.folderLine(), LockData.entryLine(entryPassword));
+		List<String> tree = LockData.tree(entryPassword);
 		List<String> expectedBefore = new ArrayList<>();
 		expectedBefore.addAll(
 			List.of("key file " + keyFile, "saved locked.mcrdb", "lock entry open " + whenOpen));
@@ -277,9 +280,11 @@ class ReleaseSmokeTest
 			"the sign-in dialog is still open true",
 			"signed in with both factors, lock entry " + whenOpen));
 		tree.forEach(line -> expectedReopened.add("after reopen " + line));
-		assertAll(() -> run.assertEnded(),
+		assertAll(
 			() -> assertEquals(expectedBefore, seen.subList(0, expectedBefore.size()),
 				"S5 up to the lock\n" + run.evidence()),
+			() -> assertEquals(LockData.keyFileName("S5"),
+				Path.of(keyFile).getFileName().toString()),
 			() -> assertNotEquals(whenOpen, locked,
 				"the lock entry says another thing while the database is locked"),
 			() -> assertTrue(seconds >= 60 && seconds <= 150,

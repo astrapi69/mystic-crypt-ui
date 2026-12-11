@@ -50,10 +50,10 @@ public final class LockData
 	public static final String NOTES = "kept while the database is locked";
 
 	/**
-	 * The name of the key file "Create key file..." writes, in the application's configuration
-	 * directory
+	 * The folder every new database holds beside the ones the user makes, which the reader reports
+	 * as a node of its own (measured on the installed 8.18 in the first measuring run of #1004)
 	 */
-	public static final String KEY_FILE_NAME = "release-smoke.pem";
+	public static final String KEY_FOLDER = "mykeys";
 
 	private LockData()
 	{
@@ -79,5 +79,33 @@ public final class LockData
 	public static String entryLine(final String password)
 	{
 		return RoundTripData.entryLine(FOLDER, ENTRY, USER_NAME, password, URL, NOTES);
+	}
+
+	/**
+	 * The name "Create key file..." gives the key file of a scenario. Every scenario has a name of
+	 * its own, since the scenarios share one profile and "Create key file..." does not write over a
+	 * file that is there
+	 *
+	 * @param scenario
+	 *            the scenario, such as S4
+	 * @return the file name
+	 */
+	public static String keyFileName(final String scenario)
+	{
+		return "release-smoke-" + scenario.toLowerCase(java.util.Locale.ROOT) + ".pem";
+	}
+
+	/**
+	 * The lines the reader reports for the tree of a database of the lock scenarios: the folder the
+	 * scenario made, the folder every database holds, and the entry
+	 *
+	 * @param password
+	 *            the entry's password
+	 * @return the lines, in the order the reader reports them
+	 */
+	public static java.util.List<String> tree(final String password)
+	{
+		return java.util.List.of(folderLine(), RoundTripData.nodeLine(KEY_FOLDER),
+			entryLine(password));
 	}
 }

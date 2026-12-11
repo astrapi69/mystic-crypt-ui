@@ -72,7 +72,7 @@ final class CombinedDatabase
 	{
 		SignInSteps signInSteps = new SignInSteps(robot);
 		Path keyFile = signInSteps.createWithKeyFileAndSignIn(signInSteps.await(), plan.database(),
-			plan.masterPassword(), LockData.KEY_FILE_NAME);
+			plan.masterPassword(), LockData.keyFileName(scenario));
 		report.seen(scenario, "key file " + keyFile);
 		VaultSteps vault = new VaultSteps(robot);
 		vault.addFolder(LockData.FOLDER);
