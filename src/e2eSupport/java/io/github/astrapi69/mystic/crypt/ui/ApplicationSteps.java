@@ -1116,6 +1116,56 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Chooses an icon for the selected entry through the real user flow: right-click, "edit...",
+	 * pick the icon from the chooser's list in the "Edit Crypt Entry" dialog, OK (#1010)
+	 *
+	 * @param shippedPath
+	 *            the resource path of one of the icons the chooser offers
+	 */
+	ApplicationSteps chooseIconOfSelectedEntry(org.assertj.swing.fixture.FrameFixture frame,
+		String shippedPath)
+	{
+		rightClickSelectedTableRow(frame);
+		chooseFromShowingPopup("edit...");
+
+		DialogFixture editDialog = findDialogWithTitle("Edit Crypt Entry");
+		// item 0 of the chooser is "no icon", the shipped icons follow in the order of the offer
+		int item = 1 + io.github.astrapi69.mystic.crypt.panel.dbtree.EntryIcons.choices()
+			.indexOf(shippedPath);
+		editDialog.comboBox("cmbIcon").selectItem(item);
+		robot.waitForIdle();
+		UiTestSpeed.step();
+		clickDialogButton(editDialog, "OK");
+		awaitDialogClosed(editDialog, "edit-crypt-entry dialog");
+		return this;
+	}
+
+	/** The {@code icon} path the entry with exactly the given title holds, null if it holds none */
+	String iconPathOfEntryWithTitle(String title)
+	{
+		return GuiActionRunner.execute(() -> {
+			BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = MysticCryptApplicationFrame
+				.getInstance().getApplicationPanel().getSecretKeyTreeWithContentPanel()
+				.getModelObject();
+			return root.traverse().stream()
+				.filter(
+					node -> node.getValue() != null && node.getValue().getDefaultContent() != null)
+				.flatMap(node -> node.getValue().getDefaultContent().stream())
+				.filter(entry -> Arrays.equals(title.toCharArray(), entry.getTitle())).findFirst()
+				.map(MysticCryptEntryModelBean::getIcon).orElse(null);
+		});
+	}
+
+	/** The icon the entries table draws in its first column for the row with the given title */
+	javax.swing.Icon tableIconOfEntryWithTitle(org.assertj.swing.fixture.FrameFixture frame,
+		String title)
+	{
+		javax.swing.JTable table = frame.table().target();
+		return GuiActionRunner
+			.execute(() -> (javax.swing.Icon)table.getValueAt(findEntryRow(table, title), 0));
+	}
+
+	/**
 	 * Duplicates the selected entry through the real user flow: right-click, "duplicate...", type
 	 * the duplicate's title into the "New title for duplicate" dialog, OK
 	 */

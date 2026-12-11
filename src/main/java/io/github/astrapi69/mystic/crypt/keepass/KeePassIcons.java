@@ -101,6 +101,29 @@ public class KeePassIcons
 	}
 
 	/**
+	 * The KeePass index of the icon with the given classpath path
+	 *
+	 * @param path
+	 *            the path as {@link #pathOf(Integer)} gives it, may be {@code null}
+	 * @return the index, or {@code null} if the path is not one of the shipped KeePass icons
+	 */
+	public static Integer indexOfPath(final String path)
+	{
+		if (path == null)
+		{
+			return null;
+		}
+		for (int index = 0; index <= HIGHEST_INDEX; index++)
+		{
+			if (path.equals(pathOf(index)))
+			{
+				return index;
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * The icon with the given KeePass index
 	 *
 	 * @param index

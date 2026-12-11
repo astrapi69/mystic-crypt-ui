@@ -28,7 +28,6 @@ import java.util.List;
 
 import javax.swing.Icon;
 
-import io.github.astrapi69.mystic.crypt.keepass.KeePassIcons;
 import io.github.astrapi69.swing.table.model.BaseTableModel;
 import io.github.astrapi69.swing.table.model.TableColumnsModel;
 import io.github.astrapi69.swing.table.model.thread.ThreadsTableModel;
@@ -74,9 +73,11 @@ public class MysticCryptEntryTableModel extends BaseTableModel<MysticCryptEntryM
 		switch (columnIndex)
 		{
 			case 0 :
-				// the icon an imported entry was given in KeePass; a table column of type Icon is
-				// drawn by Swing's own renderer, so no cell renderer is needed for it (#206)
-				return KeePassIcons.of(mysticCryptEntryModelBean.getKeePassIconIndex());
+				// the icon of the KeePass index, else the one chosen in the entry editor (#1010); a
+				// table column of type Icon is drawn by Swing's own renderer, so no cell renderer
+				// is
+				// needed for it (#206)
+				return EntryIcons.iconOf(mysticCryptEntryModelBean);
 			// a table cell is rendered through toString, and a character array's toString is its
 			// identity; the text has to become a String to be drawn at all (#294)
 			case 1 :
