@@ -92,17 +92,18 @@ def unpublished_advisory_ids(text, is_published):
 def assemble(version, fragments, is_published=lambda advisory_id: False):
     """The new version's block, fragments grouped in the file's section order. A fragment that
     names an advisory not yet published is refused: the release pull request carries the neutral
-    SECURITY line instead (AG-117, release-workflow.md step 3, #1021). ``is_published`` maps an
-    advisory id to whether it is published; the default refuses every id."""
+    SECURITY line instead (AG-117, release-workflow.md step 3, #1021). The refusal names the
+    fragment and not the id, as the private references check does: the id of an advisory that is
+    not published is repeated nowhere. ``is_published`` maps an advisory id to whether it is
+    published; the default refuses every id."""
     by_section = {}
     for path in fragments:
         _, section = parse_name(path)
         bullet = path.read_text(encoding="utf-8").strip()
-        unpublished = unpublished_advisory_ids(bullet, is_published)
-        if unpublished:
-            raise SystemExit(f"assemble-changelog: {path} names an advisory that is not published: "
-                             + ", ".join(unpublished) + " - the release pull request carries the"
-                             " neutral SECURITY line without an id (AG-117)")
+        if unpublished_advisory_ids(bullet, is_published):
+            raise SystemExit(f"assemble-changelog: {path} names an advisory id whose advisory is not"
+                             " published - the release pull request carries the neutral SECURITY line"
+                             " without an id (AG-117)")
         if not bullet.startswith("- "):
             raise SystemExit(f"assemble-changelog: {path} does not start with a bullet ('- ')")
         by_section.setdefault(section, []).append(bullet)
