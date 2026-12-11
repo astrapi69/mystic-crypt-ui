@@ -161,7 +161,7 @@ final class LockSteps
 	{
 		JTextComponent field = SwingSteps.named(robot, prompt.target(), KEY_FILE_FIELD,
 			JTextComponent.class);
-		return GuiActionRunner.execute(field::getText);
+		return GuiActionRunner.execute(() -> field.getText());
 	}
 
 	/**
