@@ -61,10 +61,10 @@ jobs:
         # of the signatures the pass downloaded; a key no signature names that way is fetched by its long id, and
         # the step says so. A server's answer is taken only when it holds one key and that key has the fingerprint
         # asked for. The next pass then writes the file from a keyring of exactly the fetched keys, and with
-        # --export-keys Gradle replaces that keyring with the keys the build used. A pass that still leaves a key
-        # Gradle could not download is followed by another, at most three in all: in run 48772734625 a second pass
-        # of the conversion plugin left three keys that the key home held; the step says for each whether the
-        # keyring made for the pass held it, which tells a key server's failure from a keyring Gradle did not read.
+        # --export-keys Gradle replaces that keyring with the keys the build used. Online, every pass named other
+        # keys it could not download, so the passes after the first run offline in the first pass's Gradle home,
+        # where the artifacts and signatures are, and read the keys from the keyring alone; the keyring collects
+        # the keys of every pass, and a pass that still names a key it lacks is followed by another, at most five.
         run: |
           cat > "$RUNNER_TEMP/verification.sh" <<'FUNCTIONS'
           set -euo pipefail
@@ -171,12 +171,12 @@ jobs:
             return 1
           }
 
-          # Fetches every key the file of the build in $1 names, the pass having run in the Gradle home $2, and
-          # makes the build's keyring of exactly these keys
+          # Fetches every key the file of the build in $1 names, the pass having run in the Gradle home $2, adds them
+          # to the keys the earlier passes of the build named (the list $3), and makes the build's keyring of all of
+          # them: a pass can name a key no earlier pass named, so the keyring collects over the passes
           make_keyring() {
-            local dir="$1" home="$2" fingerprints id target primaries keyring="$1/gradle/verification-keyring.keys"
+            local dir="$1" home="$2" primaries="$3" fingerprints id target keyring="$1/gradle/verification-keyring.keys"
             fingerprints="$(mktemp)"
-            primaries="$(mktemp)"
             signature_fingerprints "$home" > "$fingerprints"
             for id in $(key_ids "$dir/gradle/verification-metadata.xml"); do
               target="$id"
@@ -216,20 +216,23 @@ jobs:
           }
 
           # Writes the file of the build in $1 (its pass names start with $2; the rest are the tasks) until a pass
-          # leaves no key to fetch, at most three passes: a key Gradle could not download in one pass came from a
-          # key server, and the next pass reads it from the keyring made here
+          # leaves no key to fetch, at most five passes. The first pass downloads the artifacts and their signatures
+          # into a fresh Gradle home; every later pass runs offline in that home, so Gradle reads the keys from the
+          # keyring made here alone and asks no key server: online, each pass named other keys it could not
+          # download (run 48784029151: a third pass named four keys no earlier pass had named, while the keyring
+          # made for it held every key the second pass named)
           write_until_complete() {
-            local dir="$1" name="$2" file="$1/gradle/verification-metadata.xml" pass=1 home
+            local dir="$1" name="$2" file="$1/gradle/verification-metadata.xml" pass=1 home primaries
             shift 2
+            primaries="$(mktemp)"
             reset_file "$file"
-            home="$(fresh_home "$name-$pass")"
+            home="$(fresh_home "$name")"
             write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
-            while needs_second_pass "$file" && [ "$pass" -lt 3 ]; do
-              make_keyring "$dir" "$home"
+            while needs_second_pass "$file" && [ "$pass" -lt 5 ]; do
+              make_keyring "$dir" "$home" "$primaries"
               reset_file "$file"
               pass=$((pass + 1))
-              home="$(fresh_home "$name-$pass")"
-              write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
+              write_pass "$dir" "$home" "verification-metadata-$name-$pass" --offline "$@"
             done
             echo "$file: written in $pass passes"
             check_file "$file"
