@@ -96,7 +96,7 @@ tasks.register('releaseSmokeTest', Test) {
                 'its installer fetched first with scripts/fetch-release-jar.sh <version>')
         }
     }
-    // installing and three starts of the application, each with the scenarios; the agent's own waits end well before
+    // installing and five starts of the application, each with the scenarios; the agent's own waits end well before
     timeout = java.time.Duration.ofMinutes(30)
     testLogging { events 'started', 'failed' }
     finalizedBy 'testSummary'

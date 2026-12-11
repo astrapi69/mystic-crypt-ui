@@ -47,7 +47,10 @@ public final class SmokePlan
 	/** The system property that names the plan file */
 	public static final String PROPERTY = "mystic.crypt.ui.release.smoke.plan";
 
-	/** The scenario key: which of {@link #START}, {@link #BUILD} and {@link #VERIFY} to run */
+	/**
+	 * The scenario key: which of {@link #START}, {@link #BUILD}, {@link #VERIFY}, {@link #KEY_FILE}
+	 * and {@link #LOCKED} to run
+	 */
 	public static final String SCENARIO = "scenario";
 
 	/** S0 and S1: the sign-in dialog appears, Help > Info names the version */
@@ -59,6 +62,18 @@ public final class SmokePlan
 	/** S3: the database is opened after the restart and read back, and the application ended */
 	public static final String VERIFY = "verify";
 
+	/**
+	 * S4: a database with a master password and a key file is locked, its key file is moved away,
+	 * foreign keys are offered, and it is unlocked with its own factors
+	 */
+	public static final String KEY_FILE = "keyfile";
+
+	/**
+	 * S5: "Close a locked database after minutes" is set to one minute, the database is locked and
+	 * the minute is waited out, and opening it again asks for both factors
+	 */
+	public static final String LOCKED = "locked";
+
 	/** The key of the database file's path */
 	public static final String DATABASE = "database";
 
@@ -67,6 +82,15 @@ public final class SmokePlan
 
 	/** The key of the directory the attachments are written out to with "Save to" */
 	public static final String WRITTEN = "written";
+
+	/**
+	 * The key of the path of a foreign key file in PEM PKCS#1, the format "Create key file..."
+	 * writes
+	 */
+	public static final String FOREIGN_PKCS1 = "foreign.pkcs1";
+
+	/** The key of the path of a foreign key file in PEM PKCS#8 */
+	public static final String FOREIGN_PKCS8 = "foreign.pkcs8";
 
 	/** The key of the master password */
 	public static final String MASTER_SECRET = "master.secret";
@@ -149,6 +173,11 @@ public final class SmokePlan
 	Path written()
 	{
 		return Path.of(required(WRITTEN));
+	}
+
+	Path foreignKey(final String key)
+	{
+		return Path.of(required(key));
 	}
 
 	String masterPassword()

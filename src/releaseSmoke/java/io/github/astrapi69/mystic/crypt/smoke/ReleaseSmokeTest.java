@@ -27,24 +27,33 @@ package io.github.astrapi69.mystic.crypt.smoke;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.crypt.api.key.KeyFileFormat;
+import io.github.astrapi69.crypt.api.key.KeyFormat;
+import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
+import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.smoke.agent.LockData;
 import io.github.astrapi69.mystic.crypt.smoke.agent.RoundTripData;
 import io.github.astrapi69.mystic.crypt.smoke.agent.SmokePlan;
 
@@ -68,6 +77,9 @@ class ReleaseSmokeTest
 	private static final long INSTALL_MINUTES = 5;
 	private static final long RUN_MINUTES = 8;
 	private static final String END_LINE = "END File > Exit";
+
+	/** The one refusal of a database with a password and a key file, whichever factor is wrong */
+	private static final String REFUSAL_OF_A_WRONG_FACTOR = "The master password or the key file is wrong.";
 
 	@TempDir
 	static Path home;
@@ -173,6 +185,192 @@ class ReleaseSmokeTest
 			() -> assertArrayEquals(binary,
 				Files.readAllBytes(written.resolve(RoundTripData.BINARY_NAME)),
 				"Save to wrote the binary attachment as it was attached"));
+	}
+
+	@Test
+	@DisplayName("TC-0042 and TC-0043: a database with a master password and a key file, locked, stays locked "
+		+ "while its key file is moved away (named, nothing created) and unlocks when it is back, and refuses "
+		+ "foreign keys as PEM PKCS#1 and PEM PKCS#8 with the one message of a wrong factor")
+	void aLockedDatabaseNamesAMovedKeyFileAndRefusesForeignKeys() throws Exception
+	{
+		Path foreignPkcs1 = home.resolve("foreign-pkcs1.pem");
+		Path foreignPkcs8 = home.resolve("foreign-pkcs8.pem");
+		writeForeignKeys(foreignPkcs1, foreignPkcs8);
+		String entryPassword = TestPasswords.throwaway();
+		Properties plan = lockPlan(SmokePlan.KEY_FILE, home.resolve("key-file.mcrdb"),
+			entryPassword);
+		plan.setProperty(SmokePlan.FOREIGN_PKCS1, foreignPkcs1.toString());
+		plan.setProperty(SmokePlan.FOREIGN_PKCS8, foreignPkcs8.toString());
+
+		Run run = run("key-file", plan);
+
+		List<String> seen = run.seen("S4");
+		String keyFile = valueOf(seen, "key file ");
+		String whenOpen = valueOf(seen, "lock entry open ");
+		String locked = valueOf(seen, "lock entry locked ");
+		List<String> tree = List.of(LockData.folderLine(), LockData.entryLine(entryPassword));
+		List<String> expected = new ArrayList<>();
+		expected.add("key file " + keyFile);
+		expected.add("saved key-file.mcrdb");
+		expected.add("lock entry open " + whenOpen);
+		tree.forEach(line -> expected.add("before " + line));
+		expected.addAll(List.of("lock entry locked " + locked,
+			"prompt asks for password true, key file true", "prompt key file " + keyFile,
+			"key file moved away, it exists false", "refusal " + missingKeyFileMessage(keyFile),
+			"key file exists after the refusal false", "lock entry after the refusal " + locked,
+			"key file put back, it exists true", "unlocked, lock entry " + whenOpen));
+		tree.forEach(line -> expected.add("after the first unlock " + line));
+		for (String format : List.of("PEM PKCS#1", "PEM PKCS#8"))
+		{
+			expected.add("foreign " + format + " refusal " + REFUSAL_OF_A_WRONG_FACTOR);
+			expected.add("foreign " + format + " lock entry " + locked);
+		}
+		expected.addAll(List.of("prompt key file again " + keyFile,
+			"unlocked with its own key file " + LockData.KEY_FILE_NAME));
+		tree.forEach(line -> expected.add("after the second unlock " + line));
+		assertAll(() -> run.assertEnded(),
+			() -> assertEquals(expected, seen, "the lines of S4\n" + run.evidence()),
+			() -> assertEquals(home.resolve(".config/mystic-crypt-ui"),
+				Path.of(keyFile).getParent(), "Create key file... wrote it into the profile"),
+			() -> assertEquals("Lock workspace", whenOpen),
+			() -> assertNotEquals(whenOpen, locked,
+				"the lock entry says another thing while the database is locked"),
+			() -> assertTrue(Files.exists(Path.of(keyFile)), "the key file is where it was"));
+	}
+
+	@Test
+	@DisplayName("TC-0046: with 'Close a locked database after minutes' set to 1 in the settings dialog, a locked "
+		+ "database is still open after 30 seconds, closed after the minute, and opening it asks for the master "
+		+ "password and the key file, refuses either alone and opens with both")
+	void aLockedDatabaseIsClosedAfterTheMinutesOfTheSettingAndOpensWithBothFactors()
+		throws Exception
+	{
+		String entryPassword = TestPasswords.throwaway();
+		Path database = home.resolve("locked.mcrdb");
+		Properties plan = lockPlan(SmokePlan.LOCKED, database, entryPassword);
+
+		Run run = run("locked", plan);
+
+		List<String> seen = run.seen("S5");
+		String keyFile = valueOf(seen, "key file ");
+		String whenOpen = valueOf(seen, "lock entry open ");
+		String locked = valueOf(seen, "lock entry locked ");
+		String closed = valueOf(seen, "closed after ");
+		int seconds = Integer.parseInt(closed.substring(0, closed.indexOf(' ')));
+		List<String> tree = List.of(LockData.folderLine(), LockData.entryLine(entryPassword));
+		List<String> expectedBefore = new ArrayList<>();
+		expectedBefore.addAll(
+			List.of("key file " + keyFile, "saved locked.mcrdb", "lock entry open " + whenOpen));
+		tree.forEach(line -> expectedBefore.add("before " + line));
+		expectedBefore.addAll(List.of("setting Close a locked database after minutes 1",
+			"lock entry locked " + locked, "after 30 seconds the database is still open, true"));
+		List<String> afterTheClose = seen.subList(expectedBefore.size() + 1, seen.size());
+		List<String> reopened = afterTheClose.stream()
+			.filter(line -> !line.startsWith("sign-in offers the database ")
+				&& !line.equals("the database was chosen with Browse..."))
+			.toList();
+		List<String> expectedReopened = new ArrayList<>();
+		expectedReopened
+			.add("sign-in offers the master password true, the key file true, " + keyFile);
+		expectedReopened.addAll(List.of("the master password alone is refused: *",
+			"the sign-in dialog is still open true", "the key file alone is refused: *",
+			"the sign-in dialog is still open true",
+			"signed in with both factors, lock entry " + whenOpen));
+		tree.forEach(line -> expectedReopened.add("after reopen " + line));
+		assertAll(() -> run.assertEnded(),
+			() -> assertEquals(expectedBefore, seen.subList(0, expectedBefore.size()),
+				"S5 up to the lock\n" + run.evidence()),
+			() -> assertNotEquals(whenOpen, locked,
+				"the lock entry says another thing while the database is locked"),
+			() -> assertTrue(seconds >= 60 && seconds <= 150,
+				"closed after " + seconds + " seconds: past the minute, and not much later\n"
+					+ run.evidence()),
+			() -> assertTrue(closed.matches("\\d+ seconds, lock entry .*, enabled false"), closed),
+			() -> assertEquals(expectedReopened, withTheRefusalsWithoutTheirWords(reopened),
+				"S5 after the close\n" + run.evidence()),
+			() -> assertTrue(
+				reopened.stream().filter(line -> line.contains(" is refused: "))
+					.allMatch(line -> !line.endsWith(": ") && !line.endsWith(": null")),
+				"each refusal says why: " + reopened),
+			() -> assertEquals(1,
+				afterTheClose.stream()
+					.filter(line -> line.startsWith("sign-in offers the database ")).count(),
+				run.evidence()),
+			() -> assertTrue(
+				settingsFile().replace(" ", "").contains("\"closeLockedAfterMinutes\":1"),
+				"the settings file holds the minute the dialog set: " + settingsFile()));
+	}
+
+	/**
+	 * A refusal line without what the application said, which the test does not know the words of
+	 */
+	private static List<String> withTheRefusalsWithoutTheirWords(final List<String> lines)
+	{
+		return lines.stream().map(line -> {
+			int refusal = line.indexOf(" is refused: ");
+			return refusal < 0 ? line : line.substring(0, refusal + " is refused: ".length()) + "*";
+		}).toList();
+	}
+
+	private static String settingsFile()
+	{
+		try
+		{
+			return Files.readString(home.resolve(".config/mystic-crypt-ui/settings.json"),
+				StandardCharsets.UTF_8);
+		}
+		catch (IOException failed)
+		{
+			return "(not readable: " + failed + ")";
+		}
+	}
+
+	/**
+	 * The plan of the two lock scenarios: a database in the throwaway home and the made-up secrets
+	 */
+	private static Properties lockPlan(final String scenario, final Path database,
+		final String entryPassword)
+	{
+		Properties plan = new Properties();
+		plan.setProperty(SmokePlan.SCENARIO, scenario);
+		plan.setProperty(SmokePlan.DATABASE, database.toString());
+		plan.setProperty(SmokePlan.MASTER_SECRET, TestPasswords.throwaway());
+		plan.setProperty(SmokePlan.entryPasswordKey(LockData.ENTRY), entryPassword);
+		return plan;
+	}
+
+	/**
+	 * Two keys that open no database of this run: one as PEM PKCS#1, the format "Create key
+	 * file..." writes, and one as PEM PKCS#8
+	 */
+	private static void writeForeignKeys(final Path pkcs1, final Path pkcs8) throws Exception
+	{
+		if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null)
+		{
+			Security.addProvider(new BouncyCastleProvider());
+		}
+		PrivateKeyWriter.writeInPemFormat(KeyPairFactory.newKeyPair("RSA").getPrivate(),
+			pkcs1.toFile());
+		try (OutputStream out = Files.newOutputStream(pkcs8))
+		{
+			PrivateKeyWriter.write(KeyPairFactory.newKeyPair("RSA").getPrivate(), out,
+				KeyFileFormat.PEM, KeyFormat.PKCS_8);
+		}
+	}
+
+	/** What the application says when the key file of an unlock is not there */
+	private static String missingKeyFileMessage(final String keyFile)
+	{
+		return "The key file " + keyFile + " is not there. It was moved or deleted, or it is on a "
+			+ "drive that is not connected. Put it back at this path and try again.";
+	}
+
+	/** The rest of the first line that starts with the prefix */
+	private static String valueOf(final List<String> lines, final String prefix)
+	{
+		return lines.stream().filter(line -> line.startsWith(prefix)).findFirst()
+			.map(line -> line.substring(prefix.length())).orElseThrow(
+				() -> new AssertionError("no line starts with '" + prefix + "': " + lines));
 	}
 
 	/** The custom fields and the attachments the entry gets, as the reader reports them, sorted */

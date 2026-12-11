@@ -88,4 +88,33 @@ class SmokePlanTest
 
 		assertTrue(refused.getMessage().contains("none.properties"), refused.getMessage());
 	}
+
+	@Test
+	void foreignKey_givesThePathOfTheKeyFileUnderItsKey(@TempDir final Path directory)
+		throws IOException
+	{
+		Path file = directory.resolve("plan.properties");
+		Files.writeString(
+			file, "scenario=" + SmokePlan.KEY_FILE + "\n" + SmokePlan.FOREIGN_PKCS1
+				+ "=/tmp/one.pem\n" + SmokePlan.FOREIGN_PKCS8 + "=/tmp/two.pem\n",
+			StandardCharsets.UTF_8);
+
+		SmokePlan plan = SmokePlan.read(file);
+
+		assertEquals(SmokePlan.KEY_FILE, plan.scenario());
+		assertEquals(Path.of("/tmp/one.pem"), plan.foreignKey(SmokePlan.FOREIGN_PKCS1));
+		assertEquals(Path.of("/tmp/two.pem"), plan.foreignKey(SmokePlan.FOREIGN_PKCS8));
+	}
+
+	@Test
+	void lockData_makesTheLineTheReaderReports()
+	{
+		String password = TestPasswords.throwaway();
+
+		assertEquals(
+			RoundTripData.entryLine("Lock folder", "Lock entry", "lock user", password,
+				"https://lock.example.org/", "kept while the database is locked"),
+			LockData.entryLine(password));
+		assertEquals("node Lock folder", LockData.folderLine());
+	}
 }

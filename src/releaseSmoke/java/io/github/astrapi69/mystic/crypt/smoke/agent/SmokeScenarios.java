@@ -25,10 +25,6 @@
 package io.github.astrapi69.mystic.crypt.smoke.agent;
 
 import java.awt.Dialog;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -43,7 +39,6 @@ import org.assertj.swing.core.Robot;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.WindowFinder;
 import org.assertj.swing.fixture.DialogFixture;
-import org.assertj.swing.timing.Pause;
 
 /**
  * The scenarios of the release smoke, run one after the other in the installed application's JVM
@@ -57,6 +52,8 @@ import org.assertj.swing.timing.Pause;
  * (TC-0013); what the application holds is read back before the save</li>
  * <li>{@link SmokePlan#VERIFY}: S3, TC-0013 to TC-0015, the sign-in after the restart, everything
  * read back, an attachment shown and written out</li>
+ * <li>{@link SmokePlan#KEY_FILE}: S4, TC-0042 and TC-0043, see {@link KeyFileScenario}</li>
+ * <li>{@link SmokePlan#LOCKED}: S5, TC-0046, see {@link LockedScenario}</li>
  * </ul>
  * Each ends the application through File &gt; Exit, so that its own exit path ends the JVM. The
  * menu bar is built only once the sign-in dialog is closed, which is why S1 follows S0.
@@ -75,11 +72,7 @@ final class SmokeScenarios implements Runnable
 	static final String INFO_DIALOG = "dlgApplicationInfo";
 	static final String VERSION_PREFIX = "Version ";
 	static final String EXIT_ITEM = "global.menu.file.exit";
-	static final String SAVE_ITEM = "global.menu.file.save";
 	static final int FAILED = 3;
-
-	/** the time the application gets to finish a save before its file is looked at again */
-	private static final long SAVE_SETTLE_MILLIS = 1500;
 
 	private final SmokeReport report;
 	private final SmokePlan plan;
@@ -109,6 +102,16 @@ final class SmokeScenarios implements Runnable
 					break;
 				case SmokePlan.VERIFY :
 					readTheDatabaseAfterTheRestart(robot);
+					break;
+				case SmokePlan.KEY_FILE :
+					scenario = "S4";
+					new KeyFileScenario(robot, report, plan).run();
+					endThroughTheMenu(robot);
+					break;
+				case SmokePlan.LOCKED :
+					scenario = "S5";
+					new LockedScenario(robot, report, plan).run();
+					endThroughTheMenu(robot);
 					break;
 				default :
 					throw new IllegalStateException(
@@ -166,41 +169,8 @@ final class SmokeScenarios implements Runnable
 
 	private void saveTheDatabase(final Robot robot)
 	{
-		Path database = plan.database();
-		long lengthBefore = sizeOf(database);
-		long modifiedBefore = modifiedOf(database);
-		JMenuItem save = SwingSteps.enabledMenuItem(robot, SAVE_ITEM);
-		SwingUtilities.invokeLater(save::doClick);
-		SwingSteps.waitUntil("the database file " + database + " was rewritten",
-			() -> sizeOf(database) != lengthBefore || modifiedOf(database) != modifiedBefore);
-		Pause.pause(SAVE_SETTLE_MILLIS);
-		robot.waitForIdle();
-		report.seen(scenario, "saved " + database.getFileName());
-	}
-
-	private static long sizeOf(final Path file)
-	{
-		try
-		{
-			return Files.size(file);
-		}
-		catch (IOException failed)
-		{
-			throw new UncheckedIOException("the size of " + file + " is not known", failed);
-		}
-	}
-
-	private static long modifiedOf(final Path file)
-	{
-		try
-		{
-			return Files.getLastModifiedTime(file).toMillis();
-		}
-		catch (IOException failed)
-		{
-			throw new UncheckedIOException("the modification time of " + file + " is not known",
-				failed);
-		}
+		SaveSteps.save(robot, plan.database());
+		report.seen(scenario, "saved " + plan.database().getFileName());
 	}
 
 	private void readTheDatabaseAfterTheRestart(final Robot robot)
