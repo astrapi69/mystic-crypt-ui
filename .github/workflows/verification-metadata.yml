@@ -109,9 +109,28 @@ jobs:
 
           # The issuer fingerprints of every signature the Gradle home $1 downloaded
           signature_fingerprints() {
-            find "$1/caches" -name '*.asc' -print0 | while IFS= read -r -d '' signature; do
+            local signatures
+            signatures="$(find "$1" -name '*.asc' | wc -l)"
+            echo "$1 holds $signatures signature files" >&2
+            find "$1" -name '*.asc' -print0 | while IFS= read -r -d '' signature; do
               gpg --homedir "$keys_home" --batch --list-packets "$signature" 2>/dev/null || true
             done | { grep -o 'issuer fpr v4 [0-9A-F]\{40\}' || true; } | awk '{ print $4 }' | sort -u
+          }
+
+          # What the key home and the keyring of the file $1 know of each key the file ignores
+          explain_ignored() {
+            local file="$1" keyring id
+            keyring="$(dirname "$file")/verification-keyring.keys"
+            { grep -o '<ignored-key id="[0-9A-F]*"[^>]*>' "$file" || true; } | while read -r line; do
+              id="$(echo "$line" | sed 's/.*id="\([0-9A-F]*\)".*/\1/')"
+              echo "ignored: $line"
+              gpg --homedir "$keys_home" --batch --with-colons --list-keys "$id" 2>&1 | grep -E '^(pub|sub|fpr|uid):' || echo "  not in the key home"
+              if gpg --batch --with-colons --show-keys "$keyring" 2>/dev/null | grep -q "^fpr:.*$id:\$"; then
+                echo "  in $keyring"
+              else
+                echo "  not in $keyring"
+              fi
+            done
           }
 
           # Fetches the key $1 into the key home, unless it is there already
@@ -205,6 +224,8 @@ jobs:
             fi
             if [ "$ignored" -ne 0 ] || [ "$failed" -ne 0 ]; then
               echo "$file ignores $ignored keys and names $failed artifacts whose signature failed"
+              explain_ignored "$file"
+              grep -B3 'signature verification failed' "$file" || true
               return 1
             fi
             for id in $(key_ids "$file"); do
