@@ -292,6 +292,20 @@ jobs:
               fi
             done
           }
+
+          # Builds the build in $1 (named $2; the rest are its tasks) from an empty Gradle home, verified with the
+          # files written here and no key server: an artifact the file lacks, or one whose signature or checksum
+          # does not verify, fails it. The home is removed afterwards, since every build gets one of its own
+          verify_from_empty_home() {
+            local dir="$1" home="$RUNNER_TEMP/gradle-home-verify-$2"
+            shift 2
+            mkdir "$home"
+            cp -r "$shared_home/wrapper" "$home/"
+            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_ENABLED=false \
+              ./gradlew -p "$dir" --no-daemon --no-configuration-cache --rerun-tasks "$@"
+            rm -rf "$home"
+            echo "$dir: built from an empty Gradle home with its files" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
           FUNCTIONS
           source "$RUNNER_TEMP/verification.sh"
           mkdir -m 700 "$keys_home"
@@ -348,6 +362,17 @@ jobs:
             dir="$(dirname "$build")"
             cp gradle/verification-keyring.keys "$dir/gradle/verification-keyring.keys"
             write_until_complete "$dir" "$(basename "$dir")" help spotlessCheck
+          done
+      - name: Build every build from an empty Gradle home with the files just written
+        # The same tasks as above, now verified instead of written, each build in an empty Gradle home of its own,
+        # as a fresh runner or a developer's first build has it: what the files lack fails here, not on the first
+        # machine without a cache. The plugin builds take the host from the local Maven repository published above
+        run: |
+          source "$RUNNER_TEMP/verification.sh"
+          verify_from_empty_home . host help spotlessCheck runtimeLicences
+          for build in plugins/*/build.gradle; do
+            dir="$(dirname "$build")"
+            verify_from_empty_home "$dir" "$(basename "$dir")" help spotlessCheck
           done
       - name: List the keys and the artifacts nobody signed, for reading
         # One line per key the files trust: its fingerprint, its user ids and what it is trusted for, in every build.
