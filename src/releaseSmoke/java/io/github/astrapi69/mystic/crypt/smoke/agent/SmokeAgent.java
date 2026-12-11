@@ -62,8 +62,9 @@ public final class SmokeAgent
 		{
 			return;
 		}
-		Thread scenarios = new Thread(
-			() -> new SmokeScenarios(new SmokeReport(Path.of(resultsFile))).run(), "release-smoke");
+		SmokeScenarios smoke = new SmokeScenarios(new SmokeReport(Path.of(resultsFile)),
+			SmokePlan.fromSystemProperty());
+		Thread scenarios = new Thread(smoke, "release-smoke");
 		scenarios.setDaemon(true);
 		scenarios.start();
 	}

@@ -12,7 +12,11 @@
 //   scripts/fetch-release-jar.sh <version> && ./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>
 // e2e.yml runs it against the latest release after every merge and every night.
 sourceSets {
-    releaseSmoke
+    releaseSmoke {
+        // TestPasswords, for the made-up passwords of the round trip: nothing of the application, only of the tests
+        compileClasspath += sourceSets.testSupport.output
+        runtimeClasspath += sourceSets.testSupport.output
+    }
     // the unit tests of the harness's own logic, the start line read from a desktop entry and the agent's choice
     // of its JVM, run with every build and not only where an installer is at hand
     test {
@@ -92,8 +96,8 @@ tasks.register('releaseSmokeTest', Test) {
                 'its installer fetched first with scripts/fetch-release-jar.sh <version>')
         }
     }
-    // installing, two JVMs and the scenarios; the agent's own waits end well before
-    timeout = java.time.Duration.ofMinutes(15)
+    // installing and three starts of the application, each with the scenarios; the agent's own waits end well before
+    timeout = java.time.Duration.ofMinutes(30)
     testLogging { events 'started', 'failed' }
     finalizedBy 'testSummary'
     doLast { logger.lifecycle('releaseSmokeTest: executed in this build') }

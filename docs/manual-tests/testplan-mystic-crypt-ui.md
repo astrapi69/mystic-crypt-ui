@@ -78,11 +78,20 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       password, URL, notes. - automated by
       `DatabaseRoundTripUiTest#aFullTreeComesBackAfterSaveEndAndRestart` (three folders,
       two entries each, title, user name, password with its repeat, URL and notes typed in the
-      dialog; the expiry date is not driven by any test, manual only)
+      dialog; the expiry date is not driven by any test, manual only); in the installed release
+      by `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (scenario S2: a new
+      database through "New...", the same three folders with two entries each, title, user name,
+      URL and notes set through their fields, password and repeat typed with xdotool, and the
+      tree and every entry read back through the edit dialogs before the save; the expiry date
+      is not driven there either), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0012 Give one entry custom fields and attach a file. - automated by
       `EditEntryCancelUiTest#ok_takesCustomFieldsAndAnAttachedFile_andAReopenGivesThemBack`
       (two custom fields, a UTF-8 text file and a file of all 256 byte values through "Add
-      File" and the file chooser, OK, save, restart, names and SHA-256 compared)
+      File" and the file chooser, OK, save, restart, names and SHA-256 compared); in the
+      installed release by `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart`
+      (scenario S2: two custom fields on "Bank entry 1", their values typed with xdotool, and
+      the two files attached through "Add File"; scenario S3: both back after the restart,
+      the attachments' bytes by TC-0015), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0013 Save, close the application, restart, sign in. - automated by
       `DatabaseRoundTripUiTest#aFullTreeComesBackAfterSaveEndAndRestart` (save, the
       application's own end path with the exit injected, an in-JVM restart through
@@ -91,8 +100,11 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       `EndingTheApplicationErasesTheVaultUiTest#endingACleanVaultOverwritesItWithoutAsking`
       runs the end path alone, and `CloseAndReopenDatabaseUiTest#aClosedVaultOpensAgainWithItsContent`
       closes the database, not the application, and opens it again in the same run; the
-      end of the real process and a real new start: manual only (a test cannot end its own
-      JVM and observe a successor, #288)
+      end of the real process and a real new start in the installed release by
+      `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (the first process saves
+      and ends through File > Exit with exit code 0, a second process signs in with the master
+      password typed with xdotool; a test of the e2e suites cannot end its own JVM and observe a
+      successor, #288), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0014 Everything is back: tree structure, every field, the custom field, the
       attachment. - automated by
       `DatabaseRoundTripUiTest#aFullTreeComesBackAfterSaveEndAndRestart` (folders by where they hang,
@@ -100,7 +112,12 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       attachments by name and SHA-256, compared with what was typed; the expiry date set in
       the dialog: manual only), and in the MCRDB2 file after an import and a save
       `KdbxRoundTripKeepsEveryFieldUiTest#theGroupStructureIsUnchanged`, `#theTextFieldsSurvive`,
-      `#customPropertiesSurviveIncludingTheProtectedOne` and `#theAttachmentSurvivesWithItsContent`
+      `#customPropertiesSurviveIncludingTheProtectedOne` and `#theAttachmentSurvivesWithItsContent`;
+      after a real restart of the installed release by
+      `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (scenario S3: the tree,
+      every entry's five text fields with the password by its SHA-256, both custom fields and the
+      attachments' names equal what S2 read before the save and what was typed; the attachments'
+      bytes by TC-0015; the expiry date manual only), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0015 View the attachment with a double click, then write it out with "Save to" and
       open the file outside the application - content identical. - automated by
       `DatabaseRoundTripUiTest#theAttachmentIsShownAndWrittenOutByteForByte` (after a save
@@ -108,7 +125,11 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       name, the written text and binary files equal their sources byte for byte); at panel
       level `AttachmentPanelSaveToTest#saveTo_writesTheAttachmentAsItIs` and
       `TableDoubleClickTest#aDoubleClickOnAnAttachmentShowsWhatIsInIt`; opening the written
-      file in another program and whether the display reads well to a human: manual only
+      file in another program and whether the display reads well to a human: manual only; in
+      the installed release after a real restart by
+      `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (scenario S3: the double
+      click shows the text and opens a dialog for the binary file, "Save to" proposes the
+      attachment's name and writes both files, compared byte for byte with their sources), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 
 ## TS-0002 The backup file (#847)
 
