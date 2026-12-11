@@ -113,14 +113,13 @@ class ReleaseSmokeTest
 	private static Process start(final List<String> startLine, final Path home, final Path agent,
 		final Path results) throws IOException
 	{
-		String toolOptions = "-Duser.home=" + home + " -javaagent:" + agent + "=" + results;
-		assertTrue(!toolOptions.contains("\""),
-			"JAVA_TOOL_OPTIONS takes no quotes: " + toolOptions);
-		assertEquals(3, toolOptions.split(" ").length,
-			"a path with a space would split JAVA_TOOL_OPTIONS: " + toolOptions);
+		List<String> toolOptions = List.of("-Duser.home=" + home,
+			"-javaagent:" + agent + "=" + results);
+		toolOptions.forEach(option -> assertTrue(!option.contains(" ") && !option.contains("\""),
+			"JAVA_TOOL_OPTIONS splits at a space and takes no quotes: " + option));
 		ProcessBuilder builder = new ProcessBuilder(startLine).redirectErrorStream(true)
 			.redirectOutput(home.resolve("application.log").toFile());
-		builder.environment().put("JAVA_TOOL_OPTIONS", toolOptions);
+		builder.environment().put("JAVA_TOOL_OPTIONS", String.join(" ", toolOptions));
 		return builder.start();
 	}
 
