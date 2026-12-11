@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ import javax.swing.KeyStroke;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreePath;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -114,6 +116,30 @@ class TheEntriesTableFollowsTheSelectedNodeTest
 			"this test needs the second child selected");
 		assertEquals(List.of(ENTRY_OF_THE_SECOND_CHILD), titlesInTheTable(panel),
 			"the table shows the entries of another node than the selected one");
+	}
+
+	/**
+	 * Pins today's behaviour: with no node selected, the table goes on showing the entries of the
+	 * node selected before, while a new entry goes into the root.
+	 */
+	@Test
+	void theTableKeepsTheEntriesOfThePreviousNode_whenTheSelectionIsCleared()
+	{
+		SecretKeyTreeWithContentPanel panel = new SecretKeyTreeWithContentPanel(
+			BaseModel.of(TestBaseTreeNodeFactory.initializeTestGenericTreeNodeElement(
+				entriesTitled(ENTRY_OF_THE_ROOT), entriesTitled("an entry of the first child"),
+				LongIdGenerator.of(0L))));
+		DefaultMutableTreeNode secondChild = swingNodeNamed(panel.getTree(), SECOND_CHILD);
+		treeNodeOf(secondChild).getValue()
+			.setDefaultContent(entriesTitled(ENTRY_OF_THE_SECOND_CHILD));
+		panel.selectTreeNode(treeNodeOf(secondChild));
+
+		panel.getTree().clearSelection();
+
+		assertNull(panel.getTree().getLastSelectedPathComponent(),
+			"this test needs no node selected");
+		assertEquals(List.of(ENTRY_OF_THE_SECOND_CHILD), titlesInTheTable(panel),
+			"the table no longer keeps the entries of the node selected before");
 	}
 
 	private static List<MysticCryptEntryModelBean> entriesTitled(final String title)
