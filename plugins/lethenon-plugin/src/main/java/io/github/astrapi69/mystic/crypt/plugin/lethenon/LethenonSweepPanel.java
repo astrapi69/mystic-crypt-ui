@@ -118,7 +118,7 @@ public class LethenonSweepPanel extends JPanel
 
 	private final JMTextField txtOntoAccount = AnswerFields.readOnly("txtOntoAccount",
 		text("lethenon.sweep.tooltip.onto.account",
-			"your Ed25519 account, where the money goes; see it in the window Show a Balance"));
+			"your account, where the money goes; see it in the window Show a Balance"));
 
 	private final JMTextField txtWhereItWaits = AnswerFields.readOnly("txtWhereItWaits",
 		text("lethenon.sweep.tooltip.where.it.waits",
@@ -463,7 +463,7 @@ public class LethenonSweepPanel extends JPanel
 		txtNodeNotice.setToolTipText(text("lethenon.sweep.tooltip.node.notice",
 			"why a node that serves your chain file has to be stopped while you sweep"));
 		txtWalletFile.setToolTipText(text("lethenon.sweep.tooltip.wallet.file",
-			"your wallet file; payments to its address are moved onto its Ed25519 account"));
+			"your wallet file; payments to its address are moved onto its account"));
 		txtFee.setToolTipText(text("lethenon.sweep.tooltip.fee",
 			"what each payment gives up to whoever mines the block; a payment that holds no more "
 				+ "than this is left where it is"));

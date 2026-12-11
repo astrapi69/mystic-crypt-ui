@@ -133,8 +133,9 @@ Give your **address** to whoever pays you. It is public, opens nothing, and does
 payment to it goes to a one-time destination that a reader of the chain cannot connect to your
 address, so the chain does not show who paid you.
 
-The wallet also has two **accounts**, one for each kind of signature it can make: Ed25519 and
-ML-DSA-65. An account is named on the chain as it is. Somebody can pay you on an account directly,
+The wallet also has two **accounts**, one for each kind of signature it can make: **your
+account**, and **your quantum-safe account**, whose signature is meant to hold against quantum
+computers. An account is named on the chain as it is. Somebody can pay you on an account directly,
 but the address keeps payments private, so give the address.
 
 ## The backup
@@ -188,7 +189,8 @@ payment you choose.
 ## Sending
 
 **Send LETH** signs a transfer from one of your accounts (**Pay from:**) to what the recipient gave
-you (**To:**), an account or an address with a `:` in the middle. **Amount (LETH):** is what the
+you (**To:**): **an account (seen on the chain)**, or **an address (paid privately)**, the one with
+a `:` in the middle. **Amount (LETH):** is what the
 recipient gets, **Fee (LETH):** what you pay on top to whoever mines the block (0 is allowed), and
 **Note:** goes with the transfer, readable by everyone who reads the chain: write nothing private.
 
@@ -230,8 +232,8 @@ remembered.
   proxy, usually `127.0.0.1:9050`; an onion address needs it. A chain file that does not exist yet
   starts with the node's first block, and the window says so.
 - **Mine a Pun** (**Mine the pun**) looks for a block with your words and adds it to the chain file;
-  the window waits until it is found, usually a few seconds. The block pays your wallet's Ed25519
-  account, and carries the transfers that were waiting next to the chain file. For a chain file that
+  the window waits until it is found, usually a few seconds. The block pays your wallet's account
+  (not the quantum-safe one), and carries the transfers that were waiting next to the chain file. For a chain file that
   does not exist yet, **New chain:** decides which network it starts; its first block belongs to
   nobody, so the next block you mine is the first that pays you.
 - **Run a Node** (**Start my node**, **Stop my node**) shares your chain file with other nodes on

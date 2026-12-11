@@ -131,7 +131,7 @@ public class LethenonMinePanel extends JPanel
 
 	private final JMTextField txtPaid = AnswerFields.readOnly("txtPaid",
 		text("lethenon.mine.tooltip.paid",
-			"what your block added to your Ed25519 account: the reward for finding it and the fees "
+			"what your block added to your account: the reward for finding it and the fees "
 				+ "of the transfers it carries; see it in the window Show a Balance"));
 
 	private final JMTextField txtCarried = AnswerFields.readOnly("txtCarried",
@@ -154,7 +154,7 @@ public class LethenonMinePanel extends JPanel
 
 	private final JMTextField txtPaidTo = AnswerFields.readOnly("txtPaidTo",
 		text("lethenon.mine.tooltip.paid.to",
-			"the account your block pays: your Ed25519 account, or nobody for the first block of "
+			"the account your block pays: your account, or nobody for the first block of "
 				+ "a chain"));
 
 	private final JMTextField txtChainChecked = AnswerFields.readOnly("txtChainChecked",
@@ -445,7 +445,7 @@ public class LethenonMinePanel extends JPanel
 			"the file that holds the chain; your block is added to it, and where there is no such "
 				+ "file yet, your block starts a new chain"));
 		txtWalletFile.setToolTipText(text("lethenon.mine.tooltip.wallet.file",
-			"your wallet file; the block pays its Ed25519 account"));
+			"your wallet file; the block pays its account"));
 		cbxChainKind.setToolTipText(text("lethenon.mine.tooltip.chain.kind",
 			"which chain a new chain file starts; choose the test network to try things out. Once "
 				+ "the file exists, its first block decides, and this choice is closed"));

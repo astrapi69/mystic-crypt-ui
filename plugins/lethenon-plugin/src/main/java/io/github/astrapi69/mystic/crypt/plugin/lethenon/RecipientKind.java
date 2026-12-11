@@ -34,13 +34,13 @@ public enum RecipientKind
 {
 
 	/** an account key in hexadecimal; the chain names it as the recipient */
-	ACCOUNT_KEY("an account key"),
+	ACCOUNT_KEY("an account (seen on the chain)"),
 
 	/**
 	 * a published address, {@code <view key>:<spend key>} in hexadecimal; the chain names a
 	 * one-time destination nobody but the recipient can connect to it
 	 */
-	PUBLISHED_ADDRESS("a published address");
+	PUBLISHED_ADDRESS("an address (paid privately)");
 
 	private final String description;
 
@@ -52,7 +52,7 @@ public enum RecipientKind
 	/**
 	 * What this kind is called in the send window
 	 *
-	 * @return the description, e.g. "a published address"
+	 * @return the description, e.g. "an address (paid privately)"
 	 */
 	public String description()
 	{
