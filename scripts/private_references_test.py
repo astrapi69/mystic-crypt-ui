@@ -529,6 +529,20 @@ class AdvisoryTest(Sandbox):
                 self.assertIn(f"{self.body} line 3: an advisory id, {reason}", result.stderr)
                 self.assertNotIn(ADVISORY.lower(), result.stderr.lower(), "an unpublished id stays out")
 
+    def test_an_unknown_id_is_refused_and_the_refusal_says_how_to_name_a_third_partys_advisory(self):
+        """GitHub's global database does not hold every published repository advisory, so a third party's
+        can be unknown here: the refusal stays, and says how to name such an advisory instead (the
+        maintainer's decision of 2026-12-11)"""
+        self.answer({"found": {}})
+        result = self.check_body(f"fixed in {ADVISORY}")
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn(f"{self.body} line 3: an advisory id, unknown to GitHub's advisory database and to the "
+                      "family's repositories; a third party's advisory the global database does not hold is "
+                      "unknown here too: name it without its id, or link the list "
+                      "https://github.com/OWNER/REPO/security/advisories rather than the advisory's own page, "
+                      "whose address carries the id; one of the family's own that is not published is neither "
+                      "named nor hinted at\n", result.stderr)
+
     def test_an_id_is_refused_when_gh_is_not_installed(self):
         environment = self.named()
         environment["PATH"] = str(self.directory / "empty")

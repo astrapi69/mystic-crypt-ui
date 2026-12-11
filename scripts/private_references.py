@@ -27,11 +27,19 @@ whitespace around a pattern is not part of it.
   id, in a test or an example, is an id GitHub does not know: build it at run time, or describe its
   shape, as this paragraph does. A draft, an advisory in triage, a closed one, an id nobody asked
   knows, and an id whose state cannot be asked (no gh, no login, no network, an HTTP error) are not
-  published. gh asks the global advisory database first, which lists the published advisories of
-  third-party code but not the family's own (a 404 for the advisories this repository published,
-  measured 2026-12-07 with gh 2.46.0), then the repositories of ADVISORY_REPOSITORIES in turn, each of
-  which knows the state of its own advisories: every public repository of astrapi69 that has advisories,
-  listed once in advisory_repositories.py for this script and assemble_changelog.py.
+  published. gh asks the global advisory database first, which does not hold every published
+  repository advisory: not the family's own (a 404 for the advisories this repository published,
+  measured 2026-12-07 with gh 2.46.0), and not every third party's either (a 404 for the advisory
+  gradle/actions published on 2026-10-28, whose repository answers "published", measured 2026-12-11
+  with gh 2.46.0; why the database lacks it is not known). Then it asks the repositories of
+  ADVISORY_REPOSITORIES in turn, each of which knows the state of its own advisories: every public
+  repository of astrapi69 that has advisories, listed once in advisory_repositories.py for this script
+  and assemble_changelog.py. A third party's advisory none of these places knows is refused as unknown,
+  as any id nobody asked knows: it could be one of the family's own that is not published (the
+  maintainer's decision of 2026-12-11). The refusal says to name a third party's advisory without its
+  id, or to link its repository's list of advisories (https://github.com/OWNER/REPO/security/advisories,
+  which carries no id, unlike the advisory's own page), and that one of the family's own that is not
+  published is neither named nor hinted at.
 - An id that is not published passes where the text goes to a private repository, and only there (the
   maintainer's decision of 2026-12-07): for a push the repository of the remote URL, for a call the
   repository it names itself (gh --repo, a repos/OWNER/REPO endpoint of gh api, the owner and repo of
@@ -261,7 +269,10 @@ def asked(advisory_id):
             return state_refusal(advisory, global_database)
     if failure:
         return f"cannot be asked: {failure}"
-    return "unknown to GitHub's advisory database and to the family's repositories"
+    return ("unknown to GitHub's advisory database and to the family's repositories; a third party's advisory "
+            "the global database does not hold is unknown here too: name it without its id, or link the list "
+            "https://github.com/OWNER/REPO/security/advisories rather than the advisory's own page, whose address "
+            "carries the id; one of the family's own that is not published is neither named nor hinted at")
 
 
 def named_repository(spec):
