@@ -45,8 +45,9 @@ import io.github.astrapi69.lethenon.WalletScan;
  * payments to one-time destinations with the view key. Those are reported apart from the accounts:
  * they are spent by sweeping them first (lethenon#37).
  * <p>
- * The password is a {@code char[]} and is wiped before this method returns, whatever happens; it
- * appears in no message.
+ * The password is a {@code char[]}: the variant over a wallet file wipes it before it returns,
+ * whatever happens, and the variant over a {@link WalletSource} leaves that to whoever made the
+ * source. It appears in no message.
  */
 public final class WalletBalanceSupport
 {
@@ -77,22 +78,42 @@ public final class WalletBalanceSupport
 	{
 		try
 		{
-			Wallet wallet = LethenonWallets.open(walletFile, password);
-			ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
-			ChainState state = replayed.replay().finalState();
-			List<AccountBalance> accounts = Arrays.stream(SignatureSuite.values()).map(suite -> {
-				Bytes account = wallet.spendKey(suite);
-				return new AccountBalance(suite.identifier(), account.toString(),
-					state.balanceOf(account));
-			}).toList();
-			WalletScan scan = WalletScan.over(replayed.chain(), wallet.address(),
-				wallet.viewKeyPair().getPrivate());
-			return new WalletBalance(accounts, scan.received().size(), scan.balance(),
-				wallet.address().toText(), ChainReplaySupport.report(replayed.replay()));
+			return balance(chainFile, () -> LethenonWallets.open(walletFile, password));
 		}
 		finally
 		{
 			Arrays.fill(password, '\0');
 		}
+	}
+
+	/**
+	 * Reads what the wallet a source opens holds in the chain: the vault's wallet, unsealed in
+	 * memory, or a wallet file (A2.3 of #804). The caller overwrites the password the source was
+	 * made with
+	 *
+	 * @param chainFile
+	 *            the chain file
+	 * @param source
+	 *            where the wallet comes from
+	 * @return the spendable accounts and, apart from them, the one-time payments
+	 * @throws IOException
+	 *             when a file cannot be read
+	 * @throws io.github.astrapi69.lethenon.ChainRejected
+	 *             when the chain does not verify, in which case there is no balance at all
+	 */
+	static WalletBalance balance(final Path chainFile, final WalletSource source) throws IOException
+	{
+		Wallet wallet = source.open();
+		ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
+		ChainState state = replayed.replay().finalState();
+		List<AccountBalance> accounts = Arrays.stream(SignatureSuite.values()).map(suite -> {
+			Bytes account = wallet.spendKey(suite);
+			return new AccountBalance(suite.identifier(), account.toString(),
+				state.balanceOf(account));
+		}).toList();
+		WalletScan scan = WalletScan.over(replayed.chain(), wallet.address(),
+			wallet.viewKeyPair().getPrivate());
+		return new WalletBalance(accounts, scan.received().size(), scan.balance(),
+			wallet.address().toText(), ChainReplaySupport.report(replayed.replay()));
 	}
 }

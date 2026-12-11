@@ -17,7 +17,7 @@ on:
     # Mondays at 04:17 UTC - an odd minute, so it does not queue up with everyone else's hourly jobs
     - cron: '17 4 * * 1'
   pull_request:
-    branches: [ master, develop ]
+    branches: [ master, develop, 'hotfix/**' ]
     # only when the measured logic or its tests change, not for every pull request: the packages of
     # targetClasses and targetTests in gradle/mutation-testing.gradle, which change together with this list.
     # lock and vault joined the scope in #258 and #287 without being added here, so the fix of #936, which

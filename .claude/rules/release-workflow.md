@@ -69,14 +69,16 @@ Prompt triggers: "release new version", "new release".
    is no remote publish since #453. So a bump that reddens CI in a signing, publishing or packaging task is
    this switch, not the release being wrong.
 5. **Full gate**, once, on the merged state that will be tagged (ALL mandatory; a red result
-   aborts the release).
+   aborts the release, except for the one re-run Troubleshooting allows).
    - **the gate runs in GitHub Actions**, never on the maintainer's machine (AG-021, RL-072, #1156):
      `gh workflow run gradle.yml --ref <ref> -f force=true` and the same for `e2e.yml`, `<ref>` the
      branch to tag; both runs' `headSha` must be the commit to be tagged. Forced, gradle.yml
      builds every plugin with its tests and the script test suites, packages the runnable jar
      unsigned (`createAllDependendiesJar`; the installer refuses to be built unsigned), runs
      `test --rerun` and Spotless (license header since #686, plugin builds since #666); e2e.yml
-     runs `e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun`. The plugins are in the gate
+     runs `-PreleaseGate e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun`, the property
+     taking in the vault of 10,000 entries in the window, which no other run starts, and fails when
+     that test left no result (#1112). The plugins are in the gate
      since #333: `./gradlew build` never built them, so the 54 end-to-end tests that
      install one skipped while the gate read green. Since #319 the four suites are DISJOINT source
      sets, each with its own cache key. Of the tasks the plain `./gradlew build` of the former local
@@ -110,13 +112,25 @@ Prompt triggers: "release new version", "new release".
      or that only one build has, none compared, or a failed build is red. The summary goes with
      the release's evidence. Not compared (#920): the installer and the signed jars in it; on a
      release version the run signs with a throwaway key and compares the unsigned jars.
+   - **the unit suite on Windows and macOS is part of the gate** from the first release after 8.18
+     (the maintainer's decision of 2026-12-11, #1111; a hotfix of 8.18 carries no such workflow):
+     `gh workflow run host-platforms.yml --ref <ref>`, the same `<ref>`; its `headSha` must be the
+     commit to be tagged too. It runs `test --rerun` headless on windows-latest and macos-latest.
+     Green is both `host-tests` jobs green, each job summary naming the built commit and
+     `test: N classes, M tests, 0 failures, 0 errors, S skipped`; a red unit suite, or one that wrote
+     no result, is red. N, M and S differ from Linux's and between the two: a test whose annotation
+     or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
+     display (`@NeedsADisplay`) among them. The selected end-to-end tests the workflow starts after
+     the suite have no display there yet, so their step fails, is reported and is not counted: by
+     the same decision they are no part of the gate until the own-display plugin gives these runners
+     a display, and on Linux the same tests count in the e2e.yml run above.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names
      that commit. Building beforehand from the release branch ties the release to a commit the tag
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
-     `git rev-parse HEAD` is the `headSha` of all three gate runs, without the tests the gate ran
+     `git rev-parse HEAD` is the `headSha` of all four gate runs, without the tests the gate ran
      there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
@@ -144,7 +158,7 @@ Prompt triggers: "release new version", "new release".
      (step 8, #793).
    - First release this way: 8.16, gate runs 45600604264 (gradle.yml) and 45600609197 (e2e.yml) on
      `0031c500`, which `RELEASE-8.16` names. The double build joined the gate on 2026-12-10, after
-     8.18.
+     8.18, and the unit suite on Windows and macOS on 2026-12-11.
    - **the maintainer runs the release smoke by hand**: the `release smoke` subset of
      `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
      installer, after the checksums are written. The tag waits for his go after this hand test
@@ -188,10 +202,10 @@ Prompt triggers: "release new version", "new release".
    SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
    of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
    develop. The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
-   - every run of the tagged commit has concluded with success
-     (`gh run list --commit <sha> --json workflowName,status,conclusion`): at 8.16 the release was
-     published at 12:58:54 UTC while three runs of the push to `master` were still running, the last
-     until 13:06:20 UTC;
+   - every run of the tagged commit has concluded with success, at the latest in the one re-run
+     Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
+     at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
+     still running, the last until 13:06:20 UTC;
    - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the four files,
      each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
@@ -216,3 +230,13 @@ Prompt triggers: "release new version", "new release".
 Tests fail right before release: abort, fix in its own commit, restart from step 1.
 Checklist items touching safety (tests green, build successful, correct version) are
 never skipped, not even on instruction; postpone rather than ship broken.
+
+A gate run, or a run of the tagged commit that step 8 waits for, that went red because of one of
+three reasons outside the commit, as its log shows, may be re-run once with `gh run rerun <run-id>`,
+which keeps its commit and inputs, and the reason and both attempts go with the release's evidence
+(the maintainer's decisions of 2026-12-10, RL-055). The reasons: a repository server answered HTTP
+429 or 5xx; the runner was lost; the step that installs packages on the runner failed before the
+build, and no line of its package refresh read the distribution's archive (a package that no archive
+carries is no such case). A failed test, an artifact that differs, any other red result and a second
+red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
+draft, the tag stays (RL-056) and the maintainer decides what ships.

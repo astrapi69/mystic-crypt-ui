@@ -26,8 +26,8 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JMenu;
@@ -37,24 +37,45 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The plugin's menu (#708, README decision 3): the wallet is the way in, the launch checklist for
- * operators is under "More ...", not at the top
+ * The plugin's menu: the wallet is the way in (#708, README decision 3), and since A1 of #804 the
+ * menu holds only it and "More ...", with what needs no wallet. Send, Mine, Sweep and Show a
+ * Balance start from the wallet window.
  */
 class LethenonMenuTest
 {
 
 	@Test
-	@DisplayName("\"Wallet\" comes first, \"More ...\" last, and it holds the checklist as \"For Operators\"")
-	void theMenu_startsWithTheWallet_andKeepsTheChecklistForOperators()
+	@DisplayName("the menu holds \"Wallet\" and \"More ...\", nothing else")
+	void theMenu_holdsTheWalletAndMore()
 	{
 		List<JMenuItem> items = new LethenonMenuContribution().getMenuItems();
 
-		assertEquals("Wallet", items.get(0).getText());
-		JMenu more = assertInstanceOf(JMenu.class, items.get(items.size() - 1));
-		assertEquals("More ...", more.getText());
-		assertEquals(1, more.getItemCount());
-		assertEquals("For Operators", more.getItem(0).getText());
-		assertTrue(items.stream().noneMatch(item -> "Before You Start".equals(item.getText())),
-			"the checklist is no longer at the top of the menu");
+		assertEquals(List.of("Wallet", "More ..."), textsOf(items));
+		assertInstanceOf(JMenu.class, items.get(1));
+	}
+
+	@Test
+	@DisplayName("\"More ...\" holds the tools that need no wallet, the checklist for operators last")
+	void more_holdsTheToolsThatNeedNoWallet()
+	{
+		JMenu more = (JMenu)new LethenonMenuContribution().getMenuItems().get(1);
+
+		assertEquals(List.of("Verify a Chain", "Show a Chain", "Synchronise with a Node",
+			"Run a Node", "For Operators"), textsOf(itemsOf(more)));
+	}
+
+	private static List<JMenuItem> itemsOf(final JMenu menu)
+	{
+		List<JMenuItem> items = new ArrayList<>();
+		for (int index = 0; index < menu.getItemCount(); index++)
+		{
+			items.add(menu.getItem(index));
+		}
+		return items;
+	}
+
+	private static List<String> textsOf(final List<JMenuItem> items)
+	{
+		return items.stream().map(JMenuItem::getText).toList();
 	}
 }

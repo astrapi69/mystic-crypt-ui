@@ -228,8 +228,8 @@ class PluginSettingsTest
 
 			System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
 			assertTrue(
-				PluginSettings.configurationDirectory().getPath()
-					.endsWith(".config/mystic-crypt-ui"),
+				PluginSettings.configurationDirectory().toPath()
+					.endsWith(Path.of(".config", "mystic-crypt-ui")),
 				"without the property the installed configuration directory is used, was: "
 					+ PluginSettings.configurationDirectory());
 		}

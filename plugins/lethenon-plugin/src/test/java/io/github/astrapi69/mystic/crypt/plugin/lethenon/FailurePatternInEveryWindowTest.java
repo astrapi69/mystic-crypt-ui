@@ -145,7 +145,7 @@ class FailurePatternInEveryWindowTest
 					LethenonSendPanel send = (LethenonSendPanel)panel;
 					send.getModelObject().setChainFile(chainFile.toString());
 					send.getModelObject().setWalletFile(walletFile.toString());
-					send.getModelObject().setPassword(ThrowawayPasswords.next());
+					send.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 					send.getModelObject()
 						.setRecipient(TransactionSigner
 							.asBytes(
@@ -159,7 +159,7 @@ class FailurePatternInEveryWindowTest
 					LethenonSweepPanel sweep = (LethenonSweepPanel)panel;
 					sweep.getModelObject().setChainFile(chainFile.toString());
 					sweep.getModelObject().setWalletFile(walletFile.toString());
-					sweep.getModelObject().setPassword(ThrowawayPasswords.next());
+					sweep.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
 					sweep.getModelObject().setFee("0.1");
 					sweep.onSweep();
 				}, "The wallet password is not right.", "txtAnswer")),

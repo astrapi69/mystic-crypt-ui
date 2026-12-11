@@ -39,11 +39,15 @@ public class WifiQrPlugin extends Plugin
 	private static final Logger LOGGER = Logger.getLogger(WifiQrPlugin.class.getName());
 
 	/**
-	 * Instantiates the plugin
+	 * Instantiates the plugin with the wrapper pf4j hands over. pf4j marks
+	 * {@code Plugin(PluginWrapper)} as deprecated in favor of a {@code PluginContext} that an
+	 * application brings itself; this one brings none, so the documented constructor stays and its
+	 * warning is silenced here (#1244, section 5 of docs/plugin-development.md)
 	 *
 	 * @param wrapper
 	 *            the plugin's wrapper, handed over by pf4j
 	 */
+	@SuppressWarnings("deprecation")
 	public WifiQrPlugin(final PluginWrapper wrapper)
 	{
 		super(wrapper);

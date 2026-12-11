@@ -380,7 +380,7 @@ izpack libs.izpack.ant
    Remote Desktop sessions, not to the local user) and exits 1 (#1195).
    `python scripts/windows_launcher_test.py` runs both batch files against stub `java.exe`
    and `javaw.exe` executables; it needs Windows, so it is not in `SCRIPT_TESTS` but runs
-   on a Windows runner in `windows-launchers.yml`, a check no merge waits for.
+   on a Windows runner in `windows-launchers.yml`, which is not a required check.
    `python3 scripts/start_launcher_test.py` runs `start.sh` against stub `java` executables.
 2. `commandline` (optional, preselected): the `mystic-crypt` and `mystic-crypt.bat`
    launcher scripts, which run the application jar's command line, the path
@@ -500,7 +500,8 @@ the version per SemVer, run the dependency currency check in GitHub Actions
 requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
-double build with `gh workflow run reproducible-build.yml --ref develop`), build the
+double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
+Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
 the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
@@ -523,6 +524,12 @@ the installer downloaded from the draft passed `verify-installer` again (release
 
 ## Continuous integration
 
+A hotfix branch runs the workflow files of the release it was cut from, because GitHub takes a
+workflow from the commit of the event, for a pull request its merge commit. `gradle.yml`, `e2e.yml`
+and `lethenon-plugin-platforms.yml` name `hotfix/**` since 8.17 or earlier; `codeql.yml`,
+`mutation.yml`, `reproducible-build.yml` and `windows-launchers.yml` name it from the first release
+after 8.18.
+
 Among the workflows under `.github/workflows/`:
 
 - **`gradle.yml`** ("Java CI with Gradle"), on push and pull request against `master`,
@@ -536,19 +543,28 @@ Among the workflows under `.github/workflows/`:
   uploads `build/reports/tests/test` and `build/test-results/test` for 14 days, because a
   failing UI test prints only its top stack frame to the console.
 - **`mutation.yml`** ("Mutation testing"), on `workflow_dispatch`, on a weekly cron
-  (Mondays 04:17 UTC) and on pull requests that touch the measured logic packages or
-  `gradle/mutation-testing.gradle`. It runs `./gradlew pitest`, writes killed / survived /
+  (Mondays 04:17 UTC) and on pull requests into `master`, `develop` or a hotfix branch that touch the
+  measured logic packages, their tests, `gradle/mutation-testing.gradle` or the workflow. It runs `./gradlew pitest`, writes killed / survived /
   not covered / total into the job summary from `build/reports/pitest/mutations.xml`, and
   uploads the HTML report. It is kept off the push path on purpose: PIT reruns the
   covering tests for every mutation, so it is far slower than a normal build.
-- **`reproducible-build.yml`** ("Reproducible build"), on `workflow_dispatch` and on pull requests that
-  change the workflow, `scripts/double-build.sh` or `gradle/reproducible-archives.gradle`, never on a push.
+- **`reproducible-build.yml`** ("Reproducible build"), on `workflow_dispatch` and on pull requests into
+  `develop` or a hotfix branch that change the workflow, `scripts/double-build.sh` or
+  `gradle/reproducible-archives.gradle`, never on a push.
   The release gate starts it on the commit to be tagged (release-workflow.md, step 5).
   It runs `scripts/double-build.sh` in its `archives` mode: the host jars and every plugin zip are built
   twice from one commit, the second time in another language, time zone and directory, and compared by
   SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
-  failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another commit than the head. The installer is not
-  compared (#920).
+  failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
+  commit than the head. The installer is not compared (#920).
+- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, part of the release
+  gate (#1111, release-workflow.md step 5). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
+  set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
+  needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
+  Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
+  that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
+  paths and charsets, and reports them without counting them until the own-display plugin gives a display on
+  these runners. Each outcome, its duration, the counts and the failed classes go into the job summary.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of

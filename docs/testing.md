@@ -29,8 +29,10 @@ In this repository the layers map onto directories as follows.
 | Unit / integration, plugin | `plugins/{name}-plugin/src/test/java/...` | The plugin's own support class, its settings contribution, its panel model binding, its picocli command |
 | Construction smoke | `src/e2eTest/java/.../ui/*ConstructionSmokeTest.java` | Panels must build on the EDT with a valid model and lay out at least one child; no application launch |
 | End-to-end (e2e) | `src/e2eTest`, `src/e2eLock` (locking, closing, ending) and `src/e2eKdbx` (the KDBX round trip), each `.../ui/*UiTest.java` extending `AbstractUiTest` from `src/e2eSupport` | Complete user flows through the real application: sign in, tree editing, KeePass import/export, save and reopen, settings, plugin tools. One Gradle task per source set - `e2eTest`, `e2eLockTest`, `e2eKdbxTest` - so each has its own cache key (#319) |
-| Shared by unit and e2e | `src/testSupport` | `TestPasswords` and the logging configuration; a change here re-runs every suite |
+| Release gate only | a test of `src/e2eTest` tagged `release-gate` | The vault of 10,000 entries in the window (`AVaultOfTenThousandEntriesUiTest`, #1112): left out of every run unless the build is given `-PreleaseGate`, which the forced manual run of `e2e.yml` passes (`gh workflow run e2e.yml --ref <ref> -f force=true`); by hand locally, `./gradlew -PreleaseGate e2eTest --tests '*AVaultOfTenThousandEntriesUiTest'` |
+| Shared by unit and e2e | `src/testSupport` | `TestPasswords`, the logging configuration, and the vaults the unit and the UI tests both write and read (`SampleVaults`, `TenThousandEntries`); a change here re-runs every suite |
 | Mutation | configured in `gradle/mutation-testing.gradle` | Reruns the headless tests against mutated logic classes; never the Swing UI |
+| Release smoke | `src/releaseSmoke`: `ReleaseSmokeTest` and the agent under `.../smoke/agent/`, set up in `gradle/release-smoke.gradle` | A published installer installed unattended into a throwaway home, the application started with the `Exec` line of the desktop entry it wrote, and a java agent in that JVM driving it with AssertJ Swing (#1004). `e2e.yml` runs it against the latest release: `scripts/fetch-release-jar.sh <version>` keeps the installer, then `./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>` |
 
 Two properties separate the bottom of the pyramid from the top:
 
@@ -503,7 +505,7 @@ The reasons, all recorded in that file:
   measure first, then set it just below what was reached, so it guards against regressions.
 
 **When it runs:** every week, by hand, which is how it is run before a release, and on pull
-requests into `develop` or `master` that touch the measured packages,
+requests into `develop`, `master` or a hotfix branch that touch the measured packages,
 `gradle/mutation-testing.gradle` or the workflow. `.claude/rules/quality-checks.md` adds:
 surviving mutants in crypto, vault format or key handling get tests immediately, surviving
 mutants in trivial code are ignored or documented.
@@ -563,7 +565,7 @@ stack frame of a failure.
 ### `mutation.yml` - "Mutation testing"
 
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
-pull requests against `master` or `develop` **only** when paths under
+pull requests against `master`, `develop` or a hotfix branch **only** when paths under
 `src/main/java/.../menu|lock|vault|keepass|settings`, the matching test paths,
 `gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
 workflow, no display needed because the UI is out of scope.
@@ -575,7 +577,9 @@ no report was produced, it says so in the summary. The HTML report is uploaded a
 `pitest-report` artifact with 14 days retention.
 
 Note that the summary step reports numbers but does not fail on them, and PIT itself has no
-threshold configured. This workflow currently informs, it does not block.
+threshold configured: the numbers fail nothing. A red run still holds the merge of its pull request
+(`.claude/rules/quality-checks.md`), and `make merge-pr`, which merges a pull request into a hotfix
+branch, waits for the run and refuses a red one.
 
 ---
 

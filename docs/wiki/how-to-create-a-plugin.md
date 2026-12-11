@@ -72,6 +72,7 @@ public class ChecksumPlugin extends Plugin
 {
 	private static final Logger LOGGER = Logger.getLogger(ChecksumPlugin.class.getName());
 
+	@SuppressWarnings("deprecation")
 	public ChecksumPlugin(PluginWrapper wrapper)
 	{
 		super(wrapper);
@@ -91,8 +92,10 @@ public class ChecksumPlugin extends Plugin
 }
 ```
 
-The `(PluginWrapper wrapper)` constructor is required: pf4j's `DefaultPluginFactory` instantiates
-the plugin class with it, although pf4j marks it deprecated.
+Write the `(PluginWrapper wrapper)` constructor: it is the one every plugin of this application has,
+and the one pf4j's `DefaultPluginFactory` looks for first. pf4j marks it deprecated in favor of a
+`PluginContext` that an application brings itself; this application brings none, so the constructor
+stays and `@SuppressWarnings("deprecation")` silences the warning.
 
 # The extension points
 

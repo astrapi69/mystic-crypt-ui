@@ -28,7 +28,6 @@ import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.component
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -176,12 +175,11 @@ class LethenonNodePanelBindingTest
 	}
 
 	@Test
-	@DisplayName("a node that cannot start gives the reason, and the password is gone from the model")
+	@DisplayName("a node that cannot start gives the reason")
 	void starting_withoutAChain_reportsTheReason() throws Exception
 	{
 		LethenonNodePanel panel = new LethenonNodePanel();
 		panel.getModelObject().setChainFile(directory.resolve("not-there.lethenon").toString());
-		panel.getModelObject().setPassword("not used".toCharArray());
 
 		panel.onStart();
 		await("the start has ended", () -> !panel.getModelObject().isStarting());
@@ -191,7 +189,6 @@ class LethenonNodePanelBindingTest
 			panel.getModelObject().getResultText()
 				.startsWith("the node was not started: there is no chain file at"),
 			panel.getModelObject().getResultText());
-		assertNull(panel.getModelObject().getPassword());
 	}
 
 	/**

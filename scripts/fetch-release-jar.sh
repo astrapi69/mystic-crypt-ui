@@ -14,9 +14,11 @@
 # reads it, the same that scripts/verify-installer.sh uses (#793).
 #
 # The result is cached per version under $MYSTIC_CRYPT_UI_RELEASE_JARS (default
-# ~/.cache/mystic-crypt-ui/release-jars), which is also where CI's cache step points. A cached jar is
-# used as it is: a published release does not change, and the checksum was checked when it was
-# written.
+# ~/.cache/mystic-crypt-ui/release-jars), which is also where CI's cache step points. The installer is
+# kept there too, beside the jar, as downloaded and checked: the release smoke installs the very file
+# users downloaded (#1004). A cached jar and installer are used as they are: a published release does
+# not change, and the checksum was checked when they were written. A jar cached before the installer
+# was kept gets its installer on the next call and is itself left as it is.
 #
 # Usage: scripts/fetch-release-jar.sh <version>        e.g. 8.5.1
 #        scripts/fetch-release-jar.sh <version> --without-published-checksum
@@ -45,13 +47,14 @@ fi
 target_dir="$cache_root/$version"
 target="$target_dir/mystic-crypt-ui-$version-app.jar"
 installer_name="mystic-crypt-ui-$version-installer.jar"
+kept_installer="$target_dir/$installer_name"
 base_url="https://github.com/astrapi69/mystic-crypt-ui/releases/download/RELEASE-$version"
 
 say() { printf '==> %s\n' "$*"; }
 die() { printf 'fetch-release-jar: %s\n' "$*" >&2; exit 1; }
 
-if [ -f "$target" ]; then
-  say "release jar $version already cached: $target"
+if [ -f "$target" ] && [ -f "$kept_installer" ]; then
+  say "release jar and installer $version already cached: $target_dir"
   exit 0
 fi
 
@@ -76,6 +79,10 @@ else
 fi
 
 mkdir -p "$target_dir"
-python3 -I "${BASH_SOURCE[0]%/*}/installer-pack.py" application-jar "$work/$installer_name" "$target.partial" "$version"
-mv "$target.partial" "$target"
-say "cached: $target"
+if [ ! -f "$target" ]; then
+  python3 -I "${BASH_SOURCE[0]%/*}/installer-pack.py" application-jar "$work/$installer_name" "$target.partial" "$version"
+  mv "$target.partial" "$target"
+fi
+cp "$work/$installer_name" "$kept_installer.partial"
+mv "$kept_installer.partial" "$kept_installer"
+say "cached: $target and $kept_installer"

@@ -50,8 +50,11 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * of a {@link GenericTreeElement} in {@code rootTreeAsMap}, a root group and a group "mykeys" below
  * it. Up to #757 they were put into {@code dataOfNodes}, a field no code of the application fills,
  * so a comparison proved that field's round trip and not the entries'.
+ * <p>
+ * It lives with what the unit and the UI tests share, so that the UI test of a large vault writes,
+ * reads and compares its vault the way the unit test does (#1112).
  */
-final class SampleVaults
+public final class SampleVaults
 {
 
 	private SampleVaults()
@@ -82,20 +85,29 @@ final class SampleVaults
 			.title("the mail".toCharArray()).password(TestPasswords.throwawayChars()).build();
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = BaseTreeNode
 			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(1L)
-			.value(group("root", entry)).leaf(false).build();
+			.value(group("root", List.of(entry))).leaf(false).build();
 		root.addChild(
 			BaseTreeNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-				.id(2L).value(group("mykeys", second)).parent(root).leaf(false).build());
+				.id(2L).value(group("mykeys", List.of(second))).parent(root).leaf(false).build());
 		return ApplicationModelBean.builder().rootTreeAsMap(BaseTreeNodeTransformer.toKeyMap(root))
 			.lastId(2L).build();
 	}
 
-	private static GenericTreeElement<List<MysticCryptEntryModelBean>> group(final String name,
-		final MysticCryptEntryModelBean entry)
+	/**
+	 * A group as the application keeps it: an element with its entries as the default content
+	 *
+	 * @param name
+	 *            the group's name
+	 * @param entries
+	 *            its entries, copied
+	 * @return the element
+	 */
+	static GenericTreeElement<List<MysticCryptEntryModelBean>> group(final String name,
+		final List<MysticCryptEntryModelBean> entries)
 	{
 		GenericTreeElement<List<MysticCryptEntryModelBean>> element = GenericTreeElement
 			.<List<MysticCryptEntryModelBean>> builder().name(name).build();
-		element.setDefaultContent(new ArrayList<>(List.of(entry)));
+		element.setDefaultContent(new ArrayList<>(entries));
 		return element;
 	}
 
@@ -127,7 +139,8 @@ final class SampleVaults
 	 *            the master password, copied and not modified
 	 * @return the file written
 	 */
-	static File save(final ApplicationModelBean model, final File directory, final char[] password)
+	public static File save(final ApplicationModelBean model, final File directory,
+		final char[] password)
 	{
 		File vault = new File(directory, "written-by-this-build.mcrdb");
 		model.setMasterPwFileModelBean(credentialsFor(vault, password));
@@ -143,7 +156,7 @@ final class SampleVaults
 	 *            the master password, copied and not modified
 	 * @return the model read
 	 */
-	static ApplicationModelBean open(final File vault, final char[] password)
+	public static ApplicationModelBean open(final File vault, final char[] password)
 	{
 		return ApplicationXmlFileReader
 			.readApplicationFileWithPassword(credentialsFor(vault, password));
@@ -157,7 +170,7 @@ final class SampleVaults
 	 *            the vault
 	 * @return the lines, sorted
 	 */
-	static List<String> entryLines(final ApplicationModelBean model)
+	public static List<String> entryLines(final ApplicationModelBean model)
 	{
 		return model.getRootTreeAsMap().values().stream()
 			.flatMap(node -> contentOf(node.getValue()).stream()

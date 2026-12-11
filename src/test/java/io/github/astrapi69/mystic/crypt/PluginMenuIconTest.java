@@ -48,6 +48,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
  * submenu of the plugin, once, as {@link PluginMenuContribution#getMenuIcon()} names it, and on
  * none of the items in it.
  */
+@NeedsADisplay
 class PluginMenuIconTest
 {
 

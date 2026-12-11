@@ -1,0 +1,196 @@
+name: Host tests on Windows and macOS
+
+# The host's unit suite on windows-latest and macos-latest, headless, run by hand in the release gate (release-workflow.md step 5)
+# (#1111, the maintainer's decision of 2026-12-11 after the measuring run 48749739203). No schedule and no
+# pull request trigger. A red unit suite makes the job red:
+# - a test that needs a display is skipped there (@NeedsADisplay), since the own-display plugin gives a
+#   test task an Xvfb on Linux only (#505, #741);
+# - a test that runs a shell script is skipped on Windows.
+# The selected end-to-end tests about files on disk, paths and charsets are started as well, and
+# reported, not counted, until the own-display plugin gives a display on these runners (the second
+# decision of the same day).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-jars:
+    # The unit suite opens a vault with the application jars of two earlier releases, and on GitHub
+    # Actions a missing jar fails those tests instead of skipping them (#402, #490). They are fetched
+    # once, on Linux, where scripts/fetch-release-jar.sh runs in CI every day, and handed to the
+    # platform jobs through a cache entry Windows and macOS can restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      key: ${{ steps.versions.outputs.key }}
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the releases a vault has to stay readable in
+        id: versions
+        run: |
+          version=$(sed -n 's/^formatCompatibilityRelease=//p' gradle.properties)
+          envelope=$(sed -n 's/^envelopeMoveRelease=//p' gradle.properties)
+          echo "key=host-platforms-release-jars-$version-$envelope" >> "$GITHUB_OUTPUT"
+      - name: Cache those releases' application jars
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: release-jars
+          key: ${{ steps.versions.outputs.key }}
+          enableCrossOsArchive: true
+      - name: Fetch those releases' application jars
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          MYSTIC_CRYPT_UI_RELEASE_JARS: ${{ github.workspace }}/release-jars
+        run: make release-jar
+
+  host-tests:
+    needs: release-jars
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      MYSTIC_CRYPT_UI_RELEASE_JARS: ${{ github.workspace }}/release-jars
+
+    steps:
+      - name: Keep the line endings of the checkout
+        # without it Windows checks out gradlew with CRLF, which bash cannot run
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give every step a temporary directory on the runner's work disk
+        # as gradle.yml does: TMPDIR for every step and, through gradle/test-jvms.gradle, java.io.tmpdir for every
+        # test JVM, since a release gate run writes its temporary files on a disk with room (RL-124)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          df -h "$RUNNER_TEMP" || echo "df could not read $RUNNER_TEMP"
+      - name: Setup Java
+        # the same as lethenon-plugin-platforms.yml, which explains why it is not exactly the build .sdkmanrc names
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: temurin
+      - name: Setup Gradle
+        # v5.0.2, not v6 (the maintainer's decision F2, 2026-11-20; see lethenon-plugin-platforms.yml)
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Restore the releases' application jars
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: release-jars
+          key: ${{ needs.release-jars.outputs.key }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Publish the host locally
+        # PluginBuildsTakeALibraryCandidateFromMavenLocalTest and the plugin tests of the unit suite build against
+        # the host in the local Maven repository, as make plugins leaves it on Linux
+        shell: bash
+        run: ./gradlew publishToMavenLocal -x test
+      - name: The unit suite headless
+        # the suite with java.awt.headless=true on every test task, set by an init script so that the build
+        # stays as it is: the plugin then gives the task no display, and a test that needs one is skipped
+        id: headless
+        shell: bash
+        run: |
+          set +e
+          # in the build directory, a relative path: Gradle and the bash of both runners read it alike
+          mkdir -p build
+          init=build/headless-tests.init.gradle
+          printf '%s\n' 'allprojects {' \
+            '    tasks.withType(Test).configureEach { systemProperty "java.awt.headless", "true" }' '}' > "$init"
+          start=$SECONDS
+          ./gradlew --continue --init-script "$init" test --rerun
+          status=$?
+          echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
+          exit $status
+      - name: The selected end-to-end tests as they are
+        # files on disk, paths and charsets: the remembered sign-in in another charset (#1081) and the key file
+        # that opened or is gone (#937); the unpacking of #998 is PluginArchivesTest, part of the unit suite
+        id: e2e
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          start=$SECONDS
+          ./gradlew --continue \
+            e2eTest --rerun \
+              --tests 'io.github.astrapi69.mystic.crypt.ui.ARememberedSignInInAnOtherCharsetStillShowsTheSignInUiTest' \
+            e2eLockTest --rerun \
+              --tests 'io.github.astrapi69.mystic.crypt.ui.AKeyFileThatIsGoneIsNeverCreatedUiTest' \
+              --tests 'io.github.astrapi69.mystic.crypt.ui.UnlockTakesTheKeyFileThatOpenedTheDatabaseUiTest'
+          status=$?
+          echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
+          exit $status
+      - name: Report what was measured
+        # the outcomes, counts and the classes that failed go into the summary. A red unit suite has already made
+        # the job red; this step also fails it when the suite wrote no result, since then it measured nothing
+        if: always()
+        shell: bash
+        env:
+          HEADLESS: ${{ steps.headless.outcome }}
+          HEADLESS_SECONDS: ${{ steps.headless.outputs.seconds }}
+          E2E: ${{ steps.e2e.outcome }}
+          E2E_SECONDS: ${{ steps.e2e.outputs.seconds }}
+        run: |
+          counts() {
+            set -- "$1"/TEST-*.xml
+            if [ ! -f "$1" ]; then echo "no result written"; return; fi
+            grep -ho '<testsuite [^>]*' "$@" | awk '{
+              for (i = 1; i <= NF; i++) { split($i, kv, "="); gsub(/"/, "", kv[2])
+                if (kv[1] == "tests") t += kv[2]; if (kv[1] == "failures") f += kv[2]
+                if (kv[1] == "errors") e += kv[2]; if (kv[1] == "skipped") s += kv[2] }
+              n++ }
+              END { printf "%d classes, %d tests, %d failures, %d errors, %d skipped\n", n, t, f, e, s }'
+          }
+          failed() {
+            for result in "$1"/TEST-*.xml; do
+              [ -f "$result" ] || continue
+              grep -q -E '<(failure|error)[ >]' "$result" && basename "$result" .xml | sed 's/^TEST-/    /'
+            done
+            return 0
+          }
+          {
+            echo "## Host tests on ${{ matrix.os }} (#1111)"
+            echo
+            echo '```'
+            echo "built commit: ${{ github.sha }}"
+            java -XshowSettings:properties -version 2>&1 | grep -E '^ +(os\.name|os\.arch|java\.version|file\.encoding|native\.encoding|sun\.jnu\.encoding|stdout\.encoding) =' || echo "java -XshowSettings printed none of the properties"
+            echo "the unit suite headless: $HEADLESS after ${HEADLESS_SECONDS:-?} s"
+            echo "  test: $(counts build/test-results/test)"
+            failed build/test-results/test
+            echo "the selected end-to-end tests, not counted until they get a display here: $E2E after ${E2E_SECONDS:-?} s"
+            echo "  e2eTest: $(counts build/test-results/e2eTest)"
+            failed build/test-results/e2eTest
+            echo "  e2eLockTest: $(counts build/test-results/e2eLockTest)"
+            failed build/test-results/e2eLockTest
+            if [ -f build/own-display/harness.log ]; then
+              echo "the own-display harness, last lines of build/own-display/harness.log:"
+              tail -n 5 build/own-display/harness.log | sed 's/^/    /'
+            fi
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          set -- build/test-results/test/TEST-*.xml
+          [ -f "$1" ] || { echo "the headless unit suite wrote no result: nothing was measured"; exit 1; }
+      - name: Keep the test results
+        # the XML carries the stack traces the summary leaves out
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-tests-${{ matrix.os }}
+          path: |
+            build/test-results/test/
+            build/test-results/e2eTest/
+            build/test-results/e2eLockTest/
+            build/reports/tests/
+            build/own-display/
+          if-no-files-found: ignore

@@ -17,17 +17,23 @@
   (`gh workflow run e2e.yml --ref <branch> -f force=false`). A red run on develop is fixed first or its pull
   request reverted, and the release gate runs them all.
 - Mutation testing runs in CI only, never locally: `mutation.yml` runs `./gradlew pitest` every week, by hand,
-  which is how it is run before a release, and on a pull request into `develop` or `master` that touches the
-  measured packages, `gradle/mutation-testing.gradle` or the workflow. A pull request whose head has a mutation run
-  is merged only once that run is green; auto-merge does not wait for it.
+  which is how it is run before a release, and on a pull request into `develop`, `master` or a hotfix branch that
+  touches the measured packages, `gradle/mutation-testing.gradle` or the workflow. A pull request whose head has a
+  mutation run is merged only once that run is green; auto-merge does not wait for it.
   Surviving mutants in critical code (crypto, vault format, key handling): add tests
   immediately. In trivial code (formatting, logging): ignore or document.
 - Three heavy workflows stay on pull requests behind their path filters (the maintainer's decision of 2026-12-10,
   AG-093): `mutation.yml`; `reproducible-build.yml`, which otherwise runs in the release gate and by hand; and
   `lethenon-plugin-platforms.yml`, which also runs after a merge that touches the same paths.
-  `windows-launchers.yml` is path-filtered too and takes under a minute. No other heavy suite runs on a pull
+  `windows-launchers.yml` is path-filtered too and takes under a minute. A pull request into a hotfix branch starts
+  all four behind the same filters, which is narrower than AG-093's every suite (`lethenon-plugin-platforms.yml`
+  did already, the other three by his decision of 2026-12-10); a hotfix branch runs the workflow files of the
+  release it was cut from, so this holds from the first release after 8.18. `host-platforms.yml`, the unit suite on
+  Windows and macOS, runs on no pull request, a hotfix's included, only in the release gate and by hand (the
+  maintainer's decision of 2026-12-11: "never on a pull request", #1111). No other heavy suite runs on a pull
   request into `develop`, and no agent widens or removes these filters: both are the maintainer's decision. CodeQL
-  runs on every pull request into `develop` or `master` as a security scan.
+  runs on every pull request into `develop`, `master` or a hotfix branch and on every push to one of them, as a
+  security scan.
 
 ## Coverage targets per module type
 

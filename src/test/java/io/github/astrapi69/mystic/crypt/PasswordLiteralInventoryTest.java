@@ -78,18 +78,6 @@ class PasswordLiteralInventoryTest
 			"plugins/keystore-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/keystore/wizard/CreateKeyStoreWizardStateTest.java",
 			6),
 		Map.entry(
-			"plugins/lethenon-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/lethenon/LethenonBalancePanelBindingTest.java",
-			3),
-		Map.entry(
-			"plugins/lethenon-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/lethenon/LethenonMinePanelBindingTest.java",
-			3),
-		Map.entry(
-			"plugins/lethenon-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/lethenon/LethenonNodePanelBindingTest.java",
-			1),
-		Map.entry(
-			"plugins/lethenon-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/lethenon/LethenonSweepPanelBindingTest.java",
-			2),
-		Map.entry(
 			"plugins/lethenon-plugin/src/test/java/io/github/astrapi69/mystic/crypt/plugin/lethenon/LethenonWalletsTest.java",
 			1),
 		Map.entry(

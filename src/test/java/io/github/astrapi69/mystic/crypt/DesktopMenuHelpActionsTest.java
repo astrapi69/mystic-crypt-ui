@@ -72,6 +72,7 @@ class DesktopMenuHelpActionsTest
 	}
 
 	@Test
+	@NeedsADisplay
 	void licenseTextHasNoUnresolvedTemplatePlaceholders()
 	{
 		DesktopMenu menu = new DesktopMenu(new JFrame());
@@ -85,6 +86,7 @@ class DesktopMenuHelpActionsTest
 	}
 
 	@Test
+	@NeedsADisplay
 	void licenseText_namesNoticeAndKeepsTheMitText_afterTheFix() throws IOException
 	{
 		DesktopMenu menu = new DesktopMenu(new JFrame());

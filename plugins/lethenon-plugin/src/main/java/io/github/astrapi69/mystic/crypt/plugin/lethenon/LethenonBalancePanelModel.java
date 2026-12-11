@@ -24,11 +24,9 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * The state of {@link LethenonBalancePanel}, in one object rather than scattered across its widgets
@@ -38,10 +36,6 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * the question, the address, each account and what it holds, what waits for a sweep, and behind
  * "Show details" what the replay checked and all the money there is. The address and the accounts
  * are kept whole; the window shortens what is too long to read, and its Copy buttons copy these.
- * <p>
- * The password is a {@code char[]}, never a String: an array can be overwritten, a String waits for
- * the garbage collector. {@link #setPassword} overwrites the array it replaces, the way the host's
- * sign-in model does (#351), because a password field hands out a fresh array on every keystroke.
  */
 public class LethenonBalancePanelModel
 {
@@ -50,7 +44,6 @@ public class LethenonBalancePanelModel
 
 	private String walletFile = "";
 
-	private transient char[] password = new char[0];
 
 	private String answer = "";
 
@@ -90,28 +83,6 @@ public class LethenonBalancePanelModel
 		this.walletFile = walletFile;
 	}
 
-	public char[] getPassword()
-	{
-		return password;
-	}
-
-	/**
-	 * Replaces the password, overwriting the array it replaces unless both hold the same characters
-	 * - the host's rule (#351): an equal-content replacement re-enters from the field's own
-	 * document listener while its caller still holds the first array
-	 *
-	 * @param password
-	 *            the new password; null clears it
-	 */
-	public void setPassword(char[] password)
-	{
-		char[] replacement = password == null ? new char[0] : password;
-		if (!Arrays.equals(this.password, replacement))
-		{
-			SecretBuffers.wipe(this.password);
-		}
-		this.password = replacement;
-	}
 
 	/** @return the sentence that answers what the window was opened for, empty before an answer */
 	public String getAnswer()

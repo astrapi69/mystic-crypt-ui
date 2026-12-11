@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import io.github.astrapi69.lethenon.SignatureSuite;
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * The state of {@link LethenonSendPanel}, in one object rather than scattered across its widgets
@@ -35,10 +34,6 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * what was sent and where it waits, the amount, the fee, the recipient and where the transfer
  * waits, and behind "Show details" the number of the transfer from the account and how many
  * transfers wait. A published address is kept as typed, never the one-time destination it gave.
- * <p>
- * The password is a {@code char[]}, never a String, and {@link #setPassword} overwrites the array
- * it replaces - the same rule as {@link LethenonBalancePanelModel} and the host's sign-in model
- * (#351).
  */
 public class LethenonSendPanelModel
 {
@@ -47,7 +42,6 @@ public class LethenonSendPanelModel
 
 	private String walletFile = "";
 
-	private transient char[] password = new char[0];
 
 	private SignatureSuite suite = SignatureSuite.ED25519;
 
@@ -101,33 +95,6 @@ public class LethenonSendPanelModel
 		this.walletFile = walletFile;
 	}
 
-	/**
-	 * The password typed so far
-	 *
-	 * @return the array itself, not a copy; never null
-	 */
-	public char[] getPassword()
-	{
-		return password;
-	}
-
-	/**
-	 * Replaces the password, overwriting the array it replaces unless both hold the same characters
-	 * (#351: an equal-content replacement re-enters from the field's own document listener while
-	 * its caller still holds the first array)
-	 *
-	 * @param password
-	 *            the new password; null clears it
-	 */
-	public void setPassword(char[] password)
-	{
-		char[] replacement = password == null ? new char[0] : password;
-		if (!java.util.Arrays.equals(this.password, replacement))
-		{
-			SecretBuffers.wipe(this.password);
-		}
-		this.password = replacement;
-	}
 
 	public SignatureSuite getSuite()
 	{

@@ -17,16 +17,26 @@ so in every window, and sending from it asks for a confirmation first.
 
 | Item | What it opens |
 |---|---|
-| **Wallet** | The wallet window, the way in: your wallets, your address, your balance, the backup. |
-| **Verify a Chain** | Checks a chain file from its first block to its last. |
-| **Show a Chain** | Lists the blocks of a chain file. |
-| **Show a Balance** | Reads what a wallet holds from a chain file. |
-| **Send LETH** | Signs a transfer. |
-| **Mine a Pun** | Mines one block with your pun and adds it to the chain file. |
-| **Sweep One-Time Payments** | Moves the payments to your address onto your account. |
-| **Synchronise with a Node** | Brings your chain file up to date from a node. |
-| **Run a Node** | Shares your chain file with other nodes, and mines if you want it to. |
+| **Wallet** | The wallet window, the way in: your wallets, your address, your balance, the backup, and every tool that works with a wallet. |
+| **More ... > Verify a Chain** | Checks a chain file from its first block to its last. |
+| **More ... > Show a Chain** | Lists the blocks of a chain file. |
+| **More ... > Synchronise with a Node** | Brings your chain file up to date from a node. |
+| **More ... > Run a Node** | Shares your chain file with other nodes, and mines if you want it to. |
 | **More ... > For Operators** | The checklist "Before you start" for whoever starts the main chain in public. |
+
+The wallet window opens the tools that work with a wallet, each in a window of its own beside it:
+
+| In the wallet window | What it opens |
+|---|---|
+| **Send** | **Send LETH**: signs a transfer. |
+| **Sync the chain** | **Synchronise with a Node**: brings your chain file up to date from a node. |
+| **Mine** | **Mine a Pun**: mines one block with your pun and adds it to the chain file. |
+| **More ... > Show a Balance** | Reads what a wallet holds from a chain file. |
+| **More ... > Sweep One-Time Payments** | Moves the payments to your address onto your account. |
+
+**More ...** in the wallet window also lists the tools of the menu's **More ...**. Without a wallet
+in the vault, the wallet window offers **More ...** only, with **Send LETH**, **Mine a Pun**,
+**Show a Balance** and **Sweep One-Time Payments**, which work with a wallet file too.
 
 The items only appear once the Lethenon plugin is installed and enabled; the installer ships it.
 If the **Plugins** menu is missing entirely, no plugin is installed yet; see [[install-a-plugin]].
@@ -57,7 +67,10 @@ Three things are worth telling apart:
 
 The wallet password is asked only for an action that needs the wallet's secret keys: showing the
 words again, checking incoming payments, taking them over, sending, sweeping and mining. It opens
-the wallet in memory for that action, and nothing of it is kept.
+the wallet in memory for that action, and nothing of it is kept. **Send LETH**, **Mine a Pun**,
+**Sweep One-Time Payments**, **Show a Balance** and **Run a Node** have no field for it: the click on
+the action asks for it in a dialog, for that action only, and overwrites it afterwards. A node that
+does not mine asks for nothing.
 
 ## The wallet window
 

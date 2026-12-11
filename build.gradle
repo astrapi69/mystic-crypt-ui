@@ -32,6 +32,12 @@ group = "$groupPackage" as Object
 version = "$projectVersion" as Object
 description = "$rootProject.name"
 
+// where scripts/fetch-release-jar.sh caches the application jars and installers of published releases (#402, #1004),
+// for the test tasks below and the release smoke. Computed here, in the Gradle JVM, because the UI suites point
+// user.home at a temporary directory and a test must not look for the cache there
+ext.releaseJarsRoot = (System.getenv("MYSTIC_CRYPT_UI_RELEASE_JARS") ?:
+    "${System.getProperty('user.home')}/.cache/mystic-crypt-ui/release-jars").toString()
+
 // import gradle files
 apply from: "gradle/apply-gradle-files.gradle"
 
@@ -93,11 +99,13 @@ tasks.withType(Test).configureEach {
     // run - force the X11 path instead (the Swing windows run on XWayland anyway); ignored on
     // plain X11 and in headless environments
     it.systemProperty "awt.robot.screenshotMethod", "x11"
-    // where scripts/fetch-release-jar.sh caches the application jar of the release a vault has to
-    // stay readable in (#402). Computed here, in the Gradle JVM, because the UI suite points
-    // user.home at a temporary directory and the test must not look for the cache there
-    def releaseJarsRoot = System.getenv("MYSTIC_CRYPT_UI_RELEASE_JARS") ?:
-        "${System.getProperty('user.home')}/.cache/mystic-crypt-ui/release-jars"
+    // picocli colours its answers when it takes the output for a terminal, and on Windows it takes
+    // Git Bash for one (TERM or OSTYPE set, Help.Ansi.isPseudoTTY in picocli 4.7.7) even when the
+    // output is captured. The tests read the answers as text, so they get none on every platform,
+    // as they already do on Linux, where no test JVM has a terminal (#1111)
+    it.systemProperty "picocli.ansi", "false"
+    // the application jar of the release a vault has to stay readable in (#402), from the cache above
+    def releaseJarsRoot = project.releaseJarsRoot
     it.systemProperty "mystic.crypt.ui.release.version", formatCompatibilityRelease
     // a String, not a GString: Gradle fingerprints a GString by serializing it, and GStringImpl
     // keeps its first toString() in a field it serializes, so the cache key followed whatever had

@@ -49,7 +49,6 @@ import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
-import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -62,8 +61,9 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * network or chain logic here). Starting can take seconds - every configured peer is dialled - and
  * stopping waits for the mining round in progress, so both run off the event dispatch thread. The
  * node stops with its window as well: closing the window is no way to leave a node listening in the
- * background. The wallet's password is used once and cleared from the field and the model when the
- * node is started, whether it started or not.
+ * background. A node that mines asks for the wallet's password in a dialog at the click on Start
+ * (A2.2 of #804); it is overwritten once the wallet is open or the start failed. A node that does
+ * not mine asks for nothing.
  * <p>
  * It answers in fields a child can read (#604), every second while the node runs: first one
  * sentence in a larger font, "Your node runs on port 18480: its chain ends at block 1,200. It has
@@ -81,9 +81,6 @@ public class LethenonNodePanel extends JPanel
 	/** How often the status is read from the running node */
 	private static final int REFRESH_MILLIS = 1_000;
 
-	/** A field that shares its cell with the button that fills it from a file chooser */
-	private static final String WITH_BUTTON = "growx, split 2";
-
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
 
@@ -91,6 +88,9 @@ public class LethenonNodePanel extends JPanel
 
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
 	private final ChainConversionConsent consent;
+
+	/** Whom to ask for the wallet's password at the click (A2.2 of #804) */
+	private transient PasswordQuestion passwordQuestion = PasswordQuestion.ASK;
 
 	private final JMTextField txtChainFile = new JMTextField(34);
 
@@ -107,12 +107,13 @@ public class LethenonNodePanel extends JPanel
 	/** The wallet the window signs with: the vault's, or a wallet file (#706) */
 	private final transient WalletRow walletRow;
 
+	/** The chain file the window works on: the settings', or the field (#804, A2) */
+	private final transient ChainFileRow chainFileRow;
+
 	private final JMCheckBox chkMine = new JMCheckBox(
 		text("lethenon.node.check.mine", "find blocks too, paid to my wallet"));
 
 	private final JMTextField txtWalletFile = new JMTextField(34);
-
-	private final JMPasswordField txtPassword = new JMPasswordField(34);
 
 	private final JMTextField txtPun = new JMTextField(34);
 
@@ -215,6 +216,8 @@ public class LethenonNodePanel extends JPanel
 		this.locale = locale;
 		walletRow = new WalletRow(vault, locale, txtWalletFile, () -> LethenonSwing
 			.chooseFile(this, modelObject.getWalletFile()).ifPresent(txtWalletFile::setText));
+		chainFileRow = new ChainFileRow(locale, txtChainFile, () -> LethenonSwing
+			.chooseFile(this, modelObject.getChainFile()).ifPresent(txtChainFile::setText));
 		btnDetails = LethenonSwing.button("btnDetails",
 			AnswerFields.detailsButtonText(false, locale), event -> onDetails(), text(
 				"lethenon.node.tooltip.details", "show why connections to your node were refused"));
@@ -244,6 +247,18 @@ public class LethenonNodePanel extends JPanel
 	public LethenonNodePanelModel getModelObject()
 	{
 		return modelObject;
+	}
+
+	/**
+	 * Asks for the wallet's password through the given question instead of the dialog; a test
+	 * answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askThePasswordWith(final PasswordQuestion question)
+	{
+		passwordQuestion = question;
 	}
 
 	/**
@@ -285,14 +300,12 @@ public class LethenonNodePanel extends JPanel
 	}
 
 	/**
-	 * Starts the node on a worker thread. The password leaves the field and the model here; the
-	 * support class wipes the array once the wallet is open, or at once when the node does not
-	 * mine.
+	 * Starts the node on a worker thread. A node that mines asks for the wallet's password here, on
+	 * the event dispatch thread; the worker overwrites it once the wallet is open or the start
+	 * failed. A node that does not mine asks for nothing.
 	 */
 	void onStart()
 	{
-		char[] password = modelObject.getPassword();
-		dropThePassword();
 		NodeOrder order;
 		try
 		{
@@ -300,15 +313,30 @@ public class LethenonNodePanel extends JPanel
 		}
 		catch (InvalidPathException notAPath)
 		{
-			NodeSupport.wipe(password);
 			showFailure(notStarted() + ": " + notAPath.getMessage(), notAPath, notStartedCause());
 			return;
 		}
 		if (!convertedIfAgreed(order.chainFile()))
 		{
-			NodeSupport.wipe(password);
 			return;
 		}
+		Optional<char[]> password = order.mine()
+			? passwordQuestion.ask(this,
+				text("lethenon.password.purpose.node", "to mine with it while the node runs"))
+			: Optional.of(new char[0]);
+		if (password.isEmpty())
+		{
+			showStatus(notStarted() + ": " + PasswordQuestion.cancelled(locale));
+			return;
+		}
+		start(order, password.get());
+	}
+
+	/**
+	 * Starts the node off the event dispatch thread and overwrites the password once it ends
+	 */
+	private void start(final NodeOrder order, final char[] password)
+	{
 		setStarting(true);
 		showStatus(text("lethenon.node.result.starting",
 			"starting your node; every node listed is called"));
@@ -635,12 +663,6 @@ public class LethenonNodePanel extends JPanel
 		return LethenonMessages.getString(key, defaultValue, locale);
 	}
 
-	private void dropThePassword()
-	{
-		txtPassword.setText("");
-		modelObject.setPassword(null);
-	}
-
 	private void nameTheComponents()
 	{
 		txtChainFile.setName("txtChainFile");
@@ -648,7 +670,6 @@ public class LethenonNodePanel extends JPanel
 		txtPeers.setName("txtPeers");
 		chkMine.setName("chkMine");
 		txtWalletFile.setName("txtWalletFile");
-		txtPassword.setName("txtPassword");
 		txtPun.setName("txtPun");
 		pnlDetails.setName("pnlDetails");
 		txtRefusals.setName("txtRefusals");
@@ -669,8 +690,6 @@ public class LethenonNodePanel extends JPanel
 				+ "wallet"));
 		txtWalletFile.setToolTipText(text("lethenon.node.tooltip.wallet.file",
 			"your wallet file; only needed when your node finds blocks"));
-		txtPassword.setToolTipText(text("lethenon.input.tooltip.password",
-			"the password of your wallet file; it is used once and then forgotten"));
 		txtPun.setToolTipText(text("lethenon.node.tooltip.pun",
 			"any words you like; they go into every block your node finds"));
 		txtRefusals.setToolTipText(text("lethenon.node.tooltip.refusals",
@@ -692,8 +711,6 @@ public class LethenonNodePanel extends JPanel
 		chkMine.setPropertyModel(LambdaModel.of(modelObject::isMine, modelObject::setMine));
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
-		txtPassword
-			.setPropertyModel(LambdaModel.of(modelObject::getPassword, modelObject::setPassword));
 		txtPun.setPropertyModel(LambdaModel.of(modelObject::getPun, modelObject::setPun));
 		AnswerFields.show(txtAnswer, modelObject::getAnswer);
 		AnswerFields.show(txtListening, modelObject::getListening);
@@ -706,13 +723,7 @@ public class LethenonNodePanel extends JPanel
 
 	private void layOutTheInputs()
 	{
-		add(new JLabel(text("lethenon.input.label.chain.file", "Chain file:")));
-		add(txtChainFile, WITH_BUTTON);
-		add(LethenonSwing.button("btnBrowseChainFile", "...",
-			event -> LethenonSwing.chooseFile(this, modelObject.getChainFile())
-				.ifPresent(txtChainFile::setText),
-			text("lethenon.input.tooltip.browse.chain.file", "pick the chain file on your disk")),
-			OWN_WIDTH);
+		chainFileRow.addTo(this);
 		add(new JLabel(text("lethenon.node.label.port", "Port:")));
 		add(txtPort, OWN_WIDTH);
 		add(new JLabel(text("lethenon.node.label.peers", "Other nodes (optional):")));
@@ -720,8 +731,6 @@ public class LethenonNodePanel extends JPanel
 		add(new JLabel(text("lethenon.node.label.mining", "Blocks:")));
 		add(chkMine, OWN_WIDTH);
 		walletRow.addTo(this);
-		add(new JLabel(text("lethenon.input.label.password", "Password:")));
-		add(txtPassword, ToolForm.FIELD);
 		add(new JLabel(text("lethenon.node.label.pun", "Your pun:")));
 		add(txtPun, ToolForm.FIELD);
 		add(ToolForm.buttons(btnStart, btnStop), ToolForm.BUTTON_ROW);
@@ -763,7 +772,6 @@ public class LethenonNodePanel extends JPanel
 		btnStop.setEnabled(modelObject.isRunning());
 		boolean mining = idle && modelObject.isMine();
 		walletRow.setEnabled(mining);
-		txtPassword.setEnabled(mining);
 		txtPun.setEnabled(mining);
 		txtChainFile.setEnabled(idle);
 		txtPort.setEnabled(idle);

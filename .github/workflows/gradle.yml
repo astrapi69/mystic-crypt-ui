@@ -43,7 +43,7 @@ jobs:
   # included, runs the unit tests, Spotless and every plugin build, and no UI test: the three end-to-end suites run
   # in e2e.yml, which no merge waits for (the maintainer's decision of 2026-11-23). The release gate runs
   # every suite: this workflow and e2e.yml, each started by hand with force, beside the double build of
-  # reproducible-build.yml (release-workflow.md, step 5).
+  # reproducible-build.yml and the unit suite on Windows and macOS of host-platforms.yml (release-workflow.md, step 5).
   build:
 
     # without the UI tests a run takes minutes; a job without timeout-minutes runs for six hours (the GitHub default)
@@ -162,12 +162,15 @@ jobs:
         run: |
           echo "version=$(sed -n 's/^formatCompatibilityRelease=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
           echo "envelope=$(sed -n 's/^envelopeMoveRelease=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
-      - name: Cache those releases' application jars
+      - name: Cache those releases' installers and application jars
+        # fetch-release-jar.sh keeps the installer beside the jar since #1004 and fetches it again where only the jar
+        # is cached; the key names the installer, so that a cache from before, which holds the jars alone and is
+        # never saved again under its own key, is not restored and fetched again on every run
         if: ${{ !inputs.dependency-updates }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/mystic-crypt-ui/release-jars
-          key: release-jar-${{ steps.compatibility.outputs.version }}-${{ steps.compatibility.outputs.envelope }}
+          key: release-installer-and-jar-${{ steps.compatibility.outputs.version }}-${{ steps.compatibility.outputs.envelope }}
       - name: Fetch those releases' application jars
         # the installer as users downloaded it, checked against its published sha256, the jar taken
         # out of its pack. VaultOpensInTheLastReleaseTest opens a vault this build writes with it,

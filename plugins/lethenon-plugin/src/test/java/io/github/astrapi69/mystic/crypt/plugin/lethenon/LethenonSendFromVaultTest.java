@@ -25,9 +25,9 @@
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.nio.file.Path;
@@ -138,14 +138,15 @@ class LethenonSendFromVaultTest
 	void onTheTestNetwork_theTransferIsSigned() throws Exception
 	{
 		LethenonSendPanel panel = aSendWindowOn(WalletNetwork.TESTNET);
-		char[] typed = password.clone();
-		panel.getModelObject().setPassword(typed);
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 
 		panel.onSend();
 
 		assertEquals(1, waiting(), textOf(panel, "lblResult"));
 		assertEquals(List.of(), confirmation.asked);
-		assertArrayEquals(new char[typed.length], typed);
+		assertTrue(typed.everyAnswerOverwritten(),
+			"the password typed at the click is overwritten");
 	}
 
 	@Test
@@ -153,19 +154,20 @@ class LethenonSendFromVaultTest
 	void onTheMainNetwork_theConfirmationComesFirst() throws Exception
 	{
 		LethenonSendPanel panel = aSendWindowOn(WalletNetwork.MAINNET);
-		panel.getModelObject().setPassword(password.clone());
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 		confirmation.sendOnMain = false;
 
 		panel.onSend();
 
 		assertEquals(0, waiting(), "nothing is signed after Cancel");
+		assertEquals(List.of(), typed.purposes(), "the password is asked after the confirmation");
 		assertEquals(
 			List.of("main: 1.00000000 LETH, fee 0.01000000 LETH, together 1.01000000 LETH, to "
 				+ recipient),
 			confirmation.asked);
 
 		confirmation.sendOnMain = true;
-		panel.getModelObject().setPassword(password.clone());
 		panel.onSend();
 
 		assertEquals(1, waiting());
@@ -180,12 +182,14 @@ class LethenonSendFromVaultTest
 		vault.choose(new VaultWallet(listed.id(), listed.title(), "", listed.address(),
 			listed.mlDsaAccount()));
 		LethenonSendPanel panel = aSendWindow();
-		panel.getModelObject().setPassword(password.clone());
+		TypedPassword typed = TypedPassword.typing(password);
+		panel.askThePasswordWith(typed);
 		confirmation.network = Optional.empty();
 
 		panel.onSend();
 
 		assertEquals(List.of("which network"), confirmation.asked);
+		assertEquals(List.of(), typed.purposes(), "the password is asked after the network");
 		assertEquals(0, waiting());
 	}
 

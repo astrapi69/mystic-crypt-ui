@@ -49,7 +49,11 @@ private repository: the remote of a push, or the repository a call names itself 
 `repos/OWNER/REPO` endpoint of `gh api`, the owner and repo of an MCP write). `gh api repos/OWNER/REPO`
 is asked whether it is private; where that cannot be told, or the call names no repository, the id is a
 finding, and so it always is for `--file`. A made-up id, in a test or an example, is an unknown id: a
-test builds it at run time, and a text describes its shape instead. Two places run the check:
+test builds it at run time, and a text describes its shape instead. A third party's advisory the global
+database does not hold is an unknown id too, even when its repository published it: a text names it without
+its id, or links the list `https://github.com/OWNER/REPO/security/advisories`, not the advisory's own page,
+whose address carries the id. One of the family's own advisories that is not published is neither named nor
+hinted at. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -94,6 +98,13 @@ cloud sessions" there), and the list has to be at the path the variable names in
 `GRADLE_FLAGS` passes extra Gradle options to every target, for example
 `make test GRADLE_FLAGS=--info`.
 
+`make merge-pr` waits until every check of the pull request has reported, for at most
+`MERGE_PR_WAIT_SECONDS` seconds (default 2400). At that limit it refuses with `not merging`, merges
+nothing and can be started again. A pull request into a hotfix branch runs the end-to-end suites as one
+of its checks, and a full run of them takes longer than the default (`gh run list --workflow e2e.yml`
+shows the durations): give that merge more time, for example
+`MERGE_PR_WAIT_SECONDS=4200 make merge-pr PR=<number> TARGET=hotfix/X.Y.Z`.
+
 A target that starts Gradle, directly or through another target or a script, runs only inside the build
 slot: the slot script that queues the builds of a shared machine sets `GRADLE_SLOT`, and without it the
 target refuses and names itself. Run such a target through the slot, or deliberately without one with
@@ -105,6 +116,11 @@ a file Spotless covers: inside the slot it runs Gradle itself, with `GRADLE_SLOT
 script (called as `<runner> <tree> <log file> <gradle arguments...>`) it queues through that, and otherwise
 it refuses the commit before Gradle starts. `GRADLE_SLOT=none git commit ...` commits deliberately without
 a slot. `scripts/double-build.sh` takes its slot script from the same `GRADLE_SLOT_RUNNER`.
+
+The check covers the host's build and every plugin build, since each plugin build formats its Java sources
+with the host's formatter and license header: a staged `plugins/<name>/src/**/*.java` is checked in that
+plugin's build, with one Gradle run for each build the commit touches, and a refusal names the command that
+formats that build, `./gradlew -p plugins/<name> spotlessApply`.
 
 ## Where the development build runs
 
@@ -166,6 +182,62 @@ every night, on a pull request into a hotfix branch and by hand; no merge into d
 2026-12-10 no pull request into develop runs it. A pull request that changes the user interface or a UI test
 starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch> -f force=false`.
 `make build-full` runs both locally.
+
+## Dependency verification
+
+`gradle/verification-metadata.xml` holds the SHA-256 of every artifact the host build downloads: the libraries
+with their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the
+POMs `runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`.
+Gradle compares every download with it and stops the build at an artifact that is not in the file or has another
+checksum (#1109). Every plugin build is a Gradle build of its own and has its own file,
+`plugins/<name>/gradle/verification-metadata.xml`; a new plugin build gets one too, with the `<configuration>` of the
+others, or the workflow below refuses to run.
+
+Gradle writes the files, on a runner and from an empty Gradle home, never a hand and never a developer's machine:
+
+```bash
+gh workflow run verification-metadata.yml --ref <branch>
+```
+
+The run writes the host's file, publishes the host to the local Maven repository as `make plugins` does, writes the
+file of every plugin build, each in an empty Gradle home of its own, and uploads all of them as the artifact
+`verification-metadata`, each in its place in the repository. Gradle records only what it downloads: a plugin file
+written in a home the host build had filled lacked metadata files that the same plugin build reads in an empty home,
+and the UI tests and the double build refused it. `gh run download <run id> -n verification-metadata -D <a new empty directory>` fetches them, and they
+replace the files in a commit of the same pull request. Their entries are written from nothing each time, so a file
+holds what its build resolves today and no version it once used. Read the diff before the commit: a changed checksum
+of an artifact whose version did not change means that the repository serves other bytes for it than it did, and that
+is what the file exists to show.
+
+The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is
+verified, and it names two file name patterns that are trusted without a check: `-sources.jar` and `-javadoc.jar`.
+No build downloads those, so the file has no entry for them, and an IDE that fetches them on import can fail on
+them (Gradle's manual, "Securing Dependencies", "Skipping Javadocs and Sources"). The price is the one the manual
+names: a sources or javadoc jar could be replaced without Gradle noticing. Neither is on a class path of a build.
+The file of a plugin build trusts one module more, the host `io.github.astrapi69:mystic-crypt-ui` by group and name:
+a plugin build compiles against the host this repository has just built and published to the local Maven
+repository, whose checksum changes with every build and whose version is the one of `gradle.properties`, a release
+version included.
+
+A pull request that changes what the build downloads writes the file again: a version in
+`gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose
+`setup-gradle` chooses the version of the dependency graph plugin. Until it does, the required check `build` fails
+at the first artifact the file does not know and names it. A task that downloads only when it runs, as
+`spotlessCheck` and `runtimeLicences` do, is named in the workflow's invocation, because the file is written from
+what that invocation resolves; a new task of that kind is added there.
+
+A verified build needs the POM and module files themselves, where a build without the file is content with what
+Gradle remembers of them. A job whose restored Gradle cache no longer holds them downloads them again, so a
+repository that does not answer can fail a build that would otherwise not have asked it; such a run is started
+again.
+
+A candidate of a family library that is published only to `~/.m2` is not in the file. `make bump-check` with
+`-PuseMavenLocal` therefore takes Gradle's option that reports a mismatch without stopping the build
+(`--dependency-verification lenient`, Gradle's manual, "Securing Dependencies"):
+
+```bash
+make bump-check GRADLE_FLAGS="-PuseMavenLocal --dependency-verification lenient"
+```
 
 ## The Lethenon plugin
 
