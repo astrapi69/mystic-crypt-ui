@@ -49,7 +49,11 @@ private repository: the remote of a push, or the repository a call names itself 
 `repos/OWNER/REPO` endpoint of `gh api`, the owner and repo of an MCP write). `gh api repos/OWNER/REPO`
 is asked whether it is private; where that cannot be told, or the call names no repository, the id is a
 finding, and so it always is for `--file`. A made-up id, in a test or an example, is an unknown id: a
-test builds it at run time, and a text describes its shape instead. Two places run the check:
+test builds it at run time, and a text describes its shape instead. A third party's advisory the global
+database does not hold is an unknown id too, even when its repository published it: a text names it without
+its id, or links the list `https://github.com/OWNER/REPO/security/advisories`, not the advisory's own page,
+whose address carries the id. One of the family's own advisories that is not published is neither named nor
+hinted at. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.

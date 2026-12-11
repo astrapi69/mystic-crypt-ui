@@ -72,10 +72,10 @@ def gh_advisory(path, run=subprocess.run):
 
 def advisory_published(advisory_id, run=subprocess.run):
     """True when the advisory is published: the global advisory database lists it with a
-    publication date, as it does the advisories of third-party dependencies (it holds no
-    drafts), or one of ADVISORY_REPOSITORIES reports its own advisory in one of PUBLIC_STATES
-    (published, or withdrawn after it was published), since the global database does not list the
-    family's. A draft, an unknown id and a failed call answer False, and so does an advisory
+    publication date (it holds no drafts, and not every published repository advisory: neither the
+    family's nor every third party's, a 404 for the advisory gradle/actions published on 2026-10-28,
+    measured 2026-12-11 with gh 2.46.0), or one of ADVISORY_REPOSITORIES reports its own advisory in
+    one of PUBLIC_STATES (published, or withdrawn after it was published). A draft, an unknown id and a failed call answer False, and so does an advisory
     that only a repository not asked reports as published: the check fails closed. ``run`` is subprocess.run, a parameter so that a test can answer for gh."""
     if gh_advisory(f"advisories/{advisory_id}", run).get("published_at"):
         return True
