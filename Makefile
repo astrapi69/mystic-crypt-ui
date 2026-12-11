@@ -296,9 +296,12 @@ plugin-wifi-qr: publish-local ## [plugins] the Wi-Fi QR plugin: its tests and zi
 # the host green and a plugin red - measured on the 13.3 bump (#480), where crypt-data 13.0's
 # refusal to write PKCS#1 for a key without a traditional form failed four cases in the keygen
 # plugin while the host's 570 unit tests passed. Pass -PuseMavenLocal through when the candidate is
-# only published locally:  make bump-check GRADLE_FLAGS=-PuseMavenLocal - the host and every plugin
-# build then take the family's libraries from the local repository (gradle/plugin-repositories.gradle,
-# #508), which is the point: the check runs before the candidate is on Central
+# only published locally, with the option that reports what no verification file knows instead of
+# stopping at it (docs/development.md, "Dependency verification"):
+#   make bump-check GRADLE_FLAGS="-PuseMavenLocal --dependency-verification lenient"
+# The host and every plugin build then take the family's libraries from the local repository
+# (gradle/plugin-repositories.gradle, #508), which is the point: the check runs before the candidate
+# is on Central
 bump-check: ## [plugins] before a crypt-data or mystic-crypt bump: the host unit tests and every plugin
 	JAVA_HOME=$(JAVA_HOME) ./gradlew test $(GRADLE_FLAGS)
 	$(MAKE) plugins GRADLE_FLAGS="$(GRADLE_FLAGS)"

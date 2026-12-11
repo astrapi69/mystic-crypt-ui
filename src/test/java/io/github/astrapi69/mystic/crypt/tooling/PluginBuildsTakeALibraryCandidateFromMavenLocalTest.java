@@ -59,6 +59,11 @@ import org.junit.jupiter.api.io.TempDir;
  * else, and asks the build to resolve it. Offline, so the answer can only come from that
  * repository. Every plugin takes its repositories from the same file, which the last test pins, so
  * one plugin build stands for all of them.
+ * <p>
+ * Every plugin build checks the SHA-256 of what it resolves against its own
+ * {@code gradle/verification-metadata.xml} (#1109), which knows no candidate. The switch is
+ * therefore used the way {@code docs/development.md} gives it, with Gradle's option that reports a
+ * mismatch instead of stopping at it; without that option the check refuses the candidate.
  */
 class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 {
@@ -75,6 +80,16 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	/** The line every plugin build takes its repositories from */
 	private static final String PLUGIN_APPLIES_REPOSITORIES = "apply from: '../../gradle/plugin-repositories.gradle'";
 
+	/** The switch that lets a plugin build take a library from the local repository */
+	private static final String USE_MAVEN_LOCAL = "-PuseMavenLocal";
+
+	/**
+	 * Gradle's option that reports what the verification file does not know instead of stopping at
+	 * it, given with the switch in {@code docs/development.md}
+	 */
+	private static final List<String> LENIENT_VERIFICATION = List.of("--dependency-verification",
+		"lenient");
+
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("with -PuseMavenLocal, a plugin build resolves a library candidate from the local repository")
@@ -83,7 +98,9 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	{
 		File localRepository = localRepositoryWithTheCandidate(directory);
 
-		Run run = resolveTheCandidate(directory, localRepository, true);
+		List<String> options = new ArrayList<>(List.of(USE_MAVEN_LOCAL));
+		options.addAll(LENIENT_VERIFICATION);
+		Run run = resolveTheCandidate(directory, localRepository, options);
 
 		assertEquals(0, run.exit(), run.output());
 		String resolved = run.resolvedFile();
@@ -95,12 +112,28 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
+	@DisplayName("with -PuseMavenLocal and the strict check, a plugin build refuses a candidate its verification file does not know (#1109)")
+	void withTheSwitchAloneTheVerificationRefusesTheCandidate(@TempDir File directory)
+		throws Exception
+	{
+		File localRepository = localRepositoryWithTheCandidate(directory);
+
+		Run run = resolveTheCandidate(directory, localRepository, List.of(USE_MAVEN_LOCAL));
+
+		assertNotEquals(0, run.exit(), "the candidate must not pass unchecked: " + run.output());
+		assertFalse(run.output().contains(RESOLVED), run.output());
+		assertTrue(run.output().contains("Dependency verification failed"),
+			"the failure is the verification's: " + run.output());
+	}
+
+	@Test
+	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("without the switch, the local repository gives a plugin build the host only, never a library (#475)")
 	void withoutTheSwitchTheLocalRepositoryGivesNoLibrary(@TempDir File directory) throws Exception
 	{
 		File localRepository = localRepositoryWithTheCandidate(directory);
 
-		Run run = resolveTheCandidate(directory, localRepository, false);
+		Run run = resolveTheCandidate(directory, localRepository, List.of());
 
 		assertNotEquals(0, run.exit(), "the candidate must not resolve: " + run.output());
 		assertFalse(run.output().contains(RESOLVED), run.output());
@@ -159,10 +192,10 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 
 	/**
 	 * Runs the plugin build with an init script that resolves the candidate against the build's own
-	 * repositories, offline, with the test's local repository
+	 * repositories, offline, with the test's local repository and the given options
 	 */
 	private static Run resolveTheCandidate(File directory, File localRepository,
-		boolean useMavenLocal) throws Exception
+		List<String> options) throws Exception
 	{
 		File initScript = new File(directory, "resolve-candidate.init.gradle");
 		Files.writeString(initScript.toPath(), "allprojects {\n"
@@ -177,10 +210,7 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 			List.of(new File("gradlew").getAbsolutePath(), "--no-daemon", "-p", PLUGIN, "--offline",
 				"--no-configuration-cache", "--console=plain", "-I", initScript.getAbsolutePath(),
 				"-Dmaven.repo.local=" + localRepository.getAbsolutePath()));
-		if (useMavenLocal)
-		{
-			command.add("-PuseMavenLocal");
-		}
+		command.addAll(options);
 		command.add("resolveCandidate");
 		Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
 		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

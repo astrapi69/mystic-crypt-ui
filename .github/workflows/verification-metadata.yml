@@ -1,10 +1,11 @@
-# Writes gradle/verification-metadata.xml: the SHA-256 checksum of every artifact the host build downloads, which
-# Gradle's dependency verification then compares each download with (#1109). A build with the file refuses an
-# artifact whose checksum is not in it.
+# Writes gradle/verification-metadata.xml of the host build and of every plugin build (plugins/<name>/gradle/): the
+# SHA-256 checksum of every artifact the build downloads, which Gradle's dependency verification then compares each
+# download with (#1109). A build with its file refuses an artifact whose checksum is not in it.
 #
-# The file is written on a runner, from an empty Gradle home, and uploaded as the artifact verification-metadata. A
-# pull request that changes what the build downloads (a dependency, a Gradle plugin, gradle/actions, which brings the
-# dependency graph plugin) starts this workflow on its branch and commits the file it wrote (docs/development.md):
+# The files are written on a runner, from an empty Gradle home, and uploaded together as the artifact
+# verification-metadata, in their places in the repository. A pull request that changes what a build downloads (a
+# dependency, a Gradle plugin, gradle/actions, which brings the dependency graph plugin) starts this workflow on its
+# branch and commits the files it wrote (docs/development.md):
 #
 #   gh workflow run verification-metadata.yml --ref <branch>
 name: Dependency verification metadata
@@ -82,10 +83,72 @@ jobs:
             echo "the file names no artifact: nothing was resolved"
             exit 1
           fi
-      - name: Upload the file
+      - name: Publish the host to the local Maven repository
+        # A plugin build compiles against the host from the local Maven repository (gradle/plugin-repositories.gradle),
+        # as make plugins has it; the host's own file, just written, is the one this build is verified with
+        run: GITHUB_DEPENDENCY_GRAPH_ENABLED=false ./gradlew publishToMavenLocal -x test
+      - name: Write the entries of every plugin build, under the configuration its file has
+        # As the host's above, one plugin build after the other, each with its own file under plugins/<name>/gradle/.
+        # Its <configuration> is written by hand: the sources and javadoc patterns of the host's, and the host itself
+        # trusted by group and name, since it is built here and its checksum changes with every build.
+        #
+        # help resolves every configuration of a plugin build and spotlessCheck brings the formatter. Measured in run
+        # 48597795109 on all 16 plugin builds: help, then spotlessCheck added 43 to 45 artifacts each, and buildHealth,
+        # the dependency graph's resolve task, test, zipTest and pluginZip added none.
+        #
+        # Each plugin build writes in a Gradle home of its own, empty but for the init scripts of the setup step (the
+        # dependency graph) and the wrapper's distribution. Gradle records what it downloads, and what an earlier
+        # build left in a shared home it reads from the cache instead: written after the host build, the lethenon
+        # plugin's file lacked junit-bom-5.14.2.module, which its pluginZip reads in a fresh home and after other
+        # builds, so the UI tests and the double build refused it. Measured in run 48743010395 on that plugin: in a
+        # home of its own, help and spotlessCheck wrote 504 artifacts, every one of the 475 written after the host
+        # build but the dependency graph plugin's two, and every one of the 460 pluginZip alone writes (#1109).
+        # Without a daemon, since a home of its own would leave a daemon of its own running.
+        #
+        # A plugin build without a file stops the step: Gradle would verify nothing in it. Each build gets a
+        # dependency graph correlator of its own, as in dependency-submission.yml
+        run: |
+          shared_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          if [ ! -d "$shared_home/init.d" ] || [ ! -d "$shared_home/wrapper" ]; then
+            echo "$shared_home has no init.d or no wrapper directory: the plugin builds would run without the dependency graph"
+            exit 1
+          fi
+          for build in plugins/*/build.gradle; do
+            dir="$(dirname "$build")"
+            plugin="$(basename "$dir")"
+            file="$dir/gradle/verification-metadata.xml"
+            if [ ! -f "$file" ]; then
+              echo "$dir has no gradle/verification-metadata.xml: give it the configuration of the others first"
+              exit 1
+            fi
+            sed -i '/^ *<components>$/,/^ *<\/components>$/d' "$file"
+            if grep -q '<component' "$file"; then
+              echo "the entries of $file could not be removed: it has no <components> block of the shape Gradle writes"
+              exit 1
+            fi
+            home="$RUNNER_TEMP/gradle-home-$plugin"
+            mkdir "$home"
+            cp -r "$shared_home/init.d" "$shared_home/wrapper" "$home/"
+            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="verification-metadata-$plugin" \
+              ./gradlew -p "$dir" --no-daemon --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck
+            components="$(grep -c '<component ' "$file" || true)"
+            artifacts="$(grep -c '<artifact ' "$file" || true)"
+            trusted="$(grep -c '<trust ' "$file" || true)"
+            {
+              echo "$file: $components components, $artifacts artifacts, $trusted trusted patterns"
+              sha256sum "$file"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$artifacts" -eq 0 ]; then
+              echo "$file names no artifact: nothing was resolved"
+              exit 1
+            fi
+          done
+      - name: Upload the files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-metadata
-          path: gradle/verification-metadata.xml
+          path: |
+            gradle/verification-metadata.xml
+            plugins/*/gradle/verification-metadata.xml
           if-no-files-found: error
           retention-days: 14
