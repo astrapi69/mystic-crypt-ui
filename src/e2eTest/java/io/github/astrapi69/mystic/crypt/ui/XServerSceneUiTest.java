@@ -46,7 +46,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * The X server's view a lost click reports (#962) is only worth something if its tools answer on
  * the display the UI tests run on; a scene of three "could not run" lines would read as a report
- * and say nothing. Read on the test's own display, every command answers.
+ * and say nothing. Read on the test's own display, every command answers. An answer can be the X
+ * server's BadWindow for a window the window manager still listed (UI run 48802036741): that is
+ * part of the scene, which the window manager's own list beside it explains.
  */
 @EnabledOnOs(value = OS.LINUX, disabledReason = "the scene is read with X11 tools, which the Linux UI runners install")
 class XServerSceneUiTest
@@ -58,15 +60,23 @@ class XServerSceneUiTest
 	{
 		String scene = XServerScene.read();
 
-		assertEquals(XServerScene.COMMANDS.size(),
-			scene.lines().filter(line -> line.startsWith("$ ")).count(),
-			"one part per command: " + scene);
-		for (String failure : List.of("could not run", "no answer within", "exit code ",
-			"interrupted while waiting"))
+		List<String> parts = List.of(scene.split("\n(?=\\$ )"));
+		assertEquals(XServerScene.COMMANDS.size(), parts.size(), "one part per command: " + scene);
+		for (String part : parts)
 		{
-			assertFalse(scene.contains(failure), "a tool did not answer: " + scene);
+			for (String failure : List.of("could not run", "no answer within",
+				"interrupted while waiting"))
+			{
+				assertFalse(part.contains(failure), "a tool did not answer: " + scene);
+			}
+			assertTrue(!part.contains("exit code ") || part.contains("BadWindow"),
+				"a tool failed with another error than the X server's answer that a window it listed"
+					+ " is gone: " + scene);
 		}
-		assertTrue(scene.contains("_NET_ACTIVE_WINDOW"), "xprop names the active window: " + scene);
+		assertTrue(scene.contains("_NET_ACTIVE_WINDOW(WINDOW)"),
+			"xprop names the active window: " + scene);
+		assertTrue(scene.contains("_NET_CLIENT_LIST(WINDOW)"),
+			"xprop names the window manager's list of windows: " + scene);
 		assertTrue(scene.contains("Root window id"), "xwininfo lists the root's windows: " + scene);
 	}
 

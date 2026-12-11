@@ -32,8 +32,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * What the X server holds at one moment, read with the tools the UI runners install (x11-utils and
- * wmctrl): the window the window manager calls active, the window manager's list of windows with
- * their places, and the windows directly under the root in the order the X server stacks them.
+ * wmctrl): the window the window manager calls active, the ids of the windows the window manager
+ * keeps in its lists on the root window, the same list with each window's place, and the windows
+ * directly under the root in the order the X server stacks them.
  * <p>
  * The click on a settings tab that was lost on 2026-12-11 (run 48754150222) landed on the tab of a
  * dialog that did not move, while no window of the application was active before or after it
@@ -46,8 +47,9 @@ final class XServerScene
 
 	/** The commands whose output makes up the scene, each read with {@code DISPLAY} of the test */
 	static final List<List<String>> COMMANDS = List.of(
-		List.of("xprop", "-root", "_NET_ACTIVE_WINDOW"), List.of("wmctrl", "-l", "-G", "-p"),
-		List.of("xwininfo", "-root", "-children"));
+		List.of("xprop", "-root", "_NET_ACTIVE_WINDOW"),
+		List.of("xprop", "-root", "_NET_CLIENT_LIST", "_NET_CLIENT_LIST_STACKING"),
+		List.of("wmctrl", "-l", "-G", "-p"), List.of("xwininfo", "-root", "-children"));
 
 	/** How long one command may take before the scene says it did not answer */
 	private static final long SECONDS_PER_COMMAND = 5;
@@ -57,7 +59,11 @@ final class XServerScene
 	 * lists the client windows and then reads each one's properties, and a window destroyed in
 	 * between makes the X server answer BadWindow, which ends wmctrl through Xlib's default error
 	 * handler (UI runs 48786185850 and 48793471549, both on a window of the 0x400000 client, whose
-	 * slot each new test JVM takes over from the one before)
+	 * slot each new test JVM takes over from the one before). In UI run 48802036741 all three
+	 * reads, within 1.1 seconds, met such a window, the last one 0x4003e0. The scene then keeps
+	 * wmctrl's last error, and the window manager's own lists of ids, which xprop reads from the
+	 * root window without asking any other window, show whether it still listed a window that was
+	 * gone.
 	 */
 	private static final int READS_WHILE_WINDOWS_VANISH = 3;
 
