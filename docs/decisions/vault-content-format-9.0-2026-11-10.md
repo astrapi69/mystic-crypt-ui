@@ -84,6 +84,11 @@ integer range (|n| <= 2^53 - 1); any larger integer, anywhere in the document in
 written as a string. Plugins that need byte-exact data use attachments, not extensions." The first merged
 version of this record chose raw byte-equal fragments instead; the acceptance replaced that.
 
+In code (#865, `io.github.astrapi69.mystic.crypt.vault.json`): the reader admits integer literals only, so a number
+written with a fraction or an exponent (`1.0`, `1e3`) is refused although its value is an integer, since the writer
+never emits one; `-0` reads as the integer 0. A duplicate object key is refused (RFC 7493 section 2.3). RFC 7493
+section 2.1's noncharacters (U+FFFF and the like) are not refused, so a note that holds one can still be saved.
+
 A newer minor version's additions land in `extensions` or in new optional fields, which an older 9.x
 reader keeps through the same mechanism - that is what makes the minor rule below safe.
 
