@@ -1,13 +1,76 @@
 # A plugin API of its own, and trust in plugin zips
 
-Status: **open, the maintainer decides**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
+Status: **Part 2 decided on 2026-12-10 and partly built (the support layer, 2026-12-11); Part 1 decided on 2026-12-10, not built
+yet**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
 [#1092](https://github.com/astrapi69/mystic-crypt-ui/issues/1092) (Part 1) and
-[#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093) (Part 2). Nothing in it is built: until the tag RELEASE-8.16
-there is analysis, this record and the issues, and no code on develop. Figures are measured on `develop` at `a80d9c54`
+[#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093) (Part 2). The analysis below is the state of 2026-11-20 and is kept as
+the reasoning behind the decisions; "State of Part 2" says what holds now. Figures are measured on `develop` at `a80d9c54`
 (2026-11-20) unless a line says otherwise; the command is named where one produced the figure, and an inference says so.
 Goal of the milestone: the internal plugins build only against a plugin API of their own, and every plugin zip, the shipped
 ones included, is checked for its origin before it is loaded. Both happen in this repository first; moving a plugin into a
 repository of its own is a later step and not decided here.
+
+## State of Part 2 (2026-12-11)
+
+Decided by the maintainer on 2026-12-10 (comment on #1093), each as the recommendation of this record:
+
+1. The form (2.2): option A, a detached OpenPGP signature `<zip>.asc` beside the zip, checked with Bouncy Castle through the
+   mystic-crypt library against keys embedded in the host.
+2. A zip without a valid signature (2.3): fail closed. At the start it is not loaded and Settings > Plugins names it with the
+   reason. At Install from Zip it is refused unless the user accepts it once in a dialog (file name, SHA-256, key fingerprint
+   or "no signature"); the consent holds for that SHA-256, is shown at every start, and a changed zip asks again. The shipped
+   plugins are never loaded unsigned. The limit stays: the consent record lies in the writable directory.
+3. The key (2.5): option 2, a plugin signing subkey of its own under the same primary key, pinned in the host by its full
+   fingerprint and kept out of every CI secret.
+4. Development builds (2.6): option 3 with (ii), a build-time binding: the development code is in a source set that a release
+   jar does not contain, `make run` makes a throwaway key for the isolated profile and adds it to the trust set, and
+   `make verify-installer` checks that the development class is absent and that the version is no snapshot.
+5. The allow-list inside the vault (2.7): signatures first; the list becomes an optional field of the 9.0 format later,
+   nothing changes in MCRDB2, and the field joins the scope of #865 when it is specified.
+
+Built in the first slice (#1093, the support layer, nothing wired into loading or the dialog; no behaviour of the application
+changes):
+
+- `PluginZipTrust.judge(zip, trust)` in `io.github.astrapi69.mystic.crypt.plugin` judges a zip by `<zip>.asc` through
+  `OpenPgpSignatures.verifyDetached` of mystic-crypt. The trust set is injectable (`PluginTrustSet`: per entry the armored
+  certificate and the full fingerprint of the pinned signing key), so a test passes keys made at run time and the application
+  later passes the embedded ones. The verdict (`PluginZipVerdict`) names one of five cases: `SIGNED_BY_TRUSTED_KEY` (with the
+  fingerprints of the signing key and its primary key), `NO_SIGNATURE_FILE`, `SIGNATURE_NOT_VALID` (the library's reason: a
+  key that is none of the trusted ones, a zip that does not match, a key expired or revoked when it signed),
+  `SIGNING_KEY_NOT_PINNED` (valid for a trusted certificate but made by another key, for example another subkey of the same
+  primary) and `CANNOT_BE_CHECKED` (an empty, corrupt or oversize signature file, or an empty trust set). Only the first
+  counts as trusted; the verdict also carries the zip's SHA-256 (lower case hex, the same checksum #998 records). A zip that is
+  no readable file is an `IOException`, not a verdict.
+- `PluginZipConsent` keeps the SHA-256 of each zip the user accepted although no trusted key signed it. Format, version 1:
+  the file `plugin-zip-consent.txt` in a directory the caller gives (the writable plugins directory later), US-ASCII, `\n` line
+  ends; the first line is `mystic-crypt-ui plugin zip consent v1`, then one lower case SHA-256 (64 hex digits) per line, the
+  last line ends with `\n`; at most 1000 entries and 131072 bytes. Anything else (another header or version, a line that is no
+  SHA-256, no final line end, a byte outside US-ASCII, a larger file) makes the file corrupt, and a corrupt file counts as no
+  consent at all; the next acceptance writes a new file with that one entry. It is written to a temporary file in the same
+  directory and moved over the old one. The format was chosen minimal on purpose (a persisted file, AG-104): no key
+  fingerprint, no date and no file name are kept, since consent is keyed by the zip's content alone.
+
+To follow, each a change of its own (none decided differently, none built):
+
+- the check at the start, before `PluginArchives.unpackChanged`, and in Settings > Plugins with the reason per zip, and the
+  check of the unpacked directory (T3, 2.3);
+- the check and the consent dialog in Install from Zip (`PluginZipInstallation`, `PluginsSettingsPanel`), and "unsigned,
+  installed by you" shown at every start;
+- the development binding of 2.6 (the source set, `make run` and its throwaway key) and the e2e suites signing with throwaway
+  keys;
+- the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
+  snapshot version) and the installer laying down the `.asc` files;
+- the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its
+  certificate and signing the zips are his, and no agent touches the key. Until it exists the host embeds no key and trusts
+  nothing, so the wiring above is built and tested with throwaway keys only;
+- the allow-list of 2.7, with the 9.0 format.
+
+Not built, and the first slice does not claim it: a revoked or expired signing key is judged by the library, and the tests of
+this slice cover an untrusted key, a tampered zip, a signature of another zip, a missing, empty, corrupt and oversize signature
+file and an unpinned key, not yet a revoked or expired key made with a throwaway certificate.
+
+The sections below are the analysis of 2026-11-20 and still say "recommended" and "open" where the maintainer has since decided;
+read them with the list above.
 
 Earlier decisions this builds on, none contradicted:
 `plugin-vault-access-2026-10-31.md` (#675: least privilege, the host hands each plugin its own access, no static way in),
@@ -1326,6 +1389,9 @@ None of this adds a decision beyond those already listed below; the choices it t
 handling), 2.5 (the key) and 2.6 (development builds), and the proposal above follows the recommendation of each.
 
 ## What stays for the maintainer
+
+As of 2026-12-11 the items 2, 4, 5 and 7 are decided (see "State of Part 2"), and so is item 1 (comment on #1092 of 2026-12-10);
+item 6 is decided too (the entry through option 3, the wizard through option 2). They are kept as asked at the time.
 
 1. Part 1: option 1, 2 or 3; the scope table of 1.2 as drafted or narrowed; menu designer in the API or exempt.
 2. Part 2: option A, B or C; release subkey or a plugin key; unsigned handling (1 to 4 above); whether the directory is checked
