@@ -274,14 +274,13 @@ public class SecretKeyTreeWithContentPanel
 	 * Shows the entries of the node the tree selects, whichever way it was selected: a click, the
 	 * search or an arrow key. A change made in the table goes to the selected node, so the table
 	 * shows that node's entries; it used to follow a click only, and an entry deleted after a
-	 * search stayed in the vault. A selection that is cleared leaves the table as it is.
+	 * search stayed in the vault. With no node selected, a change goes to the root, so the table
+	 * shows the root's entries; it used to keep the rows of the node selected before, a deleted one
+	 * included.
 	 */
 	protected void onTreeSelectionChanged()
 	{
-		if (tree.getLastSelectedPathComponent()instanceof DefaultMutableTreeNode swingNode)
-		{
-			newTableModel(treeNodeOf(swingNode)).fireTableDataChanged();
-		}
+		newTableModel(getSelectedBaseTreeNode()).fireTableDataChanged();
 	}
 
 	/**
@@ -1460,14 +1459,26 @@ public class SecretKeyTreeWithContentPanel
 		getBaseTreeNodeModel();
 	}
 
+	/**
+	 * The node a change made in the entries table goes to, and whose entries the table shows: the
+	 * node the tree selects, or the root when none is selected.
+	 * <p>
+	 * It reads the tree's selection itself. {@code getSelectedTreeNode()} of swing-tree-component
+	 * 3.3 returns, when nothing is selected, the node under the mouse pointer if the pointer is
+	 * over the tree, and throws when the tree is not showing
+	 * ({@code JTreeExtensions.getSelectedTreeNode} asks {@code MouseExtensions.isMouseWithin},
+	 * which reads the tree's place on screen). A change would then go to a node the pointer happens
+	 * to rest on while the table shows another (#1343).
+	 *
+	 * @return the selected node, or the root
+	 */
 	private BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> getSelectedBaseTreeNode()
 	{
-		DefaultMutableTreeNode selectedTreeNode = getSelectedTreeNode();
-		if (selectedTreeNode == null)
+		if (tree.getLastSelectedPathComponent()instanceof DefaultMutableTreeNode selectedTreeNode)
 		{
-			return getModelObject().getRoot();
+			return treeNodeOf(selectedTreeNode);
 		}
-		return treeNodeOf(selectedTreeNode);
+		return getModelObject().getRoot();
 	}
 
 	/**
