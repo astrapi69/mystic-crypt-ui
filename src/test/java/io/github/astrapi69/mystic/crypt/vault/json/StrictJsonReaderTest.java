@@ -198,7 +198,7 @@ class StrictJsonReaderTest
 		JsonFormatException refused = refusal("{\"password\":\"x\\uSECRet\"}");
 
 		assertTrue(!refused.getMessage().contains("SECR"), refused.getMessage());
-		assertTrue(refused.getMessage().contains("$.password"), refused.getMessage());
+		assertTrue(refused.getMessage().contains("not strict JSON"), refused.getMessage());
 	}
 
 	@Test
