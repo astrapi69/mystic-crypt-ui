@@ -1323,9 +1323,42 @@ final class ApplicationSteps
 	}
 
 	/**
-	 * Dispatches a synthetic right-click to the center of the given visible tree row - an OS-level
-	 * robot right-click proved unreliable on this shared, live desktop display
+	 * The titles of the rows the entries table shows, in the order of its model
+	 *
+	 * @param frame
+	 *            the application frame
+	 * @return the titles of the table's rows
 	 */
+	@SuppressWarnings("unchecked")
+	List<String> entriesTableTitles(org.assertj.swing.fixture.FrameFixture frame)
+	{
+		javax.swing.JTable table = frame.table().target();
+		return GuiActionRunner.execute(() -> titlesOf(
+			((io.github.astrapi69.swing.table.model.GenericTableModel<MysticCryptEntryModelBean>)table
+				.getModel()).getData()));
+	}
+
+	/**
+	 * The titles of the entries the top group of the vault holds: the tree hides its root, and an
+	 * entry added while no node is selected goes there
+	 *
+	 * @return the titles of the root's entries
+	 */
+	List<String> topGroupEntryTitles()
+	{
+		return GuiActionRunner.execute(() -> {
+			List<MysticCryptEntryModelBean> entries = MysticCryptApplicationFrame.getInstance()
+				.getApplicationPanel().getSecretKeyTreeWithContentPanel().getModelObject().getRoot()
+				.getValue().getDefaultContent();
+			return entries == null ? List.of() : titlesOf(entries);
+		});
+	}
+
+	private static List<String> titlesOf(List<MysticCryptEntryModelBean> entries)
+	{
+		return entries.stream().map(entry -> new String(entry.getTitle())).toList();
+	}
+
 	/**
 	 * Right-clicks the empty area below the nodes. The tree hides its root, so this is the place
 	 * the application offers "add node..." for the top level
