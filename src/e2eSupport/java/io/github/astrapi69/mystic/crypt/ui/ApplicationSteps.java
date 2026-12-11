@@ -1151,8 +1151,8 @@ final class ApplicationSteps
 				.filter(
 					node -> node.getValue() != null && node.getValue().getDefaultContent() != null)
 				.flatMap(node -> node.getValue().getDefaultContent().stream())
-				.filter(entry -> Arrays.equals(title.toCharArray(), entry.getTitle()))
-				.map(MysticCryptEntryModelBean::getIcon).findFirst().orElse(null);
+				.filter(entry -> Arrays.equals(title.toCharArray(), entry.getTitle())).findFirst()
+				.map(MysticCryptEntryModelBean::getIcon).orElse(null);
 		});
 	}
 
