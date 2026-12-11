@@ -58,10 +58,12 @@ import org.junit.jupiter.params.provider.MethodSource;
  * It looks for the calls that leave a dialog without its window or centre it on the screen:
  * {@code JOptionPane.show...(null}, {@code DialogExtensions.show...(null}, a dialog constructed
  * with a {@code null} owner or with none, {@code setLocationRelativeTo(null)}, and
- * {@code JOptionPaneExtensions.getSelectedOption} with a panel, which in swing-base-components
- * 5.2.1 takes the parent and then centres the dialog on the screen anyway
- * (astrapi69/swing-base-components#29; {@link OwnedDialogs} builds that dialog over its window).
- * Comments are left out, so a Javadoc that names such a call is not counted.
+ * {@code JOptionPaneExtensions.getSelectedOption} with a panel anywhere but in
+ * {@link OwnedDialogs}, which gives it the caller's window as parent. A direct call can pass
+ * {@code null} or a component whose window it does not look up; before swing-base-components 5.3.1
+ * the library also centred that dialog on the screen whatever parent it got
+ * (astrapi69/swing-base-components#29, #1091). Comments are left out, so a Javadoc that names such
+ * a call is not counted.
  */
 class OwnerlessDialogCallsTest
 {
@@ -76,7 +78,7 @@ class OwnerlessDialogCallsTest
 		"a dialog constructed without an owner", Pattern.compile("\\bnew\\s+JDialog\\s*\\(\\s*\\)"),
 		"setLocationRelativeTo(null)",
 		Pattern.compile("\\bsetLocationRelativeTo\\s*\\(\\s*null\\s*\\)"),
-		"JOptionPaneExtensions.getSelectedOption with a panel, centred on the screen",
+		"JOptionPaneExtensions.getSelectedOption with a panel, outside OwnedDialogs",
 		Pattern.compile(
 			"\\bJOptionPaneExtensions\\s*\\.\\s*getSelectedOption\\s*\\((?!\\s*\\w+\\s*\\))"));
 
@@ -85,7 +87,10 @@ class OwnerlessDialogCallsTest
 		"src/main/java/io/github/astrapi69/mystic/crypt/panel/privatekey/NewPrivateKeyFileDialog.java",
 		new Allowed(1,
 			"its main method shows the dialog on its own for development; no application window "
-				+ "exists there"));
+				+ "exists there"),
+		"src/main/java/io/github/astrapi69/mystic/crypt/ui/screen/OwnedDialogs.java",
+		new Allowed(1, "the one place that calls the library's option dialog, with the caller's "
+			+ "window as parent (#1091)"));
 
 	@Test
 	@DisplayName("no main source of the host or of a plugin opens a dialog without its window, but the listed ones")
