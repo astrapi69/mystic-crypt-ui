@@ -216,7 +216,10 @@ compare its fingerprint with the one its project publishes before the commit. Th
 `verification-keys`, lists every trusted key with its user ids and what it is trusted for, every artifact kept by
 checksum with the reason, and where each key was fetched from. The workflow fetches the keys by their full
 fingerprint from the key servers itself and writes in up to five passes until no key is left to fetch, because
-Gradle's own download on a runner left out a different set of keys from one run to the next.
+Gradle's own download on a runner left out a different set of keys from one run to the next; a later pass reads every
+module's metadata again (`--refresh-dependencies`), since from the first pass's cache Gradle left out the BOMs that
+metadata imports. Last, the run builds every build from an empty Gradle home with the files it wrote: a file that
+lacks an entry fails the run there, and not the first machine without a cache.
 
 The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is
 verified, and it names two file name patterns that are trusted without a check: `-sources.jar` and `-javadoc.jar`.
