@@ -133,7 +133,7 @@ class CanonicalJsonWriterTest
 		};
 	}
 
-	@ParameterizedTest(name = "RFC 8785 3.2.2.2: U+{0} is written as {1}")
+	@ParameterizedTest(name = "RFC 8785 3.2.2.2: code {0} is written as {1}")
 	@MethodSource("controlCharacters")
 	void write_controlCharacter_usesTheRfcEscape(final int code, final String expectedEscape)
 	{

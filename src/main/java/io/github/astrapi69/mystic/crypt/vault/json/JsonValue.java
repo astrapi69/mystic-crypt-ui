@@ -103,6 +103,8 @@ public sealed interface JsonValue permits JsonValue.JsonNull,JsonValue.JsonBoole
 		/** Creates the object with an unmodifiable, sorted copy of the members. */
 		public JsonObject {
 			TreeMap<String, JsonValue> sorted = new TreeMap<>(members);
+			sorted.forEach((key, member) -> java.util.Objects.requireNonNull(member,
+				"the member " + key + " has no value"));
 			members = Collections.unmodifiableSortedMap(sorted);
 		}
 	}

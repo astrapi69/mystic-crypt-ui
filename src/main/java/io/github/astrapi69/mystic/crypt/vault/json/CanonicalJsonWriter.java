@@ -79,14 +79,26 @@ public final class CanonicalJsonWriter
 
 	private static void append(final StringBuilder out, final JsonValue node, final String path)
 	{
+		append(out, node, path, 1);
+	}
+
+	private static void append(final StringBuilder out, final JsonValue node, final String path,
+		final int depth)
+	{
+		if (depth > StrictJsonReader.MAX_NESTING
+			&& (node instanceof JsonValue.JsonArray || node instanceof JsonValue.JsonObject))
+		{
+			throw new JsonFormatException("the nesting at " + path + " is deeper than "
+				+ StrictJsonReader.MAX_NESTING + ", which the reader would refuse");
+		}
 		switch (node)
 		{
 			case JsonValue.JsonNull ignored -> out.append("null");
 			case JsonValue.JsonBoolean flag -> out.append(flag.value() ? "true" : "false");
 			case JsonValue.JsonNumber number -> appendNumber(out, number.value(), path);
 			case JsonValue.JsonString text -> appendString(out, text.value(), path);
-			case JsonValue.JsonArray array -> appendArray(out, array, path);
-			case JsonValue.JsonObject object -> appendObject(out, object, path);
+			case JsonValue.JsonArray array -> appendArray(out, array, path, depth);
+			case JsonValue.JsonObject object -> appendObject(out, object, path, depth);
 		}
 	}
 
@@ -101,7 +113,7 @@ public final class CanonicalJsonWriter
 	}
 
 	private static void appendArray(final StringBuilder out, final JsonValue.JsonArray array,
-		final String path)
+		final String path, final int depth)
 	{
 		out.append('[');
 		for (int index = 0; index < array.elements().size(); index++)
@@ -110,13 +122,13 @@ public final class CanonicalJsonWriter
 			{
 				out.append(',');
 			}
-			append(out, array.elements().get(index), path + "[" + index + "]");
+			append(out, array.elements().get(index), path + "[" + index + "]", depth + 1);
 		}
 		out.append(']');
 	}
 
 	private static void appendObject(final StringBuilder out, final JsonValue.JsonObject object,
-		final String path)
+		final String path, final int depth)
 	{
 		out.append('{');
 		boolean first = true;
@@ -130,7 +142,7 @@ public final class CanonicalJsonWriter
 			String memberPath = path + "." + member.getKey();
 			appendString(out, member.getKey(), memberPath);
 			out.append(':');
-			append(out, member.getValue(), memberPath);
+			append(out, member.getValue(), memberPath, depth + 1);
 		}
 		out.append('}');
 	}

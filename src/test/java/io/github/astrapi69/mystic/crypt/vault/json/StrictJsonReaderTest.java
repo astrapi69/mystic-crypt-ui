@@ -95,7 +95,8 @@ class StrictJsonReaderTest
 			"333333333.33333329", "0.000000000000000000000000001", "1e400" })
 	void parse_numberWithFractionOrExponent_isRefused(final String token)
 	{
-		// the format admits integers only (record, section 4); RFC 8785 would write 1.0 as 1, but a
+		// the format admits integers only (record, section 4 as clarified with #865); RFC 8785
+		// would write 1.0 as 1, but a
 		// 9.0 writer never emits either form, so a document that holds one did not come from a 9.0
 		// writer
 		JsonFormatException refused = refusal("[" + token + "]");
@@ -181,14 +182,54 @@ class StrictJsonReaderTest
 			CanonicalJsonWriter.write(parsed));
 	}
 
-	@Test
-	@DisplayName("RFC 8785 3.2.2.2: a lone surrogate escape in a string is refused")
-	void parse_loneSurrogateEscape_isRefused()
+	@ParameterizedTest(name = "RFC 8785 3.2.2.2: lone surrogate case {index} is refused")
+	@ValueSource(strings = { "{\"k\":\"\\ud800\"}", "{\"k\":\"\\udead\"}", "{\"k\":\"a\\udc00\"}",
+			"{\"\\udead\":1}", "{\"k\":\"\\ud83dx\"}" })
+	void parse_loneSurrogateEscape_isRefused(final String text)
 	{
-		JsonFormatException refused = refusal("{\"k\":\"\\ud800\"}");
+		// Gson 2.15.0 in strict mode refuses these itself (JsonReader.validateString)
+		refusal(text);
+	}
 
-		assertTrue(refused.getMessage().contains("lone surrogate"), refused.getMessage());
-		assertTrue(refused.getMessage().contains("$.k"), refused.getMessage());
+	@Test
+	@DisplayName("a refusal does not quote document text: a malformed escape's characters stay out of the message")
+	void parse_malformedEscape_messageDoesNotQuoteTheText()
+	{
+		JsonFormatException refused = refusal("{\"password\":\"x\\uSECRet\"}");
+
+		assertTrue(!refused.getMessage().contains("SECR"), refused.getMessage());
+		assertTrue(refused.getMessage().contains("$.password"), refused.getMessage());
+	}
+
+	@Test
+	@DisplayName("255 nested arrays are read and written, 256 are refused at write as the reader would")
+	void nesting_atTheLimit_roundTripsAndPastItIsRefusedAtWrite()
+	{
+		JsonValue atLimit = StrictJsonReader.parse("[".repeat(255) + "]".repeat(255));
+		JsonValue deeper = new JsonValue.JsonArray(List.of(atLimit));
+
+		assertEquals(atLimit, StrictJsonReader.parse(CanonicalJsonWriter.write(atLimit)));
+		assertThrows(JsonFormatException.class, () -> CanonicalJsonWriter.write(deeper));
+		refusal("[".repeat(256) + "]".repeat(256));
+	}
+
+	@Test
+	@DisplayName("an object member without a value is refused at construction, like an array element")
+	void jsonObject_nullMemberValue_isRefused()
+	{
+		Map<String, JsonValue> members = new java.util.HashMap<>();
+		members.put("a", null);
+
+		assertThrows(NullPointerException.class, () -> new JsonValue.JsonObject(members));
+	}
+
+	@ParameterizedTest(name = "RFC 7493 2.1 noncharacter case {index} is accepted, a documented deviation")
+	@ValueSource(strings = { "[\"\\uffff\"]", "[\"\\ufdd0\"]", "[\"\\udbff\\udfff\"]" })
+	void parse_noncharacter_isAccepted(final String text)
+	{
+		JsonValue parsed = StrictJsonReader.parse(text);
+
+		assertEquals(parsed, StrictJsonReader.parse(CanonicalJsonWriter.write(parsed)));
 	}
 
 	@Test

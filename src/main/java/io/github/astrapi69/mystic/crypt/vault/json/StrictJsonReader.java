@@ -48,13 +48,15 @@ import com.google.gson.stream.JsonToken;
  * literal or whose absolute value exceeds 2^53 - 1 (section 4 of
  * docs/decisions/vault-content-format-9.0-2026-11-10.md), data after the document, lenient syntax
  * (Gson's strict mode: no comments, quotes, unquoted names, NaN, trailing commas), a byte order
- * mark, a lone surrogate (RFC 8785 section 3.2.2.2) and a nesting deeper than
- * {@value #MAX_NESTING}.
+ * mark, a lone surrogate (RFC 8785 section 3.2.2.2, which Gson's strict mode refuses itself,
+ * measured with 2.15.0) and a nesting deeper than {@value #MAX_NESTING}.
  *
  * <p>
  * Only integer literals are admitted, so {@code 1.0} and {@code 1e3} are refused although RFC 8785
  * would write them as {@code 1} and {@code 1000}: the format's writer never emits them. Minus zero
- * is the integer zero (RFC 8785 Appendix B writes it as {@code 0}).
+ * is the integer zero (RFC 8785 Appendix B writes it as {@code 0}). RFC 7493 section 2.1 also
+ * excludes noncharacters such as U+FFFF; this reader does not refuse them, so that a note that
+ * holds one can still be saved (a deliberate deviation).
  */
 public final class StrictJsonReader
 {
@@ -62,10 +64,12 @@ public final class StrictJsonReader
 	/** The deepest nesting of arrays and objects the reader accepts. */
 	public static final int MAX_NESTING = 255;
 
+	private static final char BYTE_ORDER_MARK = 0xFEFF;
+
 	private static final Pattern INTEGER_LITERAL = Pattern.compile("-?(0|[1-9][0-9]*)");
 
 	/** Longer than any safe integer literal (16 digits and a sign), so refused before parsing. */
-	private static final int LONGEST_REASONABLE_LITERAL = 20;
+	private static final int LONGEST_REASONABLE_LITERAL = 17;
 
 	private StrictJsonReader()
 	{
@@ -108,12 +112,13 @@ public final class StrictJsonReader
 	 */
 	public static JsonValue parse(final String text)
 	{
-		if (text.startsWith("﻿"))
+		if (!text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK)
 		{
 			throw new JsonFormatException(
 				"the document starts with a byte order mark; " + "the format is UTF-8 without one");
 		}
-		try (JsonReader reader = new JsonReader(new StringReader(text)))
+		JsonReader reader = new JsonReader(new StringReader(text));
+		try (reader)
 		{
 			reader.setStrictness(Strictness.STRICT);
 			reader.setNestingLimit(MAX_NESTING);
@@ -130,7 +135,9 @@ public final class StrictJsonReader
 		}
 		catch (IOException | IllegalStateException | NumberFormatException e)
 		{
-			throw new JsonFormatException("the document is not strict JSON: " + e.getMessage(), e);
+			// Gson's message can quote document text (a malformed escape), so it is not copied
+			throw new JsonFormatException("the document is not strict JSON, at " + reader.getPath(),
+				e);
 		}
 	}
 
@@ -142,7 +149,7 @@ public final class StrictJsonReader
 		{
 			case BEGIN_OBJECT -> readObject(reader, path);
 			case BEGIN_ARRAY -> readArray(reader, path);
-			case STRING -> new JsonValue.JsonString(checkedText(reader.nextString(), path));
+			case STRING -> new JsonValue.JsonString(reader.nextString());
 			case NUMBER -> readNumber(reader.nextString(), path);
 			case BOOLEAN -> new JsonValue.JsonBoolean(reader.nextBoolean());
 			case NULL ->
@@ -163,7 +170,6 @@ public final class StrictJsonReader
 		{
 			String name = reader.nextName();
 			String memberPath = path + "." + name;
-			checkedText(name, memberPath);
 			if (members.containsKey(name))
 			{
 				throw new JsonFormatException("duplicate key \"" + name + "\" at " + memberPath
@@ -212,25 +218,5 @@ public final class StrictJsonReader
 	{
 		return new JsonFormatException("the integer " + literal + " at " + path
 			+ " is outside the safe range of -(2^53 - 1) to 2^53 - 1; the format writes it as a string");
-	}
-
-	private static String checkedText(final String text, final String path)
-	{
-		for (int index = 0; index < text.length(); index++)
-		{
-			char unit = text.charAt(index);
-			if (Character.isHighSurrogate(unit) && index + 1 < text.length()
-				&& Character.isLowSurrogate(text.charAt(index + 1)))
-			{
-				index++;
-			}
-			else if (Character.isSurrogate(unit))
-			{
-				throw new JsonFormatException("the string at " + path + " holds the lone surrogate "
-					+ String.format("U+%04X", (int)unit) + " at index " + index
-					+ "; RFC 8785 section 3.2.2.2 refuses it");
-			}
-		}
-		return text;
 	}
 }
