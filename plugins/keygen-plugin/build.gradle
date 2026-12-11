@@ -45,6 +45,10 @@ dependencies {
     compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
     // PrivateKeyHexDecryptor / PublicKeyHexEncryptor live in the mystic-crypt library, not the host
     compileOnly libs.mystic.crypt
+    // KeyPairFactory, the key extensions and the key and certificate writers are crypt-data's, used
+    // directly, so declared directly: through mystic-crypt alone the plugin compiled against the
+    // crypt-data release mystic-crypt was built with, while the host ships the catalog's
+    compileOnly libs.crypt.data
     // the model backed components the panels bind to their model; the host brings both jars at
     // runtime, so they stay compileOnly here like everything else
     compileOnly libs.swing.model.components
@@ -65,6 +69,7 @@ dependencies {
     // the round-trip test drives the key generation + hex encrypt/decrypt library calls headlessly
     testImplementation libs.junit.jupiter
     testImplementation libs.mystic.crypt
+    testImplementation libs.crypt.data
     testImplementation libs.bcpkix.jdk18on
     testRuntimeOnly libs.junit.platform.launcher
     testCompileOnly libs.lombok
