@@ -215,7 +215,7 @@ is what the file exists to show. A new trusted key, or a known group trusted to 
 compare its fingerprint with the one its project publishes before the commit. The run's second artifact,
 `verification-keys`, lists every trusted key with its user ids and what it is trusted for, every artifact kept by
 checksum with the reason, and where each key was fetched from. The workflow fetches the keys by their full
-fingerprint from the key servers itself and writes in up to three passes until no key is left to fetch, because
+fingerprint from the key servers itself and writes in up to five passes until no key is left to fetch, because
 Gradle's own download on a runner left out a different set of keys from one run to the next.
 
 The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is

@@ -110,9 +110,11 @@ jobs:
               --no-configuration-cache --rerun-tasks "$@"
           }
 
-          # The id of every key a file names, trusted or ignored
+          # The id of every key a file names: trusted or ignored in the <configuration>, or trusted for one artifact
+          # alone, which Gradle writes as <pgp value="..."/> inside the artifact when it groups the key with no other
           key_ids() {
-            { grep -o '<\(trusted\|ignored\)-key id="[0-9A-F]*"' "$1" || true; } | sed 's/.*id="\([0-9A-F]*\)"/\1/' | sort -u
+            { grep -o '<\(trusted\|ignored\)-key id="[0-9A-F]*"\|<pgp value="[0-9A-F]*"' "$1" || true; } \
+              | sed 's/.*\(id\|value\)="\([0-9A-F]*\)"/\2/' | sort -u
           }
 
           # The issuer fingerprints of every signature the Gradle home $1 downloaded
@@ -372,9 +374,17 @@ jobs:
                       trusted.setdefault(key.get("id"), set()).add(
                           ":".join(part for part in (scope.get("group"), scope.get("name"), scope.get("version")) if part))
               for component in root.iterfind("v:components/v:component", ns):
+                  coordinates = ":".join(component.get(part) for part in ("group", "name", "version"))
                   for artifact in component.iterfind("v:artifact", ns):
-                      for checksum in artifact:
-                          checksums.append((path, artifact.get("name"), checksum.get("reason") or "no reason given"))
+                      for entry in artifact:
+                          kind = entry.tag.rpartition("}")[2]
+                          if kind == "pgp":
+                              # A key trusted for this one artifact: verified by its signature, not by a checksum
+                              trusted.setdefault(entry.get("value"), set()).add(f"{coordinates} ({artifact.get('name')})")
+                          elif kind in ("sha256", "sha512"):
+                              checksums.append((path, artifact.get("name"), entry.get("reason") or "no reason given"))
+                          else:
+                              sys.exit(f"{path}: {artifact.get('name')} holds a <{kind}> this list does not know")
           with open(keys_out, "w", encoding="utf-8") as out:
               out.write("fingerprint\tuser ids\ttrusted for\n")
               for fingerprint in sorted(trusted):
