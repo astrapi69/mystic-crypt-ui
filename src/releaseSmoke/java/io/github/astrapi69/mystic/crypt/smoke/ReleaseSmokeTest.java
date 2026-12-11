@@ -260,6 +260,7 @@ class ReleaseSmokeTest
 		String locked = valueOf(seen, "lock entry locked ");
 		String closed = valueOf(seen, "closed after ");
 		int seconds = Integer.parseInt(closed.substring(0, closed.indexOf(' ')));
+		System.out.println("MEASURED #1004 TC-0046 closed after " + closed);
 		List<String> tree = LockData.tree(entryPassword);
 		List<String> expectedBefore = new ArrayList<>();
 		expectedBefore.addAll(
