@@ -99,6 +99,11 @@ tasks.withType(Test).configureEach {
     // run - force the X11 path instead (the Swing windows run on XWayland anyway); ignored on
     // plain X11 and in headless environments
     it.systemProperty "awt.robot.screenshotMethod", "x11"
+    // picocli colours its answers when it takes the output for a terminal, and on Windows it takes
+    // Git Bash for one (TERM or OSTYPE set, Help.Ansi.isPseudoTTY in picocli 4.7.7) even when the
+    // output is captured. The tests read the answers as text, so they get none on every platform,
+    // as they already do on Linux, where no test JVM has a terminal (#1111)
+    it.systemProperty "picocli.ansi", "false"
     // the application jar of the release a vault has to stay readable in (#402), from the cache above
     def releaseJarsRoot = project.releaseJarsRoot
     it.systemProperty "mystic.crypt.ui.release.version", formatCompatibilityRelease

@@ -40,6 +40,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.mystic.crypt.NeedsADisplay;
+
 /**
  * The application builds its frame outside the event dispatch thread
  * ({@code StartMysticCryptApplication}), and {@code onAfterInitialize} applies the persisted look
@@ -51,6 +53,7 @@ import org.junit.jupiter.api.Test;
  * The window hung at startup before the fix. What is pinned here is the property that prevents it:
  * the component tree is only ever touched on the event dispatch thread, whoever calls.
  */
+@NeedsADisplay
 class ApplyLookAndFeelStaysOnTheEventDispatchThreadTest
 {
 

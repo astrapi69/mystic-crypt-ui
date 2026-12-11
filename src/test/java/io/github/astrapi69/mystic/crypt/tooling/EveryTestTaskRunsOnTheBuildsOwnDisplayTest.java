@@ -38,6 +38,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 /**
  * Every test JVM of a Gradle build runs on the display the build itself provides, not on the one
@@ -66,6 +68,7 @@ class EveryTestTaskRunsOnTheBuildsOwnDisplayTest
 
 	@Test
 	@DisplayName("this suite's JVM runs on the display the build handed out")
+	@EnabledOnOs(value = OS.LINUX, disabledReason = "the build's own display harness runs on Linux only (#1111)")
 	void theUnitSuiteRunsOnTheDisplayTheBuildHandedOut()
 	{
 		assumeTrue(System.getProperty("org.gradle.test.worker") != null,

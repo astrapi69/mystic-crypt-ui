@@ -54,6 +54,7 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
  * The Look and Feel menu offered only the JDK-bundled look and feels (GTK, Metal, Ocean, Motif,
  * Nimbus, System) - FlatLaf's four themes are added alongside them, not in place of them (#116)
  */
+@NeedsADisplay
 class DesktopMenuLookAndFeelTest
 {
 

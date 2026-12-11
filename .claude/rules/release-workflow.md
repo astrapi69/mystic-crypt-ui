@@ -110,13 +110,25 @@ Prompt triggers: "release new version", "new release".
      or that only one build has, none compared, or a failed build is red. The summary goes with
      the release's evidence. Not compared (#920): the installer and the signed jars in it; on a
      release version the run signs with a throwaway key and compares the unsigned jars.
+   - **the unit suite on Windows and macOS is part of the gate** from the first release after 8.18
+     (the maintainer's decision of 2026-12-11, #1111; a hotfix of 8.18 carries no such workflow):
+     `gh workflow run host-platforms.yml --ref <ref>`, the same `<ref>`; its `headSha` must be the
+     commit to be tagged too. It runs `test --rerun` headless on windows-latest and macos-latest.
+     Green is both `host-tests` jobs green, each job summary naming the built commit and
+     `test: N classes, M tests, 0 failures, 0 errors, S skipped`; a red unit suite, or one that wrote
+     no result, is red. N, M and S differ from Linux's and between the two: a test whose annotation
+     or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
+     display (`@NeedsADisplay`) among them. The selected end-to-end tests the workflow starts after
+     the suite have no display there yet, so their step fails, is reported and is not counted: by
+     the same decision they are no part of the gate until the own-display plugin gives these runners
+     a display, and on Linux the same tests count in the e2e.yml run above.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names
      that commit. Building beforehand from the release branch ties the release to a commit the tag
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
-     `git rev-parse HEAD` is the `headSha` of all three gate runs, without the tests the gate ran
+     `git rev-parse HEAD` is the `headSha` of all four gate runs, without the tests the gate ran
      there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list).
@@ -144,7 +156,7 @@ Prompt triggers: "release new version", "new release".
      (step 8, #793).
    - First release this way: 8.16, gate runs 45600604264 (gradle.yml) and 45600609197 (e2e.yml) on
      `0031c500`, which `RELEASE-8.16` names. The double build joined the gate on 2026-12-10, after
-     8.18.
+     8.18, and the unit suite on Windows and macOS on 2026-12-11.
    - **the maintainer runs the release smoke by hand**: the `release smoke` subset of
      `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
      installer, after the checksums are written. The tag waits for his go after this hand test

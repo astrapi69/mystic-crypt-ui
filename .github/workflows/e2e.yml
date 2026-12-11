@@ -6,7 +6,7 @@
 # anything else, or the pull request that caused it is reverted. A pull request that changes the user interface or a
 # UI test starts them on its branch before it merges: gh workflow run e2e.yml --ref <branch> -f force=false
 # The release gate runs every suite before a tag: this workflow and gradle.yml, each started by hand with force,
-# beside the double build of reproducible-build.yml.
+# beside the double build of reproducible-build.yml and the unit suite on Windows and macOS of host-platforms.yml.
 
 name: UI tests
 

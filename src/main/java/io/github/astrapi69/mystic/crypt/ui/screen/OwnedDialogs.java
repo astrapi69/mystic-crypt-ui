@@ -28,14 +28,12 @@ import java.awt.Component;
 import java.awt.Window;
 
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.swing.dialog.DialogExtensions;
 import io.github.astrapi69.swing.dialog.JOptionPaneExtensions;
-import io.github.astrapi69.swing.listener.RequestFocusListener;
 
 /**
  * Opens a dialog that belongs to the window of the component that asks for it, centred over that
@@ -43,13 +41,15 @@ import io.github.astrapi69.swing.listener.RequestFocusListener;
  * <p>
  * A dialog without a parent belongs to Swing's shared, invisible owner frame and opens on the first
  * screen: with the application on a second monitor, every dialog of the database tree opened on the
- * first. Giving it a parent is not enough with swing-base-components 5.2.1, whose
- * {@code JOptionPaneExtensions.getSelectedOption} takes the parent and then centres the dialog on
- * the screen anyway ({@code dialog.setLocationRelativeTo(null)}). This class builds the same dialog
- * with the caller's window as owner and centres it there.
+ * first. This class finds the caller's window and hands it to swing-base-components as the parent,
+ * so every caller gets the same owner from one place. The library builds the dialog on that parent,
+ * centres it over it and disposes it after the answer since 5.3.1
+ * (astrapi69/swing-base-components#29, astrapi69/swing-base-components#40); until then this class
+ * built the dialog itself (#1091).
  * <p>
- * TODO(astrapi69/swing-base-components#29): use the library's method again once it centres over the
- * parent it is given
+ * {@link SwingUtilities#getWindowAncestor(Component)} alone does not give the owner: it starts at
+ * the component's parent, so for a caller that is a window, such as the main frame, it returns
+ * {@code null}. {@link #ownerOf(Component)} answers the window itself there.
  */
 public final class OwnedDialogs
 {
@@ -100,18 +100,8 @@ public final class OwnedDialogs
 		final int messageType, final int optionType, final String title,
 		final JComponent focusedComponent)
 	{
-		Window owner = ownerOf(caller);
-		JOptionPane pane = new JOptionPane(panel, messageType, optionType);
-		JDialog dialog = pane.createDialog(owner, title);
-		if (focusedComponent != null)
-		{
-			dialog.addWindowFocusListener(new RequestFocusListener(focusedComponent));
-		}
-		dialog.pack();
-		dialog.setLocationRelativeTo(owner);
-		dialog.setVisible(true);
-		dialog.dispose();
-		return JOptionPaneExtensions.getSelectedOption(pane);
+		return JOptionPaneExtensions.getSelectedOption(panel, messageType, optionType,
+			ownerOf(caller), title, focusedComponent);
 	}
 
 	/**
