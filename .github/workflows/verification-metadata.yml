@@ -60,8 +60,11 @@ jobs:
         # could not download it names by its long id alone, and its fingerprint is read from the issuer fingerprint
         # of the signatures the pass downloaded; a key no signature names that way is fetched by its long id, and
         # the step says so. A server's answer is taken only when it holds one key and that key has the fingerprint
-        # asked for. The second pass then writes the file from a keyring of exactly the fetched keys, and with
-        # --export-keys Gradle replaces that keyring with the keys the build used.
+        # asked for. The next pass then writes the file from a keyring of exactly the fetched keys, and with
+        # --export-keys Gradle replaces that keyring with the keys the build used. A pass that still leaves a key
+        # Gradle could not download is followed by another, at most three in all: in run 48772734625 a second pass
+        # of the conversion plugin left three keys that the key home held; the step says for each whether the
+        # keyring made for the pass held it, which tells a key server's failure from a keyring Gradle did not read.
         run: |
           cat > "$RUNNER_TEMP/verification.sh" <<'FUNCTIONS'
           set -euo pipefail
@@ -119,17 +122,22 @@ jobs:
 
           # What the key home and the keyring of the file $1 know of each key the file ignores
           explain_ignored() {
-            local file="$1" keyring id
+            local file="$1" keyring id held
             keyring="$(dirname "$file")/verification-keyring.keys"
             { grep -o '<ignored-key id="[0-9A-F]*"[^>]*>' "$file" || true; } | while read -r line; do
               id="$(echo "$line" | sed 's/.*id="\([0-9A-F]*\)".*/\1/')"
               echo "ignored: $line"
               gpg --homedir "$keys_home" --batch --with-colons --list-keys "$id" 2>&1 | grep -E '^(pub|sub|fpr|uid):' || echo "  not in the key home"
-              if gpg --batch --with-colons --show-keys "$keyring" 2>/dev/null | grep -q "^fpr:.*$id:\$"; then
-                echo "  in $keyring"
-              else
-                echo "  not in $keyring"
-              fi
+              for held in "$keyring" "$keyring.made"; do
+                if [ ! -f "$held" ]; then
+                  continue
+                fi
+                if gpg --batch --with-colons --show-keys "$held" 2>/dev/null | grep -q "^fpr:.*$id:\$"; then
+                  echo "  in $held"
+                else
+                  echo "  not in $held"
+                fi
+              done
             done
           }
 
@@ -187,6 +195,44 @@ jobs:
             sort -u "$primaries" | while read -r primary; do
               gpg --homedir "$keys_home" --batch --armor --export "$primary" >> "$keyring"
             done
+            keyring_holds "$dir/gradle/verification-metadata.xml" "$keyring"
+            cp "$keyring" "$keyring.made"
+          }
+
+          # Says for each key the file $1 names whether the keyring $2 holds it, as a primary key or a subkey
+          keyring_holds() {
+            local file="$1" keyring="$2" known id held=0 missing=0
+            known="$(mktemp)"
+            gpg --batch --with-colons --show-keys "$keyring" 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }' > "$known"
+            for id in $(key_ids "$file"); do
+              if grep -q "$id\$" "$known"; then
+                held=$((held + 1))
+              else
+                missing=$((missing + 1))
+                echo "key $id: not in the keyring made for the next pass"
+              fi
+            done
+            echo "$keyring: $(grep -c . "$known") fingerprints; of the keys $file names, $held held, $missing missing"
+          }
+
+          # Writes the file of the build in $1 (its pass names start with $2; the rest are the tasks) until a pass
+          # leaves no key to fetch, at most three passes: a key Gradle could not download in one pass came from a
+          # key server, and the next pass reads it from the keyring made here
+          write_until_complete() {
+            local dir="$1" name="$2" file="$1/gradle/verification-metadata.xml" pass=1 home
+            shift 2
+            reset_file "$file"
+            home="$(fresh_home "$name-$pass")"
+            write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
+            while needs_second_pass "$file" && [ "$pass" -lt 3 ]; do
+              make_keyring "$dir" "$home"
+              reset_file "$file"
+              pass=$((pass + 1))
+              home="$(fresh_home "$name-$pass")"
+              write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
+            done
+            echo "$file: written in $pass passes"
+            check_file "$file"
           }
 
           # Whether a first pass leaves a key this run did not fetch, or one Gradle could not download
@@ -251,7 +297,7 @@ jobs:
         # it is the part a hand writes (what is verified, that no key server is asked, the keyring's format, and the
         # two file name patterns that are trusted without a check, the sources and javadoc jars an IDE fetches and
         # no build downloads), and Gradle copies it into the file it writes. The keyring already committed stays for
-        # the first pass, which then downloads fewer keys; the second pass sees only the keys fetched here.
+        # the first pass, which then downloads fewer keys; every later pass sees only the keys fetched here.
         #
         # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
         # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
@@ -267,15 +313,7 @@ jobs:
         # what this invocation resolves
         run: |
           source "$RUNNER_TEMP/verification.sh"
-          file=gradle/verification-metadata.xml
-          reset_file "$file"
-          home="$(fresh_home host-1)"
-          write_pass . "$home" verification-metadata-host-1 help spotlessCheck runtimeLicences
-          make_keyring . "$home"
-          reset_file "$file"
-          home="$(fresh_home host-2)"
-          write_pass . "$home" verification-metadata-host-2 help spotlessCheck runtimeLicences
-          check_file "$file"
+          write_until_complete . host help spotlessCheck runtimeLicences
       - name: Publish the host to the local Maven repository
         # A plugin build compiles against the host from the local Maven repository (gradle/plugin-repositories.gradle),
         # as make plugins has it. This build is verified with the host's files just written, and with no key server:
@@ -292,24 +330,13 @@ jobs:
         #
         # The first pass of a plugin build reads the host's keyring, whose keys were all fetched here, so it asks a
         # key server only for a key the host does not use. Only when it then names a key that was not fetched here,
-        # or one Gradle could not download, are its keys fetched and a second pass written
+        # or one Gradle could not download, are its keys fetched and another pass written
         run: |
           source "$RUNNER_TEMP/verification.sh"
           for build in plugins/*/build.gradle; do
             dir="$(dirname "$build")"
-            plugin="$(basename "$dir")"
-            file="$dir/gradle/verification-metadata.xml"
-            reset_file "$file"
             cp gradle/verification-keyring.keys "$dir/gradle/verification-keyring.keys"
-            home="$(fresh_home "$plugin-1")"
-            write_pass "$dir" "$home" "verification-metadata-$plugin-1" help spotlessCheck
-            if needs_second_pass "$file"; then
-              make_keyring "$dir" "$home"
-              reset_file "$file"
-              home="$(fresh_home "$plugin-2")"
-              write_pass "$dir" "$home" "verification-metadata-$plugin-2" help spotlessCheck
-            fi
-            check_file "$file"
+            write_until_complete "$dir" "$(basename "$dir")" help spotlessCheck
           done
       - name: List the keys and the artifacts nobody signed, for reading
         # One line per key the files trust: its fingerprint, its user ids and what it is trusted for, in every build.
