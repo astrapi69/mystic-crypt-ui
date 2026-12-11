@@ -31,6 +31,7 @@ In this repository the layers map onto directories as follows.
 | End-to-end (e2e) | `src/e2eTest`, `src/e2eLock` (locking, closing, ending) and `src/e2eKdbx` (the KDBX round trip), each `.../ui/*UiTest.java` extending `AbstractUiTest` from `src/e2eSupport` | Complete user flows through the real application: sign in, tree editing, KeePass import/export, save and reopen, settings, plugin tools. One Gradle task per source set - `e2eTest`, `e2eLockTest`, `e2eKdbxTest` - so each has its own cache key (#319) |
 | Shared by unit and e2e | `src/testSupport` | `TestPasswords` and the logging configuration; a change here re-runs every suite |
 | Mutation | configured in `gradle/mutation-testing.gradle` | Reruns the headless tests against mutated logic classes; never the Swing UI |
+| Release smoke | `src/releaseSmoke`: `ReleaseSmokeTest` and the agent under `.../smoke/agent/`, set up in `gradle/release-smoke.gradle` | A published installer installed unattended into a throwaway home, the application started with the `Exec` line of the desktop entry it wrote, and a java agent in that JVM driving it with AssertJ Swing (#1004). `e2e.yml` runs it against the latest release: `scripts/fetch-release-jar.sh <version>` keeps the installer, then `./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>` |
 
 Two properties separate the bottom of the pyramid from the top:
 

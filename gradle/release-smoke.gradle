@@ -1,0 +1,100 @@
+// The release smoke (#1004): a published installer is installed unattended into a throwaway home, the application is
+// started with the start line of the desktop entry the installer wrote, and a java agent in the application's own JVM
+// drives it with AssertJ Swing. It tests what a user gets: the installer, the launcher and its flags, the signed jar
+// out of the pack and the plugin zips in the profile, none of which the e2e suites load.
+//
+// The source set holds the test, which installs and starts, and the agent, which runs in the application's JVM and
+// writes what it saw to a file the test reads. Neither uses the application's classes: the agent finds windows and
+// components by their titles and names, the way a person finds them, and the application it drives is the installed
+// one, not this build.
+//
+// Started with the version of a published release whose installer scripts/fetch-release-jar.sh has cached:
+//   scripts/fetch-release-jar.sh <version> && ./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>
+// e2e.yml runs it against the latest release after every merge and every night.
+sourceSets {
+    releaseSmoke
+    // the unit tests of the harness's own logic, the start line read from a desktop entry and the agent's choice
+    // of its JVM, run with every build and not only where an installer is at hand
+    test {
+        compileClasspath += releaseSmoke.output
+        runtimeClasspath += releaseSmoke.output
+    }
+}
+
+['Implementation', 'RuntimeOnly', 'CompileOnly', 'AnnotationProcessor'].each { kind ->
+    configurations.named("releaseSmoke${kind}") { extendsFrom configurations.named("test${kind}").get() }
+}
+
+// The agent's libraries, which its manifest names on its Class-Path and which lie beside it: AssertJ Swing and what it
+// needs at run time, measured in the spike of #1004 in the application's JVM. Nothing else of the test class path goes
+// into that JVM
+def releaseSmokeAgentModules = ['assertj-swing', 'assertj-core', 'fest-util']
+def releaseSmokeAgentLibraries = configurations.releaseSmokeRuntimeClasspath.incoming.artifactView {
+    componentFilter { id -> id instanceof ModuleComponentIdentifier && id.module in releaseSmokeAgentModules }
+}.files
+
+def releaseSmokeAgentJar = tasks.register('releaseSmokeAgentJar', Jar) {
+    description = 'The java agent of the release smoke: its classes and a manifest naming its libraries'
+    archiveFileName = 'release-smoke-agent.jar'
+    destinationDirectory = layout.buildDirectory.dir('release-smoke-agent-jar')
+    from(sourceSets.releaseSmoke.output) {
+        include 'io/github/astrapi69/mystic/crypt/smoke/agent/**'
+    }
+    def libraries = releaseSmokeAgentLibraries
+    def modules = releaseSmokeAgentModules
+    inputs.files(libraries).withPropertyName('agentLibraries').withNormalizer(ClasspathNormalizer)
+    manifest {
+        attributes('Premain-Class': 'io.github.astrapi69.mystic.crypt.smoke.agent.SmokeAgent')
+    }
+    doFirst {
+        def names = libraries.files*.name.sort()
+        if (names.size() != modules.size()) {
+            throw new GradleException("the release smoke agent needs ${modules.join(', ')}, the class path gave ${names}")
+        }
+        manifest.attributes('Class-Path': names.join(' '))
+    }
+}
+
+def releaseSmokeAgent = tasks.register('releaseSmokeAgent', Sync) {
+    description = 'The release smoke agent beside its libraries, as its manifest names them'
+    from releaseSmokeAgentJar
+    from releaseSmokeAgentLibraries
+    into layout.buildDirectory.dir('release-smoke-agent')
+}
+
+tasks.register('releaseSmokeTest', Test) {
+    description = 'Installs a published release unattended and drives it from its installed launcher (#1004). ' +
+        'Needs -PreleaseSmokeVersion and the installer scripts/fetch-release-jar.sh caches'
+    group = 'verification'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.releaseSmoke.output.classesDirs
+    classpath = sourceSets.releaseSmoke.runtimeClasspath
+    filter {
+        includeTestsMatching 'io.github.astrapi69.mystic.crypt.smoke.*'
+        failOnNoMatchingTests = true
+    }
+    def version = providers.gradleProperty('releaseSmokeVersion').getOrElse('')
+    def installer = "${project.releaseJarsRoot}/${version}/mystic-crypt-ui-${version}-installer.jar".toString()
+    def agentDirectory = layout.buildDirectory.dir('release-smoke-agent')
+    dependsOn releaseSmokeAgent
+    inputs.dir(agentDirectory).withPropertyName('agent').withNormalizer(ClasspathNormalizer)
+    inputs.property('releaseSmokeVersion', version)
+    if (version) {
+        inputs.file(installer).withPropertyName('installer').withPathSensitivity(PathSensitivity.NONE)
+    }
+    systemProperty 'mystic.crypt.ui.release.smoke.version', version
+    systemProperty 'mystic.crypt.ui.release.smoke.installer', installer
+    systemProperty 'mystic.crypt.ui.release.smoke.agent',
+        agentDirectory.get().file('release-smoke-agent.jar').asFile.absolutePath
+    doFirst {
+        if (!version) {
+            throw new GradleException('releaseSmokeTest needs the release to install: -PreleaseSmokeVersion=<version>, ' +
+                'its installer fetched first with scripts/fetch-release-jar.sh <version>')
+        }
+    }
+    // installing, two JVMs and the scenarios; the agent's own waits end well before
+    timeout = java.time.Duration.ofMinutes(15)
+    testLogging { events 'started', 'failed' }
+    finalizedBy 'testSummary'
+    doLast { logger.lifecycle('releaseSmokeTest: executed in this build') }
+}
