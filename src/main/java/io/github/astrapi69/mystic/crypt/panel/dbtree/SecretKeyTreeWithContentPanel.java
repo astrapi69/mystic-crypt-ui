@@ -267,7 +267,22 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = getModelObject()
 			.getRoot();
 		getTblTreeEntryTable().setModel(newTableModel(root));
+		tree.addTreeSelectionListener(event -> onTreeSelectionChanged());
 		onInitializeKeyboardShortcuts();
+	}
+
+	/**
+	 * Shows the entries of the node the tree selects, whichever way it was selected: a click, the
+	 * search or an arrow key. A change made in the table goes to the selected node, so the table
+	 * shows that node's entries; it used to follow a click only, and an entry deleted after a
+	 * search stayed in the vault. A selection that is cleared leaves the table as it is.
+	 */
+	protected void onTreeSelectionChanged()
+	{
+		if (tree.getLastSelectedPathComponent()instanceof DefaultMutableTreeNode swingNode)
+		{
+			newTableModel(treeNodeOf(swingNode)).fireTableDataChanged();
+		}
 	}
 
 	/**
