@@ -34,7 +34,6 @@ import javax.swing.JLabel;
 
 import org.danekja.java.util.function.serializable.SerializableSupplier;
 
-import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -248,20 +247,6 @@ final class AnswerFields
 			"all the LETH on this chain, everybody's together; it grows only by the small reward "
 				+ "each new block adds",
 			locale);
-	}
-
-	/**
-	 * The name a person reads for a signature suite: "Ed25519", "ML-DSA-65"
-	 *
-	 * @param suite
-	 *            the suite
-	 * @return its name
-	 */
-	static String suiteName(final SignatureSuite suite)
-	{
-		return suite == SignatureSuite.ED25519
-			? "Ed25519"
-			: suite.identifier().toUpperCase(Locale.ROOT);
 	}
 
 	/**
