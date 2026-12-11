@@ -48,16 +48,15 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
- * Pins today's behaviour, which is wrong: the entries table follows a click on the tree and nothing
- * else.
+ * The entries table shows the entries of the selected node, whichever way the node was selected.
  * <p>
- * The search and the arrow keys select a node without a click, so the table goes on showing the
- * entries it showed before - here the root's, which it shows from the start - while the actions on
- * its rows work on the selected node: deleting an entry removes the row and looks for the entry in
- * the selected node, so the entry stays in the vault; a new or duplicated entry goes into the
- * selected node while it shows among the other node's rows. Found by the test of a vault of 10,000
- * entries (#1112), whose toolbar search selected the right group and whose table had none of its
- * entries. The fix turns the assertion to the selected node's entries.
+ * The search and the arrow keys select a node without a click. The table used to follow a click
+ * only, so it went on showing the entries it showed before - here the root's, which it shows from
+ * the start - while the actions on its rows work on the selected node: deleting an entry removed
+ * the row and looked for the entry in the selected node, so the entry stayed in the vault; a new or
+ * duplicated entry went into the selected node while it showed among the other node's rows. Found
+ * by the test of a vault of 10,000 entries (#1112), whose toolbar search selected the right group
+ * and whose table had none of its entries.
  */
 class TheEntriesTableFollowsTheSelectedNodeTest
 {
@@ -98,7 +97,7 @@ class TheEntriesTableFollowsTheSelectedNodeTest
 
 	@ParameterizedTest(name = "selected by the {0}")
 	@EnumSource(SelectionWithoutAClick.class)
-	void theTableKeepsTheEntriesItShowed_whenANodeIsSelectedWithoutAClick(
+	void theTableShowsTheEntriesOfTheSelectedNode_whenItIsSelectedWithoutAClick(
 		final SelectionWithoutAClick way)
 	{
 		SecretKeyTreeWithContentPanel panel = new SecretKeyTreeWithContentPanel(
@@ -113,8 +112,8 @@ class TheEntriesTableFollowsTheSelectedNodeTest
 
 		assertEquals(secondChild, panel.getTree().getLastSelectedPathComponent(),
 			"this test needs the second child selected");
-		assertEquals(List.of(ENTRY_OF_THE_ROOT), titlesInTheTable(panel),
-			"today the table keeps what it showed; the fix makes it show the selected node's entries");
+		assertEquals(List.of(ENTRY_OF_THE_SECOND_CHILD), titlesInTheTable(panel),
+			"the table shows the entries of another node than the selected one");
 	}
 
 	private static List<MysticCryptEntryModelBean> entriesTitled(final String title)
