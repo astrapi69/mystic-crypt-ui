@@ -149,7 +149,15 @@ test {
     tasks.register(taskName, Test) {
         description = "Runs the Swing end-to-end tests of src/${setName}. Needs Xvfb + fluxbox; see lessons-learned.md"
         group = 'verification'
-        useJUnitPlatform()
+        // A test tagged release-gate runs in the release gate and by hand, not in every run (the maintainer's
+        // decision of 2026-12-10 on #1112, the vault of 10,000 entries in the window): -PreleaseGate takes it in,
+        // which the forced manual run of e2e.yml passes. The tag is part of the task's inputs, so a run with the
+        // property and one without have cache keys of their own
+        useJUnitPlatform {
+            if (!providers.gradleProperty('releaseGate').isPresent()) {
+                excludeTags 'release-gate'
+            }
+        }
         testClassesDirs = sourceSets[setName].output.classesDirs
         classpath = sourceSets[setName].runtimeClasspath
         filter {

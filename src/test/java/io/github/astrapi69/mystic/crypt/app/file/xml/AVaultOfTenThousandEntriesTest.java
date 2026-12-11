@@ -32,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.File;
 import java.security.Security;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -65,10 +64,6 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  */
 class AVaultOfTenThousandEntriesTest
 {
-
-	private static final int GROUPS = 100;
-
-	private static final int ENTRIES_OF_A_GROUP = 100;
 
 	private static final Duration SAVING_LIMIT = Duration.ofSeconds(10);
 
@@ -110,12 +105,12 @@ class AVaultOfTenThousandEntriesTest
 			+ heapOfTheOpenVault + " bytes");
 
 		assertAll(
-			() -> assertEquals(GROUPS * ENTRIES_OF_A_GROUP, written.lines().size(),
+			() -> assertEquals(TenThousandEntries.ENTRIES, written.lines().size(),
 				"the vault holds the number of entries this class is named after"),
 			() -> assertIterableEquals(written.lines(), SampleVaults.entryLines(opened.value()),
 				"every entry comes back with every field"),
-			() -> assertEquals(List.of(nameOfGroup(GROUPS)), hit.value(),
-				"the term of the last entry finds its group and no other"),
+			() -> assertEquals(List.of(TenThousandEntries.nameOfGroup(TenThousandEntries.GROUPS)),
+				hit.value(), "the term of the last entry finds its group and no other"),
 			() -> assertEquals(List.of(), miss.value(), "a term nothing holds finds nothing"),
 			() -> assertWithin(SAVING_LIMIT, written.saving(), "saving"),
 			() -> assertWithin(OPENING_LIMIT, opened.time(), "opening"),
@@ -130,52 +125,10 @@ class AVaultOfTenThousandEntriesTest
 	private static Written write(final File directory, final char[] masterPassword,
 		final String termOfTheLastEntry)
 	{
-		ApplicationModelBean model = aVaultOfTenThousand(termOfTheLastEntry);
+		ApplicationModelBean model = TenThousandEntries.model(termOfTheLastEntry);
 		List<String> lines = SampleVaults.entryLines(model);
 		Timed<File> saved = timed(() -> SampleVaults.save(model, directory, masterPassword));
 		return new Written(saved.value(), lines, saved.time());
-	}
-
-	private static ApplicationModelBean aVaultOfTenThousand(final String termOfTheLastEntry)
-	{
-		String secretOfThisRun = TestPasswords.throwaway();
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = BaseTreeNode
-			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(1L)
-			.value(SampleVaults.group("root", List.of())).leaf(false).build();
-		for (int group = 1; group <= GROUPS; group++)
-		{
-			List<MysticCryptEntryModelBean> entries = new ArrayList<>();
-			for (int position = 1; position <= ENTRIES_OF_A_GROUP; position++)
-			{
-				int number = (group - 1) * ENTRIES_OF_A_GROUP + position;
-				entries.add(anEntry(number, secretOfThisRun,
-					number == GROUPS * ENTRIES_OF_A_GROUP ? termOfTheLastEntry : "nothing more"));
-			}
-			root.addChild(
-				BaseTreeNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-					.id(group + 1L).value(SampleVaults.group(nameOfGroup(group), entries))
-					.parent(root).leaf(false).build());
-		}
-		return ApplicationModelBean.builder().rootTreeAsMap(BaseTreeNodeTransformer.toKeyMap(root))
-			.lastId(GROUPS + 1L).build();
-	}
-
-	/**
-	 * An entry with the five fields a person fills in, each different from every other entry's
-	 */
-	private static MysticCryptEntryModelBean anEntry(final int number, final String secretOfThisRun,
-		final String endOfTheNotes)
-	{
-		return MysticCryptEntryModelBean.builder().title(("entry " + number).toCharArray())
-			.userName(("user-" + number + "@example.org").toCharArray())
-			.password((secretOfThisRun + "-" + number).toCharArray())
-			.url(("https://host-" + number + ".example.org").toCharArray())
-			.notes(("the notes of entry " + number + ", " + endOfTheNotes).toCharArray()).build();
-	}
-
-	private static String nameOfGroup(final int group)
-	{
-		return "group-" + group;
 	}
 
 	private static Timed<List<String>> search(
