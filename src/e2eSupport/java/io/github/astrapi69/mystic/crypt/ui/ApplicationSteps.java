@@ -974,29 +974,8 @@ final class ApplicationSteps
 			}
 			javax.swing.tree.TreePath rowPath = findTreePathByName(tree, nodeName);
 			tree.setSelectionPath(rowPath);
-			// the entries table refreshes on a left CLICK, not on selection alone - dispatch one
-			// on the selected row so the table shows this node's entries
-			java.awt.Rectangle rowBounds = tree.getPathBounds(rowPath);
-			long now = System.currentTimeMillis();
-			int x = rowBounds.x + rowBounds.width / 2;
-			int y = rowBounds.y + rowBounds.height / 2;
-			tree.dispatchEvent(
-				new java.awt.event.MouseEvent(tree, java.awt.event.MouseEvent.MOUSE_PRESSED, now,
-					java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false,
-					java.awt.event.MouseEvent.BUTTON1));
-			tree.dispatchEvent(
-				new java.awt.event.MouseEvent(tree, java.awt.event.MouseEvent.MOUSE_RELEASED, now,
-					java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false,
-					java.awt.event.MouseEvent.BUTTON1));
-			tree.dispatchEvent(
-				new java.awt.event.MouseEvent(tree, java.awt.event.MouseEvent.MOUSE_CLICKED, now,
-					java.awt.event.InputEvent.BUTTON1_DOWN_MASK, x, y, 1, false,
-					java.awt.event.MouseEvent.BUTTON1));
 		});
 		robot.waitForIdle();
-		// the tree's click listener defers single-click handling by the multi-click interval
-		// before it refreshes the entries table - give that timer room to fire
-		Pause.pause(700);
 		UiTestSpeed.step();
 		return this;
 	}

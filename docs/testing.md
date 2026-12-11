@@ -32,6 +32,7 @@ In this repository the layers map onto directories as follows.
 | Release gate only | a test of `src/e2eTest` tagged `release-gate` | The vault of 10,000 entries in the window (`AVaultOfTenThousandEntriesUiTest`, #1112): left out of every run unless the build is given `-PreleaseGate`, which the forced manual run of `e2e.yml` passes (`gh workflow run e2e.yml --ref <ref> -f force=true`); by hand locally, `./gradlew -PreleaseGate e2eTest --tests '*AVaultOfTenThousandEntriesUiTest'` |
 | Shared by unit and e2e | `src/testSupport` | `TestPasswords`, the logging configuration, and the vaults the unit and the UI tests both write and read (`SampleVaults`, `TenThousandEntries`); a change here re-runs every suite |
 | Mutation | configured in `gradle/mutation-testing.gradle` | Reruns the headless tests against mutated logic classes; never the Swing UI |
+| Release smoke | `src/releaseSmoke`: `ReleaseSmokeTest` and the agent under `.../smoke/agent/`, set up in `gradle/release-smoke.gradle` | A published installer installed unattended into a throwaway home, the application started with the `Exec` line of the desktop entry it wrote, and a java agent in that JVM driving it with AssertJ Swing (#1004). `e2e.yml` runs it against the latest release: `scripts/fetch-release-jar.sh <version>` keeps the installer, then `./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>` |
 
 Two properties separate the bottom of the pyramid from the top:
 

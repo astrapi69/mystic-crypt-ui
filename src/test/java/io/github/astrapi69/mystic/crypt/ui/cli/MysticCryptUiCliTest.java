@@ -311,8 +311,8 @@ class MysticCryptUiCliTest
 
 			System.clearProperty(MysticCryptUiCli.PLUGINS_DIRECTORY_PROPERTY);
 			assertTrue(
-				MysticCryptUiCli.pluginsDirectory().toString()
-					.endsWith(".config/mystic-crypt-ui/plugins"),
+				MysticCryptUiCli.pluginsDirectory()
+					.endsWith(Path.of(".config", "mystic-crypt-ui", "plugins")),
 				"without the property the installed plugins directory is used, was: "
 					+ MysticCryptUiCli.pluginsDirectory());
 		}

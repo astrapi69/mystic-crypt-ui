@@ -49,7 +49,11 @@ private repository: the remote of a push, or the repository a call names itself 
 `repos/OWNER/REPO` endpoint of `gh api`, the owner and repo of an MCP write). `gh api repos/OWNER/REPO`
 is asked whether it is private; where that cannot be told, or the call names no repository, the id is a
 finding, and so it always is for `--file`. A made-up id, in a test or an example, is an unknown id: a
-test builds it at run time, and a text describes its shape instead. Two places run the check:
+test builds it at run time, and a text describes its shape instead. A third party's advisory the global
+database does not hold is an unknown id too, even when its repository published it: a text names it without
+its id, or links the list `https://github.com/OWNER/REPO/security/advisories`, not the advisory's own page,
+whose address carries the id. One of the family's own advisories that is not published is neither named nor
+hinted at. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -185,25 +189,35 @@ starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch
 with their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the
 POMs `runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`.
 Gradle compares every download with it and stops the build at an artifact that is not in the file or has another
-checksum (#1109). The plugin builds are Gradle builds of their own and have no such file yet.
+checksum (#1109). Every plugin build is a Gradle build of its own and has its own file,
+`plugins/<name>/gradle/verification-metadata.xml`; a new plugin build gets one too, with the `<configuration>` of the
+others, or the workflow below refuses to run.
 
-Gradle writes the file, on a runner and from an empty Gradle home, never a hand and never a developer's machine:
+Gradle writes the files, on a runner and from an empty Gradle home, never a hand and never a developer's machine:
 
 ```bash
 gh workflow run verification-metadata.yml --ref <branch>
 ```
 
-The run uploads the file as the artifact `verification-metadata`. `gh run download <run id> -n verification-metadata`
-fetches it, and it replaces `gradle/verification-metadata.xml` in a commit of the same pull request. Its entries are
-written from nothing each time, so it holds what the build resolves today and no version it once used. Read the
-diff before the commit: a changed checksum of an artifact whose version did not change means that the repository
-serves other bytes for it than it did, and that is what the file exists to show.
+The run writes the host's file, publishes the host to the local Maven repository as `make plugins` does, writes the
+file of every plugin build, each in an empty Gradle home of its own, and uploads all of them as the artifact
+`verification-metadata`, each in its place in the repository. Gradle records only what it downloads: a plugin file
+written in a home the host build had filled lacked metadata files that the same plugin build reads in an empty home,
+and the UI tests and the double build refused it. `gh run download <run id> -n verification-metadata -D <a new empty directory>` fetches them, and they
+replace the files in a commit of the same pull request. Their entries are written from nothing each time, so a file
+holds what its build resolves today and no version it once used. Read the diff before the commit: a changed checksum
+of an artifact whose version did not change means that the repository serves other bytes for it than it did, and that
+is what the file exists to show.
 
 The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is
 verified, and it names two file name patterns that are trusted without a check: `-sources.jar` and `-javadoc.jar`.
 No build downloads those, so the file has no entry for them, and an IDE that fetches them on import can fail on
 them (Gradle's manual, "Securing Dependencies", "Skipping Javadocs and Sources"). The price is the one the manual
 names: a sources or javadoc jar could be replaced without Gradle noticing. Neither is on a class path of a build.
+The file of a plugin build trusts one module more, the host `io.github.astrapi69:mystic-crypt-ui` by group and name:
+a plugin build compiles against the host this repository has just built and published to the local Maven
+repository, whose checksum changes with every build and whose version is the one of `gradle.properties`, a release
+version included.
 
 A pull request that changes what the build downloads writes the file again: a version in
 `gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose

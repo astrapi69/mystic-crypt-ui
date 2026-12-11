@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -95,8 +96,14 @@ class TheRememberedSignInPerDatabaseTest
 				DatabaseSignInChoice.builder().keyFilePath(keyFile.getAbsolutePath())
 					.withKeyFile(true).withMasterPw(true).build());
 		}
+		Path workingDirectory = Path.of("").toAbsolutePath();
+		Path databasePath = database.toPath().toAbsolutePath();
+		// on Windows the temporary directory can lie on another drive than the working directory,
+		// and no relative path leads from one drive to another
+		assumeTrue(!lookedUpRelative || workingDirectory.getRoot().equals(databasePath.getRoot()),
+			"a relative path needs the database on the drive of the working directory");
 		String lookedUp = lookedUpRelative
-			? Path.of("").toAbsolutePath().relativize(database.toPath().toAbsolutePath()).toString()
+			? workingDirectory.relativize(databasePath).toString()
 			: database.getAbsolutePath();
 
 		Optional<DatabaseSignInChoice> choice = RememberedKeyFileSupport.choiceFor(remembered,
@@ -135,7 +142,10 @@ class TheRememberedSignInPerDatabaseTest
 
 		assertEquals(2, after.size(), "the entry under the other spelling is replaced: " + after);
 		assertEquals(firstChoice, after.get("/vaults/first.mcrdb"));
-		assertEquals(secondChoice, after.get("/vaults/second.mcrdb"));
+		assertEquals(secondChoice,
+			after.get(Path.of("/vaults/second.mcrdb").toAbsolutePath().toString()),
+			"the entry is kept under the absolute path, which on Windows starts with a drive: "
+				+ after);
 		assertEquals(2, before.size(), "the input is not changed");
 	}
 

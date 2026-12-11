@@ -6,7 +6,7 @@
 # anything else, or the pull request that caused it is reverted. A pull request that changes the user interface or a
 # UI test starts them on its branch before it merges: gh workflow run e2e.yml --ref <branch> -f force=false
 # The release gate runs every suite before a tag: this workflow and gradle.yml, each started by hand with force,
-# beside the double build of reproducible-build.yml.
+# beside the double build of reproducible-build.yml and the unit suite on Windows and macOS of host-platforms.yml.
 
 name: UI tests
 
@@ -109,6 +109,41 @@ jobs:
           else
             ./gradlew --continue e2eTest e2eLockTest e2eKdbxTest
           fi
+      - name: Read the latest published release
+        # the release smoke installs what users download today; a draft or a pre-release is not that (#1004)
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          case "$tag" in
+            RELEASE-?*) ;;
+            *) echo "the latest release has the tag '$tag', not RELEASE-<version>"; exit 1 ;;
+          esac
+          echo "version=${tag#RELEASE-}" | tee -a "$GITHUB_OUTPUT"
+      - name: Cache that release's installer and application jar
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mystic-crypt-ui/release-jars/${{ steps.latest.outputs.version }}
+          key: release-installer-and-jar-${{ steps.latest.outputs.version }}
+      - name: Fetch that release's installer
+        # as users downloaded it, checked against the sha256 published beside it, and kept (#1004)
+        env:
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: scripts/fetch-release-jar.sh "$VERSION"
+      - name: Run the release smoke against it
+        # installed unattended into a throwaway home, started from its installed launcher, driven from inside its JVM:
+        # TC-0150 and TC-0151 (#1004). Forced like the suites above
+        env:
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          if [ "$EVENT" = schedule ] || [ "$FORCE" = true ]; then
+            ./gradlew releaseSmokeTest --rerun -PreleaseSmokeVersion="$VERSION"
+          else
+            ./gradlew releaseSmokeTest -PreleaseSmokeVersion="$VERSION"
+          fi
       - name: Check that the results are from the forced run
         # every result file exists and is not older than the forced run, as in gradle.yml (#630)
         env:
@@ -117,7 +152,8 @@ jobs:
         run: |
           if [ "$EVENT" = schedule ] || [ "$FORCE" = true ]; then
             scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" \
-              build/test-results/e2eTest build/test-results/e2eLockTest build/test-results/e2eKdbxTest
+              build/test-results/e2eTest build/test-results/e2eLockTest build/test-results/e2eKdbxTest \
+              build/test-results/releaseSmokeTest
           fi
       - name: Check that the release gate ran the vault of 10,000 entries
         # Fails closed: a release gate whose large-vault test did not run, a property misspelt or the tag filter
@@ -155,5 +191,7 @@ jobs:
             build/test-results/e2eLockTest
             build/reports/tests/e2eKdbxTest
             build/test-results/e2eKdbxTest
+            build/reports/tests/releaseSmokeTest
+            build/test-results/releaseSmokeTest
             build/own-display
           retention-days: 14

@@ -142,14 +142,8 @@ class EveryBuildIsBoundedInMemoryTest
 	{
 		List<String> starting = new ArrayList<>();
 		List<String> withADaemon = new ArrayList<>();
-		for (String sourceSet : List.of("src/test/java", "src/e2eTest/java", "src/e2eLockTest/java",
-			"src/e2eKdbxTest/java", "src/e2eSupport/java", "src/testSupport/java"))
+		for (Path root : testSourceDirectories())
 		{
-			Path root = Path.of(sourceSet);
-			if (!Files.isDirectory(root))
-			{
-				continue;
-			}
 			try (var files = Files.walk(root))
 			{
 				for (Path source : files.filter(file -> file.toString().endsWith(".java")).toList())
@@ -173,6 +167,30 @@ class EveryBuildIsBoundedInMemoryTest
 		assertTrue(!starting.isEmpty(),
 			"no test starts gradlew - then this guard measures nothing");
 		assertEquals(List.of(), withADaemon, "tests that start Gradle with a daemon");
+	}
+
+	/**
+	 * The Java directories of every source set but the application's own, read from the tree. A
+	 * list written by hand named src/e2eLockTest/java and src/e2eKdbxTest/java, which never
+	 * existed, and skipped them without a word, so the two suites under src/e2eLock and src/e2eKdbx
+	 * were never read; a source set added later is read without anyone adding it here.
+	 *
+	 * @return the directories src/NAME/java except src/main/java, sorted
+	 * @throws IOException
+	 *             if src cannot be listed
+	 */
+	private static List<Path> testSourceDirectories() throws IOException
+	{
+		List<Path> directories;
+		try (var sourceSets = Files.list(Path.of("src")))
+		{
+			directories = sourceSets.filter(sourceSet -> !sourceSet.endsWith("main"))
+				.map(sourceSet -> sourceSet.resolve("java")).filter(Files::isDirectory).sorted()
+				.toList();
+		}
+		assertTrue(directories.contains(Path.of("src", "test", "java")),
+			"the unit suite is among the source sets read: " + directories);
+		return directories;
 	}
 
 	private static File[] plugins()

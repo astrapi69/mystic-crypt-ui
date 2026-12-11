@@ -541,17 +541,24 @@ The canonical inventory is the `plugins:` target in the Makefile.
 `make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs the measurable checks; this is the rest.
 
 - [ ] TC-0150 Install from the izpack jar on a machine or fresh directory without a
-      development build, start from the installed launcher. - manual only (the install step
-      and the generated launcher on a machine without a development build run no test; the
-      installer file itself, its checksums, its signature and the application jar inside it are
-      checked by `make without-slot TARGET=verify-installer`, `scripts/verify-installer.sh`)
+      development build, start from the installed launcher. - automated by
+      `ReleaseSmokeTest#theInstalledReleaseStartsNamesItsVersionAndEnds` (scenario S0: the
+      installer runs unattended into a throwaway home, the application starts with the `Exec`
+      line of the desktop entry it wrote, and the sign-in dialog appears), against the latest
+      published release in `e2e.yml` after every merge and every night; against the release
+      candidate manual only until the release run of #1004 installs it. The installer file itself,
+      its checksums, its signature and the application jar inside it are checked by
+      `make without-slot TARGET=verify-installer`, `scripts/verify-installer.sh`
 - [ ] TC-0151 Help > Info (the menu entry is "Info", not "About") names the released version.
       - automated by `ApplicationInfoPanelTest#showsTheGivenApplicationNameVersionCopyrightAndLicense`
       (the panel shows the version it is given) and
       `HelpAboutUiTest#helpInfoOpensItsDialogWithTheApplicationNameAndAGithubLink` (Help > Info
       opens); the `Implementation-Version` of the application jar in the installer equals the
       release version by `make verify-installer`; that the installed application's own Help >
-      Info window names the released version manual only
+      Info window names the released version by
+      `ReleaseSmokeTest#theInstalledReleaseStartsNamesItsVersionAndEnds` (scenario S1), against
+      the latest published release; against the release candidate manual only until the release
+      run of #1004 installs it
 - [ ] TC-0152 Open a real database created with the previous release. - automated half:
       `AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest#theChange_survivesTheWholeChain_andNothingElseMoves`
       (case "8.14": the previous release's fixture signs in through the dialog),

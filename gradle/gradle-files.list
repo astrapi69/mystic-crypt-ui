@@ -8,6 +8,7 @@ gradle/reproducible-archives.gradle
 gradle/publishing.gradle
 gradle/repositories.gradle
 gradle/testing.gradle
+gradle/release-smoke.gradle
 gradle/version-catalog-update.gradle
 gradle/dependency-analysis.gradle
 gradle/runtime-licences.gradle
