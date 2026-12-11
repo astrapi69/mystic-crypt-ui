@@ -378,8 +378,11 @@ jobs:
           with open(keys_out, "w", encoding="utf-8") as out:
               out.write("fingerprint\tuser ids\ttrusted for\n")
               for fingerprint in sorted(trusted):
+                  # A user id is raw bytes in OpenPGP; one of a trusted key is not UTF-8 (run 48789076524), and is
+                  # shown with its bytes escaped rather than stopping the list
                   listing = subprocess.run(["gpg", "--homedir", keys_home, "--batch", "--with-colons", "--list-keys", fingerprint],
-                                           capture_output=True, text=True, check=True).stdout
+                                           capture_output=True, encoding="utf-8", errors="backslashreplace",
+                                           check=True).stdout
                   uids = "; ".join(line.split(":")[9] for line in listing.splitlines() if line.startswith("uid:"))
                   out.write(f"{fingerprint}\t{uids}\t{', '.join(sorted(trusted[fingerprint]))}\n")
           with open(checksums_out, "w", encoding="utf-8") as out:
