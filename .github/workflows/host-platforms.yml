@@ -1,12 +1,12 @@
 name: Host tests on Windows and macOS
 
-# The host's unit suite on windows-latest and macos-latest, headless, run by hand before every release
+# The host's unit suite on windows-latest and macos-latest, headless, run by hand in the release gate (release-workflow.md step 5)
 # (#1111, the maintainer's decision of 2026-12-11 after the measuring run 48749739203). No schedule and no
 # pull request trigger. A red unit suite makes the job red:
 # - a test that needs a display is skipped there (@NeedsADisplay), since the own-display plugin gives a
 #   test task an Xvfb on Linux only (#505, #741);
 # - a test that runs a shell script is skipped on Windows.
-# The selected end-to-end tests about files on disk, paths and charsets are measured as well, and
+# The selected end-to-end tests about files on disk, paths and charsets are started as well, and
 # reported, not counted, until the own-display plugin gives a display on these runners (the second
 # decision of the same day).
 
@@ -66,6 +66,14 @@ jobs:
         run: git config --global core.autocrlf false
       - name: Checkout sources
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give every step a temporary directory on the runner's work disk
+        # as gradle.yml does: TMPDIR for every step and, through gradle/test-jvms.gradle, java.io.tmpdir for every
+        # test JVM, since a release gate run writes its temporary files on a disk with room (RL-124)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          df -h "$RUNNER_TEMP" || echo "df could not read $RUNNER_TEMP"
       - name: Setup Java
         # the same as lethenon-plugin-platforms.yml, which explains why it is not exactly the build .sdkmanrc names
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
