@@ -76,7 +76,7 @@ final class KeyFileScenario
 		DialogFixture prompt = lock.lock();
 		report.seen(SCENARIO, "lock entry locked " + lock.lockEntryText());
 		report.seen(SCENARIO,
-			"prompt asks for password " + lock.promptHas(prompt, LockSteps.PASSWORD_FIELD)
+			"prompt asks for password " + lock.promptHas(prompt, LockSteps.MASTER_FIELD)
 				+ ", key file " + lock.promptHas(prompt, LockSteps.KEY_FILE_FIELD));
 		report.seen(SCENARIO, "prompt key file " + lock.keyFileOf(prompt));
 		Path pulledOut = Path.of(System.getProperty("user.home")).resolve(PULLED_OUT);

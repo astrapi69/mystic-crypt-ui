@@ -57,7 +57,7 @@ final class LockSteps
 	static final String LOCK_ITEM = "global.menu.file.lock.workspace";
 	static final String PROMPT_TITLE = "Unlock workspace";
 	static final String REFUSAL_TITLE = "Unlock failed";
-	static final String PASSWORD_FIELD = "txtUnlockPassword";
+	static final String MASTER_FIELD = "txtUnlockPassword";
 	static final String KEY_FILE_FIELD = "txtUnlockKeyFile";
 
 	private final Robot robot;
@@ -175,8 +175,7 @@ final class LockSteps
 	void typePassword(final DialogFixture prompt, final String password)
 	{
 		RealKeyboard.type(robot,
-			SwingSteps.named(robot, prompt.target(), PASSWORD_FIELD, JPasswordField.class),
-			password);
+			SwingSteps.named(robot, prompt.target(), MASTER_FIELD, JPasswordField.class), password);
 	}
 
 	/**
