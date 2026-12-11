@@ -1756,6 +1756,11 @@ final class ApplicationSteps
 	 * active window was a dialog the failure named only as {@code dialog0}. #962 is open again, and
 	 * the failure now says whether the dialog was the active window before the click, what the
 	 * active window is and which windows are showing ({@link TabClickScene#describe})
+	 * <p>
+	 * The one lost on 2026-12-11 (run 48754150222) hit the tab of a dialog that had not moved, with
+	 * no window of the application active before or after the click. What took the press is then
+	 * outside Java, so a tab not yet selected right after the click also gets the X server's view
+	 * ({@link XServerScene}), and the failure carries it once more when the step gives up
 	 *
 	 * @param settings
 	 *            the settings dialog
@@ -1769,6 +1774,9 @@ final class ApplicationSteps
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
 		settings.tabbedPane("tabSettings").selectTab(title);
 		TabClickScene afterTheClick = TabClickScene.read(tabs, title);
+		String xServerAfterTheClick = title.equals(selectedSettingsTab(settings))
+			? null
+			: XServerScene.read();
 		try
 		{
 			Pause.pause(new Condition("the settings tab '" + title + "' is selected")
@@ -1788,7 +1796,12 @@ final class ApplicationSteps
 				+ TabClickScene.where(placed) + " before the click and "
 				+ (activeBeforeTheClick ? "was" : "was not")
 				+ " the active window then; right after the click: " + afterTheClick
-				+ "; after waiting: " + TabClickScene.read(tabs, title), stillAnother);
+				+ "; after waiting: " + TabClickScene.read(tabs, title)
+				+ ".\nThe X server right after the click:\n"
+				+ (xServerAfterTheClick == null
+					? "not read, the tab was selected then"
+					: xServerAfterTheClick)
+				+ "\nThe X server after waiting:\n" + XServerScene.read(), stillAnother);
 		}
 	}
 
