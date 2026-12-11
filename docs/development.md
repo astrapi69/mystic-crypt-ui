@@ -113,6 +113,11 @@ script (called as `<runner> <tree> <log file> <gradle arguments...>`) it queues 
 it refuses the commit before Gradle starts. `GRADLE_SLOT=none git commit ...` commits deliberately without
 a slot. `scripts/double-build.sh` takes its slot script from the same `GRADLE_SLOT_RUNNER`.
 
+The check covers the host's build and every plugin build, since each plugin build formats its Java sources
+with the host's formatter and license header: a staged `plugins/<name>/src/**/*.java` is checked in that
+plugin's build, with one Gradle run for each build the commit touches, and a refusal names the command that
+formats that build, `./gradlew -p plugins/<name> spotlessApply`.
+
 ## Where the development build runs
 
 `make run` and `make start` start the build with `user.home` pointed at `ISOLATED_HOME`, by default

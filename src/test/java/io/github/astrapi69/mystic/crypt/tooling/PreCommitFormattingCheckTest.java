@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,14 +45,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Drives {@code scripts/check-formatting.sh}, which the pre-commit hook runs (#592), in a real
  * throwaway git repository: it asks Gradle to check only what Spotless covers among the staged
- * files, nothing when they are outside its reach, and refuses the commit with the command that
- * formats them. Gradle runs only inside the build slot: inside one or on a CI runner the check runs
- * it itself, with a slot script it queues through that, and otherwise it refuses before Gradle
- * starts. A fake {@code gradlew} records the tasks it is asked for and answers as told.
+ * files, in the host's build and in each plugin build the commit touches, nothing when they are
+ * outside its reach, and refuses the commit with the command that formats them. Gradle runs only
+ * inside the build slot: inside one or on a CI runner the check runs it itself, with a slot script
+ * it queues through that, and otherwise it refuses before Gradle starts. A fake {@code gradlew}
+ * records the tasks it is asked for and the build it is asked to run them in, and answers as told.
  */
 class PreCommitFormattingCheckTest
 {
@@ -69,6 +72,9 @@ class PreCommitFormattingCheckTest
 	/** Neither inside the build slot nor on a CI runner, as a commit typed into a terminal */
 	private static final Map<String, String> OUTSIDE_THE_SLOT = Map.of();
 
+	/** The host's build among the builds Gradle was started in: the root of the repository */
+	private static final String HOST = ".";
+
 	@TempDir
 	Path repository;
 
@@ -85,15 +91,90 @@ class PreCommitFormattingCheckTest
 	}
 
 	@Test
-	@DisplayName("a staged Java source of a plugin build is not checked: no Gradle run")
-	void aStagedJavaSourceOfAPluginBuild_runsNoGradle() throws Exception
+	@DisplayName("a staged Java source of a plugin build is checked with spotlessJavaCheck in that plugin's build")
+	void aStagedJavaSourceOfAPluginBuild_isCheckedInThatBuild() throws Exception
 	{
 		stage("plugins/some-plugin/src/main/java/A.java");
 
 		Run run = check(0);
 
 		assertEquals(0, run.exit(), run.output());
+		assertEquals(List.of("spotlessJavaCheck"), run.gradleCalls());
+		assertEquals(List.of("plugins/some-plugin"), run.gradleBuilds());
+	}
+
+	@Test
+	@DisplayName("the host and every plugin build a commit touches get one Gradle run each, a plugin build one for several sources")
+	void theHostAndEachTouchedPluginBuild_getOneRunEach() throws Exception
+	{
+		stage("src/main/java/A.java", "README.md", "plugins/b-plugin/src/main/java/B.java",
+			"plugins/a-plugin/src/main/java/A.java", "plugins/a-plugin/src/test/java/ATest.java");
+
+		Run run = check(0);
+
+		assertEquals(0, run.exit(), run.output());
+		assertEquals(List.of("spotlessJavaCheck spotlessMiscCheck", "spotlessJavaCheck",
+			"spotlessJavaCheck"), run.gradleCalls());
+		assertEquals(List.of(HOST, "plugins/a-plugin", "plugins/b-plugin"), run.gradleBuilds());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "plugins/some-plugin/build.gradle", "plugins/some-plugin/README.md",
+			"plugins/some-plugin/src/main/resources/some/messages.properties",
+			"plugins/some-plugin/A.java", "plugins/some-plugin/docs/src/A.java", "plugins/A.java" })
+	@DisplayName("below plugins/, what no plugin build's Spotless covers costs no Gradle run")
+	void belowPlugins_whatSpotlessDoesNotCover_runsNoGradle(final String path) throws Exception
+	{
+		stage(path);
+
+		Run run = check(0);
+
+		assertEquals(0, run.exit(), run.output());
 		assertEquals(List.of(), run.gradleCalls());
+	}
+
+	@Test
+	@DisplayName("a plugin source Spotless would format refuses the commit, with the command that formats that plugin build and not the host's")
+	void aViolationInAPluginBuild_refusesTheCommit_withThatBuildsCommand() throws Exception
+	{
+		stage("plugins/some-plugin/src/main/java/A.java");
+
+		Run run = check(1);
+
+		assertNotEquals(0, run.exit(), run.output());
+		assertTrue(run.output().contains("src/main/java/A.java"), run.output());
+		assertTrue(run.output().contains("./gradlew -p plugins/some-plugin spotlessApply"),
+			run.output());
+		assertTrue(!run.output().contains("./gradlew spotlessApply"), run.output());
+	}
+
+	@Test
+	@DisplayName("a violation in the host does not end the check: the plugin build is checked too, and both commands are named")
+	void aViolationInTheHost_doesNotSkipThePluginBuilds() throws Exception
+	{
+		stage("src/main/java/A.java", "plugins/some-plugin/src/main/java/A.java");
+
+		Run run = check(1);
+
+		assertNotEquals(0, run.exit(), run.output());
+		assertEquals(List.of(HOST, "plugins/some-plugin"), run.gradleBuilds());
+		assertTrue(run.output().contains("./gradlew spotlessApply"), run.output());
+		assertTrue(run.output().contains("./gradlew -p plugins/some-plugin spotlessApply"),
+			run.output());
+	}
+
+	@Test
+	@DisplayName("a check that could not run ends the check at once: no further build is started, and nothing is said about formatting")
+	void aCheckThatCouldNotRun_endsTheCheckAtOnce() throws Exception
+	{
+		stage("src/main/java/A.java", "plugins/some-plugin/src/main/java/A.java");
+
+		Run run = check(2);
+
+		assertNotEquals(0, run.exit(), run.output());
+		assertEquals(List.of(HOST), run.gradleBuilds());
+		assertTrue(run.output().contains("could not run (exit 2)"), run.output());
+		assertTrue(!run.output().contains("Spotless would format"), run.output());
 	}
 
 	@Test
@@ -208,6 +289,22 @@ class PreCommitFormattingCheckTest
 
 		assertEquals(0, run.exit(), run.output());
 		assertEquals(List.of("spotlessJavaCheck"), run.gradleCalls());
+		assertEquals(List.of(HOST), run.gradleBuilds());
+		assertEquals(List.of(repository.toRealPath().toString()),
+			Files.readAllLines(repository.resolve(".git/runner-trees.txt")));
+	}
+
+	@Test
+	@DisplayName("through a slot script a plugin build is checked from the repository's root too, and named to Gradle")
+	void withASlotRunner_aPluginBuildIsCheckedFromTheRoot() throws Exception
+	{
+		stage("plugins/some-plugin/src/main/java/A.java");
+
+		Run run = check(0, Map.of("GRADLE_SLOT_RUNNER", slotRunner().toString()));
+
+		assertEquals(0, run.exit(), run.output());
+		assertEquals(List.of("spotlessJavaCheck"), run.gradleCalls());
+		assertEquals(List.of("plugins/some-plugin"), run.gradleBuilds());
 		assertEquals(List.of(repository.toRealPath().toString()),
 			Files.readAllLines(repository.resolve(".git/runner-trees.txt")));
 	}
@@ -306,8 +403,8 @@ class PreCommitFormattingCheckTest
 
 	/**
 	 * A fake slot script with the command line of the real one, {@code <runner> <tree> <log file>
-	 * <gradle arguments...>}: it records the tree and runs the fake gradlew there, its output into
-	 * the log
+	 * <gradle arguments...>}: it records the tree and, as the real one does, starts the fake
+	 * gradlew inside it with the arguments as they came, its output into the log
 	 */
 	private Path slotRunner() throws IOException
 	{
@@ -315,7 +412,7 @@ class PreCommitFormattingCheckTest
 		Files.writeString(runner,
 			"#!/bin/sh\n" + "tree=$1; log=$2; shift 2\n" + "(cd \"$tree\" && pwd -P) >> '"
 				+ repository.resolve(".git/runner-trees.txt") + "'\n"
-				+ "\"$GRADLEW\" -p \"$tree\" \"$@\" > \"$log\" 2>&1\n",
+				+ "(cd \"$tree\" && \"$GRADLEW\" \"$@\") > \"$log\" 2>&1\n",
 			StandardCharsets.UTF_8);
 		Files.setPosixFilePermissions(runner, PosixFilePermissions.fromString("rwxr-xr-x"));
 		return runner;
@@ -352,13 +449,19 @@ class PreCommitFormattingCheckTest
 	{
 		// inside .git: part of no commit and of no other test
 		Path calls = repository.resolve(".git/gradle-calls.txt");
+		Path builds = repository.resolve(".git/gradle-builds.txt");
 		Path gradlew = repository.resolve(".git/fake-gradlew");
-		Files.writeString(gradlew, "#!/bin/sh\n" + "tasks=''\n"
-			+ "for argument in \"$@\"; do case \"$argument\" in spotless*) tasks=\"$tasks $argument\" ;; esac; done\n"
-			+ "echo \"${tasks# }\" >> '" + calls + "'\n"
-			+ (gradleExit == 0
-				? "exit 0\n"
-				: "printf '%s' '" + VIOLATION + "' >&2\nexit " + gradleExit + "\n"),
+		// the build is the directory after -p, as Gradle reads it, or else the one it is started in
+		Files.writeString(gradlew,
+			"#!/bin/sh\n" + "tasks=''\n" + "build=.\n" + "previous=''\n"
+				+ "for argument in \"$@\"; do\n"
+				+ "  if [ \"$previous\" = -p ]; then build=$argument; fi\n"
+				+ "  case \"$argument\" in spotless*) tasks=\"$tasks $argument\" ;; esac\n"
+				+ "  previous=$argument\n" + "done\n" + "echo \"${tasks# }\" >> '" + calls + "'\n"
+				+ "(cd \"$build\" && pwd -P) >> '" + builds + "'\n"
+				+ (gradleExit == 0
+					? "exit 0\n"
+					: "printf '%s' '" + VIOLATION + "' >&2\nexit " + gradleExit + "\n"),
 			StandardCharsets.UTF_8);
 		Files.setPosixFilePermissions(gradlew, PosixFilePermissions.fromString("rwxr-xr-x"));
 		ProcessBuilder builder = new ProcessBuilder(SCRIPT.getPath()).directory(repository.toFile())
@@ -375,12 +478,31 @@ class PreCommitFormattingCheckTest
 		assertTrue(process.waitFor(60, TimeUnit.SECONDS), "the script ended");
 		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 		List<String> gradleCalls = Files.exists(calls) ? Files.readAllLines(calls) : List.of();
+		List<String> gradleBuilds = Files.exists(builds)
+			? Files.readAllLines(builds).stream().map(this::relativeToTheRepository).toList()
+			: List.of();
 		List<String> leftBehind;
 		try (var files = Files.list(temporary))
 		{
 			leftBehind = files.map(file -> file.getFileName().toString()).toList();
 		}
-		return new Run(process.exitValue(), output, gradleCalls, leftBehind);
+		return new Run(process.exitValue(), output, gradleCalls, gradleBuilds, leftBehind);
+	}
+
+	/**
+	 * A build's directory as a path below the repository, {@link #HOST} for the repository itself
+	 */
+	private String relativeToTheRepository(final String directory)
+	{
+		try
+		{
+			String relative = repository.toRealPath().relativize(Path.of(directory)).toString();
+			return relative.isEmpty() ? HOST : relative;
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	private void git(final String... arguments) throws Exception
@@ -405,6 +527,11 @@ class PreCommitFormattingCheckTest
 		}
 	}
 
-	private record Run(int exit, String output, List<String> gradleCalls, List<String> leftBehind) {
+	/**
+	 * What a run of the script left: the tasks of every Gradle run and, in the same order, the
+	 * build each one ran in
+	 */
+	private record Run(int exit, String output, List<String> gradleCalls, List<String> gradleBuilds,
+		List<String> leftBehind) {
 	}
 }
