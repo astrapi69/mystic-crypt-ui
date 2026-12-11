@@ -1,0 +1,293 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2015 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.plugin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import org.bouncycastle.openpgp.api.OpenPGPKey;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
+
+/**
+ * What {@link PluginZipTrust} makes of a plugin zip and its detached signature, with keys made at
+ * run time and a zip written in the test (#1093): every case that is not a valid signature of the
+ * pinned key must come back as a verdict that is not trusted
+ */
+class PluginZipTrustTest
+{
+
+	@TempDir
+	Path directory;
+
+	private OpenPGPKey trustedKey;
+
+	private PluginTrustSet trust;
+
+	private byte[] zipBytes;
+
+	private Path zip;
+
+	@BeforeEach
+	void makeTheKeyAndTheZip() throws Exception
+	{
+		trustedKey = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("plugins <plugins@example.invalid>");
+		trust = trustSetOf(trustedKey);
+		zipBytes = aPluginZip();
+		zip = directory.resolve("demo-plugin-1.0.0.zip");
+		Files.write(zip, zipBytes);
+	}
+
+	@Test
+	@DisplayName("a zip signed by the pinned key of a trusted certificate is trusted, with both fingerprints and its SHA-256")
+	void judge_signedByTheTrustedKey_isTrusted() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.SIGNED_BY_TRUSTED_KEY, verdict.outcome());
+		assertTrue(verdict.trusted());
+		assertEquals(ThrowawayOpenPgpKeys.fingerprintOf(trustedKey),
+			verdict.primaryKeyFingerprint());
+		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey),
+			verdict.signingKeyFingerprint());
+		assertEquals("", verdict.reason());
+		assertEquals(sha256Of(zipBytes), verdict.sha256());
+		assertEquals(zip, verdict.zip());
+	}
+
+	@Test
+	@DisplayName("a zip without a .asc beside it is named as having no signature, and is not trusted")
+	void judge_noSignatureFile_isNotTrusted() throws Exception
+	{
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.NO_SIGNATURE_FILE, verdict.outcome());
+		assertFalse(verdict.trusted());
+		assertEquals(sha256Of(zipBytes), verdict.sha256());
+		assertEquals("", verdict.signingKeyFingerprint());
+	}
+
+	@Test
+	@DisplayName("a signature by a key that is not in the trust set does not verify, and the reason is the library's")
+	void judge_signedByAnUntrustedKey_isNotValid() throws Exception
+	{
+		OpenPGPKey stranger = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("stranger <s@example.invalid>");
+		sign(stranger, zipBytes);
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome());
+		assertFalse(verdict.trusted());
+		assertTrue(verdict.reason().contains("none of the given ones"), verdict.reason());
+		assertEquals("", verdict.signingKeyFingerprint());
+	}
+
+	@Test
+	@DisplayName("a zip changed after it was signed does not verify, and the verdict still names the key")
+	void judge_tamperedZip_isNotValid() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+		Files.write(zip, aPluginZip("a changed description"));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome());
+		assertTrue(verdict.reason().contains("does not match the file"), verdict.reason());
+		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey),
+			verdict.signingKeyFingerprint());
+		assertEquals(sha256Of(Files.readAllBytes(zip)), verdict.sha256());
+	}
+
+	@Test
+	@DisplayName("a signature of another zip does not verify for this one")
+	void judge_signatureOfAnotherZip_isNotValid() throws Exception
+	{
+		sign(trustedKey, aPluginZip("another plugin"));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome());
+		assertFalse(verdict.trusted());
+	}
+
+	@Test
+	@DisplayName("a valid signature by another subkey than the pinned one is refused, whatever its primary key")
+	void judge_validButNotThePinnedSigningKey_isNotTrusted() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+		String primaryFingerprint = ThrowawayOpenPgpKeys.fingerprintOf(trustedKey);
+		PluginTrustSet pinnedToThePrimary = PluginTrustSet.of(new PluginTrustSet.Key(
+			ThrowawayOpenPgpKeys.publicKeyOf(trustedKey), primaryFingerprint));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, pinnedToThePrimary);
+
+		assertEquals(Outcome.SIGNING_KEY_NOT_PINNED, verdict.outcome());
+		assertFalse(verdict.trusted());
+		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey),
+			verdict.signingKeyFingerprint());
+		assertTrue(verdict.reason().contains("not the pinned signing key"), verdict.reason());
+	}
+
+	@Test
+	@DisplayName("an empty trust set trusts nothing, even a zip with a signature file")
+	void judge_emptyTrustSet_cannotBeChecked() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, PluginTrustSet.EMPTY);
+
+		assertEquals(Outcome.CANNOT_BE_CHECKED, verdict.outcome());
+		assertFalse(verdict.trusted());
+	}
+
+	@ParameterizedTest(name = "a signature file that is {0} cannot be checked and is not trusted")
+	@MethodSource("signatureFilesThatAreNoSignature")
+	void judge_unusableSignatureFile_cannotBeChecked(final String description, final byte[] content)
+		throws Exception
+	{
+		Files.write(PluginZipTrust.signatureOf(zip), content);
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertEquals(Outcome.CANNOT_BE_CHECKED, verdict.outcome(), description);
+		assertFalse(verdict.trusted());
+		assertFalse(verdict.reason().isEmpty());
+		assertEquals(sha256Of(zipBytes), verdict.sha256());
+	}
+
+	static Stream<Arguments> signatureFilesThatAreNoSignature()
+	{
+		return Stream.of(Arguments.of("empty", new byte[0]),
+			Arguments.of("plain text",
+				"this is not a signature".getBytes(StandardCharsets.US_ASCII)),
+			Arguments.of("an armor with nothing in it",
+				"-----BEGIN PGP SIGNATURE-----\n\n-----END PGP SIGNATURE-----\n"
+					.getBytes(StandardCharsets.US_ASCII)),
+			Arguments.of("larger than the library reads", new byte[1024 * 1024 + 1]));
+	}
+
+	@Test
+	@DisplayName("a zip that is not a file is no verdict at all but an error")
+	void judge_missingZip_throws()
+	{
+		assertThrows(IOException.class,
+			() -> PluginZipTrust.judge(directory.resolve("absent.zip"), trust));
+	}
+
+	@Test
+	@DisplayName("the signature of a zip is its name with .asc")
+	void signatureOf_isTheNameWithAsc()
+	{
+		assertEquals(directory.resolve("demo-plugin-1.0.0.zip.asc"),
+			PluginZipTrust.signatureOf(zip));
+	}
+
+	@ParameterizedTest(name = "the pinned fingerprint \"{0}\" is not a full one")
+	@ValueSource(strings = { "", "9FCF7C9710E2BD8D", "ZZZZ", "0x1234",
+			"5B2FA6B11E298BC09287F423D8C403518C49CA7" })
+	void key_shortOrMalformedFingerprint_isRefused(final String fingerprint)
+	{
+		assertThrows(IllegalArgumentException.class,
+			() -> new PluginTrustSet.Key("-----BEGIN PGP PUBLIC KEY BLOCK-----", fingerprint));
+	}
+
+	@Test
+	@DisplayName("a pinned fingerprint is taken as gpg prints it: spaces and lower case are removed")
+	void key_fingerprintAsGpgPrintsIt_isNormalized()
+	{
+		PluginTrustSet.Key key = new PluginTrustSet.Key("-----BEGIN PGP PUBLIC KEY BLOCK-----",
+			"0x5b2f a6b1 1e29 8bc0 9287  f423 d8c4 0351 8c49 ca75");
+
+		assertEquals("5B2FA6B11E298BC09287F423D8C403518C49CA75", key.signingKeyFingerprint());
+	}
+
+	@Test
+	@DisplayName("a blank certificate is refused")
+	void key_blankCertificate_isRefused()
+	{
+		assertThrows(IllegalArgumentException.class,
+			() -> new PluginTrustSet.Key("  ", "5B2FA6B11E298BC09287F423D8C403518C49CA75"));
+	}
+
+	private PluginTrustSet trustSetOf(final OpenPGPKey key) throws IOException
+	{
+		return PluginTrustSet.of(new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(key),
+			ThrowawayOpenPgpKeys.signingFingerprintOf(key)));
+	}
+
+	private void sign(final OpenPGPKey key, final byte[] signedBytes) throws Exception
+	{
+		Files.writeString(PluginZipTrust.signatureOf(zip),
+			ThrowawayOpenPgpKeys.sign(key, signedBytes), StandardCharsets.US_ASCII);
+	}
+
+	private static byte[] aPluginZip() throws IOException
+	{
+		return aPluginZip("a demo plugin");
+	}
+
+	private static byte[] aPluginZip(final String description) throws IOException
+	{
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ZipOutputStream out = new ZipOutputStream(bytes))
+		{
+			out.putNextEntry(new ZipEntry("plugin.properties"));
+			out.write(("plugin.id=demo-plugin\nplugin.version=1.0.0\nplugin.description="
+				+ description + "\n").getBytes(StandardCharsets.UTF_8));
+			out.closeEntry();
+		}
+		return bytes.toByteArray();
+	}
+
+	private static String sha256Of(final byte[] content) throws Exception
+	{
+		return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+	}
+}
