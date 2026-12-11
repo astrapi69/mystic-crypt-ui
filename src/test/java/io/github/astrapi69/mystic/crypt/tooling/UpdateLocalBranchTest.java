@@ -37,6 +37,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -50,6 +52,7 @@ import org.junit.jupiter.api.io.TempDir;
  * the pull request had been merged (#543), and a chain written with {@code &&} stopped after a
  * merge that happened.
  */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 class UpdateLocalBranchTest
 {
 

@@ -43,9 +43,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.mystic.crypt.NeedsADisplay;
+
 /**
  * {@link OwnedDialogs} gives a dialog the window of the component that asks for it (#63)
  */
+@NeedsADisplay
 class OwnedDialogsTest
 {
 

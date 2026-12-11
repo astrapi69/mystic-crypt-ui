@@ -42,6 +42,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -56,6 +58,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * it queues through that, and otherwise it refuses before Gradle starts. A fake {@code gradlew}
  * records the tasks it is asked for and the build it is asked to run them in, and answers as told.
  */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "sets POSIX file permissions, which Windows does not have (#1111)")
 class PreCommitFormattingCheckTest
 {
 

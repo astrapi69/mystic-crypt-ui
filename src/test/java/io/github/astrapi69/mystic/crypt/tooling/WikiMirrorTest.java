@@ -42,6 +42,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -53,6 +55,7 @@ import org.junit.jupiter.api.io.TempDir;
  * it wrote or deleted, and it fails when it cannot write the wiki or has no pages to write, instead
  * of reporting success
  */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 class WikiMirrorTest
 {
 

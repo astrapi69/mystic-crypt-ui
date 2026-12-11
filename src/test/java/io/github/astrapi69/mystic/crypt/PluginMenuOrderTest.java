@@ -101,6 +101,7 @@ class PluginMenuOrderTest
 
 	@Test
 	@DisplayName("with no anchor declared, plugins are shown alphabetically, case-insensitively")
+	@NeedsADisplay
 	void withNoAnchorDeclaredPluginsAreShownAlphabetically()
 	{
 		assertEquals(List.of("apple", "Banana", "cherry"),
@@ -110,6 +111,7 @@ class PluginMenuOrderTest
 
 	@Test
 	@DisplayName("a contribution without a name does not throw the sorting off")
+	@NeedsADisplay
 	void aContributionWithoutANameDoesNotThrowTheSortingOff()
 	{
 		List<String> shown = submenusFor(java.util.Arrays.asList("Zeta", null, "Alpha"));
@@ -120,6 +122,7 @@ class PluginMenuOrderTest
 
 	@Test
 	@DisplayName("a plugin's declared anchor is honoured in the JMenu the host actually builds")
+	@NeedsADisplay
 	void aPluginsDeclaredAnchorIsHonouredInTheJMenuTheHostActuallyBuilds()
 	{
 		List<PluginMenuContribution> contributions = List.of(contributing("Checksum"),

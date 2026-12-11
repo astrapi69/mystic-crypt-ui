@@ -556,12 +556,14 @@ Among the workflows under `.github/workflows/`:
   SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
   commit than the head. The installer is not compared (#920).
-- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only: a measuring run
-  (#1111). On `windows-latest` and `macos-latest` it runs the unit suite as it is, the unit suite headless
-  (`java.awt.headless=true` set by an init script, so the own-display plugin gives no display) and a named
-  selection of end-to-end tests about files, paths and charsets, and writes each outcome, its duration, the counts
-  and the failed classes into the job summary. It is a measurement, not a gate: it fails only when the headless
-  unit suite wrote no result. The selection and a schedule are the maintainer's to decide from its result.
+- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, run before every
+  release (#1111). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
+  set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
+  needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
+  Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
+  that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
+  paths and charsets, and reports them without counting them until the own-display plugin gives a display on
+  these runners. Each outcome, its duration, the counts and the failed classes go into the job summary.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of
