@@ -90,7 +90,9 @@ class ReviewPanelTest
 		panel.refresh("preview", "subject.crt", new File("/tmp"));
 
 		assertEquals("subject.crt", panel.getReviewFormModel().getFileName());
-		assertEquals(new File("/tmp"), panel.getReviewFormModel().getSaveDirectory());
+		assertEquals(new File("/tmp").getAbsoluteFile(),
+			panel.getReviewFormModel().getSaveDirectory(),
+			"the directory is kept as an absolute file, which on Windows starts with a drive");
 	}
 
 	@Test

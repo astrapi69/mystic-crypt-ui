@@ -41,6 +41,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -93,6 +95,7 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("with -PuseMavenLocal, a plugin build resolves a library candidate from the local repository")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "starts the shell script gradlew, which Windows does not start (#1111)")
 	void withTheSwitchTheCandidateComesFromTheLocalRepository(@TempDir File directory)
 		throws Exception
 	{
@@ -113,6 +116,7 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("with -PuseMavenLocal and the strict check, a plugin build refuses a candidate its verification file does not know (#1109)")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "starts the shell script gradlew, which Windows does not start (#1111)")
 	void withTheSwitchAloneTheVerificationRefusesTheCandidate(@TempDir File directory)
 		throws Exception
 	{
@@ -129,6 +133,7 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("without the switch, the local repository gives a plugin build the host only, never a library (#475)")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "starts the shell script gradlew, which Windows does not start (#1111)")
 	void withoutTheSwitchTheLocalRepositoryGivesNoLibrary(@TempDir File directory) throws Exception
 	{
 		File localRepository = localRepositoryWithTheCandidate(directory);

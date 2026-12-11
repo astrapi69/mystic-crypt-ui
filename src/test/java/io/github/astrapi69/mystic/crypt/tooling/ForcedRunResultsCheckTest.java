@@ -39,6 +39,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -50,6 +52,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * cache entry of an earlier run. The final {@code ./gradlew build} once restored the first phase's
  * results over the forced ones, and the gate stayed green while its XML described another run.
  */
+@EnabledOnOs(value = OS.LINUX, disabledReason = "checks a script of the release gate, which runs on Linux and reads GNU date (#1111)")
 class ForcedRunResultsCheckTest
 {
 

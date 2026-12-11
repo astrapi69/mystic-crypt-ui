@@ -61,10 +61,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 
+import io.github.astrapi69.mystic.crypt.NeedsADisplay;
+
 /**
  * The application's icon, the key monogram (#815): its sizes, and the two places it is given to the
  * windows that do not get it from the main window - dialogs without a parent and internal frames
  */
+@NeedsADisplay
 class ApplicationIconTest
 {
 

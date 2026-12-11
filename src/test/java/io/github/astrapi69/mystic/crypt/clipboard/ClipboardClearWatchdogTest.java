@@ -32,26 +32,18 @@ import java.awt.datatransfer.StringSelection;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 
 /**
  * Driven over a real system clipboard - the property under test IS what ends up there - but over a
  * clock this test moves, so nothing here waits out a real twenty seconds
  */
+@NeedsADisplay
 class ClipboardClearWatchdogTest
 {
-
-	@BeforeEach
-	void requireAClipboard()
-	{
-		// headless CI can lack a system clipboard entirely; this suite is unit-level and does not
-		// go through the #322 harness, so it skips rather than fails when one is not there
-		Assumptions.assumeFalse(java.awt.GraphicsEnvironment.isHeadless(),
-			"a system clipboard needs a display");
-	}
 
 	@AfterEach
 	void clearTheRealClipboard()

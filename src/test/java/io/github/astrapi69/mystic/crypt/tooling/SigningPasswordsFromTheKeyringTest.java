@@ -41,6 +41,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -49,6 +51,7 @@ import org.junit.jupiter.api.io.TempDir;
  * variables, read from the desktop's keyring through {@code secret-tool}, and the script never
  * prints them. A fake {@code secret-tool} on the {@code PATH} stands in for the keyring.
  */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 class SigningPasswordsFromTheKeyringTest
 {
 

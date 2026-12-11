@@ -49,6 +49,8 @@ import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -118,11 +120,13 @@ class VerifyInstallerTest
 		Run run = run("python3", "-I", PACK.getPath(), "plugins", installer.toString());
 
 		assertEquals(0, run.exit(), run.output());
-		assertEquals("checksum-plugin\nkeygen-plugin\n", run.output());
+		assertEquals(List.of("checksum-plugin", "keygen-plugin"), run.output().lines().toList(),
+			"one plugin id a line, whatever line ending the platform writes: " + run.output());
 	}
 
 	@Test
 	@DisplayName("no installer is a failure that names the file it looked for")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 	void verify_fails_whenThereIsNoInstaller() throws Exception
 	{
 		Path missing = directory.resolve("mystic-crypt-ui-9.9-installer.jar");
@@ -135,6 +139,7 @@ class VerifyInstallerTest
 
 	@Test
 	@DisplayName("a small installer is not refused for its size: every check but a size check reports")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 	void verify_checksNoSize_whenTheInstallerIsSmall() throws Exception
 	{
 		Path installer = installer(List.of(), List.of());
@@ -151,6 +156,7 @@ class VerifyInstallerTest
 
 	@ParameterizedTest(name = "an installer without resources/packs/{0} fails the check {1}")
 	@CsvSource({ "pack-plugins, plugins", "pack-executables, application jar" })
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 	void verify_failsTheCheckThatReadsThePack_whenTheInstallerHasNoSuchPack(final String missing,
 		final String check) throws Exception
 	{
@@ -171,6 +177,7 @@ class VerifyInstallerTest
 
 	@Test
 	@DisplayName("a check that fails or cannot run is reported FAILED, and the run fails")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 	void verify_reportsEveryCheckItCouldNotPass() throws Exception
 	{
 		Path installer = installer(

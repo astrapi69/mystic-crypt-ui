@@ -1,15 +1,14 @@
 name: Host tests on Windows and macOS
 
-# A measuring run, started by hand (#1111). The host's tests run on Linux only; this workflow runs the
-# unit suite and a named selection of end-to-end tests about files on disk, paths and charsets on
-# windows-latest and macos-latest, and writes what happened into the job summary. Three things are not
-# known before it runs:
-# - whether the test tasks run there as they are: the own-display plugin gives every test task that is
-#   not headless an Xvfb of its own, which exists on Linux only (#505, #741);
-# - how much of the unit suite runs headless there, where the plugin gives a task no display at all;
-# - how long it takes.
-# Its result goes to the maintainer, who decides the selection and how often it runs. No schedule, no
-# pull request trigger: nothing runs here before that decision.
+# The host's unit suite on windows-latest and macos-latest, headless, run by hand before every release
+# (#1111, the maintainer's decision of 2026-12-11 after the measuring run 48749739203). No schedule and no
+# pull request trigger. A red unit suite makes the job red:
+# - a test that needs a display is skipped there (@NeedsADisplay), since the own-display plugin gives a
+#   test task an Xvfb on Linux only (#505, #741);
+# - a test that runs a shell script is skipped on Windows.
+# The selected end-to-end tests about files on disk, paths and charsets are measured as well, and
+# reported, not counted, until the own-display plugin gives a display on these runners (the second
+# decision of the same day).
 
 on:
   workflow_dispatch:
@@ -88,23 +87,10 @@ jobs:
         # the host in the local Maven repository, as make plugins leaves it on Linux
         shell: bash
         run: ./gradlew publishToMavenLocal -x test
-      - name: The unit suite as it is
-        # every test task that is not headless asks the own-display plugin for an Xvfb
-        id: as-is
-        continue-on-error: true
-        shell: bash
-        run: |
-          set +e
-          start=$SECONDS
-          ./gradlew --continue test --rerun
-          status=$?
-          echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
-          exit $status
       - name: The unit suite headless
-        # the same suite with java.awt.headless=true on every test task, set by an init script so that the build
-        # stays as it is: the plugin then gives the task no display, and a test that needs one fails here
+        # the suite with java.awt.headless=true on every test task, set by an init script so that the build
+        # stays as it is: the plugin then gives the task no display, and a test that needs one is skipped
         id: headless
-        continue-on-error: true
         shell: bash
         run: |
           set +e
@@ -122,6 +108,7 @@ jobs:
         # files on disk, paths and charsets: the remembered sign-in in another charset (#1081) and the key file
         # that opened or is gone (#937); the unpacking of #998 is PluginArchivesTest, part of the unit suite
         id: e2e
+        if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
         run: |
@@ -137,13 +124,11 @@ jobs:
           echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
           exit $status
       - name: Report what was measured
-        # a measurement, not a gate: the outcomes, counts and the classes that failed go into the summary. The job
-        # fails only when the headless unit suite wrote no result, since then it measured nothing
+        # the outcomes, counts and the classes that failed go into the summary. A red unit suite has already made
+        # the job red; this step also fails it when the suite wrote no result, since then it measured nothing
         if: always()
         shell: bash
         env:
-          AS_IS: ${{ steps.as-is.outcome }}
-          AS_IS_SECONDS: ${{ steps.as-is.outputs.seconds }}
           HEADLESS: ${{ steps.headless.outcome }}
           HEADLESS_SECONDS: ${{ steps.headless.outputs.seconds }}
           E2E: ${{ steps.e2e.outcome }}
@@ -171,11 +156,10 @@ jobs:
             echo
             echo '```'
             java -XshowSettings:properties -version 2>&1 | grep -E '^ +(os\.name|os\.arch|java\.version|file\.encoding|native\.encoding|sun\.jnu\.encoding|stdout\.encoding) =' || echo "java -XshowSettings printed none of the properties"
-            echo "the unit suite as it is: $AS_IS after ${AS_IS_SECONDS:-?} s"
             echo "the unit suite headless: $HEADLESS after ${HEADLESS_SECONDS:-?} s"
             echo "  test: $(counts build/test-results/test)"
             failed build/test-results/test
-            echo "the selected end-to-end tests: $E2E after ${E2E_SECONDS:-?} s"
+            echo "the selected end-to-end tests, not counted until they get a display here: $E2E after ${E2E_SECONDS:-?} s"
             echo "  e2eTest: $(counts build/test-results/e2eTest)"
             failed build/test-results/e2eTest
             echo "  e2eLockTest: $(counts build/test-results/e2eLockTest)"

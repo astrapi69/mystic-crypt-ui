@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Test;
  * stale the first time that happens; this pins that {@link DesktopMenu#getMenubar()} instead
  * follows whatever the frame is actually showing.
  */
+@NeedsADisplay
 class DesktopMenuStaysCurrentTest
 {
 
