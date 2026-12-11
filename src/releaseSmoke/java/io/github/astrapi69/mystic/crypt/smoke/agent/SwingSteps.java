@@ -103,6 +103,22 @@ final class SwingSteps
 	 */
 	static void waitUntil(final String description, final BooleanSupplier condition)
 	{
+		waitUntil(description, WAIT_SECONDS, condition);
+	}
+
+	/**
+	 * Waits until a condition holds, for as many seconds as given
+	 *
+	 * @param description
+	 *            what is waited for, for the message of a timeout
+	 * @param seconds
+	 *            how long to wait at most
+	 * @param condition
+	 *            the condition, asked on this thread
+	 */
+	static void waitUntil(final String description, final long seconds,
+		final BooleanSupplier condition)
+	{
 		Pause.pause(new Condition(description)
 		{
 			@Override
@@ -110,7 +126,7 @@ final class SwingSteps
 			{
 				return condition.getAsBoolean();
 			}
-		}, Timeout.timeout(WAIT_SECONDS, TimeUnit.SECONDS));
+		}, Timeout.timeout(seconds, TimeUnit.SECONDS));
 	}
 
 	/**

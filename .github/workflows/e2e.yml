@@ -133,7 +133,7 @@ jobs:
         run: scripts/fetch-release-jar.sh "$VERSION"
       - name: Run the release smoke against it
         # installed unattended into a throwaway home, started from its installed launcher, driven from inside its JVM:
-        # TC-0150, TC-0151 and TC-0011 to TC-0015 (#1004). Forced like the suites above
+        # TC-0150, TC-0151, TC-0011 to TC-0015, TC-0042, TC-0043 and TC-0046 (#1004). Forced like the suites above
         env:
           EVENT: ${{ github.event_name }}
           FORCE: ${{ inputs.force }}

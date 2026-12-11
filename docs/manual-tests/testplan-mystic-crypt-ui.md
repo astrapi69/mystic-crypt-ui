@@ -192,9 +192,20 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_needsItsKeyFileOnTheDisk`
       (the key file gone before the lock) and
       `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_whoseKeyFileGoesWhileLocked_staysLockedUntilItIsBack`
-      (gone while locked)
+      (gone while locked); in the installed release by
+      `ReleaseSmokeTest#aLockedDatabaseNamesAMovedKeyFileAndRefusesForeignKeys` (scenario S4:
+      a database created with "New..." with a master password and a key file made by "Create
+      key file...", locked; the key file moved away while the prompt is up; the master password
+      typed with xdotool; the refusal is the missing-file message naming the path, nothing exists
+      at the path afterwards, the workspace stays locked; the file is put back and the same
+      factors unlock, the tree is as it was before the lock), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0043 Same lock: point the prompt at a different key (same format). Refused. -
-      automated by `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_refusesEveryWrongFactorAlike`
+      automated by `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_refusesEveryWrongFactorAlike`;
+      in the installed release by
+      `ReleaseSmokeTest#aLockedDatabaseNamesAMovedKeyFileAndRefusesForeignKeys` (scenario S4: the
+      right master password with a foreign key made at run time, once as PEM PKCS#1, the format
+      "Create key file..." writes, once as PEM PKCS#8: both refused with "The master password or the
+      key file is wrong.", the workspace stays locked, and the database's own key file unlocks it), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 - [ ] TC-0044 Database opened with a key file only: lock, unlock with the key file. -
       automated by
       `UnlockAsksForTheFactorsOfOpeningUiTest#aKeyFileOnlyDatabase_unlocksWithItsKeyFile` and
@@ -217,8 +228,14 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       (what the close empties, over a test clock) and
       `LockedVaultClosesItselfUiTest#lockingKeepsPendingChanges_soTheTimedCloseLeavesThemAlone`
       (a dirty vault is left alone); the spinner of the setting in the settings dialog manual
-      only: the tests save the value into the running application's settings file, as the
-      dialog does
+      only in those tests: they save the value into the running application's settings file, as
+      the dialog does; in the installed release by
+      `ReleaseSmokeTest#aLockedDatabaseIsClosedAfterTheMinutesOfTheSettingAndOpensWithBothFactors`
+      (scenario S5: the spinner of the settings dialog, tab General, set to 1 and the dialog
+      closed, so the settings file holds it; the database locked and the prompt cancelled; still
+      open after 30 seconds, closed after 60 to 150 seconds as the lock entry of the File menu
+      shows; "Open Database..." offers the master password and the key file of the database,
+      refuses the master password alone and the key file alone, and opens with both), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
 
 ## TS-0005 Protected values in the "Properties" tab (#946) (release smoke)
 
