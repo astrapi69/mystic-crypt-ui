@@ -72,10 +72,10 @@ jobs:
       - name: Install Xvfb and the e2e harness's tools
         # the same as in gradle.yml: the refresh may fail on a third-party repository of the runner image, the
         # install is the gate (#293); fluxbox, wmctrl, x11-utils and iproute2 are what the own-display plugin's
-        # harness needs (#505, #597, #741)
+        # harness needs (#505, #597, #741); xdotool types the password fields of the release smoke (#1004)
         run: |
           sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
-          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl
+          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
       - name: Install KeePassXC
         # the KDBX round trip of e2eKdbxTest is measured with the program a user opens these files with (#384); a
         # missing keepassxc-cli fails that test rather than skipping it. keepassxc-minimal 2.7.10 wrote the fixture;
@@ -133,7 +133,7 @@ jobs:
         run: scripts/fetch-release-jar.sh "$VERSION"
       - name: Run the release smoke against it
         # installed unattended into a throwaway home, started from its installed launcher, driven from inside its JVM:
-        # TC-0150 and TC-0151 (#1004). Forced like the suites above
+        # TC-0150, TC-0151 and TC-0011 to TC-0015 (#1004). Forced like the suites above
         env:
           EVENT: ${{ github.event_name }}
           FORCE: ${{ inputs.force }}

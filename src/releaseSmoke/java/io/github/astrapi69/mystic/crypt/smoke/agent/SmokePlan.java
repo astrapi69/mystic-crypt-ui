@@ -1,0 +1,173 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2026 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.smoke.agent;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/**
+ * What one start of the installed application is to do, written by the test and read by the agent
+ * in the application's JVM (#1004). The file is a properties file in UTF-8, named by the system
+ * property {@value #PROPERTY}, which the test puts into {@code JAVA_TOOL_OPTIONS} beside the agent.
+ * Without that property the agent runs the first-start scenarios S0 and S1.
+ * <p>
+ * It carries the made-up passwords of the run: they reach the agent through this file in the
+ * throwaway home and nowhere else.
+ */
+public final class SmokePlan
+{
+
+	/** The system property that names the plan file */
+	public static final String PROPERTY = "mystic.crypt.ui.release.smoke.plan";
+
+	/** The scenario key: which of {@link #START}, {@link #BUILD} and {@link #VERIFY} to run */
+	public static final String SCENARIO = "scenario";
+
+	/** S0 and S1: the sign-in dialog appears, Help > Info names the version */
+	public static final String START = "start";
+
+	/** S2: a database is created and filled by hand, saved, and the application ended */
+	public static final String BUILD = "build";
+
+	/** S3: the database is opened after the restart and read back, and the application ended */
+	public static final String VERIFY = "verify";
+
+	/** The key of the database file's path */
+	public static final String DATABASE = "database";
+
+	/** The key of the directory that holds the files the entry gets attached */
+	public static final String ATTACHMENTS = "attachments";
+
+	/** The key of the directory the attachments are written out to with "Save to" */
+	public static final String WRITTEN = "written";
+
+	/** The key of the master password */
+	public static final String MASTER_SECRET = "master.secret";
+
+	private static final String ENTRY_SECRET_PREFIX = "entry.secret.";
+
+	private final Properties values;
+
+	private SmokePlan(final Properties values)
+	{
+		this.values = values;
+	}
+
+	/**
+	 * Reads the plan the start was given, or the plan of the first start when it was given none
+	 *
+	 * @return the plan
+	 */
+	static SmokePlan fromSystemProperty()
+	{
+		String file = System.getProperty(PROPERTY, "");
+		if (file.isBlank())
+		{
+			Properties first = new Properties();
+			first.setProperty(SCENARIO, START);
+			return new SmokePlan(first);
+		}
+		return read(Path.of(file));
+	}
+
+	/**
+	 * Reads a plan file
+	 *
+	 * @param file
+	 *            the properties file, UTF-8
+	 * @return the plan
+	 */
+	static SmokePlan read(final Path file)
+	{
+		Properties values = new Properties();
+		try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8))
+		{
+			values.load(reader);
+		}
+		catch (IOException failed)
+		{
+			throw new UncheckedIOException("the release smoke could not read its plan " + file,
+				failed);
+		}
+		return new SmokePlan(values);
+	}
+
+	/**
+	 * The key under which a plan holds the password of an entry
+	 *
+	 * @param title
+	 *            the entry's title
+	 * @return the key
+	 */
+	public static String entryPasswordKey(final String title)
+	{
+		return ENTRY_SECRET_PREFIX + title;
+	}
+
+	String scenario()
+	{
+		return required(SCENARIO);
+	}
+
+	Path database()
+	{
+		return Path.of(required(DATABASE));
+	}
+
+	Path attachments()
+	{
+		return Path.of(required(ATTACHMENTS));
+	}
+
+	Path written()
+	{
+		return Path.of(required(WRITTEN));
+	}
+
+	String masterPassword()
+	{
+		return required(MASTER_SECRET);
+	}
+
+	String entryPassword(final String title)
+	{
+		return required(entryPasswordKey(title));
+	}
+
+	private String required(final String key)
+	{
+		String value = values.getProperty(key);
+		if (value == null)
+		{
+			throw new IllegalStateException("the release smoke's plan has no " + key);
+		}
+		return value;
+	}
+}
