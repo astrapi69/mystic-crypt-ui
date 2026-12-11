@@ -61,10 +61,15 @@ jobs:
         # of the signatures the pass downloaded; a key no signature names that way is fetched by its long id, and
         # the step says so. A server's answer is taken only when it holds one key and that key has the fingerprint
         # asked for. The next pass then writes the file from a keyring of exactly the fetched keys, and with
-        # --export-keys Gradle replaces that keyring with the keys the build used. Online, every pass named other
-        # keys it could not download, so the passes after the first run offline in the first pass's Gradle home,
-        # where the artifacts and signatures are, and read the keys from the keyring alone; the keyring collects
-        # the keys of every pass, and a pass that still names a key it lacks is followed by another, at most five.
+        # --export-keys Gradle replaces that keyring with the keys the build used. Every pass after the first runs
+        # online in the first pass's Gradle home: there Gradle has the keys it downloaded already and asks a key
+        # server for none of them again, and it reads the ones it could not download from the keyring, which collects
+        # the keys of every pass; a pass that still names a key it lacks is followed by another, at most five. Each
+        # pass in a home of its own asked the key servers for every key again, and each named other keys it could
+        # not download (run 48784029151). Offline, Gradle downloaded no signature it lacked and wrote 327 artifacts
+        # as not signed, and the host's own build then failed on its plugin marker (run 48785922224). The
+        # <key-servers enabled="false"/> of the configuration does not hold while Gradle writes: it says it "will use
+        # key servers to download missing keys" unless the build runs offline.
         run: |
           cat > "$RUNNER_TEMP/verification.sh" <<'FUNCTIONS'
           set -euo pipefail
@@ -216,11 +221,12 @@ jobs:
           }
 
           # Writes the file of the build in $1 (its pass names start with $2; the rest are the tasks) until a pass
-          # leaves no key to fetch, at most five passes. The first pass downloads the artifacts and their signatures
-          # into a fresh Gradle home; every later pass runs offline in that home, so Gradle reads the keys from the
-          # keyring made here alone and asks no key server: online, each pass named other keys it could not
-          # download (run 48784029151: a third pass named four keys no earlier pass had named, while the keyring
-          # made for it held every key the second pass named)
+          # leaves no key to fetch, at most five passes. The first pass downloads the artifacts, their signatures and
+          # the keys into a fresh Gradle home; every later pass runs in that same home, where Gradle takes a key from
+          # the keyring made here or from what it downloaded before, and keeps a key it could not download as missing
+          # for 24 hours instead of asking again (Gradle 9.9.3 user guide, securing dependencies, "Gradle caches
+          # missing keys for 24 hours"); the keyring is asked first (BuildTreeDefinedKeys.applyTo in Gradle 9.9.3
+          # chains the keyring before the caching key server service)
           write_until_complete() {
             local dir="$1" name="$2" file="$1/gradle/verification-metadata.xml" pass=1 home primaries
             shift 2
@@ -232,7 +238,7 @@ jobs:
               make_keyring "$dir" "$home" "$primaries"
               reset_file "$file"
               pass=$((pass + 1))
-              write_pass "$dir" "$home" "verification-metadata-$name-$pass" --offline "$@"
+              write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
             done
             echo "$file: written in $pass passes"
             check_file "$file"
