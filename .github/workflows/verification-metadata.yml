@@ -70,6 +70,13 @@ jobs:
         # as not signed, and the host's own build then failed on its plugin marker (run 48785922224). The
         # <key-servers enabled="false"/> of the configuration does not hold while Gradle writes: it says it "will use
         # key servers to download missing keys" unless the build runs offline.
+        #
+        # A later pass runs with --refresh-dependencies. Without it Gradle takes the module metadata from the first
+        # pass's cache and never reads the BOMs that metadata imported again, so their entries were missing from the
+        # file: in runs 48792532552 and 48803837245 every plugin build written in two or three passes lacked the
+        # entries of jakarta.platform, groovy-bom 4.0.27, spring-framework-bom 5.3.39 and org.eclipse.ee4j:project
+        # 1.0.7, and every plugin build written in one pass had them. The last step builds every build from an empty
+        # Gradle home with the files written here, which is what shows that nothing is missing.
         run: |
           cat > "$RUNNER_TEMP/verification.sh" <<'FUNCTIONS'
           set -euo pipefail
@@ -240,7 +247,7 @@ jobs:
               make_keyring "$dir" "$home" "$primaries"
               reset_file "$file"
               pass=$((pass + 1))
-              write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
+              write_pass "$dir" "$home" "verification-metadata-$name-$pass" --refresh-dependencies "$@"
             done
             echo "$file: written in $pass passes"
             check_file "$file"
