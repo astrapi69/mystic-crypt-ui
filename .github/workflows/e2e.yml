@@ -92,14 +92,20 @@ jobs:
       - name: Run the end-to-end suites
         # --continue: a failure in one suite does not hide the result of the others. A nightly run and a manual run with
         # force (the default) force each suite with --rerun, which binds to the task named before it (#410): the build
-        # cache would otherwise restore the last develop run's results and execute nothing
+        # cache would otherwise restore the last develop run's results and execute nothing. The manual forced run is the
+        # release gate's, and only it passes -PreleaseGate, which takes in the tests tagged release-gate: the vault of
+        # 10,000 entries in the window (#1112) runs in the release gate and by hand, not in every run
         env:
           EVENT: ${{ github.event_name }}
           FORCE: ${{ inputs.force }}
         run: |
+          gate=()
+          if [ "$EVENT" = workflow_dispatch ] && [ "$FORCE" = true ]; then
+            gate=(-PreleaseGate)
+          fi
           if [ "$EVENT" = schedule ] || [ "$FORCE" = true ]; then
             date -u +%s > "$RUNNER_TEMP/forced-run-started"
-            ./gradlew --continue e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun
+            ./gradlew "${gate[@]}" --continue e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun
           else
             ./gradlew --continue e2eTest e2eLockTest e2eKdbxTest
           fi
@@ -113,6 +119,22 @@ jobs:
             scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" \
               build/test-results/e2eTest build/test-results/e2eLockTest build/test-results/e2eKdbxTest
           fi
+      - name: Check that the release gate ran the vault of 10,000 entries
+        # Fails closed: a release gate whose large-vault test did not run, a property misspelt or the tag filter
+        # changed, would read green without it. Prints the test's MEASURED line into the job summary (#1112)
+        if: github.event_name == 'workflow_dispatch' && inputs.force
+        run: |
+          result=build/test-results/e2eTest/TEST-io.github.astrapi69.mystic.crypt.ui.AVaultOfTenThousandEntriesUiTest.xml
+          if [ ! -f "$result" ]; then
+            echo "the release gate ran without the vault of 10,000 entries: $result is missing"
+            exit 1
+          fi
+          measured="$(grep -o 'MEASURED #1112 window[^<]*' "$result" || true)"
+          if [ -z "$measured" ]; then
+            echo "$result holds no MEASURED #1112 window line: the test did not get to its end"
+            exit 1
+          fi
+          echo "$measured" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Print what was on screen when a UI test failed
         # WhatWasOnScreen writes its report to the test JVM's standard output, which Gradle keeps in the result XML
         # and does not print (#575). Always: a green run prints "0 of N result files carried a report"

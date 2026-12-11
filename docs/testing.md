@@ -29,7 +29,8 @@ In this repository the layers map onto directories as follows.
 | Unit / integration, plugin | `plugins/{name}-plugin/src/test/java/...` | The plugin's own support class, its settings contribution, its panel model binding, its picocli command |
 | Construction smoke | `src/e2eTest/java/.../ui/*ConstructionSmokeTest.java` | Panels must build on the EDT with a valid model and lay out at least one child; no application launch |
 | End-to-end (e2e) | `src/e2eTest`, `src/e2eLock` (locking, closing, ending) and `src/e2eKdbx` (the KDBX round trip), each `.../ui/*UiTest.java` extending `AbstractUiTest` from `src/e2eSupport` | Complete user flows through the real application: sign in, tree editing, KeePass import/export, save and reopen, settings, plugin tools. One Gradle task per source set - `e2eTest`, `e2eLockTest`, `e2eKdbxTest` - so each has its own cache key (#319) |
-| Shared by unit and e2e | `src/testSupport` | `TestPasswords` and the logging configuration; a change here re-runs every suite |
+| Release gate only | a test of `src/e2eTest` tagged `release-gate` | The vault of 10,000 entries in the window (`AVaultOfTenThousandEntriesUiTest`, #1112): left out of every run unless the build is given `-PreleaseGate`, which the forced manual run of `e2e.yml` passes (`gh workflow run e2e.yml --ref <ref> -f force=true`); by hand locally, `./gradlew -PreleaseGate e2eTest --tests '*AVaultOfTenThousandEntriesUiTest'` |
+| Shared by unit and e2e | `src/testSupport` | `TestPasswords`, the logging configuration, and the vaults the unit and the UI tests both write and read (`SampleVaults`, `TenThousandEntries`); a change here re-runs every suite |
 | Mutation | configured in `gradle/mutation-testing.gradle` | Reruns the headless tests against mutated logic classes; never the Swing UI |
 
 Two properties separate the bottom of the pyramid from the top:
