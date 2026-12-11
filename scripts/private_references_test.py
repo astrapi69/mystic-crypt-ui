@@ -529,6 +529,15 @@ class AdvisoryTest(Sandbox):
                 self.assertIn(f"{self.body} line 3: an advisory id, {reason}", result.stderr)
                 self.assertNotIn(ADVISORY.lower(), result.stderr.lower(), "an unpublished id stays out")
 
+    def test_an_unknown_id_is_refused_and_the_refusal_names_only_the_places_asked(self):
+        """GitHub's global database holds the advisories GitHub has reviewed into it, not every published
+        repository advisory, so a third party's can be unknown here; today the refusal names only the
+        places it asked"""
+        self.answer({"found": {}})
+        result = self.check_body(f"fixed in {ADVISORY}")
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("unknown to GitHub's advisory database and to the family's repositories\n", result.stderr)
+
     def test_an_id_is_refused_when_gh_is_not_installed(self):
         environment = self.named()
         environment["PATH"] = str(self.directory / "empty")
