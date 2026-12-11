@@ -57,7 +57,7 @@ class AnEntryIsGivenAShippedIconUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
 		application.selectTreeRow(frame, 0);
-		application.addEntry(frame, TITLE, "bank-user", "bank-secret-pw-1");
+		application.addEntry(frame, TITLE, "bank-user", TestPasswords.throwaway());
 		application.selectEntryRowByTitle(frame, TITLE);
 		assertNull(application.iconPathOfEntryWithTitle(TITLE),
 			"a new entry has no icon before one is chosen");
