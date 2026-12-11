@@ -321,6 +321,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/gradle_slot_guard_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
+	python3 scripts/fetch_release_jar_test.py
 	python3 scripts/release_signature_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
