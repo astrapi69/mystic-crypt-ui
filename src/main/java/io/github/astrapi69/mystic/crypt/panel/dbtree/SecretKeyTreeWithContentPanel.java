@@ -38,7 +38,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import javax.swing.*;
@@ -619,16 +618,6 @@ public class SecretKeyTreeWithContentPanel
 				.getParent();
 
 			BaseTreeNodeFactory.newDefaultMutableTreeNode(clonedTreeNode, parent, false);
-
-			try
-			{
-				TimeUnit.MILLISECONDS.sleep(200);
-			}
-			catch (InterruptedException e)
-			{
-				throw new RuntimeException(e);
-			}
-
 			reload(parent);
 		}
 	}
