@@ -196,8 +196,10 @@ gh workflow run verification-metadata.yml --ref <branch>
 ```
 
 The run writes the host's file, publishes the host to the local Maven repository as `make plugins` does, writes the
-file of every plugin build, and uploads all of them as the artifact `verification-metadata`, each in its place in the
-repository. `gh run download <run id> -n verification-metadata -D <a new empty directory>` fetches them, and they
+file of every plugin build, each in an empty Gradle home of its own, and uploads all of them as the artifact
+`verification-metadata`, each in its place in the repository. Gradle records only what it downloads: a plugin file
+written in a home the host build had filled lacked metadata files that the same plugin build reads in an empty home,
+and the UI tests and the double build refused it. `gh run download <run id> -n verification-metadata -D <a new empty directory>` fetches them, and they
 replace the files in a commit of the same pull request. Their entries are written from nothing each time, so a file
 holds what its build resolves today and no version it once used. Read the diff before the commit: a changed checksum
 of an artifact whose version did not change means that the repository serves other bytes for it than it did, and that

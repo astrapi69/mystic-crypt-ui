@@ -96,9 +96,23 @@ jobs:
         # 48597795109 on all 16 plugin builds: help, then spotlessCheck added 43 to 45 artifacts each, and buildHealth,
         # the dependency graph's resolve task, test, zipTest and pluginZip added none.
         #
+        # Each plugin build writes in a Gradle home of its own, empty but for the init scripts of the setup step (the
+        # dependency graph) and the wrapper's distribution. Gradle records what it downloads, and what an earlier
+        # build left in a shared home it reads from the cache instead: written after the host build, the lethenon
+        # plugin's file lacked junit-bom-5.14.2.module, which its pluginZip reads in a fresh home and after other
+        # builds, so the UI tests and the double build refused it. Measured in run 48743010395 on that plugin: in a
+        # home of its own, help and spotlessCheck wrote 504 artifacts, every one of the 475 written after the host
+        # build but the dependency graph plugin's two, and every one of the 460 pluginZip alone writes (#1109).
+        # Without a daemon, since a home of its own would leave a daemon of its own running.
+        #
         # A plugin build without a file stops the step: Gradle would verify nothing in it. Each build gets a
         # dependency graph correlator of its own, as in dependency-submission.yml
         run: |
+          shared_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          if [ ! -d "$shared_home/init.d" ] || [ ! -d "$shared_home/wrapper" ]; then
+            echo "$shared_home has no init.d or no wrapper directory: the plugin builds would run without the dependency graph"
+            exit 1
+          fi
           for build in plugins/*/build.gradle; do
             dir="$(dirname "$build")"
             plugin="$(basename "$dir")"
@@ -112,8 +126,11 @@ jobs:
               echo "the entries of $file could not be removed: it has no <components> block of the shape Gradle writes"
               exit 1
             fi
-            GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="verification-metadata-$plugin" \
-              ./gradlew -p "$dir" --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck
+            home="$RUNNER_TEMP/gradle-home-$plugin"
+            mkdir "$home"
+            cp -r "$shared_home/init.d" "$shared_home/wrapper" "$home/"
+            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="verification-metadata-$plugin" \
+              ./gradlew -p "$dir" --no-daemon --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck
             components="$(grep -c '<component ' "$file" || true)"
             artifacts="$(grep -c '<artifact ' "$file" || true)"
             trusted="$(grep -c '<trust ' "$file" || true)"
