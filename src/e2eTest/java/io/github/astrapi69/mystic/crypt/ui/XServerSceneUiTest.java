@@ -28,12 +28,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The X server's view a lost click reports (#962) is only worth something if its tools answer on
@@ -60,6 +68,38 @@ class XServerSceneUiTest
 		}
 		assertTrue(scene.contains("_NET_ACTIVE_WINDOW"), "xprop names the active window: " + scene);
 		assertTrue(scene.contains("Root window id"), "xwininfo lists the root's windows: " + scene);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failingReads")
+	@DisplayName("a command that met a vanishing window is read again, at most three times, and the scene says so")
+	void aCommandThatMetAVanishingWindow_isReadAgain(final String failure, final int failingReads,
+		final int exitCode, final String error, final int expectedReads,
+		final String expectedAnswer, @TempDir final Path directory) throws IOException
+	{
+		Path reads = directory.resolve("reads");
+		List<String> command = List.of("sh", "-c",
+			"echo read >> \"$1\"; if [ $(wc -l < \"$1\") -le " + failingReads
+				+ " ]; then echo \"$2\"; exit " + exitCode + "; fi; echo listed",
+			"sh", reads.toString(), error);
+
+		String scene = XServerScene.read(List.of(command));
+
+		assertEquals(expectedReads, Files.readAllLines(reads).size(), scene);
+		assertEquals("$ " + String.join(" ", command) + "\n" + expectedAnswer, scene);
+	}
+
+	private static Stream<Arguments> failingReads()
+	{
+		String badWindow = "X Error of failed request:  BadWindow (invalid Window parameter)";
+		String noClientList = "Cannot get client list properties.";
+		return Stream.of(
+			Arguments.of("a window vanished during the first read", 1, 1, badWindow, 2,
+				"read 2 times, a window vanished while it was listed\nlisted"),
+			Arguments.of("a window vanished during every read", 9, 1, badWindow, 3,
+				"read 3 times, a window vanished while it was listed\nexit code 1: " + badWindow),
+			Arguments.of("another error is not read again", 9, 2, noClientList, 1,
+				"exit code 2: " + noClientList));
 	}
 
 	@Test

@@ -52,6 +52,24 @@ final class XServerScene
 	/** How long one command may take before the scene says it did not answer */
 	private static final long SECONDS_PER_COMMAND = 5;
 
+	/**
+	 * How often a command is read at most while a window vanishes as it lists the windows: wmctrl
+	 * lists the client windows and then reads each one's properties, and a window destroyed in
+	 * between makes the X server answer BadWindow, which ends wmctrl through Xlib's default error
+	 * handler (UI runs 48786185850 and 48793471549, both on a window of the 0x400000 client, whose
+	 * slot each new test JVM takes over from the one before)
+	 */
+	private static final int READS_WHILE_WINDOWS_VANISH = 3;
+
+	/**
+	 * The pause before a command is read again, so that the window manager has dropped a destroyed
+	 * window from the list it keeps on the root window
+	 */
+	private static final long MILLISECONDS_BETWEEN_READS = 500;
+
+	/** The X error a command meets when a window it listed is gone before it reads it */
+	private static final String BAD_WINDOW = "BadWindow";
+
 	private XServerScene()
 	{
 	}
@@ -85,7 +103,45 @@ final class XServerScene
 		return String.join("\n", parts);
 	}
 
+	/**
+	 * Reads a command, again while a window vanishes as it lists the windows, up to
+	 * {@link #READS_WHILE_WINDOWS_VANISH} reads
+	 *
+	 * @param command
+	 *            the program and its arguments
+	 * @return the last answer, after a line that says how often the command was read when it was
+	 *         read more than once
+	 */
 	private static String outputOf(final List<String> command)
+	{
+		Answer answer = answerOf(command);
+		int reads = 1;
+		while (answer.aWindowVanished() && reads < READS_WHILE_WINDOWS_VANISH
+			&& pausedBeforeReadingAgain())
+		{
+			answer = answerOf(command);
+			reads++;
+		}
+		return reads == 1
+			? answer.text()
+			: "read " + reads + " times, a window vanished while it was listed\n" + answer.text();
+	}
+
+	private static boolean pausedBeforeReadingAgain()
+	{
+		try
+		{
+			Thread.sleep(MILLISECONDS_BETWEEN_READS);
+			return true;
+		}
+		catch (InterruptedException interrupted)
+		{
+			Thread.currentThread().interrupt();
+			return false;
+		}
+	}
+
+	private static Answer answerOf(final List<String> command)
 	{
 		try
 		{
@@ -93,22 +149,36 @@ final class XServerScene
 			if (!process.waitFor(SECONDS_PER_COMMAND, TimeUnit.SECONDS))
 			{
 				process.destroyForcibly();
-				return "no answer within " + SECONDS_PER_COMMAND + " seconds";
+				return new Answer("no answer within " + SECONDS_PER_COMMAND + " seconds", false);
 			}
 			String output = new String(process.getInputStream().readAllBytes(),
 				StandardCharsets.UTF_8).strip();
-			return process.exitValue() == 0
-				? output
-				: "exit code " + process.exitValue() + ": " + output;
+			if (process.exitValue() == 0)
+			{
+				return new Answer(output, false);
+			}
+			return new Answer("exit code " + process.exitValue() + ": " + output,
+				output.contains(BAD_WINDOW));
 		}
 		catch (IOException notStarted)
 		{
-			return "could not run: " + notStarted.getMessage();
+			return new Answer("could not run: " + notStarted.getMessage(), false);
 		}
 		catch (InterruptedException interrupted)
 		{
 			Thread.currentThread().interrupt();
-			return "interrupted while waiting";
+			return new Answer("interrupted while waiting", false);
 		}
+	}
+
+	/**
+	 * What one read of a command gave
+	 *
+	 * @param text
+	 *            its output, or what kept it from answering
+	 * @param aWindowVanished
+	 *            whether it failed because a window it listed was gone before it read it
+	 */
+	private record Answer(String text, boolean aWindowVanished) {
 	}
 }
