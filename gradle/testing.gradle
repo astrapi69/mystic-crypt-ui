@@ -143,8 +143,42 @@ test {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The tag of the tests that run in the release gate and by hand only, and whether this build is one of those
+def releaseGateTag = 'release-gate'
+def inTheReleaseGate = providers.gradleProperty('releaseGate').isPresent()
+
 // The end-to-end suites: the Swing tests, one task per source set so each has its own cache key.
-[e2eTest: ['e2eTest', 50], e2eLockTest: ['e2eLock', 20], e2eKdbxTest: ['e2eKdbx', 10]].each { taskName, suiteSettings ->
+def e2eSuiteSettings = [e2eTest: ['e2eTest', 50], e2eLockTest: ['e2eLock', 20], e2eKdbxTest: ['e2eKdbx', 10]]
+
+// A class tagged release-gate leaves no result in a run without -PreleaseGate, and test-results-complete
+// failed every such run over it as a class the test JVM never reached: from #1333 on, each end-to-end run
+// without the property was red over AVaultOfTenThousandEntriesUiTest alone (run 48783231328 on develop at
+// 140f47aa, 0 failures in 431 tests). So without the property each class whose declaration carries the tag
+// is declared without a result, with its reason; with it the class runs and must leave one. The classes are
+// read from the suites' sources by the tag on its own line, unindented, as Spotless writes a class's
+// annotation: a new release-gate class needs nothing else, and a tag written in another form leaves its
+// class undeclared and the run red, naming it
+if (!inTheReleaseGate) {
+    ext.testClassesWithoutResult = e2eSuiteSettings.values().collectMany { setName, limitMinutes ->
+        classesTagged(releaseGateTag, sourceSets[setName].java)
+    }.collectEntries { className ->
+        [(className): "tagged ${releaseGateTag}, which runs only with -PreleaseGate, in the release gate and by hand (#1112)".toString()]
+    }
+}
+
+/** The names of the classes in these sources whose declaration carries the given JUnit tag */
+def classesTagged(String tag, SourceDirectorySet sources) {
+    def classAnnotation = "@Tag(\"${tag}\")".toString()
+    def classNames = []
+    sources.asFileTree.visit { details ->
+        if (!details.directory && details.file.readLines().contains(classAnnotation)) {
+            classNames << details.relativePath.pathString.replace('/', '.') - ~/\.java$/
+        }
+    }
+    classNames
+}
+
+e2eSuiteSettings.each { taskName, suiteSettings ->
     def (setName, limitMinutes) = suiteSettings
     tasks.register(taskName, Test) {
         description = "Runs the Swing end-to-end tests of src/${setName}. Needs Xvfb + fluxbox; see lessons-learned.md"
@@ -154,8 +188,8 @@ test {
         // which the forced manual run of e2e.yml passes. The tag is part of the task's inputs, so a run with the
         // property and one without have cache keys of their own
         useJUnitPlatform {
-            if (!providers.gradleProperty('releaseGate').isPresent()) {
-                excludeTags 'release-gate'
+            if (!inTheReleaseGate) {
+                excludeTags releaseGateTag
             }
         }
         testClassesDirs = sourceSets[setName].output.classesDirs

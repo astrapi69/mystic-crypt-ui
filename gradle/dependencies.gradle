@@ -77,6 +77,13 @@ dependencies {
     implementation libs.id.generate
     implementation libs.xstream
     implementation libs.gson.extensions
+    // gson is a direct dependency since #865: the 9.0 vault content is read through its streaming JsonReader,
+    // which sees every object key and so can refuse a duplicate one (RFC 7493, the maintainer's decision of
+    // 2026-12-10). It was a version constraint before, with the same version; gson-extensions already brought
+    // it, so no new artifact reaches the installer. The floor stays proven by RuntimeDependenciesTest
+    implementation(libs.gson) {
+        because 'the vault content reader uses com.google.gson.stream.JsonReader directly (#865); a direct declaration also keeps gson before the chosen release from coming back through a library that asks for less'
+    }
     implementation libs.xstream.extensions
     implementation libs.resourcebundle.core
     // no class file of the host names tree-api (jdeps), but javac needs it: ITree is the supertype of the nodes
@@ -98,16 +105,12 @@ dependencies {
     // library which brought an old version back would still ship a safe one, and RuntimeDependenciesTest
     // proves the floor
     constraints {
-        // gson and silly-io are no dependency of this application: no class of the host jar names them
-        // (jdeps), and gson-extensions and file-worker bring them. Both ask for the chosen releases
-        // themselves today (measured 2026-11-20 without these two constraints: gson 2.15.0, silly-io
-        // 5.0), so the constraints change nothing now; resourcebundle-core 6.1 asks for silly-io 3.1,
-        // which is what the silly-io constraint guards against. They stay, on the maintainer's decision of
-        // 2026-11-18, in place of the declarations that said "used": an older release of either library
-        // cannot bring a lower one back. RuntimeDependenciesTest proves what ships is at least these
-        implementation(libs.gson) {
-            because 'gson before the chosen release would be a downgrade, which a library that asks for less could cause'
-        }
+        // silly-io is no dependency of this application: no class of the host jar names it (jdeps), and
+        // file-worker brings it. file-worker asks for the chosen release itself today (measured 2026-11-20
+        // without this constraint: silly-io 5.0), so the constraint changes nothing now; resourcebundle-core
+        // 6.1 asks for silly-io 3.1, which is what it guards against. It stays, on the maintainer's decision
+        // of 2026-11-18, in place of the declaration that said "used": an older release cannot bring a lower
+        // one back. RuntimeDependenciesTest proves what ships is at least this (and gson, now declared above)
         implementation(libs.silly.io) {
             because 'silly-io 4.0 took the extension from the file name only and fixed a data loss in a ' +
                 'copy and a rename below a dotted directory (#720); a library that asks for less could bring it back'
