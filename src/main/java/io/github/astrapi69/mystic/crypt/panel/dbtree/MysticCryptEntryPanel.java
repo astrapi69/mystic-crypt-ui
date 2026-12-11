@@ -41,6 +41,7 @@ import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordModelBean;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.component.ComponentExtensions;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
+import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -49,6 +50,9 @@ import lombok.Getter;
 @Getter
 public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 {
+
+	/** The item of the icon chooser that stands for no icon; the chooser's items are paths */
+	private static final String NO_ICON = "";
 
 	IModel<GeneratePasswordModelBean> passwordModel;
 	private javax.swing.JButton btnGeneratePassword;
@@ -59,6 +63,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 	private javax.swing.JLabel lblRepeat;
 	private javax.swing.JLabel lblUrl;
 	private javax.swing.JLabel lblUsername;
+	private javax.swing.JLabel lblIcon;
 	private javax.swing.JLabel lblCreated;
 	private javax.swing.JLabel lblLastAccessed;
 	private javax.swing.JLabel lblLastModified;
@@ -75,6 +80,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 	private javax.swing.JTextField txtLastModified;
 	private javax.swing.JTextField txtPreciseExpiry;
 	private JMCheckBox cbxExpirable;
+	private JMComboBox<String, ?> cmbIcon;
 	private CalendarPanel txtExpires;
 
 	public MysticCryptEntryPanel()
@@ -97,6 +103,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		lblPassword = new JLabel();
 		lblRepeat = new JLabel();
 		lblUrl = new JLabel();
+		lblIcon = new JLabel();
 		lblNotes = new JLabel();
 		txtEntryName = new JMTextField();
 		txtUsername = new JMTextField();
@@ -105,6 +112,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		txtUrl = new JMTextField();
 		srcNotes = new JScrollPane();
 		txtNotes = new JMTextArea();
+		cmbIcon = newIconChooser();
 
 		cbxExpirable = new JMCheckBox();
 		txtExpires = new CalendarPanel(new DatePicker());
@@ -127,6 +135,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		txtPassword.setName("txtPassword");
 		txtRepeat.setName("txtRepeat");
 		txtUrl.setName("txtUrl");
+		cmbIcon.setName("cmbIcon");
 		txtNotes.setName("txtNotes");
 		cbxExpirable.setName("cbxExpirable");
 		btnShowPassword.setName("btnShowPassword");
@@ -159,6 +168,8 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		lblUrl.setText("Url");
 
 		lblNotes.setText("Notes");
+
+		lblIcon.setText(Messages.getString("entry.label.icon", "Icon"));
 
 		txtNotes.setColumns(20);
 		txtNotes.setRows(5);
@@ -223,6 +234,64 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		ComponentExtensions.setComponentEnabled(txtExpires, getModelObject().isExpirable());
 	}
 
+	/**
+	 * The chooser of the entry's icon: none, then every icon the application ships, each drawn with
+	 * its picture. It is bound through the entry's own path (#1010); the rules of what is offered
+	 * and stored are {@link EntryIcons}'
+	 *
+	 * @return the combo box, opened on the entry's icon
+	 */
+	private JMComboBox<String, ?> newIconChooser()
+	{
+		java.util.List<String> items = new java.util.ArrayList<>();
+		items.add(NO_ICON);
+		items.addAll(EntryIcons.choices());
+		JMComboBox<String, ?> chooser = new JMComboBox<>(items.toArray(new String[0]));
+		chooser.setPropertyModel(LambdaModel.of(this::readIcon, this::writeIcon));
+		chooser.setMaximumRowCount(12);
+		chooser.setToolTipText(Messages.getString("entry.tooltip.icon",
+			"the icon this entry shows in the entries table, chosen from the icons the application ships"));
+		chooser.setRenderer(new DefaultListCellRenderer()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public java.awt.Component getListCellRendererComponent(final JList<?> list,
+				final Object value, final int index, final boolean isSelected,
+				final boolean cellHasFocus)
+			{
+				String path = (String)value;
+				boolean none = path == null || NO_ICON.equals(path);
+				JLabel label = (JLabel)super.getListCellRendererComponent(list,
+					none
+						? Messages.getString("entry.icon.none", "(no icon)")
+						: EntryIcons.nameOf(path),
+					index, isSelected, cellHasFocus);
+				label.setIcon(none ? null : EntryIcons.iconOf(path));
+				return label;
+			}
+		});
+		return chooser;
+	}
+
+	private String readIcon()
+	{
+		String path = EntryIcons.chosenPathOf(getModelObject());
+		return path == null ? NO_ICON : path;
+	}
+
+	private void writeIcon(final String path)
+	{
+		String chosen = path == null || NO_ICON.equals(path) ? null : path;
+		// opening the chooser selects the entry's icon, which reports the same value back: that
+		// is no choice, and must not turn the KeePass index of an imported entry into a path
+		if (java.util.Objects.equals(chosen, EntryIcons.chosenPathOf(getModelObject())))
+		{
+			return;
+		}
+		EntryIcons.choose(getModelObject(), chosen);
+	}
+
 	protected void onShowPassword(final ActionEvent actionEvent)
 	{
 		setEchoChar();
@@ -282,6 +351,8 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 				.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
 				.addGroup(layout
 					.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+					.addComponent(lblIcon, javax.swing.GroupLayout.DEFAULT_SIZE,
+						javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
 					.addComponent(lblUrl, javax.swing.GroupLayout.DEFAULT_SIZE,
 						javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
 					.addComponent(lblRepeat, javax.swing.GroupLayout.Alignment.LEADING,
@@ -324,7 +395,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 								javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
 							.addComponent(btnGeneratePassword, javax.swing.GroupLayout.DEFAULT_SIZE,
 								javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-					.addComponent(txtUrl)
+					.addComponent(txtUrl).addComponent(cmbIcon)
 					.addComponent(srcNotes, javax.swing.GroupLayout.DEFAULT_SIZE, 530,
 						Short.MAX_VALUE)
 					.addComponent(txtExpires).addComponent(txtPreciseExpiry)
@@ -374,6 +445,12 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 					.addGap(18, 18, 18)
 					.addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
 						.addComponent(lblUrl).addComponent(txtUrl,
+							javax.swing.GroupLayout.PREFERRED_SIZE,
+							javax.swing.GroupLayout.DEFAULT_SIZE,
+							javax.swing.GroupLayout.PREFERRED_SIZE))
+					.addGap(18, 18, 18)
+					.addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+						.addComponent(lblIcon).addComponent(cmbIcon,
 							javax.swing.GroupLayout.PREFERRED_SIZE,
 							javax.swing.GroupLayout.DEFAULT_SIZE,
 							javax.swing.GroupLayout.PREFERRED_SIZE))

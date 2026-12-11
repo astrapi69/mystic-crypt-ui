@@ -86,4 +86,24 @@ class MysticCryptEntryTableModelTest
 		assertNull(tableModel.getValueAt(0, 0));
 		assertEquals("Handmade", tableModel.getValueAt(0, 1));
 	}
+
+	@Test
+	@DisplayName("an entry without a KeePass index shows the icon of its own path (#1010)")
+	void theIconColumnShowsTheOwnPathWhereThereIsNoIndex()
+	{
+		MysticCryptEntryTableModel tableModel = modelWith(MysticCryptEntryModelBean.builder()
+			.title("Chosen".toCharArray()).icon(KeePassIcons.pathOf(48)).build());
+
+		assertSame(KeePassIcons.of(48), tableModel.getValueAt(0, 0));
+	}
+
+	@Test
+	@DisplayName("a path that names no shipped icon shows no icon and does not throw (#1010)")
+	void theIconColumnIgnoresAPathThatIsNotShipped()
+	{
+		MysticCryptEntryTableModel tableModel = modelWith(MysticCryptEntryModelBean.builder()
+			.title("Odd".toCharArray()).icon("img/nowhere.png").build());
+
+		assertNull(tableModel.getValueAt(0, 0));
+	}
 }
