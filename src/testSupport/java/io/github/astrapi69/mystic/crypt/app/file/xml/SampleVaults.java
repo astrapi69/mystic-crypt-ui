@@ -50,8 +50,11 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * of a {@link GenericTreeElement} in {@code rootTreeAsMap}, a root group and a group "mykeys" below
  * it. Up to #757 they were put into {@code dataOfNodes}, a field no code of the application fills,
  * so a comparison proved that field's round trip and not the entries'.
+ * <p>
+ * It lives with what the unit and the UI tests share, so that the UI test of a large vault writes,
+ * reads and compares its vault the way the unit test does (#1112).
  */
-final class SampleVaults
+public final class SampleVaults
 {
 
 	private SampleVaults()
@@ -136,7 +139,8 @@ final class SampleVaults
 	 *            the master password, copied and not modified
 	 * @return the file written
 	 */
-	static File save(final ApplicationModelBean model, final File directory, final char[] password)
+	public static File save(final ApplicationModelBean model, final File directory,
+		final char[] password)
 	{
 		File vault = new File(directory, "written-by-this-build.mcrdb");
 		model.setMasterPwFileModelBean(credentialsFor(vault, password));
@@ -152,7 +156,7 @@ final class SampleVaults
 	 *            the master password, copied and not modified
 	 * @return the model read
 	 */
-	static ApplicationModelBean open(final File vault, final char[] password)
+	public static ApplicationModelBean open(final File vault, final char[] password)
 	{
 		return ApplicationXmlFileReader
 			.readApplicationFileWithPassword(credentialsFor(vault, password));
@@ -166,7 +170,7 @@ final class SampleVaults
 	 *            the vault
 	 * @return the lines, sorted
 	 */
-	static List<String> entryLines(final ApplicationModelBean model)
+	public static List<String> entryLines(final ApplicationModelBean model)
 	{
 		return model.getRootTreeAsMap().values().stream()
 			.flatMap(node -> contentOf(node.getValue()).stream()
