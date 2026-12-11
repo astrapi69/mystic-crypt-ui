@@ -63,7 +63,7 @@ as Ocean, its fix is ready for 8.17.
 |---|---|
 | Ready as draft pull requests, merged after the 8.16 tag | #1017 a switch that marks a custom field as protected (#1138), #1001 the unlock prompt says the clipboard was emptied (#1140), #1124 the "Remember key files" notice deletes the kept-aside copies (#1141), #1053 the key is derived off the event thread (#1143, #1144), #1118 export of chosen entries into a KeePass file of their own (#1145), #1065 the Metal theme (#1146), #1002 Apply in the settings (#1147) |
 | Supply chain | #1108 OpenPGP signature of the installer and a published fingerprint, #1109 dependency verification in the build, #1110 an SBOM per release, #1103 a check for references to private notes before every push |
-| Tests and release | #1004 an automated release smoke against the installed artifact, #1111 nightly tests on Windows and macOS, #1112 a test with a large vault, #920 reproducible builds |
+| Tests and release | #1004 an automated release smoke against the installed artifact, #1111 the unit suite on Windows and macOS in the release gate, #1112 a test with a large vault, #920 reproducible builds |
 | Dependencies | the dependency groups D to H, Renovate for every repository (#1123) |
 | Entries | #1120 a Wi-Fi QR code for an entry, #1122 whether "Remember key files" also keeps key file paths out of the vault |
 | Plugin API, see E2 | #1092 an API module of its own, #1093 the origin of plugin zips |
