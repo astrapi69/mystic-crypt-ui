@@ -274,14 +274,13 @@ public class SecretKeyTreeWithContentPanel
 	 * Shows the entries of the node the tree selects, whichever way it was selected: a click, the
 	 * search or an arrow key. A change made in the table goes to the selected node, so the table
 	 * shows that node's entries; it used to follow a click only, and an entry deleted after a
-	 * search stayed in the vault. A selection that is cleared leaves the table as it is.
+	 * search stayed in the vault. With no node selected, a change goes to the root, so the table
+	 * shows the root's entries; it used to keep the rows of the node selected before, a deleted one
+	 * included.
 	 */
 	protected void onTreeSelectionChanged()
 	{
-		if (tree.getLastSelectedPathComponent()instanceof DefaultMutableTreeNode swingNode)
-		{
-			newTableModel(treeNodeOf(swingNode)).fireTableDataChanged();
-		}
+		newTableModel(getSelectedBaseTreeNode()).fireTableDataChanged();
 	}
 
 	/**

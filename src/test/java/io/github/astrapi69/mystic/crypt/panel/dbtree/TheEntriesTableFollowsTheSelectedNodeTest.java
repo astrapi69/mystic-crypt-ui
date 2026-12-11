@@ -119,11 +119,13 @@ class TheEntriesTableFollowsTheSelectedNodeTest
 	}
 
 	/**
-	 * Pins today's behaviour: with no node selected, the table goes on showing the entries of the
-	 * node selected before, while a new entry goes into the root.
+	 * With no node selected, a new entry goes into the root, so the table shows the root's entries.
+	 * It used to go on showing the entries of the node selected before: after that node was
+	 * deleted, which clears the selection, the table still showed its rows, and a new entry went
+	 * into the root while it showed among them.
 	 */
 	@Test
-	void theTableKeepsTheEntriesOfThePreviousNode_whenTheSelectionIsCleared()
+	void theTableShowsTheEntriesOfTheRoot_whenTheSelectionIsCleared()
 	{
 		SecretKeyTreeWithContentPanel panel = new SecretKeyTreeWithContentPanel(
 			BaseModel.of(TestBaseTreeNodeFactory.initializeTestGenericTreeNodeElement(
@@ -138,8 +140,8 @@ class TheEntriesTableFollowsTheSelectedNodeTest
 
 		assertNull(panel.getTree().getLastSelectedPathComponent(),
 			"this test needs no node selected");
-		assertEquals(List.of(ENTRY_OF_THE_SECOND_CHILD), titlesInTheTable(panel),
-			"the table no longer keeps the entries of the node selected before");
+		assertEquals(List.of(ENTRY_OF_THE_ROOT), titlesInTheTable(panel),
+			"the table shows the entries of another node than the one a new entry goes into");
 	}
 
 	private static List<MysticCryptEntryModelBean> entriesTitled(final String title)
