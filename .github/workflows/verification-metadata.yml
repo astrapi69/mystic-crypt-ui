@@ -1,11 +1,13 @@
-# Writes gradle/verification-metadata.xml of the host build and of every plugin build (plugins/<name>/gradle/): the
-# SHA-256 checksum of every artifact the build downloads, which Gradle's dependency verification then compares each
-# download with (#1109). A build with its file refuses an artifact whose checksum is not in it.
+# Writes gradle/verification-metadata.xml and gradle/verification-keyring.keys of the host build and of every plugin
+# build (plugins/<name>/gradle/), which Gradle's dependency verification then checks every download against (#1109):
+# an artifact whose publisher signed it is verified by its signature with a key of the keyring, every other artifact by
+# its SHA-256 checksum. A build with its files refuses an artifact that is not in them, and never asks a key server.
 #
-# The files are written on a runner, from an empty Gradle home, and uploaded together as the artifact
-# verification-metadata, in their places in the repository. A pull request that changes what a build downloads (a
-# dependency, a Gradle plugin, gradle/actions, which brings the dependency graph plugin) starts this workflow on its
-# branch and commits the files it wrote (docs/development.md):
+# The files are written on a runner, from empty Gradle homes, and uploaded together as the artifact
+# verification-metadata, in their places in the repository; the keys they trust are listed, with their user ids and
+# what each is trusted for, in the artifact verification-keys, for reading before the commit. A pull request that
+# changes what a build downloads (a dependency, a Gradle plugin, gradle/actions, which brings the dependency graph
+# plugin) starts this workflow on its branch and commits the files it wrote (docs/development.md):
 #
 #   gh workflow run verification-metadata.yml --ref <branch>
 name: Dependency verification metadata
@@ -23,7 +25,7 @@ defaults:
 jobs:
   write:
     name: write the verification metadata
-    timeout-minutes: 30
+    timeout-minutes: 90
     runs-on: ubuntu-latest
 
     steps:
@@ -37,19 +39,297 @@ jobs:
       - name: Setup Gradle, without a cache and with the dependency graph plugin
         # v5.0.2, not v6, as in gradle.yml. No cache: every artifact is downloaded for this run, so a checksum is
         # the one of what the repository serves today and not of what an earlier run left behind. The dependency
-        # graph plugin is applied to the invocation below, as dependency-submission.yml applies it, so that the
-        # file knows the plugin too; nothing is submitted
+        # graph plugin is applied to the invocations below, as dependency-submission.yml applies it, so that the
+        # files know the plugin too; nothing is submitted
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           cache-disabled: true
           dependency-graph: generate
-      - name: Write the entries from nothing, under the configuration the file has
+      - name: Prepare the passes and the key fetch
+        # Every file is written in passes, each in a Gradle home of its own, empty but for the init scripts of the
+        # setup step (the dependency graph) and the wrapper's distribution: Gradle records what it downloads, and
+        # what an earlier build left in a home it reads from the cache instead. Written after the host build in a
+        # shared home, the lethenon plugin's file lacked junit-bom-5.14.2.module, which its pluginZip reads in a
+        # fresh home (run 48743010395). Without a daemon, since a home of its own would leave a daemon of its own
+        # running. Each pass gets a dependency graph correlator of its own, as in dependency-submission.yml.
+        #
+        # Gradle downloads the keys itself while it writes, and on a runner that is not reliable: the same tree gave
+        # 13 keys "couldn't be downloaded from any key server" in run 48760343294 and 30 in run 48762764663, not the
+        # same ones, and every one of them answered keyserver.ubuntu.com when asked directly (#1109). So the first
+        # pass only names the keys. Each is then fetched here, with retries, by its full fingerprint: a key Gradle
+        # could not download it names by its long id alone, and its fingerprint is read from the issuer fingerprint
+        # of the signatures the pass downloaded; a key no signature names that way is fetched by its long id, and
+        # the step says so. A server's answer is taken only when it holds one key and that key has the fingerprint
+        # asked for. The next pass then writes the file from a keyring of exactly the fetched keys, and with
+        # --export-keys Gradle replaces that keyring with the keys the build used. Every pass after the first runs
+        # online in the first pass's Gradle home: there Gradle has the keys it downloaded already and asks a key
+        # server for none of them again, and it reads the ones it could not download from the keyring, which collects
+        # the keys of every pass; a pass that still names a key it lacks is followed by another, at most five. Each
+        # pass in a home of its own asked the key servers for every key again, and each named other keys it could
+        # not download (run 48784029151). Offline, Gradle downloaded no signature it lacked and wrote 327 artifacts
+        # as not signed, and the host's own build then failed on its plugin marker (run 48785922224). The
+        # <key-servers enabled="false"/> of the configuration does not hold while Gradle writes: it says it "will use
+        # key servers to download missing keys" unless the build runs offline.
+        #
+        # A later pass runs with --refresh-dependencies. Without it Gradle takes the module metadata from the first
+        # pass's cache and never reads the BOMs that metadata imported again, so their entries were missing from the
+        # file: in runs 48792532552 and 48803837245 every plugin build written in two or three passes lacked the
+        # entries of jakarta.platform, groovy-bom 4.0.27, spring-framework-bom 5.3.39 and org.eclipse.ee4j:project
+        # 1.0.7, and every plugin build written in one pass had them. The last step builds every build from an empty
+        # Gradle home with the files written here, which is what shows that nothing is missing.
+        run: |
+          cat > "$RUNNER_TEMP/verification.sh" <<'FUNCTIONS'
+          set -euo pipefail
+          shared_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          keys_home="$RUNNER_TEMP/verification-keys"
+
+          # Removes what Gradle writes and keeps the <configuration> a hand writes; a missing file stops the run,
+          # since its configuration would be gone with it, and so does a block of another shape
+          reset_file() {
+            local file="$1"
+            if [ ! -f "$file" ]; then
+              echo "$file is missing: give it the configuration of the others first"
+              return 1
+            fi
+            sed -i -e '/^ *<components>$/,/^ *<\/components>$/d' \
+              -e '/^ *<trusted-keys>$/,/^ *<\/trusted-keys>$/d' \
+              -e '/^ *<ignored-keys>$/,/^ *<\/ignored-keys>$/d' "$file"
+            if grep -q '<component\|<trusted-key\|<ignored-key' "$file"; then
+              echo "the entries of $file could not be removed: a block has another shape than the one Gradle writes"
+              return 1
+            fi
+          }
+
+          # A Gradle home of its own for one pass, empty but for the init scripts and the wrapper's distribution
+          fresh_home() {
+            local home="$RUNNER_TEMP/gradle-home-$1"
+            mkdir "$home"
+            cp -r "$shared_home/init.d" "$shared_home/wrapper" "$home/"
+            echo "$home"
+          }
+
+          # One pass over the build in $1, in the Gradle home $2 with the correlator $3; the rest are its tasks
+          write_pass() {
+            local dir="$1" home="$2" correlator="$3"
+            shift 3
+            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="$correlator" \
+              ./gradlew -p "$dir" --no-daemon --write-verification-metadata pgp,sha256 --export-keys \
+              --no-configuration-cache --rerun-tasks "$@"
+          }
+
+          # The id of every key a file names: trusted or ignored in the <configuration>, or trusted for one artifact
+          # alone, which Gradle writes as <pgp value="..."/> inside the artifact when it groups the key with no other
+          key_ids() {
+            { grep -o '<\(trusted\|ignored\)-key id="[0-9A-F]*"\|<pgp value="[0-9A-F]*"' "$1" || true; } \
+              | sed 's/.*\(id\|value\)="\([0-9A-F]*\)"/\2/' | sort -u
+          }
+
+          # The issuer fingerprints of every signature the Gradle home $1 downloaded
+          signature_fingerprints() {
+            local signatures
+            signatures="$(find "$1" -name '*.asc' | wc -l)"
+            echo "$1 holds $signatures signature files" >&2
+            find "$1" -name '*.asc' -print0 | while IFS= read -r -d '' signature; do
+              gpg --homedir "$keys_home" --batch --list-packets "$signature" 2>/dev/null || true
+            done | { grep -o 'issuer fpr v4 [0-9A-F]\{40\}' || true; } | awk '{ print $4 }' | sort -u
+          }
+
+          # What the key home and the keyring of the file $1 know of each key the file ignores
+          explain_ignored() {
+            local file="$1" keyring id held
+            keyring="$(dirname "$file")/verification-keyring.keys"
+            { grep -o '<ignored-key id="[0-9A-F]*"[^>]*>' "$file" || true; } | while read -r line; do
+              id="$(echo "$line" | sed 's/.*id="\([0-9A-F]*\)".*/\1/')"
+              echo "ignored: $line"
+              gpg --homedir "$keys_home" --batch --with-colons --list-keys "$id" 2>&1 | grep -E '^(pub|sub|fpr|uid):' || echo "  not in the key home"
+              for held in "$keyring" "$keyring.made"; do
+                if [ ! -f "$held" ]; then
+                  continue
+                fi
+                if gpg --batch --with-colons --show-keys "$held" 2>/dev/null | grep -q "^fpr:.*$id:\$"; then
+                  echo "  in $held"
+                else
+                  echo "  not in $held"
+                fi
+              done
+            done
+          }
+
+          # Fetches the key $1 into the key home, unless it is there already
+          fetch_key() {
+            local id="$1" incoming server count
+            if gpg --homedir "$keys_home" --batch --list-keys "$id" > /dev/null 2>&1; then
+              return 0
+            fi
+            incoming="$(mktemp -d)"
+            for server in https://keyserver.ubuntu.com https://keys.openpgp.org; do
+              if curl -fsS --retry 5 --retry-all-errors --retry-delay 10 --max-time 60 \
+                  "$server/pks/lookup?op=get&options=mr&search=0x$id" -o "$incoming/key.asc" \
+                && gpg --homedir "$incoming" --batch --quiet --import "$incoming/key.asc"; then
+                count="$(gpg --homedir "$incoming" --batch --with-colons --list-keys | grep -c '^pub:' || true)"
+                if [ "$count" -ne 1 ] || ! gpg --homedir "$incoming" --batch --with-colons --list-keys \
+                    | awk -F: '$1 == "fpr" { print $10 }' | grep -q "$id\$"; then
+                  echo "key $id: $server answered with $count keys, or with none of this fingerprint"
+                  rm -rf "$incoming"
+                  return 1
+                fi
+                gpg --homedir "$keys_home" --batch --quiet --import "$incoming/key.asc"
+                printf '%s\t%s\n' "$id" "$server" >> "$RUNNER_TEMP/keys-fetched.tsv"
+                rm -rf "$incoming"
+                return 0
+              fi
+              rm -f "$incoming/key.asc"
+            done
+            rm -rf "$incoming"
+            echo "key $id: no key server answered with it"
+            return 1
+          }
+
+          # Fetches every key the file of the build in $1 names, the pass having run in the Gradle home $2, adds them
+          # to the keys the earlier passes of the build named (the list $3), and makes the build's keyring of all of
+          # them: a pass can name a key no earlier pass named, so the keyring collects over the passes
+          make_keyring() {
+            local dir="$1" home="$2" primaries="$3" fingerprints id target keyring="$1/gradle/verification-keyring.keys"
+            fingerprints="$(mktemp)"
+            signature_fingerprints "$home" > "$fingerprints"
+            for id in $(key_ids "$dir/gradle/verification-metadata.xml"); do
+              target="$id"
+              if [ "${#id}" -ne 40 ]; then
+                if [ "$(grep -c "$id\$" "$fingerprints" || true)" -eq 1 ]; then
+                  target="$(grep "$id\$" "$fingerprints")"
+                else
+                  echo "key $id: no signature names its full fingerprint, so it is fetched by its long id"
+                fi
+              fi
+              fetch_key "$target"
+              gpg --homedir "$keys_home" --batch --with-colons --list-keys "$target" \
+                | awk -F: '$1 == "fpr" { print $10; exit }' >> "$primaries"
+            done
+            : > "$keyring"
+            sort -u "$primaries" | while read -r primary; do
+              gpg --homedir "$keys_home" --batch --armor --export "$primary" >> "$keyring"
+            done
+            keyring_holds "$dir/gradle/verification-metadata.xml" "$keyring"
+            cp "$keyring" "$keyring.made"
+          }
+
+          # Says for each key the file $1 names whether the keyring $2 holds it, as a primary key or a subkey
+          keyring_holds() {
+            local file="$1" keyring="$2" known id held=0 missing=0
+            known="$(mktemp)"
+            gpg --batch --with-colons --show-keys "$keyring" 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }' > "$known"
+            for id in $(key_ids "$file"); do
+              if grep -q "$id\$" "$known"; then
+                held=$((held + 1))
+              else
+                missing=$((missing + 1))
+                echo "key $id: not in the keyring made for the next pass"
+              fi
+            done
+            echo "$keyring: $(grep -c . "$known") fingerprints; of the keys $file names, $held held, $missing missing"
+          }
+
+          # Writes the file of the build in $1 (its pass names start with $2; the rest are the tasks) until a pass
+          # leaves no key to fetch, at most five passes. The first pass downloads the artifacts, their signatures and
+          # the keys into a fresh Gradle home; every later pass runs in that same home, where Gradle takes a key from
+          # the keyring made here or from what it downloaded before, and keeps a key it could not download as missing
+          # for 24 hours instead of asking again (Gradle 9.9.3 user guide, securing dependencies, "Gradle caches
+          # missing keys for 24 hours"); the keyring is asked first (BuildTreeDefinedKeys.applyTo in Gradle 9.9.3
+          # chains the keyring before the caching key server service)
+          write_until_complete() {
+            local dir="$1" name="$2" file="$1/gradle/verification-metadata.xml" pass=1 home primaries
+            shift 2
+            primaries="$(mktemp)"
+            reset_file "$file"
+            home="$(fresh_home "$name")"
+            write_pass "$dir" "$home" "verification-metadata-$name-$pass" "$@"
+            while needs_second_pass "$file" && [ "$pass" -lt 5 ]; do
+              make_keyring "$dir" "$home" "$primaries"
+              reset_file "$file"
+              pass=$((pass + 1))
+              write_pass "$dir" "$home" "verification-metadata-$name-$pass" --refresh-dependencies "$@"
+            done
+            echo "$file: written in $pass passes"
+            check_file "$file"
+          }
+
+          # Whether a first pass leaves a key this run did not fetch, or one Gradle could not download
+          needs_second_pass() {
+            local id
+            if grep -q '<ignored-key ' "$1"; then
+              return 0
+            fi
+            for id in $(key_ids "$1"); do
+              if ! gpg --homedir "$keys_home" --batch --list-keys "$id" > /dev/null 2>&1; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          # What a written file holds; a file that trusts no key or one this run did not fetch, ignores a key, or
+          # holds an artifact whose signature failed is no result, and the step fails instead of uploading it
+          check_file() {
+            local file="$1" keyring trusted ignored failed components artifacts unsigned id
+            keyring="$(dirname "$file")/verification-keyring.keys"
+            trusted="$(grep -c '<trusted-key ' "$file" || true)"
+            ignored="$(grep -c '<ignored-key ' "$file" || true)"
+            failed="$(grep -c 'signature verification failed' "$file" || true)"
+            components="$(grep -c '<component ' "$file" || true)"
+            artifacts="$(grep -c '<artifact ' "$file" || true)"
+            unsigned="$(grep -c 'reason="Artifact is not signed"' "$file" || true)"
+            {
+              echo "$file: $trusted trusted keys, $ignored ignored keys; $components components with $artifacts artifacts verified by checksum, $unsigned of them not signed"
+              sha256sum "$file" "$keyring"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$trusted" -eq 0 ] || [ ! -s "$keyring" ]; then
+              echo "$file trusts no key, or its keyring is empty: nothing would be verified by a signature"
+              return 1
+            fi
+            if [ "$ignored" -ne 0 ] || [ "$failed" -ne 0 ]; then
+              echo "$file ignores $ignored keys and names $failed artifacts whose signature failed"
+              explain_ignored "$file"
+              grep -B3 'signature verification failed' "$file" || true
+              return 1
+            fi
+            for id in $(key_ids "$file"); do
+              if ! gpg --homedir "$keys_home" --batch --list-keys "$id" > /dev/null 2>&1; then
+                echo "$file trusts the key $id, which this run did not fetch"
+                return 1
+              fi
+            done
+          }
+
+          # Builds the build in $1 (named $2; the rest are its tasks) from an empty Gradle home, verified with the
+          # files written here and no key server: an artifact the file lacks, or one whose signature or checksum
+          # does not verify, fails it. The home is removed afterwards, since every build gets one of its own
+          verify_from_empty_home() {
+            local dir="$1" home="$RUNNER_TEMP/gradle-home-verify-$2"
+            shift 2
+            mkdir "$home"
+            cp -r "$shared_home/wrapper" "$home/"
+            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_ENABLED=false \
+              ./gradlew -p "$dir" --no-daemon --no-configuration-cache --rerun-tasks "$@"
+            rm -rf "$home"
+            echo "$dir: built from an empty Gradle home with its files" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          FUNCTIONS
+          source "$RUNNER_TEMP/verification.sh"
+          mkdir -m 700 "$keys_home"
+          : > "$RUNNER_TEMP/keys-fetched.tsv"
+          ./gradlew --version
+          if [ ! -d "$shared_home/init.d" ] || [ ! -d "$shared_home/wrapper" ]; then
+            echo "$shared_home has no init.d or no wrapper directory: the passes would run without the dependency graph"
+            exit 1
+          fi
+      - name: Write the host's files, under the configuration its file has
         # The entries from nothing: writing adds to a file that exists and never removes an entry, so a file written
-        # on top of the old one would keep every version the build once used. The <components> block is therefore
-        # removed first. The <configuration> above it stays: it is the part a hand writes (what is verified, and the
+        # on top of the old one would keep every version and every key the build once used. The <components>,
+        # <trusted-keys> and <ignored-keys> blocks are therefore removed first. The rest of the <configuration> stays:
+        # it is the part a hand writes (what is verified, that no key server is asked, the keyring's format, and the
         # two file name patterns that are trusted without a check, the sources and javadoc jars an IDE fetches and
-        # no build downloads), and Gradle copies it into the file it writes. A file without the block Gradle writes
-        # stops the step, and so does a missing file: its configuration would be gone with it.
+        # no build downloads), and Gradle copies it into the file it writes. The keyring already committed stays for
+        # the first pass, which then downloads fewer keys; every later pass sees only the keys fetched here.
         #
         # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
         # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
@@ -62,93 +342,120 @@ jobs:
         # --rerun-tasks, because a task that does not execute downloads nothing: in a workspace that had run these
         # tasks before, the Spotless tasks came from the build cache or were up to date, and the same invocation
         # wrote 694 artifacts (run 48586591415). Without the configuration cache, since the file is written from
-        # what this invocation resolves.
-        #
-        # A file without an artifact is no result: the step fails instead of uploading it
+        # what this invocation resolves
         run: |
-          sed -i '/^ *<components>$/,/^ *<\/components>$/d' gradle/verification-metadata.xml
-          if grep -q '<component' gradle/verification-metadata.xml; then
-            echo "the entries could not be removed: the file has no <components> block of the shape Gradle writes"
-            exit 1
-          fi
-          ./gradlew --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck runtimeLicences
-          components="$(grep -c '<component ' gradle/verification-metadata.xml || true)"
-          artifacts="$(grep -c '<artifact ' gradle/verification-metadata.xml || true)"
-          trusted="$(grep -c '<trust ' gradle/verification-metadata.xml || true)"
-          {
-            echo "gradle/verification-metadata.xml: $components components, $artifacts artifacts, $trusted trusted patterns"
-            sha256sum gradle/verification-metadata.xml
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$artifacts" -eq 0 ]; then
-            echo "the file names no artifact: nothing was resolved"
-            exit 1
-          fi
+          source "$RUNNER_TEMP/verification.sh"
+          write_until_complete . host help spotlessCheck runtimeLicences
       - name: Publish the host to the local Maven repository
         # A plugin build compiles against the host from the local Maven repository (gradle/plugin-repositories.gradle),
-        # as make plugins has it; the host's own file, just written, is the one this build is verified with
+        # as make plugins has it. This build is verified with the host's files just written, and with no key server:
+        # it is the first build that shows they hold
         run: GITHUB_DEPENDENCY_GRAPH_ENABLED=false ./gradlew publishToMavenLocal -x test
-      - name: Write the entries of every plugin build, under the configuration its file has
-        # As the host's above, one plugin build after the other, each with its own file under plugins/<name>/gradle/.
-        # Its <configuration> is written by hand: the sources and javadoc patterns of the host's, and the host itself
-        # trusted by group and name, since it is built here and its checksum changes with every build.
+      - name: Write the files of every plugin build, under the configuration its file has
+        # As the host's above, one plugin build after the other, each with its own files under plugins/<name>/gradle/.
+        # Its <configuration> is written by hand: the host's, and the host itself trusted by group and name, since it
+        # is built here and its checksum changes with every build.
         #
         # help resolves every configuration of a plugin build and spotlessCheck brings the formatter. Measured in run
         # 48597795109 on all 16 plugin builds: help, then spotlessCheck added 43 to 45 artifacts each, and buildHealth,
         # the dependency graph's resolve task, test, zipTest and pluginZip added none.
         #
-        # Each plugin build writes in a Gradle home of its own, empty but for the init scripts of the setup step (the
-        # dependency graph) and the wrapper's distribution. Gradle records what it downloads, and what an earlier
-        # build left in a shared home it reads from the cache instead: written after the host build, the lethenon
-        # plugin's file lacked junit-bom-5.14.2.module, which its pluginZip reads in a fresh home and after other
-        # builds, so the UI tests and the double build refused it. Measured in run 48743010395 on that plugin: in a
-        # home of its own, help and spotlessCheck wrote 504 artifacts, every one of the 475 written after the host
-        # build but the dependency graph plugin's two, and every one of the 460 pluginZip alone writes (#1109).
-        # Without a daemon, since a home of its own would leave a daemon of its own running.
-        #
-        # A plugin build without a file stops the step: Gradle would verify nothing in it. Each build gets a
-        # dependency graph correlator of its own, as in dependency-submission.yml
+        # The first pass of a plugin build reads the host's keyring, whose keys were all fetched here, so it asks a
+        # key server only for a key the host does not use. Only when it then names a key that was not fetched here,
+        # or one Gradle could not download, are its keys fetched and another pass written
         run: |
-          shared_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
-          if [ ! -d "$shared_home/init.d" ] || [ ! -d "$shared_home/wrapper" ]; then
-            echo "$shared_home has no init.d or no wrapper directory: the plugin builds would run without the dependency graph"
-            exit 1
-          fi
+          source "$RUNNER_TEMP/verification.sh"
           for build in plugins/*/build.gradle; do
             dir="$(dirname "$build")"
-            plugin="$(basename "$dir")"
-            file="$dir/gradle/verification-metadata.xml"
-            if [ ! -f "$file" ]; then
-              echo "$dir has no gradle/verification-metadata.xml: give it the configuration of the others first"
-              exit 1
-            fi
-            sed -i '/^ *<components>$/,/^ *<\/components>$/d' "$file"
-            if grep -q '<component' "$file"; then
-              echo "the entries of $file could not be removed: it has no <components> block of the shape Gradle writes"
-              exit 1
-            fi
-            home="$RUNNER_TEMP/gradle-home-$plugin"
-            mkdir "$home"
-            cp -r "$shared_home/init.d" "$shared_home/wrapper" "$home/"
-            GRADLE_USER_HOME="$home" GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR="verification-metadata-$plugin" \
-              ./gradlew -p "$dir" --no-daemon --write-verification-metadata sha256 --no-configuration-cache --rerun-tasks help spotlessCheck
-            components="$(grep -c '<component ' "$file" || true)"
-            artifacts="$(grep -c '<artifact ' "$file" || true)"
-            trusted="$(grep -c '<trust ' "$file" || true)"
-            {
-              echo "$file: $components components, $artifacts artifacts, $trusted trusted patterns"
-              sha256sum "$file"
-            } | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$artifacts" -eq 0 ]; then
-              echo "$file names no artifact: nothing was resolved"
-              exit 1
-            fi
+            cp gradle/verification-keyring.keys "$dir/gradle/verification-keyring.keys"
+            write_until_complete "$dir" "$(basename "$dir")" help spotlessCheck
           done
+      - name: Build every build from an empty Gradle home with the files just written
+        # The same tasks as above, now verified instead of written, each build in an empty Gradle home of its own,
+        # as a fresh runner or a developer's first build has it: what the files lack fails here, not on the first
+        # machine without a cache. The plugin builds take the host from the local Maven repository published above
+        run: |
+          source "$RUNNER_TEMP/verification.sh"
+          verify_from_empty_home . host help spotlessCheck runtimeLicences
+          for build in plugins/*/build.gradle; do
+            dir="$(dirname "$build")"
+            verify_from_empty_home "$dir" "$(basename "$dir")" help spotlessCheck
+          done
+      - name: List the keys and the artifacts nobody signed, for reading
+        # One line per key the files trust: its fingerprint, its user ids and what it is trusted for, in every build.
+        # Each key is read once before the files are committed: does the user id belong to the project whose
+        # artifacts the key is trusted for? One line per artifact verified by checksum alone, with Gradle's reason.
+        # A key the files trust that was not fetched here stops the step
+        run: |
+          python3 -I - "$RUNNER_TEMP/verification-keys" "$RUNNER_TEMP/verification-keys.tsv" "$RUNNER_TEMP/verification-checksums.tsv" <<'LIST'
+          import glob
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+
+          keys_home, keys_out, checksums_out = sys.argv[1:4]
+          ns = {"v": "https://schema.gradle.org/dependency-verification"}
+          files = ["gradle/verification-metadata.xml"] + sorted(glob.glob("plugins/*/gradle/verification-metadata.xml"))
+          trusted = {}
+          checksums = []
+          for path in files:
+              root = ET.parse(path).getroot()
+              for key in root.iterfind("v:configuration/v:trusted-keys/v:trusted-key", ns):
+                  scopes = key.findall("v:trusting", ns) or [key]
+                  for scope in scopes:
+                      trusted.setdefault(key.get("id"), set()).add(
+                          ":".join(part for part in (scope.get("group"), scope.get("name"), scope.get("version")) if part))
+              for component in root.iterfind("v:components/v:component", ns):
+                  coordinates = ":".join(component.get(part) for part in ("group", "name", "version"))
+                  for artifact in component.iterfind("v:artifact", ns):
+                      for entry in artifact:
+                          kind = entry.tag.rpartition("}")[2]
+                          if kind == "pgp":
+                              # A key trusted for this one artifact: verified by its signature, not by a checksum
+                              trusted.setdefault(entry.get("value"), set()).add(f"{coordinates} ({artifact.get('name')})")
+                          elif kind in ("sha256", "sha512"):
+                              checksums.append((path, artifact.get("name"), entry.get("reason") or "no reason given"))
+                          else:
+                              sys.exit(f"{path}: {artifact.get('name')} holds a <{kind}> this list does not know")
+          with open(keys_out, "w", encoding="utf-8") as out:
+              out.write("fingerprint\tuser ids\ttrusted for\n")
+              for fingerprint in sorted(trusted):
+                  # A user id is raw bytes in OpenPGP; one of a trusted key is not UTF-8 (run 48789076524), and is
+                  # shown with its bytes escaped rather than stopping the list
+                  listing = subprocess.run(["gpg", "--homedir", keys_home, "--batch", "--with-colons", "--list-keys", fingerprint],
+                                           capture_output=True, encoding="utf-8", errors="backslashreplace",
+                                           check=True).stdout
+                  uids = "; ".join(line.split(":")[9] for line in listing.splitlines() if line.startswith("uid:"))
+                  out.write(f"{fingerprint}\t{uids}\t{', '.join(sorted(trusted[fingerprint]))}\n")
+          with open(checksums_out, "w", encoding="utf-8") as out:
+              out.write("file\tartifact\treason\n")
+              for row in sorted(set(checksums)):
+                  out.write("\t".join(row) + "\n")
+          print(f"{len(trusted)} keys trusted in {len(files)} files; {len(set(checksums))} artifacts verified by checksum alone")
+          LIST
+          {
+            echo "keys: $(($(wc -l < "$RUNNER_TEMP/verification-keys.tsv") - 1)) trusted, $(($(wc -l < "$RUNNER_TEMP/keys-fetched.tsv"))) fetched in this run"
+            echo "artifacts verified by checksum alone, by reason:"
+            tail -n +2 "$RUNNER_TEMP/verification-checksums.tsv" | cut -f3 | sort | uniq -c
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verification-metadata
           path: |
             gradle/verification-metadata.xml
+            gradle/verification-keyring.keys
             plugins/*/gradle/verification-metadata.xml
+            plugins/*/gradle/verification-keyring.keys
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the lists for reading
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-keys
+          path: |
+            ${{ runner.temp }}/verification-keys.tsv
+            ${{ runner.temp }}/verification-checksums.tsv
+            ${{ runner.temp }}/keys-fetched.tsv
           if-no-files-found: error
           retention-days: 14

@@ -185,13 +185,17 @@ starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch
 
 ## Dependency verification
 
-`gradle/verification-metadata.xml` holds the SHA-256 of every artifact the host build downloads: the libraries
-with their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the
-POMs `runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`.
-Gradle compares every download with it and stops the build at an artifact that is not in the file or has another
-checksum (#1109). Every plugin build is a Gradle build of its own and has its own file,
-`plugins/<name>/gradle/verification-metadata.xml`; a new plugin build gets one too, with the `<configuration>` of the
-others, or the workflow below refuses to run.
+`gradle/verification-metadata.xml` names how every artifact the host build downloads is verified: the libraries with
+their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the POMs
+`runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`. An artifact
+its publisher signed is verified by its signature: the file trusts the publisher's key for the group, or for the one
+module or version, the key signed, and `gradle/verification-keyring.keys` holds the public keys. Every other artifact is
+verified by its SHA-256, one its publisher did not sign with the reason "Artifact is not signed". Gradle checks every
+download against the file and stops the build at an artifact that is not in it, whose checksum differs or whose
+signature does not verify with a trusted key (#1109). The file disables key servers, so a build never asks one: a key
+that is not in the keyring fails the build. Every plugin build is a Gradle build of its own and has its own two files in
+`plugins/<name>/gradle/`; a new plugin build gets them too, with the `<configuration>` of the others, or the workflow
+below refuses to run.
 
 Gradle writes the files, on a runner and from an empty Gradle home, never a hand and never a developer's machine:
 
@@ -207,7 +211,15 @@ and the UI tests and the double build refused it. `gh run download <run id> -n v
 replace the files in a commit of the same pull request. Their entries are written from nothing each time, so a file
 holds what its build resolves today and no version it once used. Read the diff before the commit: a changed checksum
 of an artifact whose version did not change means that the repository serves other bytes for it than it did, and that
-is what the file exists to show.
+is what the file exists to show. A new trusted key, or a known group trusted to another key, means a new signer:
+compare its fingerprint with the one its project publishes before the commit. The run's second artifact,
+`verification-keys`, lists every trusted key with its user ids and what it is trusted for, every artifact kept by
+checksum with the reason, and where each key was fetched from. The workflow fetches the keys by their full
+fingerprint from the key servers itself and writes in up to five passes until no key is left to fetch, because
+Gradle's own download on a runner left out a different set of keys from one run to the next; a later pass reads every
+module's metadata again (`--refresh-dependencies`), since from the first pass's cache Gradle left out the BOMs that
+metadata imports. Last, the run builds every build from an empty Gradle home with the files it wrote: a file that
+lacks an entry fails the run there, and not the first machine without a cache.
 
 The `<configuration>` at the top of the file is the part a hand writes, and the workflow keeps it. It says what is
 verified, and it names two file name patterns that are trusted without a check: `-sources.jar` and `-javadoc.jar`.
