@@ -99,13 +99,17 @@ FIXED:
             block = assemble("8.15", fragments)
         self.assertIn("- the first line\n  and its continuation (#1)", block)
 
-    def test_an_unpublished_advisory_id_in_a_fragment_is_refused(self):
+    def test_an_unpublished_advisory_id_in_a_fragment_is_refused_without_repeating_it(self):
+        """The refusal names the fragment, not the id: an advisory that is not published leaves no
+        trace, and the output of a release pull request's run is one more place it would be read."""
         with TemporaryDirectory() as directory:
             fragments = [fragment(directory, "900.security.md",
                                   "- a hole in the reader (GHSA-abcd-efgh-2345)")]
             with self.assertRaises(SystemExit) as refused:
                 assemble("8.16", fragments, lambda advisory_id: False)
-        self.assertIn("GHSA-abcd-efgh-2345", str(refused.exception))
+        refusal = str(refused.exception)
+        self.assertIn("900.security.md names an advisory id whose advisory is not published", refusal)
+        self.assertNotIn("abcd-efgh-2345", refusal.lower())
 
     def test_the_default_refuses_every_advisory_id(self):
         with TemporaryDirectory() as directory:
