@@ -6,6 +6,9 @@ key only certifies and whose subkey signs, the shape of the real release key, an
 script is run as verify-installer.sh runs it, in a subprocess with python3 -I, and given the public key as a file, so
 no test reaches a key server.
 
+ReleaseSigningCommandTest measures the gpg command the release workflow signs the installer and the SBOM with
+(release-workflow.md step 5), on a key of the real key's shape once a second signing subkey joins it (#1093).
+
 Run: python3 scripts/release_signature_test.py
 """
 
@@ -14,6 +17,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -140,6 +144,80 @@ class ReleaseSignatureTest(unittest.TestCase):
 
                 self.assertEqual(2, answer.returncode, answer.stdout)
                 self.assertIn("40 hex digits", answer.stderr)
+
+
+class ReleaseSigningCommandTest(unittest.TestCase):
+    """The key that signs when the release key holds two signing subkeys and its primary key is offline
+
+    The release key's primary key may sign and certify and stays offline; the signing machine holds the secret subkeys
+    and, for the primary key, only a stub (`sec#`). A second signing subkey, for plugin zips, joins the release subkey
+    under the same primary key (#1093). gpg chooses the signing key itself unless the command names one with `!`, so
+    these tests make that shape with throwaway keys: the subkeys on an "offline" home, then only the secret subkeys
+    exported into the signing home, as the release key guide does. Ed25519 instead of the real key's RSA: which key
+    gpg picks does not depend on the algorithm.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.directory = Path(tempfile.mkdtemp())
+        offline = cls.directory / "offline"
+        offline.mkdir(mode=0o700)
+        gpg(offline, "--quick-gen-key", "Throwaway release key <release@example.invalid>", "ed25519", "sign", "never")
+        primary = fingerprints(offline, "release@example.invalid")[0]
+        gpg(offline, "--quick-add-key", primary, "ed25519", "sign", "never")
+        # gpg counts a key's creation time in seconds; the plugin subkey must be the newer one
+        time.sleep(2)
+        gpg(offline, "--quick-add-key", primary, "ed25519", "sign", "never")
+        cls.primary, cls.release_subkey, cls.plugin_subkey = fingerprints(offline, "release@example.invalid")
+        subkeys = gpg(offline, "--armor", "--export-secret-subkeys", cls.primary).stdout
+        subprocess.run(["gpgconf", "--homedir", str(offline), "--kill", "all"], capture_output=True)
+        cls.home = cls.directory / "signer"
+        cls.home.mkdir(mode=0o700)
+        subprocess.run(["gpg", "--homedir", str(cls.home), "--batch", "--pinentry-mode", "loopback", "--passphrase", "",
+                        "--import"], input=subkeys, text=True, capture_output=True, check=True)
+        cls.release = cls.directory / "release.jar"
+        cls.release.write_bytes(os.urandom(4096))
+
+    @classmethod
+    def tearDownClass(cls):
+        subprocess.run(["gpgconf", "--homedir", str(cls.home), "--kill", "all"], capture_output=True)
+        shutil.rmtree(cls.directory, ignore_errors=True)
+
+    def sign(self, local_user):
+        """Signs the file with --local-user as given and returns gpg's answer"""
+        signature = self.directory / "release.jar.asc"
+        signature.unlink(missing_ok=True)
+        answer = gpg(self.home, "--armor", "--detach-sign", "--local-user", local_user, "--output", str(signature),
+                     str(self.release), check=False)
+        return answer, signature
+
+    def signer(self, local_user):
+        """The fingerprint of the key that made the signature, as gpg --verify reports it"""
+        answer, signature = self.sign(local_user)
+        self.assertEqual(0, answer.returncode, answer.stderr)
+        status = gpg(self.home, "--status-fd", "1", "--verify", str(signature), str(self.release)).stdout
+        valid = [line.split() for line in status.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
+        self.assertEqual(1, len(valid), status)
+        return valid[0][2]
+
+    def test_theSigningHomeHoldsOnlyAStubOfThePrimaryKey(self):
+        listing = gpg(self.home, "--with-colons", "--list-secret-keys", self.primary).stdout
+        primary = [line.split(":") for line in listing.splitlines() if line.startswith("sec:")]
+
+        self.assertEqual(1, len(primary), listing)
+        self.assertEqual("#", primary[0][14], listing)
+
+    def test_theReleaseSubkeyWithAnExclamationMark_signsWithTheReleaseSubkey(self):
+        self.assertEqual(self.release_subkey, self.signer(self.release_subkey + "!"))
+
+    def test_thePrimaryKeyWithoutAnExclamationMark_signsWithTheNewestSigningSubkey(self):
+        self.assertEqual(self.plugin_subkey, self.signer(self.primary))
+
+    def test_thePrimaryKeyWithAnExclamationMark_isRefusedWhileThePrimaryKeyIsOffline(self):
+        answer, signature = self.sign(self.primary + "!")
+
+        self.assertNotEqual(0, answer.returncode, answer.stderr)
+        self.assertFalse(signature.exists() and signature.stat().st_size > 0)
 
 
 if __name__ == "__main__":
