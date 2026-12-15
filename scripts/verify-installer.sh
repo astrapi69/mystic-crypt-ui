@@ -12,7 +12,8 @@
 #                 .asc (#1110)
 #
 # The .asc is the maintainer's detached OpenPGP signature of the installer (#1108). It passes when it is good and made
-# by the release key (release_key below), or by one of its subkeys; scripts/release-signature.py
+# by the release key's signing subkey (release_key and release_subkey below); a signature by another subkey of the same
+# key, such as the plugin signing subkey (#1093), or by the primary key itself fails. scripts/release-signature.py
 # checks it with the key fetched from keys.openpgp.org, the way a user checks it.
 #   --previous    a published release whose signer certificate the installer's must equal; its application jar is
 #                 fetched with scripts/fetch-release-jar.sh
@@ -70,8 +71,11 @@ done
 # the release key that docs/decisions/release-key-openpgp-2026-10-29.md names, with the fingerprint lethenon's
 # docs/launch/release-key.md publishes
 release_key="5B2FA6B11E298BC09287F423D8C403518C49CA75"
+# its signing subkey, the one the signing commands of release-workflow.md step 5 name; a new release subkey changes it
+release_subkey="6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D"
 if [ ! -f "$dir/$name.asc" ]; then fail openpgp "no $name.asc next to the installer"
-elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.asc" "$release_key" > "$out/openpgp.txt" 2>&1
+elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.asc" "$release_key" \
+  --subkey "$release_subkey" > "$out/openpgp.txt" 2>&1
 then ok openpgp "$(tail -1 "$out/openpgp.txt")"
 else fail openpgp "$(tail -1 "$out/openpgp.txt")"; fi
 
@@ -155,7 +159,8 @@ elif needs_app sbom; then
 fi
 if [ ! -f "$sbom" ]; then fail "sbom openpgp" "no $(basename "$sbom") next to the installer"
 elif [ ! -f "$sbom.asc" ]; then fail "sbom openpgp" "no $(basename "$sbom").asc next to the SBOM"
-elif python3 -I "$scripts/release-signature.py" verify "$sbom" "$sbom.asc" "$release_key" > "$out/sbom-openpgp.txt" 2>&1
+elif python3 -I "$scripts/release-signature.py" verify "$sbom" "$sbom.asc" "$release_key" \
+  --subkey "$release_subkey" > "$out/sbom-openpgp.txt" 2>&1
 then ok "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"
 else fail "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"; fi
 

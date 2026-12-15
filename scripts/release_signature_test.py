@@ -49,7 +49,8 @@ class ReleaseSignatureTest(unittest.TestCase):
         gpg(cls.home, "--quick-gen-key", "Throwaway A <a@example.invalid>", "ed25519", "cert", "never")
         primary_a = fingerprints(cls.home, "a@example.invalid")[0]
         gpg(cls.home, "--quick-add-key", primary_a, "ed25519", "sign", "never")
-        cls.primary_a, cls.subkey_a = fingerprints(cls.home, "a@example.invalid")
+        gpg(cls.home, "--quick-add-key", primary_a, "ed25519", "sign", "never")
+        cls.primary_a, cls.subkey_a, cls.other_subkey_a = fingerprints(cls.home, "a@example.invalid")
         gpg(cls.home, "--quick-gen-key", "Throwaway B <b@example.invalid>", "ed25519", "sign", "never")
         cls.primary_b = fingerprints(cls.home, "b@example.invalid")[0]
         cls.key_a = cls.directory / "a.asc"
@@ -72,10 +73,10 @@ class ReleaseSignatureTest(unittest.TestCase):
         gpg(self.home, "--armor", "--detach-sign", "--local-user", key + "!", "--output", str(self.signature),
             str(self.release))
 
-    def verify(self, primary, key_file, signature=None):
+    def verify(self, primary, key_file, signature=None, *options):
         return subprocess.run(
             ["python3", "-I", str(SCRIPT), "verify", str(self.release), str(signature or self.signature), primary,
-             "--key-file", str(key_file)], capture_output=True, text=True)
+             "--key-file", str(key_file), *options], capture_output=True, text=True)
 
     def test_verify_passes_whenTheSubkeyOfTheNamedPrimaryKeySigned(self):
         self.sign(self.subkey_a)
@@ -85,6 +86,49 @@ class ReleaseSignatureTest(unittest.TestCase):
         self.assertEqual(0, answer.returncode, answer.stderr)
         self.assertIn(self.subkey_a, answer.stdout)
         self.assertIn(self.primary_a, answer.stdout)
+
+    def test_verify_passes_whenTheNamedSigningSubkeySigned(self):
+        self.sign(self.subkey_a)
+
+        answer = self.verify(self.primary_a, self.key_a, None, "--subkey", self.subkey_a)
+
+        self.assertEqual(0, answer.returncode, answer.stderr)
+        self.assertIn(self.subkey_a, answer.stdout)
+
+    def test_verify_fails_whenAnotherSubkeyOfTheSameKeySigned_andTheSigningSubkeyIsNamed(self):
+        self.sign(self.other_subkey_a)
+
+        answer = self.verify(self.primary_a, self.key_a, None, "--subkey", self.subkey_a)
+
+        self.assertEqual(1, answer.returncode, answer.stdout)
+        self.assertIn(self.other_subkey_a, answer.stderr)
+        self.assertIn(self.subkey_a, answer.stderr)
+
+    def test_verify_fails_whenThePrimaryKeyItselfSigned_andASigningSubkeyIsNamed(self):
+        self.sign(self.primary_b)
+
+        answer = self.verify(self.primary_b, self.key_b, None, "--subkey", self.subkey_a)
+
+        self.assertEqual(1, answer.returncode, answer.stdout)
+        self.assertIn(self.primary_b, answer.stderr)
+
+    def test_verify_takesTheSigningSubkeyAsTheDocumentsShowIt_withSpacesAndInLowerCase(self):
+        self.sign(self.subkey_a)
+        shown = " ".join(re.findall("....", self.subkey_a.lower()))
+
+        answer = self.verify(self.primary_a, self.key_a, None, "--subkey", shown)
+
+        self.assertEqual(0, answer.returncode, answer.stderr)
+
+    def test_verify_refusesASigningSubkeyThatIsNotFortyHexDigits_orGivenTwice(self):
+        self.sign(self.subkey_a)
+
+        for options in (("--subkey", self.subkey_a[:-1]), ("--subkey",),
+                        ("--subkey", self.subkey_a, "--subkey", self.subkey_a)):
+            with self.subTest(options=options):
+                answer = self.verify(self.primary_a, self.key_a, None, *options)
+
+                self.assertEqual(2, answer.returncode, answer.stdout)
 
     def test_verify_passes_whenTheNamedPrimaryKeyItselfSigned(self):
         self.sign(self.primary_b)
