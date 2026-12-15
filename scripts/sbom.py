@@ -2,14 +2,14 @@
 """The software bill of materials of a release: one CycloneDX document of what the installer ships (#1110).
 
   sbom.py join --host <host SBOM> --out <file> --plugin <zip>[=<SBOM>] ... [--timestamp <UTC time>]
-  sbom.py check <SBOM> --application-jar <file> [--plugin <zip> ...]
+  sbom.py check <SBOM> --version <release version> --application-jar <file> [--plugin <zip> ...]
 
 join takes the SBOM of the host (the CycloneDX Gradle plugin over runtimeClasspath), the zip of every plugin the
 installer ships and, for a zip that carries jars under lib/, the SBOM of its plugin build (the same plugin over the
 configuration `bundled`). That configuration resolves transitively and so names more than the zip carries, and some of it in
 versions the installer does not ship; so from a plugin's SBOM only the components whose jar the zip really carries stay.
 A jar is the one of a component when its file name is <name>-<version>.jar, or <name>-<version>-<classifier>.jar, and
-when the component names a SHA-256, the jar's bytes have it. Each shipped plugin is added as a component of its own,
+the component names a SHA-256 and the jar's bytes have it (a component without one cannot vouch for a jar). Each shipped plugin is added as a component of its own,
 with the shipped modules among its dependencies, and the host depends on every plugin. The result is written only when
 every input is accounted for.
 
@@ -30,6 +30,7 @@ import zipfile
 SPEC_VERSIONS = ("1.6", "1.7")
 RUNTIME_VERSIONS = "META-INF/mystic-crypt-ui/runtime-versions.txt"
 PLUGIN_REF_PREFIX = "plugin:"
+APPLICATION = "mystic-crypt-ui"
 
 
 class Refusal(Exception):
@@ -112,7 +113,7 @@ def jar_matches(jar_name, entry):
 
 
 def component_of_jar(archive, entry_name, candidates, zip_path, sbom_path):
-    """The component whose jar this is, or the refusal; the bytes are compared where the component names a SHA-256"""
+    """The component whose jar this is, or the refusal; the component must name the SHA-256 of the jar"""
     jar_name = entry_name.rsplit("/", 1)[-1]
     matching = [entry for entry in candidates if entry.get("version") and jar_matches(jar_name, entry)]
     if not matching:
@@ -122,7 +123,10 @@ def component_of_jar(archive, entry_name, candidates, zip_path, sbom_path):
                       + ", ".join(name_of(key_of(entry)) for entry in matching))
     entry = matching[0]
     expected = sha256_of(entry)
-    if expected is not None and hashlib.sha256(archive.read(entry_name)).hexdigest() != expected:
+    if expected is None:
+        raise Refusal(f"{zip_path}: {entry_name} is the jar of {name_of(key_of(entry))} in {sbom_path}, which names no "
+                      f"SHA-256, so the jar cannot be told from another of that name")
+    if hashlib.sha256(archive.read(entry_name)).hexdigest() != expected:
         raise Refusal(f"{zip_path}: {entry_name} is not the jar {name_of(key_of(entry))} of {sbom_path}: its SHA-256 differs")
     return entry
 
@@ -144,8 +148,19 @@ def read_plugin(zip_path, sbom_path, spec):
                 raise Refusal(f"{sbom_path}: the plugin SBOM has the specVersion {document['specVersion']}, "
                               f"the host's has {spec}")
             candidates = document.get("components", [])
+            refuse_twice_with_other_hashes(candidates, sbom_path)
             shipped = [component_of_jar(archive, jar, candidates, zip_path, sbom_path) for jar in jars]
     return plugin_id, version, description, shipped, document
+
+
+def refuse_twice_with_other_hashes(components, path):
+    """A module the document names more than once must name the same SHA-256 each time, or it collapses into one"""
+    hashes = {}
+    for entry in components:
+        hashes.setdefault(key_of(entry), set()).add(sha256_of(entry))
+    for key, found in sorted(hashes.items()):
+        if len(found) > 1:
+            raise Refusal(f"{path}: {name_of(key)} is named more than once with other hashes")
 
 
 def dependencies_of(document):
@@ -175,6 +190,7 @@ def join(host_path, plugin_arguments, out_path, timestamp):
     plugins.sort(key=lambda plugin: plugin[0])
 
     components = list(host.get("components", []))
+    refuse_twice_with_other_hashes(components, host_path)
     by_ref = {ref_of(entry): entry for entry in components}
     depends = dependencies_of(host)
     added = {}
@@ -185,6 +201,9 @@ def join(host_path, plugin_arguments, out_path, timestamp):
         for entry in shipped:
             if ref_of(entry) not in by_ref:
                 added[ref_of(entry)] = by_ref[ref_of(entry)] = entry
+            elif sha256_of(by_ref[ref_of(entry)]) not in (None, sha256_of(entry)):
+                raise Refusal(f"{zip_path}: {name_of(key_of(entry))} is described with other hashes by the host SBOM "
+                              f"{host_path} and by the plugin SBOM")
         if document is not None:
             for ref, targets in dependencies_of(document).items():
                 if ref in shipped_refs:
@@ -235,10 +254,15 @@ def runtime_modules(application_jar):
     return modules
 
 
-def check(sbom_path, application_jar, zip_paths):
+def check(sbom_path, version, application_jar, zip_paths):
     document = load_sbom(sbom_path, "SBOM")
+    root = document.get("metadata", {}).get("component") or {}
+    if root.get("name") != APPLICATION or root.get("version") != version:
+        raise Refusal(f"{sbom_path}: the SBOM describes {root.get('name')} {root.get('version')}, "
+                      f"the release checked is {APPLICATION} {version}")
     components = document.get("components", [])
     libraries = [entry for entry in components if not is_plugin(entry)]
+    refuse_twice_with_other_hashes(libraries, sbom_path)
     named = {key_of(entry) for entry in libraries}
     named_plugins = {(entry["name"], entry.get("version", "")) for entry in components if is_plugin(entry)}
     host_modules = runtime_modules(application_jar)
@@ -274,6 +298,7 @@ def parser():
     joining.add_argument("--timestamp")
     checking = commands.add_parser("check")
     checking.add_argument("sbom")
+    checking.add_argument("--version", required=True)
     checking.add_argument("--application-jar", required=True)
     checking.add_argument("--plugin", action="append", default=[])
     return root
@@ -286,7 +311,7 @@ def main(arguments):
             timestamp = options.timestamp or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             join(options.host, options.plugin, options.out, timestamp)
         else:
-            check(options.sbom, options.application_jar, options.plugin)
+            check(options.sbom, options.version, options.application_jar, options.plugin)
     except Refusal as refusal:
         print(f"sbom.py: {refusal}", file=sys.stderr)
         sys.exit(1)

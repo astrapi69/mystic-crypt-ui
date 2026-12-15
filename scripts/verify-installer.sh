@@ -145,7 +145,7 @@ check_sbom() {
   local -a plugin_arguments=()
   python3 -I "$scripts/installer-pack.py" plugin-zips "$installer" "$out/plugin-zips" > "$out/plugin-zips.txt" 2> "$out/sbom.txt" || return 1
   while IFS= read -r zip; do plugin_arguments+=(--plugin "$zip"); done < "$out/plugin-zips.txt"
-  python3 -I "$scripts/sbom.py" check "$sbom" --application-jar "$app" "${plugin_arguments[@]}" > "$out/sbom-check.txt" 2>> "$out/sbom.txt"
+  python3 -I "$scripts/sbom.py" check "$sbom" --version "$version" --application-jar "$app" "${plugin_arguments[@]}" > "$out/sbom-check.txt" 2>> "$out/sbom.txt"
 }
 sbom="$dir/mystic-crypt-ui-$version-sbom.cdx.json"
 if [ ! -f "$sbom" ]; then fail sbom "no $(basename "$sbom") next to the installer"
