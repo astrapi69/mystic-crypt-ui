@@ -83,9 +83,8 @@ class AnExpiryEditedAfterAnImportIsExportedTest
 
 		Instant exported = exportedAndReadBack(directory, imported);
 
-		// PIN of the behaviour before the fix: the instant of the import wins over the new day
-		assertEquals(IMPORTED_EXPIRY, exported,
-			"today the export writes the imported instant, whatever day the user set");
+		assertEquals(EDITED_DAY, exported.atZone(ZoneOffset.UTC).toLocalDate(),
+			"the export writes the day the user set, not the day of the imported instant");
 	}
 
 	@Test
