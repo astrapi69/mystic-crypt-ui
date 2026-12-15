@@ -138,8 +138,10 @@ Prompt triggers: "release new version", "new release".
      (the plugin set in `install.xml` must match the Makefile `plugins:` list). It ends with
      `make sbom` (#1110), which writes the CycloneDX SBOM of what the installer ships,
      `build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`, next to the installer: the host's
-     runtime modules and, of the two plugin builds that bundle jars, the modules their zips carry
-     under `lib/`, joined by `scripts/sbom.py`, which refuses on a jar no component accounts for.
+     runtime modules and, of the two plugin builds that bundle jars, the modules of the jars their zips
+     carry, joined by `scripts/sbom.py`. Every `.jar` entry of a plugin zip, wherever it lies (not only
+     under `lib/`), needs a component of that name and version whose SHA-256 is the jar's; a jar without
+     one, a component that names no SHA-256 and a module described with two different hashes make it refuse.
    - **the maintainer signs the installer after the checksums are written**, with the release key
      (#1108); only he does, no agent touches the key:
      `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
@@ -164,10 +166,16 @@ Prompt triggers: "release new version", "new release".
      or `make sbom`, and the signature of an earlier file is none for the new one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
-     signature by the release key. The SBOM beside it is checked the same way (#1110): the file is
-     there, its `.asc` is a good signature by the release key, and it names every module the application
-     jar is packed from and every jar of the plugin zips in the installer, and no module the installer
-     does not carry. Verifying before the checksums verifies a file that is
+     signature by the release key. The SBOM beside it has no checksum files: its `.asc` is the only thing
+     that protects it (#1110). verify-installer checks that the file is there, that its `.asc` is a good
+     signature by the release key, that its main component is `mystic-crypt-ui` of the version being
+     checked, and that it names exactly the modules (group, artifact, version) the application jar lists
+     in its `runtime-versions.txt`, the jars of the plugin zips in the installer (by file name and
+     SHA-256) and those plugins, no more and no fewer. What it does not check: the application jar is one
+     jar into which the host's libraries are merged, so their names and versions are compared with the
+     list the build wrote, never their bytes, and the SBOM's hashes of them are taken as the plugin wrote
+     them; a non-jar binary in a plugin zip and the contents of a jar inside another jar are not looked at;
+     the licences in the SBOM are the CycloneDX plugin's reading of the POMs, not checked here. Verifying before the checksums verifies a file that is
      then replaced: `checksumInstaller` depends on `izPackCreateInstaller`, which re-runs and
      rewrites the jar (measured 2026-09-07: 81743356 bytes verified, 81743359 bytes shipped).
      `make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs these checks and the
