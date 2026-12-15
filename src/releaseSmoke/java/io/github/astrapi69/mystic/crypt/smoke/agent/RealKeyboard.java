@@ -34,6 +34,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.JComponent;
 import javax.swing.JPasswordField;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
@@ -92,7 +93,52 @@ final class RealKeyboard
 		}
 	}
 
-	private static void giveFocusTo(final Robot robot, final JTextComponent field)
+	/**
+	 * Presses a key chord such as {@code ctrl+c} on the X display, through {@code xdotool key}, in
+	 * a component that has the keyboard focus first. {@code --clearmodifiers}: a modifier the robot
+	 * left pressed does not change the chord
+	 *
+	 * @param robot
+	 *            the robot of the scenarios, which gives the component the keyboard focus
+	 * @param component
+	 *            the component, which is showing and enabled
+	 * @param chord
+	 *            the chord in xdotool's notation
+	 */
+	static void press(final Robot robot, final JComponent component, final String chord)
+	{
+		giveFocusTo(robot, component);
+		try
+		{
+			Process xdotool = new ProcessBuilder("xdotool", "key", "--clearmodifiers", chord)
+				.redirectErrorStream(true).start();
+			boolean ended = xdotool.waitFor(XDOTOOL_SECONDS, TimeUnit.SECONDS);
+			if (!ended)
+			{
+				xdotool.destroyForcibly();
+				throw new IllegalStateException(
+					"xdotool did not end within " + XDOTOOL_SECONDS + " seconds");
+			}
+			if (xdotool.exitValue() != 0)
+			{
+				throw new IllegalStateException("xdotool key " + chord + " exited with "
+					+ xdotool.exitValue() + ": "
+					+ new String(xdotool.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+			}
+		}
+		catch (IOException failed)
+		{
+			throw new IllegalStateException("xdotool could not be run", failed);
+		}
+		catch (InterruptedException interrupted)
+		{
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("interrupted while xdotool pressed " + chord,
+				interrupted);
+		}
+	}
+
+	private static void giveFocusTo(final Robot robot, final JComponent field)
 	{
 		Window window = GuiActionRunner.execute(() -> SwingUtilities.getWindowAncestor(field));
 		SwingSteps.waitUntil("the field " + field.getName() + " is enabled",
@@ -114,7 +160,7 @@ final class RealKeyboard
 	}
 
 	/** Where the keyboard focus is, for the message of a step that failed for want of it */
-	private static String focusState(final JTextComponent field)
+	private static String focusState(final JComponent field)
 	{
 		return GuiActionRunner.execute(() -> {
 			KeyboardFocusManager manager = KeyboardFocusManager.getCurrentKeyboardFocusManager();

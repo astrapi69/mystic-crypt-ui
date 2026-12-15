@@ -113,6 +113,26 @@ final class SmokeScenarios implements Runnable
 					new LockedScenario(robot, report, plan).run();
 					endThroughTheMenu(robot);
 					break;
+				case SmokePlan.UPGRADE_WRITE :
+					scenario = "S6";
+					new UpgradeScenario(robot, report, plan).writeWithThePreviousRelease();
+					endThroughTheMenu(robot);
+					break;
+				case SmokePlan.UPGRADE_OPEN :
+					scenario = "S7";
+					new UpgradeScenario(robot, report, plan).openWhatThePreviousReleaseWrote();
+					endThroughTheMenu(robot);
+					break;
+				case SmokePlan.UPGRADE_REOPEN :
+					scenario = "S7";
+					new UpgradeScenario(robot, report, plan).openAgainAfterTheRestart();
+					endThroughTheMenu(robot);
+					break;
+				case SmokePlan.LOOK :
+					scenario = "S8";
+					new LookScenario(robot, report, plan).run();
+					endThroughTheMenu(robot);
+					break;
 				default :
 					throw new IllegalStateException(
 						"the release smoke knows no scenario " + plan.scenario());
