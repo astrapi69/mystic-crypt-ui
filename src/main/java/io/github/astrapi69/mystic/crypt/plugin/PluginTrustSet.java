@@ -27,9 +27,8 @@ package io.github.astrapi69.mystic.crypt.plugin;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 /**
  * The public keys a host trusts to sign plugin zips, handed to {@link PluginZipTrust} so that a
@@ -37,15 +36,20 @@ import java.util.stream.Collectors;
  * <p>
  * Each entry is a certificate (the armored public key, with the binding of its subkeys) and the
  * full fingerprint of the one signing key that is pinned: a signature counts only when it was made
- * by exactly that key, not by another subkey of the same primary key. An empty set trusts nothing.
+ * by exactly that key, not by another subkey of the same primary key, and the pin of one entry
+ * counts for its own certificate only. An empty set trusts nothing.
  *
  * @param keys
  *            the trusted entries; copied, never null
  */
 public record PluginTrustSet(List<Key> keys) {
 
-	/** A full fingerprint: 40 hexadecimal digits for a version 4 key, 64 for a version 6 key */
-	private static final Pattern FULL_FINGERPRINT = Pattern.compile("[0-9A-F]{40}|[0-9A-F]{64}");
+	/**
+	 * A full fingerprint as typed, spaces removed: an optional {@code 0x}, then 40 hexadecimal
+	 * digits for a version 4 key or 64 for a version 6 key, in US-ASCII and either case
+	 */
+	private static final Pattern FULL_FINGERPRINT = Pattern
+		.compile("(?:0[xX])?([0-9A-Fa-f]{40}|[0-9A-Fa-f]{64})");
 
 	/** The set that trusts nothing: every zip is judged as not trusted against it */
 	public static final PluginTrustSet EMPTY = new PluginTrustSet(List.of());
@@ -83,16 +87,6 @@ public record PluginTrustSet(List<Key> keys) {
 	}
 
 	/**
-	 * The pinned signing fingerprints of all entries, in upper case hex
-	 *
-	 * @return the fingerprints
-	 */
-	Set<String> pinnedSigningFingerprints()
-	{
-		return keys.stream().map(Key::signingKeyFingerprint).collect(Collectors.toSet());
-	}
-
-	/**
 	 * One trusted key: the armored certificate and the full fingerprint of its pinned signing key
 	 *
 	 * @param armoredCertificate
@@ -125,15 +119,16 @@ public record PluginTrustSet(List<Key> keys) {
 
 		private static String normalized(final String typed)
 		{
-			String digits = typed.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
-			digits = digits.startsWith("0X") ? digits.substring(2) : digits;
-			if (!FULL_FINGERPRINT.matcher(digits).matches())
+			// matched before the upper case: Unicode turns letters outside US-ASCII, the ligature
+			// ff among them, into hex digits
+			Matcher digits = FULL_FINGERPRINT.matcher(typed.replaceAll("\\s", ""));
+			if (!digits.matches())
 			{
 				throw new IllegalArgumentException(
 					"the pinned fingerprint is not a full one: it has "
 						+ "40 or 64 hexadecimal digits, spaces allowed; a key ID is too short to name a key");
 			}
-			return digits;
+			return digits.group(1).toUpperCase(Locale.ROOT);
 		}
 	}
 }

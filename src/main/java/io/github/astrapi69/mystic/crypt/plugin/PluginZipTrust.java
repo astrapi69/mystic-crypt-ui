@@ -28,8 +28,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
@@ -41,11 +44,21 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
  * {@code docs/decisions/plugin-api-and-zip-trust-2026-11-20.md}).
  * <p>
  * Whether a signature is valid is mystic-crypt's judgement ({@link OpenPgpSignatures}, Bouncy
- * Castle underneath); this class adds the pin of the one signing key, the zip's SHA-256 and the
- * names of the cases. It fails closed: a missing, empty, corrupt or invalid signature, an empty
- * trust set and a key that is not pinned each give a verdict that is not
- * {@linkplain PluginZipVerdict#trusted() trusted}, never an exception to be read as "nothing
- * found". Only a zip that cannot be read at all throws, since there is nothing to judge then.
+ * Castle underneath); this class adds the pin of one signing key per trusted certificate, the zip's
+ * SHA-256 and the names of the cases. Each entry of the trust set is checked on its own, against
+ * its own certificate alone: a pin counts only for the certificate it stands beside, and a zip with
+ * several signatures is trusted when one of them is by the pinned key of an entry. It fails closed:
+ * a missing, empty, corrupt or invalid signature, an empty trust set and a key that is not pinned
+ * each give a verdict that is not {@linkplain PluginZipVerdict#trusted() trusted}, never an
+ * exception to be read as "nothing found". Only a zip that cannot be read at all throws, since
+ * there is nothing to judge then.
+ * <p>
+ * Two limits. The library answers with the first valid signature it finds for one certificate, so
+ * of two signatures by two subkeys of the same certificate, one that is not pinned before the
+ * pinned one makes the zip not pinned: a refusal, never a wrongful trust. And the zip is read once
+ * for its SHA-256 and once per entry for its signature, so a verdict holds for the file as it was
+ * read: a process with the user's rights that replaces the zip in between, or before it is loaded,
+ * is outside what this check defends, as the decision record states.
  * <p>
  * Nothing here loads, unpacks or copies a zip, and no Swing type appears.
  */
@@ -65,10 +78,18 @@ public final class PluginZipTrust
 	 * @param zip
 	 *            the plugin zip
 	 * @return the path the signature is expected at, which may not exist
+	 * @throws IllegalArgumentException
+	 *             when the path names no file, as a root does
 	 */
 	public static Path signatureOf(final Path zip)
 	{
-		return zip.resolveSibling(zip.getFileName() + SIGNATURE_SUFFIX);
+		Path name = zip.getFileName();
+		if (name == null)
+		{
+			throw new IllegalArgumentException(
+				zip + " names no file, so no signature lies beside it");
+		}
+		return zip.resolveSibling(name + SIGNATURE_SUFFIX);
 	}
 
 	/**
@@ -99,35 +120,48 @@ public final class PluginZipTrust
 		{
 			return refused(Outcome.CANNOT_BE_CHECKED, zip, sha256, "no key is trusted");
 		}
-		OpenPgpSignatureCheck check;
-		try
+		List<AnswerOfOneKey> answers = new ArrayList<>();
+		for (PluginTrustSet.Key key : trust.keys())
 		{
-			check = verified(zip, signature, trust);
+			AnswerOfOneKey answer = answerOf(zip, signature, key);
+			if (answer.isPinned())
+			{
+				return signedBy(Outcome.SIGNED_BY_TRUSTED_KEY, answer.check(), zip, sha256, "");
+			}
+			answers.add(answer);
 		}
-		catch (IOException cannotBeChecked)
-		{
-			return refused(Outcome.CANNOT_BE_CHECKED, zip, sha256, cannotBeChecked.getMessage());
-		}
-		return judged(check, zip, sha256, trust);
+		return judged(answers, zip, sha256);
 	}
 
-	private static PluginZipVerdict judged(final OpenPgpSignatureCheck check, final Path zip,
-		final String sha256, final PluginTrustSet trust)
+	/**
+	 * The verdict over the answers of all entries when none is pinned: the most telling answer
+	 * decides, as {@link AnswerOfOneKey#rank()} orders them, the first entry among equals
+	 */
+	private static PluginZipVerdict judged(final List<AnswerOfOneKey> answers, final Path zip,
+		final String sha256)
 	{
-		if (!check.valid())
+		AnswerOfOneKey telling = answers.stream()
+			.sorted(Comparator.comparingInt(AnswerOfOneKey::rank)).findFirst().orElseThrow();
+		OpenPgpSignatureCheck check = telling.check();
+		if (check == null)
 		{
-			return new PluginZipVerdict(Outcome.SIGNATURE_NOT_VALID, zip, sha256, check.reason(),
-				check.primaryKeyFingerprint(), check.signingKeyFingerprint(), check.userIds());
+			return refused(Outcome.CANNOT_BE_CHECKED, zip, sha256, telling.cannotBeChecked());
 		}
-		if (!trust.pinnedSigningFingerprints().contains(check.signingKeyFingerprint()))
+		if (check.valid())
 		{
-			return new PluginZipVerdict(Outcome.SIGNING_KEY_NOT_PINNED, zip, sha256,
+			return signedBy(Outcome.SIGNING_KEY_NOT_PINNED, check, zip, sha256,
 				"the signature is valid, but made by the key " + check.signingKeyFingerprint()
-					+ ", which is not the pinned signing key",
-				check.primaryKeyFingerprint(), check.signingKeyFingerprint(), check.userIds());
+					+ ", which is not the pinned signing key");
 		}
-		return new PluginZipVerdict(Outcome.SIGNED_BY_TRUSTED_KEY, zip, sha256, "",
-			check.primaryKeyFingerprint(), check.signingKeyFingerprint(), check.userIds());
+		return refused(Outcome.SIGNATURE_NOT_VALID, zip, sha256, check.reason());
+	}
+
+	/** A verdict that names the signer, which only a signature that verified may do */
+	private static PluginZipVerdict signedBy(final Outcome outcome,
+		final OpenPgpSignatureCheck check, final Path zip, final String sha256, final String reason)
+	{
+		return new PluginZipVerdict(outcome, zip, sha256, reason, check.primaryKeyFingerprint(),
+			check.signingKeyFingerprint(), check.userIds());
 	}
 
 	private static PluginZipVerdict refused(final Outcome outcome, final Path zip,
@@ -136,24 +170,84 @@ public final class PluginZipTrust
 		return new PluginZipVerdict(outcome, zip, sha256, reason, "", "", List.of());
 	}
 
+	private static AnswerOfOneKey answerOf(final Path zip, final Path signature,
+		final PluginTrustSet.Key key)
+	{
+		try
+		{
+			return new AnswerOfOneKey(key, verifiedAgainst(zip, signature, key), "");
+		}
+		catch (IOException cannotBeChecked)
+		{
+			return new AnswerOfOneKey(key, null, Objects.toString(cannotBeChecked.getMessage(),
+				cannotBeChecked.getClass().getSimpleName()));
+		}
+	}
+
 	/**
-	 * The library's answer for the zip against the certificates of the trust set, which are written
-	 * to a key file of their own for the call because the library reads keys from a file
+	 * The library's answer for the zip against the certificate of one entry alone, written to a key
+	 * file of its own for the call because the library reads keys from a file. A message that names
+	 * that file names the certificate instead: the file is gone when the reason is read
 	 */
-	private static OpenPgpSignatureCheck verified(final Path zip, final Path signature,
-		final PluginTrustSet trust) throws IOException
+	private static OpenPgpSignatureCheck verifiedAgainst(final Path zip, final Path signature,
+		final PluginTrustSet.Key key) throws IOException
 	{
 		Path keyFile = Files.createTempFile("plugin-trust-", ".asc");
 		try
 		{
-			String certificates = String.join("\n",
-				trust.keys().stream().map(PluginTrustSet.Key::armoredCertificate).toList());
-			Files.writeString(keyFile, certificates + "\n", StandardCharsets.UTF_8);
+			Files.writeString(keyFile, key.armoredCertificate() + "\n", StandardCharsets.UTF_8);
 			return OpenPgpSignatures.verifyDetached(zip, signature, keyFile);
+		}
+		catch (IOException cannotBeChecked)
+		{
+			String message = Objects.toString(cannotBeChecked.getMessage(),
+				cannotBeChecked.getClass().getSimpleName());
+			throw new IOException(message.replace(keyFile.toString(), "the trusted certificate"),
+				cannotBeChecked);
 		}
 		finally
 		{
 			Files.deleteIfExists(keyFile);
+		}
+	}
+
+	/**
+	 * The answer for one entry of the trust set
+	 *
+	 * @param key
+	 *            the entry
+	 * @param check
+	 *            the library's check against the entry's certificate, null when it could not be
+	 *            made
+	 * @param cannotBeChecked
+	 *            why the check could not be made, empty when it was
+	 */
+	private record AnswerOfOneKey(PluginTrustSet.Key key, OpenPgpSignatureCheck check,
+		String cannotBeChecked) {
+
+		/** Whether the signature is valid and made by the key pinned beside this certificate */
+		boolean isPinned()
+		{
+			return check != null && check.valid()
+				&& check.signingKeyFingerprint().equals(key.signingKeyFingerprint());
+		}
+
+		/**
+		 * How telling the answer is when no entry is pinned, the lowest the most: 0 a valid
+		 * signature by a key that is not pinned, 1 a signature by a key of this certificate that
+		 * does not verify, 2 a check that could not be made, 3 a signature by none of its keys
+		 */
+		int rank()
+		{
+			if (check == null)
+			{
+				return 2;
+			}
+			if (check.valid())
+			{
+				return 0;
+			}
+			return check.primaryKeyFingerprint().isEmpty() ? 3 : 1;
 		}
 	}
 }

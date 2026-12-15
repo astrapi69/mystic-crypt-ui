@@ -30,7 +30,8 @@ import java.util.Objects;
 
 /**
  * What {@link PluginZipTrust} found out about a plugin zip: which case holds, the SHA-256 of the
- * zip, and the key that signed it where there is one (#1093).
+ * zip, and the key that signed it where its signature verified (#1093). A signature that does not
+ * verify names no signer, since what it claims about its maker is not proven.
  * <p>
  * Only {@link Outcome#SIGNED_BY_TRUSTED_KEY} lets a zip load; every other outcome is not trusted
  * ({@link #trusted()}), so a case added later is refused until a caller opts it in.
@@ -45,13 +46,14 @@ import java.util.Objects;
  *            why the zip is not trusted, in one sentence without a full stop; empty for a trusted
  *            zip and for a zip without a signature file
  * @param primaryKeyFingerprint
- *            the full fingerprint of the signer's primary key in upper case hex; empty when no
- *            trusted key signed
+ *            the full fingerprint of the signer's primary key in upper case hex; empty unless the
+ *            signature verified ({@link Outcome#SIGNED_BY_TRUSTED_KEY},
+ *            {@link Outcome#SIGNING_KEY_NOT_PINNED})
  * @param signingKeyFingerprint
- *            the full fingerprint of the key that made the signature, in upper case hex; empty when
- *            no trusted key signed
+ *            the full fingerprint of the key that made the signature, in upper case hex; empty
+ *            unless the signature verified
  * @param userIds
- *            the user IDs of the signer's key; empty when no trusted key signed
+ *            the user IDs of the signer's key; empty unless the signature verified
  */
 public record PluginZipVerdict(Outcome outcome, Path zip, String sha256, String reason,
 	String primaryKeyFingerprint, String signingKeyFingerprint, List<String> userIds) {
@@ -69,8 +71,9 @@ public record PluginZipVerdict(Outcome outcome, Path zip, String sha256, String 
 		 */
 		SIGNATURE_NOT_VALID,
 		/**
-		 * the signature is valid for a trusted certificate but made by another key than the pinned
-		 * one, for example another subkey of the same primary key
+		 * the signature is valid for a trusted certificate but made by another key than the one
+		 * pinned beside that certificate, for example another subkey of the same primary key, or a
+		 * key that only another entry pins
 		 */
 		SIGNING_KEY_NOT_PINNED,
 		/**

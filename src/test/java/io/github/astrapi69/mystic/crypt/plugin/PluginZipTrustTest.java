@@ -38,6 +38,7 @@ import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -134,7 +135,7 @@ class PluginZipTrustTest
 	}
 
 	@Test
-	@DisplayName("a zip changed after it was signed does not verify, and the verdict still names the key")
+	@DisplayName("a zip changed after it was signed does not verify, and the verdict names no signer, since nothing verified")
 	void judge_tamperedZip_isNotValid() throws Exception
 	{
 		sign(trustedKey, zipBytes);
@@ -144,9 +145,68 @@ class PluginZipTrustTest
 
 		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome());
 		assertTrue(verdict.reason().contains("does not match the file"), verdict.reason());
-		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey),
-			verdict.signingKeyFingerprint());
+		assertEquals("", verdict.primaryKeyFingerprint());
+		assertEquals("", verdict.signingKeyFingerprint());
+		assertEquals(List.of(), verdict.userIds());
 		assertEquals(sha256Of(Files.readAllBytes(zip)), verdict.sha256());
+	}
+
+	@Test
+	@DisplayName("a pin counts only beside its own certificate: another entry that pins this certificate's signing key does not make its signature trusted")
+	void judge_pinBesideAnotherCertificate_isNotTrusted() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+		OpenPGPKey other = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("other <other@example.invalid>");
+		PluginTrustSet crossed = PluginTrustSet.of(
+			new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(trustedKey),
+				ThrowawayOpenPgpKeys.fingerprintOf(trustedKey)),
+			new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(other),
+				ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey)));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, crossed);
+
+		assertEquals(Outcome.SIGNING_KEY_NOT_PINNED, verdict.outcome());
+		assertFalse(verdict.trusted());
+	}
+
+	@Test
+	@DisplayName("of two signatures, the one by the pinned key of a trusted certificate counts, though the first is valid and by a key that is not pinned")
+	void judge_secondSignatureByAPinnedKey_isTrusted() throws Exception
+	{
+		OpenPGPKey second = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("second <second@example.invalid>");
+		Files
+			.writeString(
+				PluginZipTrust.signatureOf(zip), ThrowawayOpenPgpKeys.sign(trustedKey, zipBytes)
+					+ "\n" + ThrowawayOpenPgpKeys.sign(second, zipBytes),
+				StandardCharsets.US_ASCII);
+		PluginTrustSet both = PluginTrustSet.of(
+			new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(trustedKey),
+				ThrowawayOpenPgpKeys.fingerprintOf(trustedKey)),
+			new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(second),
+				ThrowawayOpenPgpKeys.signingFingerprintOf(second)));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, both);
+
+		assertEquals(Outcome.SIGNED_BY_TRUSTED_KEY, verdict.outcome(), verdict.reason());
+		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(second),
+			verdict.signingKeyFingerprint());
+	}
+
+	@Test
+	@DisplayName("a trusted certificate that cannot be read is named as such, not by the temporary file the check wrote it to")
+	void judge_unreadableCertificate_reasonNamesNoTemporaryFile() throws Exception
+	{
+		sign(trustedKey, zipBytes);
+		PluginTrustSet unreadable = PluginTrustSet.of(new PluginTrustSet.Key(
+			"this is no certificate", ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey)));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, unreadable);
+
+		assertEquals(Outcome.CANNOT_BE_CHECKED, verdict.outcome());
+		assertFalse(verdict.reason().contains("plugin-trust-"), verdict.reason());
+		assertTrue(verdict.reason().contains("the trusted certificate"), verdict.reason());
 	}
 
 	@Test
@@ -250,14 +310,13 @@ class PluginZipTrustTest
 				"the signer's primary key is revoked"));
 	}
 
-	@ParameterizedTest(name = "a primary key {0} keeps the zip it signed before trusted, and not one it signed after")
+	@ParameterizedTest(name = "a key {0} keeps the zip it signed before trusted, and not one it signed after")
 	@MethodSource("revocationsThatCountFromTheirTimeOn")
-	void judge_primaryKeyRevokedFromNowOn_trustsWhatItSignedBefore_notAfter(
-		final String description, final byte reason) throws Exception
+	void judge_revokedFromThenOn_trustsWhatItSignedBefore_notAfter(final String description,
+		final Revocation revocation, final String expectedReason) throws Exception
 	{
 		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
-		OpenPGPKey revokedKey = ThrowawayOpenPgpKeys.revoked(trustedKey, reason,
-			now.minus(1, ChronoUnit.HOURS));
+		OpenPGPKey revokedKey = revocation.of(trustedKey, now.minus(1, ChronoUnit.HOURS));
 		PluginTrustSet revokedTrust = trustSetOf(revokedKey);
 
 		signAt(revokedKey, zipBytes, now.minus(2, ChronoUnit.HOURS));
@@ -269,13 +328,28 @@ class PluginZipTrustTest
 		assertTrue(before.trusted());
 		assertEquals(Outcome.SIGNATURE_NOT_VALID, after.outcome(), description);
 		assertFalse(after.trusted());
-		assertEquals("the signer's primary key is revoked", after.reason());
+		assertEquals(expectedReason, after.reason());
 	}
 
 	static Stream<Arguments> revocationsThatCountFromTheirTimeOn()
 	{
-		return Stream.of(Arguments.of("superseded", RevocationReasonTags.KEY_SUPERSEDED),
-			Arguments.of("retired", RevocationReasonTags.KEY_RETIRED));
+		return Stream.of(
+			Arguments.of("whose primary key was superseded",
+				(Revocation)(key, at) -> ThrowawayOpenPgpKeys.revoked(key,
+					RevocationReasonTags.KEY_SUPERSEDED, at),
+				"the signer's primary key is revoked"),
+			Arguments.of("whose primary key was retired",
+				(Revocation)(key, at) -> ThrowawayOpenPgpKeys.revoked(key,
+					RevocationReasonTags.KEY_RETIRED, at),
+				"the signer's primary key is revoked"),
+			Arguments.of("whose signing subkey was superseded",
+				(Revocation)(key, at) -> ThrowawayOpenPgpKeys.withRevokedSigningSubkey(key,
+					RevocationReasonTags.KEY_SUPERSEDED, at),
+				"the subkey that signed is revoked"),
+			Arguments.of(
+				"whose signing subkey was retired", (Revocation)(key, at) -> ThrowawayOpenPgpKeys
+					.withRevokedSigningSubkey(key, RevocationReasonTags.KEY_RETIRED, at),
+				"the subkey that signed is revoked"));
 	}
 
 	@Test
@@ -314,6 +388,22 @@ class PluginZipTrustTest
 	{
 		assertEquals(directory.resolve("demo-plugin-1.0.0.zip.asc"),
 			PluginZipTrust.signatureOf(zip));
+	}
+
+	@Test
+	@DisplayName("a path without a file name, such as a root, has no signature beside it")
+	void signatureOf_pathWithoutAFileName_isRefused()
+	{
+		assertThrows(IllegalArgumentException.class,
+			() -> PluginZipTrust.signatureOf(directory.getRoot()));
+	}
+
+	@Test
+	@DisplayName("a pinned fingerprint of letters that turn into hex digits only in upper case is refused: the ligature ff becomes FF")
+	void key_fingerprintOfLettersOutsideAscii_isRefused()
+	{
+		assertThrows(IllegalArgumentException.class,
+			() -> new PluginTrustSet.Key("-----BEGIN PGP PUBLIC KEY BLOCK-----", "ﬀ".repeat(20)));
 	}
 
 	@ParameterizedTest(name = "the pinned fingerprint \"{0}\" is not a full one")
