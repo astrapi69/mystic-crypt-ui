@@ -416,8 +416,11 @@ prerequisite builds every plugin zip; `createAllDependendiesJar -PcreateIzPackIn
 with the keystore's passwords from `scripts/with-signing-passwords.sh`, cleans and builds the
 fat jar and signs it; `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
 the installer and then writes its `.sha256` and `.sha512` files next to it; and `make sbom`, which
-writes the SBOM of the release beside it (see "The SBOM of a release" in `docs/development.md`). What the
-installer step reads from `build`:
+writes the SBOM of the release beside it (see "The SBOM of a release" in `docs/development.md`). The SBOM
+has no checksum files, its signature is its only protection, and what `verify-installer` can compare with the
+installer has a limit: the application jar merges the host's libraries into one jar, so their names and versions
+are compared with the list the build writes into it and their bytes never are; only the jars of the plugin zips
+are compared by SHA-256. What the installer step reads from `build`:
 
 - `build/resources/main/...`, that is a completed `processResources`, for the launchers,
   the desktop entry and the icon;

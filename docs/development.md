@@ -269,14 +269,16 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
 2. `scripts/sbom.py join` makes one document of them. `bundled` resolves transitively and names more than a zip
    carries, in other versions too (Bouncy Castle 1.86 where the installer ships 1.87), so of a plugin's document it
    keeps only the components whose jar the zip holds: a jar `<name>-<version>.jar` (or with a classifier) is the one of
-   the component of that name and version, and when the component names a SHA-256 the jar's bytes must have it. Every
+   the component of that name and version, and the component must name a SHA-256 that the jar's bytes have. Every
    shipped plugin is a component of its own with the modules it carries among its dependencies. The join refuses, naming
    the file, a jar no component accounts for, a zip with jars and no SBOM, a missing input and a CycloneDX version it
    does not know (1.6 and 1.7 are known).
 3. `scripts/verify-installer.sh` checks the result against the installer: the SBOM and its `.asc` are there, the `.asc`
    is a good signature by the release key, and the SBOM names exactly the modules in the application jar's
    `META-INF/mystic-crypt-ui/runtime-versions.txt` and the jars of the plugin zips in the installer, and the same plugins
-   (`scripts/sbom.py check`).
+   (`scripts/sbom.py check`), and that its main component is the version being checked. A jar of a plugin zip is the
+   one of a component only when the component names its SHA-256. The host's libraries are merged into the one application
+   jar, so they are compared by name and version only, never by bytes.
 
 Two documents of one commit differ in `serialNumber` and `metadata.timestamp`; the timestamp is one of the minimum
 elements of an SBOM (NTIA, 2021) and stays. Nothing compares the SBOM with another build's, since it is no part of a jar
