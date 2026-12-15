@@ -107,7 +107,7 @@ class AnExpiryEditedAfterAnImportIsExportedTest
 		File keePassFile = new File(directory, "source.kdbx");
 		byte[] password = TestPasswords.throwaway().getBytes(StandardCharsets.UTF_8);
 		KdbxDatabase source = new KdbxDatabase();
-		KdbxEntry sourceEntry = source.newEntry("expires-" + System.nanoTime());
+		KdbxEntry sourceEntry = (KdbxEntry)source.newEntry("expires-" + System.nanoTime());
 		sourceEntry.setExpires(true);
 		sourceEntry.setExpiryTime(IMPORTED_EXPIRY);
 		source.getRootGroup().addEntry(sourceEntry);
