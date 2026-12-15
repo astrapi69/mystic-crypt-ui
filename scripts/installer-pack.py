@@ -8,10 +8,15 @@ order and takes those that are zip archives:
       and fails unless its manifest names Implementation-Version <version>
   installer-pack.py plugins <installer>
       prints the plugin.id of every plugin zip in pack-plugins, one per line, and fails when there is none
+  installer-pack.py plugin-zips <installer> <directory>
+      writes every plugin zip in pack-plugins to <directory>/<plugin.id>.zip and prints the paths, one per line; fails
+      when there is none, when two zips name one plugin.id or when a plugin.id is no file name (#1110)
 
 Run it with python3 -I. It exits with the reason on standard error when the installer is not what it should be.
 """
 import io
+import os
+import re
 import sys
 import zipfile
 import zlib
@@ -86,13 +91,41 @@ def plugins(installer):
         print(plugin)
 
 
+def plugin_zips(installer, directory):
+    found = {}
+    for chunk in archives(installer, "pack-plugins"):
+        with open_zip(io.BytesIO(chunk), "a zip in pack-plugins") as candidate:
+            if "plugin.properties" not in candidate.namelist():
+                continue
+            properties = candidate.read("plugin.properties").decode("utf-8", "replace")
+        ids = [line.split("=", 1)[1].strip() for line in properties.splitlines() if line.startswith("plugin.id=")]
+        if len(ids) != 1:
+            sys.exit(f"a plugin zip in pack-plugins names {len(ids)} plugin.id")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", ids[0]):
+            sys.exit(f"a plugin zip in pack-plugins names the plugin.id {ids[0]}, which is no file name")
+        if ids[0] in found:
+            sys.exit(f"two plugin zips in pack-plugins name the plugin.id {ids[0]}")
+        found[ids[0]] = chunk
+    if not found:
+        sys.exit("no plugin zip (a zip holding plugin.properties) in resources/packs/pack-plugins")
+    os.makedirs(directory, exist_ok=True)
+    for plugin, chunk in found.items():
+        target = os.path.join(directory, plugin + ".zip")
+        with open(target, "wb") as out:
+            out.write(chunk)
+        print(target)
+
+
 def main(arguments):
     if len(arguments) == 4 and arguments[0] == "application-jar":
         application_jar(*arguments[1:])
     elif len(arguments) == 2 and arguments[0] == "plugins":
         plugins(arguments[1])
+    elif len(arguments) == 3 and arguments[0] == "plugin-zips":
+        plugin_zips(arguments[1], arguments[2])
     else:
-        sys.exit("usage: installer-pack.py application-jar <installer> <target> <version> | plugins <installer>")
+        sys.exit("usage: installer-pack.py application-jar <installer> <target> <version> | plugins <installer> "
+                 "| plugin-zips <installer> <directory>")
 
 
 if __name__ == "__main__":

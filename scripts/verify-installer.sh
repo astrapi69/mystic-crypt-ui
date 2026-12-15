@@ -8,7 +8,8 @@
 #        make verify-installer [PREVIOUS=<version>]
 #
 #   --installer   the installer to check; default build/distributions/mystic-crypt-ui-<version>-installer.jar, with
-#                 its .sha256, .sha512 and .asc next to it
+#                 its .sha256, .sha512 and .asc next to it, and the SBOM mystic-crypt-ui-<version>-sbom.cdx.json with its
+#                 .asc (#1110)
 #
 # The .asc is the maintainer's detached OpenPGP signature of the installer (#1108). It passes when it is good and made
 # by the release key (release_key below), or by one of its subkeys; scripts/release-signature.py
@@ -136,6 +137,27 @@ if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$o
     ok plugins "$(printf '%s\n' "$packed" | wc -l) in the pack, the ones install.xml and the Makefile name"
   else fail plugins "pack [$(echo $packed)], install.xml [$(echo $install_plugins)], Makefile [$(echo $makefile_plugins)]"; fi
 else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
+
+# The SBOM of the release (#1110) lies beside the installer, signed by the same key, and names exactly the modules the
+# application jar is packed from, the jars of the plugin zips in the installer and those plugins, no more and no fewer
+check_sbom() {
+  local zip
+  local -a plugin_arguments=()
+  python3 -I "$scripts/installer-pack.py" plugin-zips "$installer" "$out/plugin-zips" > "$out/plugin-zips.txt" 2> "$out/sbom.txt" || return 1
+  while IFS= read -r zip; do plugin_arguments+=(--plugin "$zip"); done < "$out/plugin-zips.txt"
+  python3 -I "$scripts/sbom.py" check "$sbom" --version "$version" --application-jar "$app" "${plugin_arguments[@]}" > "$out/sbom-check.txt" 2>> "$out/sbom.txt"
+}
+sbom="$dir/mystic-crypt-ui-$version-sbom.cdx.json"
+if [ ! -f "$sbom" ]; then fail sbom "no $(basename "$sbom") next to the installer"
+elif needs_app sbom; then
+  if check_sbom; then ok sbom "$(sed -e 's/^ok [^ ]*: //' "$out/sbom-check.txt")"
+  else fail sbom "$(tr '\n' ' ' < "$out/sbom.txt")"; fi
+fi
+if [ ! -f "$sbom" ]; then fail "sbom openpgp" "no $(basename "$sbom") next to the installer"
+elif [ ! -f "$sbom.asc" ]; then fail "sbom openpgp" "no $(basename "$sbom").asc next to the SBOM"
+elif python3 -I "$scripts/release-signature.py" verify "$sbom" "$sbom.asc" "$release_key" > "$out/sbom-openpgp.txt" 2>&1
+then ok "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"
+else fail "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"; fi
 
 if needs_app "jar tests"; then
   JAVA_HOME="$JAVA_HOME" ./gradlew test --rerun --tests '*.RuntimeDependenciesTest' --tests '*.SharedLibraryFilesTest' \

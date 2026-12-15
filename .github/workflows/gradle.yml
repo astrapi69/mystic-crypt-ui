@@ -207,6 +207,36 @@ jobs:
         # forced run, so a result restored from the build cache cannot pass for a run
         if: ${{ inputs.force && !inputs.dependency-updates }}
         run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/test
+      - name: Build the SBOM of the release (release gate only)
+        # What make izpack-installer ends with, without the installer a runner cannot build (#1110): the CycloneDX
+        # Gradle plugin, applied by gradle/sbom.init.gradle, writes the host's and the two bundling plugin builds'
+        # documents, and scripts/sbom.py joins them with the plugin zips make plugins built above. A jar no component
+        # accounts for, or an input missing, fails the step, so a broken SBOM shows here and not at the release. The
+        # file is uploaded and its numbers stand in the summary; the check against the installer runs in
+        # verify-installer, on the real one
+        if: ${{ inputs.force && !inputs.dependency-updates }}
+        run: |
+          make sbom
+          sbom="$(ls build/distributions/mystic-crypt-ui-*-sbom.cdx.json)"
+          python3 -I - "$sbom" <<'SUMMARY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          import sys
+
+          document = json.load(open(sys.argv[1], encoding="utf-8"))
+          libraries = [c for c in document["components"] if not c["bom-ref"].startswith("plugin:")]
+          plugins = [c for c in document["components"] if c["bom-ref"].startswith("plugin:")]
+          licensed = sum(1 for c in libraries if c.get("licenses"))
+          print(f"{sys.argv[1]}: CycloneDX {document['specVersion']}, {len(libraries)} components, {licensed} with a licence, "
+                f"{len(plugins)} plugins, {len(document['dependencies'])} dependency entries")
+          SUMMARY
+      - name: Upload the SBOM (release gate only)
+        if: ${{ inputs.force && !inputs.dependency-updates }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: build/distributions/mystic-crypt-ui-*-sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Check for unused dependencies
         # Fails on a declared dependency nothing uses, in the host and in every plugin build
         # (gradle/dependency-analysis.gradle, gradle/plugin-dependency-analysis.gradle). It reads the classes the

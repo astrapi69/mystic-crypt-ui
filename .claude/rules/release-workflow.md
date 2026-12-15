@@ -78,7 +78,9 @@ Prompt triggers: "release new version", "new release".
      `test --rerun` and Spotless (license header since #686, plugin builds since #666); e2e.yml
      runs `-PreleaseGate e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun`, the property
      taking in the vault of 10,000 entries in the window, which no other run starts, and fails when
-     that test left no result (#1112). The plugins are in the gate
+     that test left no result (#1112). Forced, gradle.yml also builds the SBOM once (`make sbom`, the
+     artifact `sbom`, #1110), so a join that cannot account for a jar fails the gate and not the release;
+     the SBOM is checked against the installer only in verify-installer, below. The plugins are in the gate
      since #333: `./gradlew build` never built them, so the 54 end-to-end tests that
      install one skipped while the gate read green. Since #319 the four suites are DISJOINT source
      sets, each with its own cache key. Of the tasks the plain `./gradlew build` of the former local
@@ -133,7 +135,13 @@ Prompt triggers: "release new version", "new release".
      `git rev-parse HEAD` is the `headSha` of all four gate runs, without the tests the gate ran
      there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
-     (the plugin set in `install.xml` must match the Makefile `plugins:` list).
+     (the plugin set in `install.xml` must match the Makefile `plugins:` list). It ends with
+     `make sbom` (#1110), which writes the CycloneDX SBOM of what the installer ships,
+     `build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`, next to the installer: the host's
+     runtime modules and, of the two plugin builds that bundle jars, the modules of the jars their zips
+     carry, joined by `scripts/sbom.py`. Every `.jar` entry of a plugin zip, wherever it lies (not only
+     under `lib/`), needs a component of that name and version whose SHA-256 is the jar's; a jar without
+     one, a component that names no SHA-256 and a module described with two different hashes make it refuse.
    - **the maintainer signs the installer after the checksums are written**, with the release key
      (#1108); only he does, no agent touches the key:
      `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
@@ -147,9 +155,27 @@ Prompt triggers: "release new version", "new release".
      8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
      7C97 10E2 BD8D`; anything else stops the release. Any later build of the installer writes a new
      file (next point): it needs a new signature, and verify-installer fails until it has one.
+   - **the maintainer signs the SBOM after the installer**, with the same key and the same command
+     shape (#1110); only he does, no agent touches the key:
+     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
+     writes `mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc` next to it, and at once
+     `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
+     prints the same `Good signature from`, `Primary key fingerprint` and `Subkey fingerprint` as for the
+     installer; anything else stops the release. Every run of `make sbom` writes a new file, with a new
+     serial number and a new timestamp, so the SBOM is signed after the last run of `make izpack-installer`
+     or `make sbom`, and the signature of an earlier file is none for the new one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
-     signature by the release key. Verifying before the checksums verifies a file that is
+     signature by the release key. The SBOM beside it has no checksum files: its `.asc` is the only thing
+     that protects it (#1110). verify-installer checks that the file is there, that its `.asc` is a good
+     signature by the release key, that its main component is `mystic-crypt-ui` of the version being
+     checked, and that it names exactly the modules (group, artifact, version) the application jar lists
+     in its `runtime-versions.txt`, the jars of the plugin zips in the installer (by file name and
+     SHA-256) and those plugins, no more and no fewer. What it does not check: the application jar is one
+     jar into which the host's libraries are merged, so their names and versions are compared with the
+     list the build wrote, never their bytes, and the SBOM's hashes of them are taken as the plugin wrote
+     them; a non-jar binary in a plugin zip and the contents of a jar inside another jar are not looked at;
+     the licences in the SBOM are the CycloneDX plugin's reading of the POMs, not checked here. Verifying before the checksums verifies a file that is
      then replaced: `checksumInstaller` depends on `izPackCreateInstaller`, which re-runs and
      rewrites the jar (measured 2026-09-07: 81743356 bytes verified, 81743359 bytes shipped).
      `make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs these checks and the
@@ -193,11 +219,11 @@ Prompt triggers: "release new version", "new release".
    `../_work/`:
 
    ```bash
-   gh release create RELEASE-X.Y.Z --draft --verify-tag --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc
+   gh release create RELEASE-X.Y.Z --draft --verify-tag --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc <sbom> <sbom>.asc
    ```
 
-   It uploads the installer, the checksum files `make izpack-installer` writes next to it AND the signature of
-   step 5. Checksums on the same page do not reveal a replaced installer, since whoever can replace
+   It uploads six files: the installer, the checksum files `make izpack-installer` writes next to it, the
+   signature of step 5, and the SBOM with its signature (#1110). Checksums on the same page do not reveal a replaced installer, since whoever can replace
    it can replace them too; the signature does, once its key is compared with the fingerprint
    SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
    of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
@@ -206,7 +232,7 @@ Prompt triggers: "release new version", "new release".
      Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
      at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
      still running, the last until 13:06:20 UTC;
-   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the four files,
+   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the six files,
      each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
      INSTALLER=<that directory>/mystic-crypt-ui-X.Y.Z-installer.jar` passed (the second run of step 5).

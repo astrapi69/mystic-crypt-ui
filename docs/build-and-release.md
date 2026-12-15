@@ -411,12 +411,16 @@ installer build with a missing-file error.
 
 ### What the installer needs in place
 
-`make izpack-installer` runs three steps (the target in the `Makefile`): its `plugins`
+`make izpack-installer` runs four steps (the target in the `Makefile`): its `plugins`
 prerequisite builds every plugin zip; `createAllDependendiesJar -PcreateIzPackInstaller=true`,
 with the keystore's passwords from `scripts/with-signing-passwords.sh`, cleans and builds the
-fat jar and signs it; and `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
-the installer and then writes its `.sha256` and `.sha512` files next to it. What the installer
-step reads from `build`:
+fat jar and signs it; `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
+the installer and then writes its `.sha256` and `.sha512` files next to it; and `make sbom`, which
+writes the SBOM of the release beside it (see "The SBOM of a release" in `docs/development.md`). The SBOM
+has no checksum files, its signature is its only protection, and what `verify-installer` can compare with the
+installer has a limit: the application jar merges the host's libraries into one jar, so their names and versions
+are compared with the list the build writes into it and their bytes never are; only the jars of the plugin zips
+are compared by SHA-256. What the installer step reads from `build`:
 
 - `build/resources/main/...`, that is a completed `processResources`, for the launchers,
   the desktop entry and the icon;
@@ -504,10 +508,10 @@ double build with `gh workflow run reproducible-build.yml --ref develop`, and th
 Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
-the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
+the maintainer sign it and the SBOM beside it with the release key (`gpg --armor --detach-sign`, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
 `make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
-with the installer, its checksums and its signature, published once every run of the tagged commit is green and
+with the installer, its checksums, its signature, the SBOM and its signature, published once every run of the tagged commit is green and
 the installer downloaded from the draft passed `verify-installer` again (release-workflow.md, step 8).
 
 ### Two things to know before you tag
