@@ -52,7 +52,8 @@ names the key and gives the commands.
 Check the installer only after `make izpack-installer` has finished, against the file the
 checksums describe: running `checksumInstaller` runs `izPackCreateInstaller`, which writes the
 jar anew. For a release the maintainer then signs that file, `gpg --armor --detach-sign` with the
-release key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
+release key's signing subkey, named in `--local-user` by its fingerprint followed by `!` so that gpg
+cannot choose another subkey of the same key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
 PREVIOUS=<last release>` runs the checks of a release on it: that it opens as an archive, both
 checksum files, the `.asc` as a good signature by the release key, the application jar's signer
 equal to the previous release's, and more. An installer without an `.asc`, such as a developer
