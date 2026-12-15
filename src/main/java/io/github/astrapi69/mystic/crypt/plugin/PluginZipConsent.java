@@ -44,6 +44,12 @@ import java.util.regex.Pattern;
  * of each, kept in a file of the directory the caller gives (#1093). Consent holds for that SHA-256
  * only; a changed zip has another one and asks again.
  * <p>
+ * That directory is the application's configuration directory, beside {@code settings.json}, and
+ * never the plugins directory (the maintainer's decision of 2026-12-15): Install from Zip and the
+ * unpacking at the start write only into the plugins directory, so neither writes a consent, and a
+ * zip copied there by hand brings none with it. The record holds for the application whichever
+ * vault is open, and for the command line, which loads plugins without one.
+ * <p>
  * The file {@value #FILE_NAME} is plain US-ASCII text with {@code \n} line ends, and this is its
  * whole format (version 1):
  *
@@ -97,7 +103,8 @@ public final class PluginZipConsent
 	 * The consent record kept in the given directory
 	 *
 	 * @param directory
-	 *            the directory of the file, which need not exist yet
+	 *            the directory of the file, which need not exist yet: the application's
+	 *            configuration directory, not the plugins directory
 	 * @return the record
 	 */
 	public static PluginZipConsent in(final Path directory)

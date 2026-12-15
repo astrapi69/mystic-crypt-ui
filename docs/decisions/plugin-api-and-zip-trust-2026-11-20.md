@@ -28,6 +28,17 @@ Decided by the maintainer on 2026-12-10 (comment on #1093), each as the recommen
 5. The allow-list inside the vault (2.7): signatures first; the list becomes an optional field of the 9.0 format later,
    nothing changes in MCRDB2, and the field joins the scope of #865 when it is specified.
 
+Decided by the maintainer on 2026-12-15 (comment on #1093):
+
+6. The place of the consent record: the application's configuration directory, beside `settings.json` and outside
+   `plugins/` (`~/.config/mystic-crypt-ui/plugin-zip-consent.txt` in an installed application). Install from Zip and the
+   unpacking at the start write only into `plugins/`, so neither writes the consent, and a zip copied into `plugins/` by hand
+   brings none with it. The record holds for the application whichever vault is open, and for `--cli`, which loads plugins
+   without a vault; the sign-in runs before the plugins load, but they stay loaded when another vault is opened later. The
+   limit of item 2 stays: a program running as the user can write that directory too; the authenticated list is item 5.
+7. The format of the consent record as built in the first slice (below). Tests for a zip signed by a revoked and by an expired
+   signing key come before the wiring.
+
 Built in the first slice (#1093, the support layer, nothing wired into loading or the dialog; no behaviour of the application
 changes):
 
@@ -42,7 +53,7 @@ changes):
   counts as trusted; the verdict also carries the zip's SHA-256 (lower case hex, the same checksum #998 records). A zip that is
   no readable file is an `IOException`, not a verdict.
 - `PluginZipConsent` keeps the SHA-256 of each zip the user accepted although no trusted key signed it. Format, version 1:
-  the file `plugin-zip-consent.txt` in a directory the caller gives (the writable plugins directory later), US-ASCII, `\n` line
+  the file `plugin-zip-consent.txt` in a directory the caller gives (the configuration directory, item 6), US-ASCII, `\n` line
   ends; the first line is `mystic-crypt-ui plugin zip consent v1`, then one lower case SHA-256 (64 hex digits) per line, the
   last line ends with `\n`; at most 1000 entries and 131072 bytes. Anything else (another header or version, a line that is no
   SHA-256, no final line end, a byte outside US-ASCII, a larger file) makes the file corrupt, and a corrupt file counts as no
