@@ -98,7 +98,7 @@ final class LookScenario
 	private JMenuBar menuBar()
 	{
 		Collection<JMenuBar> found = robot.finder()
-			.findAll(new GenericTypeMatcher<JMenuBar>(JMenuBar.class, true)
+			.findAll(new GenericTypeMatcher<JMenuBar>(JMenuBar.class, false)
 			{
 				@Override
 				protected boolean isMatching(final JMenuBar candidate)
