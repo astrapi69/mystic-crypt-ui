@@ -508,7 +508,8 @@ double build with `gh workflow run reproducible-build.yml --ref develop`, and th
 Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
-the maintainer sign it and the SBOM beside it with the release key (`gpg --armor --detach-sign`, #1108, #1110) and
+the maintainer sign it and the SBOM beside it with the release key's signing subkey, named by its fingerprint and `!`
+(`gpg --armor --detach-sign --local-user`, the command in release-workflow.md step 5, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
 `make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
 with the installer, its checksums, its signature, the SBOM and its signature, published once every run of the tagged commit is green and
