@@ -247,14 +247,26 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       `EntryEditing.copyOf`) and `PropertiesPanelProtectedValuesTest#theMaskIsTheSameWhateverTheLength`
       (the cases "an empty value", "one character", "the words of a wallet", "ten thousand
       characters"; the lethenon wallet is built in memory there, not opened through the dialog);
-      manual only: a lethenon wallet's words opened through the dialog, since the lethenon plugin
-      and its tests belong to the session ccw (TS-0008)
+      in the installed release by
+      `ReleaseSmokeUpgradeTest#aProtectedValueIsMaskedInTheCandidate` (scenario S7: the KeePassXC
+      entry the previous release imported through File > Import, read in the candidate installed
+      over it; the Properties table of the real Edit Crypt Entry dialog shows `********` for the
+      protected field and `bar` for the plain one), against the latest published release in
+      `e2e.yml` after every merge and every night; manual only: a lethenon wallet's words opened
+      through the dialog, since the lethenon plugin and its tests belong to the session ccw
+      (TS-0008); against the release candidate manual only until the release run of #1004
+      installs it
 - [ ] TC-0051 Select and copy the masked row: what arrives on the clipboard is the mask, not
       the value. - automated by `PropertiesPanelProtectedValuesTest#theCopyOfAMaskedRow_putsTheMaskOnTheClipboard`
       (the table's own transfer handler into a clipboard of the test's own) and
       `AProtectedPropertyOfAnImportedEntryIsMaskedInTheEditDialogUiTest#theTableOfTheEditDialogMasksTheProtectedValue` (the real dialog's table
-      copied through its transfer handler into a clipboard of the test's own); manual only: Ctrl+C on the desktop's
-      clipboard, which no test touches
+      copied through its transfer handler into a clipboard of the test's own); in the installed
+      release by `ReleaseSmokeUpgradeTest#copyingTheMaskedRowCopiesTheMask` (scenario S7: the row
+      selected, Ctrl+C pressed through `xdotool` on the build's display, the clipboard of the
+      application's JVM read: the name, a tab and `********`), against the latest published release
+      in `e2e.yml`; manual only: Ctrl+C on the desktop's own clipboard (Wayland, the desktop's
+      clipboard manager), which Xvfb does not have, and the release candidate until the release run
+      of #1004 installs it
 - [ ] TC-0052 Open the property in the edit dialog: it opens masked and shows the value only
       on request. - automated by
       `AProtectedPropertyOfAnImportedEntryIsMaskedInTheEditDialogUiTest#thePropertyDialogOpensTheProtectedValueMaskedAndShowsItOnRequest`
@@ -602,9 +614,17 @@ The canonical inventory is the `plugins:` target in the Makefile.
       (case "8.14": the previous release's fixture signs in through the dialog),
       `VaultOfEightFourteenOpensTest#aVaultOfEightFourteen_opens_withItsKeyValuePairProperty`
       and `WhatEightFourteenStoresOpensTest#anEntryEightFourteenImportedFromKeePass_opensAsEightFourteenReadsIt`
-      (at model level); a real database of the previous release manual only (it holds data and
-      shapes no fixture has; the fixture is rewritten from the new previous release at each
-      release)
+      (at model level); in the installed releases by
+      `ReleaseSmokeUpgradeTest#aDatabaseOfThePreviousReleaseOpensInTheCandidate` (scenarios S6 and
+      S7: the release before the latest is installed and writes a database through its own windows,
+      a folder with two entries and a KeePass import, the latest release is installed over that
+      installation and signs in to it in the same profile; every folder, entry, custom field and
+      attachment read in both is identical), against the latest published release and the one
+      before it in `e2e.yml` after every merge and every night; against the release candidate
+      manual only until the release run of #1004 installs it, and a real database of the previous
+      release manual only (it holds data and shapes no run writes; the fixtures of
+      `compat/vaults` are written by fixed old releases, not by the previous one, and stay for
+      the model-level cases above)
 
 ## TS-0016 The command line
 
@@ -624,7 +644,14 @@ On a COPY of a real vault created with an earlier release, never the original.
       entry, save, lock, unlock, close, reopen; a SHA-256 per entry over all fields,
       attachments and properties after the unlock and after the reopen); opening and migrating
       other fixture vaults: `VaultsOfEightWithAKeyFileSignInUiTest#aVaultOfEight_withAKeyFile_signsIn_andIsSavedInThisVersionsFormat`
-      and `LegacyDatabaseMigrationUiTest#anOldDatabaseOpensAndMigratesWhenItIsSaved`; the
+      and `LegacyDatabaseMigrationUiTest#anOldDatabaseOpensAndMigratesWhenItIsSaved`; in the
+      installed candidate on the database the previous release wrote by
+      `ReleaseSmokeUpgradeTest#aChangeSurvivesSaveLockUnlockAndAReopen` (scenario S7: title and
+      password of one entry changed, File > Save, File > Lock workspace and the unlock, then
+      the application ended and a new process signed in; the reader's dump of every folder and
+      entry after the unlock and after the reopen equals the dump before with that one entry's
+      line replaced), against the latest published release and the one before it in `e2e.yml`;
+      against the release candidate manual only until the release run of #1004 installs it; the
       chain on a real vault manual only
 
 ## TS-0018 The start (release smoke)
@@ -649,9 +676,15 @@ covers #1075 as it covers the other changes of 8.16).
       `CreateNewDatabaseUiTest#createFirstDatabaseThroughNewFlowAndSignIn` (a throwaway home
       without a configuration directory, New..., sign in) and
       `SignInDialogBuiltOnTheEventThreadUiTest#theLookIsSwitchedOnTheEventThreadBeforeTheDialogExists`
-      (the event thread builds the dialog); that the dialog is on the screen, in the default look
-      and the process starts cleanly from a configuration directory that really does not exist:
-      manual only (the harness's home exists before the start)
+      (the event thread builds the dialog); in the installed release by
+      `ReleaseSmokeTest#aFirstStartInAProfileThatDoesNotExistComesUpInTheDefaultLook` (scenario
+      S8: a home whose `.config/mystic-crypt-ui` does not exist, the installed launcher, the
+      sign-in dialog in `FlatLightLaf` with every UI class it reports drawn by FlatLaf, a database
+      made through New..., the main window in the same look, no window with "error" in its title
+      showing, and no line with "Exception" in the application's output), against the latest
+      published release in `e2e.yml` after every merge and every night; against the release
+      candidate manual only until the release run of #1004 installs it; that the dialog is on a
+      real screen: manual only (Xvfb has no real screen)
 - [ ] TC-0181 Start with a saved FlatLaf look: choose View > Look and Feel > FlatLaf Dark, end
       the application, start it again, and repeat with FlatLaf Light. The sign-in dialog and,
       after signing in, the main window come up in that look from the first paint; no window,
@@ -661,8 +694,17 @@ covers #1075 as it covers the other changes of 8.16).
       `LookAndFeelMenuChoiceSurvivesRestartUiTest#theLookChosenInTheViewMenu_isTheLookTheNextStartApplies`
       (case "FlatLaf Dark", a start in a JVM of its own applies it) and
       `LookAndFeelSurvivesRestartUiTest#theLookChosenInTheSettingsIsStillActiveAfterARestart`;
-      the look as painted, on a real screen, with the installed application, and FlatLaf Light as
-      a saved look: manual only (no test drives it, and a mixed look is a thing to see)
+      in the installed release by
+      `ReleaseSmokeTest#aLookChosenInTheViewMenuIsTheLookOfTheNextStart` (scenario S8: one start
+      per look, each chosen in View > Look and Feel and applied by the next start, FlatLaf Dark,
+      FlatLaf Light, Nimbus and Metal in turn; at each start the sign-in dialog and the main
+      window report the look and feel class and the UI classes of a button, the menu bar and the
+      tree, which all have to come from the package of that look, the windows showing hold none
+      with "error" in its title and the output holds no "Exception"), against the latest
+      published release in `e2e.yml`; against the release candidate manual only until the release
+      run of #1004 installs it; the look as painted, on a real screen, with the installed
+      application: manual only (a mixed look is a thing to see; the test reads classes, not
+      pixels)
 - [ ] TC-0182 Start with a saved JDK look: choose View > Look and Feel > Nimbus, end the
       application, start it again, and repeat with Metal. The sign-in dialog and the main
       window come up in that look, nothing mixes looks, no error. Nimbus is the case that
@@ -670,8 +712,10 @@ covers #1075 as it covers the other changes of 8.16).
       `LookAndFeelMenuChoiceSurvivesRestartUiTest#theLookChosenInTheViewMenu_isTheLookTheNextStartApplies`
       (case "Nimbus": the forked JVM applies the class at the start, the window itself is not
       looked at) and `SignInDialogBuiltOnTheEventThreadUiTest#theLookIsSwitchedOnTheEventThreadBeforeTheDialogExists`
-      (FlatLaf Dark only); the Nimbus and Metal sign-in dialog and main window as painted, and
-      Metal as a saved look: manual only. Of the two JDK looks that share a class, "Metal"
+      (FlatLaf Dark only); the same installed-release test as TC-0181, which saves and restarts
+      with Nimbus and with Metal and finds the sign-in dialog and the main window in each, every
+      UI class from the package of the look; the Nimbus and Metal windows as painted: manual
+      only. Of the two JDK looks that share a class, "Metal"
       (Steel, grey) and "Ocean" (blue), each comes back as it was picked: the settings keep the
       theme beside the look (#1065, automated: `MetalThemeIsSavedTest`)
 - [ ] TC-0183 Start through the installer's menu entry: install the built installer (TC-0150),

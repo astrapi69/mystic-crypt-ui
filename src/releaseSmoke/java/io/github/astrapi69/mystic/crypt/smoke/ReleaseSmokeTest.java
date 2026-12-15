@@ -317,7 +317,8 @@ class ReleaseSmokeTest
 		Path profile = user.resolve(PROFILE);
 		boolean profileBefore = Files.exists(profile);
 
-		Run run = run("first-start", lookPlan(user.resolve("first-start.mcrdb"), ""), user);
+		Run run = run("first-start",
+			lookPlan(user.resolve("first-start.mcrdb"), TestPasswords.throwaway(), ""), user);
 
 		run.assertEnded();
 		List<String> seen = run.seen("S8");
@@ -338,6 +339,7 @@ class ReleaseSmokeTest
 	{
 		Path user = Files.createDirectory(home.resolve("looks-user"));
 		Path database = user.resolve("looks.mcrdb");
+		String masterSecret = TestPasswords.throwaway();
 		List<LookData> chosen = LookData.CHOICES;
 		for (int start = 0; start <= chosen.size(); start++)
 		{
@@ -345,7 +347,8 @@ class ReleaseSmokeTest
 			LookData next = start < chosen.size() ? chosen.get(start) : null;
 			String name = "look-" + start;
 
-			Run run = run(name, lookPlan(database, next == null ? "" : next.menuText()), user);
+			Run run = run(name,
+				lookPlan(database, masterSecret, next == null ? "" : next.menuText()), user);
 
 			run.assertEnded();
 			List<String> seen = run.seen("S8");
@@ -366,12 +369,13 @@ class ReleaseSmokeTest
 	 * The plan of S8: the database in the profile of the start, which the first start creates, and
 	 * the look to choose, none for an empty text
 	 */
-	private static Properties lookPlan(final Path database, final String lookChoice)
+	private static Properties lookPlan(final Path database, final String masterSecret,
+		final String lookChoice)
 	{
 		Properties plan = new Properties();
 		plan.setProperty(SmokePlan.SCENARIO, SmokePlan.LOOK);
 		plan.setProperty(SmokePlan.DATABASE, database.toString());
-		plan.setProperty(SmokePlan.MASTER_SECRET, TestPasswords.throwaway());
+		plan.setProperty(SmokePlan.MASTER_SECRET, masterSecret);
 		if (!lookChoice.isEmpty())
 		{
 			plan.setProperty(SmokePlan.LOOK_CHOICE, lookChoice);
