@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 import io.github.astrapi69.mystic.crypt.plugin.PluginTrustSet;
 
 /**
- * The file of the throwaway keys a development build trusts for plugin zips: US-ASCII text with
+ * The file of the throwaway keys a development build trusts for plugin zips: UTF-8 text with
  * {@code \n} line ends, in the configuration directory beside the plugins directory. Version 1:
  *
  * <pre>
@@ -69,7 +69,7 @@ public final class DevelopmentTrustFile
 
 	private static final String BLOCK_END = "-----END PGP PUBLIC KEY BLOCK-----";
 
-	private static final Pattern ARMOR_LINE = Pattern.compile("[\\x20-\\x7E]*");
+	private static final Pattern ARMOR_LINE = Pattern.compile("[^\\p{Cntrl}]*");
 
 	private static final Logger LOGGER = Logger.getLogger(DevelopmentTrustFile.class.getName());
 
@@ -97,8 +97,7 @@ public final class DevelopmentTrustFile
 			text.append(key.armoredCertificate().strip().replace("\r\n", "\n")).append('\n');
 		}
 		Files.createDirectories(configurationDirectory);
-		Files.writeString(configurationDirectory.resolve(FILE_NAME), text,
-			StandardCharsets.US_ASCII);
+		Files.writeString(configurationDirectory.resolve(FILE_NAME), text, StandardCharsets.UTF_8);
 	}
 
 	/**
@@ -121,7 +120,7 @@ public final class DevelopmentTrustFile
 			{
 				return damaged(file, "it is no regular file or is too large");
 			}
-			return parse(Files.readAllLines(file, StandardCharsets.US_ASCII), file);
+			return parse(Files.readAllLines(file, StandardCharsets.UTF_8), file);
 		}
 		catch (IOException | RuntimeException unreadable)
 		{
@@ -152,7 +151,7 @@ public final class DevelopmentTrustFile
 				String line = lines.get(index++);
 				if (!ARMOR_LINE.matcher(line).matches())
 				{
-					return damaged(file, "a certificate block holds a byte that is not text");
+					return damaged(file, "a certificate block holds a control character");
 				}
 				block.append(line).append('\n');
 				closed = BLOCK_END.equals(line);

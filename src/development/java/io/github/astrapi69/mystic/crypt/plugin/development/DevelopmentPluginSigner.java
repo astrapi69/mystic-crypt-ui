@@ -104,8 +104,12 @@ public final class DevelopmentPluginSigner
 	 */
 	public PluginTrustSet.Key trustedKey() throws IOException
 	{
-		return new PluginTrustSet.Key(key.toCertificate().toAsciiArmoredString(), HexFormat.of()
-			.withUpperCase().formatHex(signingKey().getPGPPublicKey().getFingerprint()));
+		// line ends as the trust file writes them, whatever the platform's line separator is, so
+		// that the key read back from the file equals the key written to it
+		String certificate = key.toCertificate().toAsciiArmoredString().strip().replace("\r\n",
+			"\n") + "\n";
+		return new PluginTrustSet.Key(certificate, HexFormat.of().withUpperCase()
+			.formatHex(signingKey().getPGPPublicKey().getFingerprint()));
 	}
 
 	/**
