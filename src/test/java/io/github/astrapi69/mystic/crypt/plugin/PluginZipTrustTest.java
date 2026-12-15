@@ -35,11 +35,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.bouncycastle.bcpg.sig.RevocationReasonTags;
+import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.api.OpenPGPKey;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -213,6 +217,89 @@ class PluginZipTrustTest
 			Arguments.of("larger than the library reads", new byte[1024 * 1024 + 1]));
 	}
 
+	@ParameterizedTest(name = "a zip signed an hour before {0} is not trusted, and the reason is the library's")
+	@MethodSource("revocationsThatCountForEverySignature")
+	void judge_signedBeforeARevocationThatCountsForEverySignature_isNotTrusted(
+		final String description, final Revocation revocation, final String expectedReason)
+		throws Exception
+	{
+		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+		OpenPGPKey revokedKey = revocation.of(trustedKey, now.minus(1, ChronoUnit.HOURS));
+		signAt(revokedKey, zipBytes, now.minus(2, ChronoUnit.HOURS));
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trustSetOf(revokedKey));
+
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome(), description);
+		assertFalse(verdict.trusted());
+		assertEquals(expectedReason, verdict.reason());
+	}
+
+	static Stream<Arguments> revocationsThatCountForEverySignature()
+	{
+		return Stream.of(
+			Arguments.of("its signing subkey was revoked as compromised",
+				(Revocation)(key, at) -> ThrowawayOpenPgpKeys.withRevokedSigningSubkey(key,
+					RevocationReasonTags.KEY_COMPROMISED, at),
+				"the subkey that signed is revoked"),
+			Arguments.of("its primary key was revoked as compromised",
+				(Revocation)(key, at) -> ThrowawayOpenPgpKeys.revoked(key,
+					RevocationReasonTags.KEY_COMPROMISED, at),
+				"the signer's primary key is revoked"),
+			Arguments.of("its primary key was revoked without a reason",
+				(Revocation)ThrowawayOpenPgpKeys::revokedWithoutAReason,
+				"the signer's primary key is revoked"));
+	}
+
+	@ParameterizedTest(name = "a primary key {0} keeps the zip it signed before trusted, and not one it signed after")
+	@MethodSource("revocationsThatCountFromTheirTimeOn")
+	void judge_primaryKeyRevokedFromNowOn_trustsWhatItSignedBefore_notAfter(
+		final String description, final byte reason) throws Exception
+	{
+		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+		OpenPGPKey revokedKey = ThrowawayOpenPgpKeys.revoked(trustedKey, reason,
+			now.minus(1, ChronoUnit.HOURS));
+		PluginTrustSet revokedTrust = trustSetOf(revokedKey);
+
+		signAt(revokedKey, zipBytes, now.minus(2, ChronoUnit.HOURS));
+		PluginZipVerdict before = PluginZipTrust.judge(zip, revokedTrust);
+		signAt(revokedKey, zipBytes, now.minus(30, ChronoUnit.MINUTES));
+		PluginZipVerdict after = PluginZipTrust.judge(zip, revokedTrust);
+
+		assertEquals(Outcome.SIGNED_BY_TRUSTED_KEY, before.outcome(), before.reason());
+		assertTrue(before.trusted());
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, after.outcome(), description);
+		assertFalse(after.trusted());
+		assertEquals("the signer's primary key is revoked", after.reason());
+	}
+
+	static Stream<Arguments> revocationsThatCountFromTheirTimeOn()
+	{
+		return Stream.of(Arguments.of("superseded", RevocationReasonTags.KEY_SUPERSEDED),
+			Arguments.of("retired", RevocationReasonTags.KEY_RETIRED));
+	}
+
+	@Test
+	@DisplayName("a signing subkey that expired keeps the zip it signed before trusted, and not one it signed after")
+	void judge_signingSubkeyExpired_trustsWhatItSignedBefore_notAfter() throws Exception
+	{
+		Instant made = Instant.now().truncatedTo(ChronoUnit.SECONDS).minus(10, ChronoUnit.DAYS);
+		OpenPGPKey expiringKey = ThrowawayOpenPgpKeys.ed25519WithExpiringSigningSubkey(
+			"plugins <plugins@example.invalid>", made, ChronoUnit.DAYS.getDuration().toSeconds());
+		PluginTrustSet expiringTrust = trustSetOf(expiringKey);
+
+		signAt(expiringKey, zipBytes, made.plus(1, ChronoUnit.HOURS));
+		PluginZipVerdict before = PluginZipTrust.judge(zip, expiringTrust);
+		signAt(expiringKey, zipBytes, made.plus(2, ChronoUnit.DAYS));
+		PluginZipVerdict after = PluginZipTrust.judge(zip, expiringTrust);
+
+		assertEquals(Outcome.SIGNED_BY_TRUSTED_KEY, before.outcome(), before.reason());
+		assertTrue(before.trusted());
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, after.outcome());
+		assertFalse(after.trusted());
+		assertEquals("the subkey that signed had expired on " + made.plus(1, ChronoUnit.DAYS)
+			+ ", before the signature was made", after.reason());
+	}
+
 	@Test
 	@DisplayName("a zip that is not a file is no verdict at all but an error")
 	void judge_missingZip_throws()
@@ -266,6 +353,20 @@ class PluginZipTrustTest
 	{
 		Files.writeString(PluginZipTrust.signatureOf(zip),
 			ThrowawayOpenPgpKeys.sign(key, signedBytes), StandardCharsets.US_ASCII);
+	}
+
+	private void signAt(final OpenPGPKey key, final byte[] signedBytes, final Instant created)
+		throws Exception
+	{
+		Files.writeString(PluginZipTrust.signatureOf(zip),
+			ThrowawayOpenPgpKeys.signAt(key, signedBytes, created), StandardCharsets.US_ASCII);
+	}
+
+	/** A revocation of a key at a given time, as the cases of a parameterized test give it */
+	@FunctionalInterface
+	interface Revocation
+	{
+		OpenPGPKey of(OpenPGPKey key, Instant revokedAt) throws PGPException;
 	}
 
 	private static byte[] aPluginZip() throws IOException
