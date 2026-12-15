@@ -6,6 +6,7 @@
 # io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::expiryTimeOf
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::expiryTimeOf
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | historyOf | NegateConditionalsMutator | negated conditional
