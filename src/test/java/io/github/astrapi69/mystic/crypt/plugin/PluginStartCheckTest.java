@@ -29,11 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -316,6 +318,156 @@ class PluginStartCheckTest
 		assertEquals("unsigned-plugin-1.0.0.zip",
 			report.notLoaded().getFirst().zip().getFileName().toString());
 		assertTrue(report.statusOfDirectory(PluginArchives.directoryOf(signed)).isPresent());
+	}
+
+	@Test
+	@DisplayName("a zip swapped after it was judged is not what is unpacked: the directory holds the content that was judged")
+	void run_zipSwappedAfterJudging_unpacksWhatWasJudged() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(plugins, "signed-plugin", "judged");
+		signer.sign(zip);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent, judgedZip -> {
+			try
+			{
+				PluginZipFixtures.zipOf(plugins, "signed-plugin", "swapped");
+			}
+			catch (IOException failed)
+			{
+				throw new UncheckedIOException(failed);
+			}
+		});
+
+		assertEquals(Standing.SIGNED, onlyStatusOf(report).standing());
+		assertEquals("judged",
+			Files.readString(plugins.resolve("signed-plugin-1.0.0/classes/payload.txt")),
+			"what runs is what the signature covers");
+	}
+
+	@Test
+	@DisplayName("a directory that became a link to another place is refused, whatever its digest record says, and the link is left alone")
+	void run_directoryThatIsALink_isRefused() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(plugins, "signed-plugin", "genuine");
+		signer.sign(zip);
+		PluginStartCheck.run(plugins, trust, consent);
+		Path directory = PluginArchives.directoryOf(zip);
+		Path elsewhere = Files.createDirectories(configuration.resolve("elsewhere"));
+		Files.writeString(elsewhere.resolve("plugin.properties"),
+			"plugin.id=signed-plugin\nplugin.version=1.0.0\n");
+		String digestOfAnEmptyTree = PluginDirectoryDigest
+			.of(Files.createDirectories(configuration.resolve("empty")));
+		deleteTree(directory);
+		linkOrSkip(directory, elsewhere);
+		Files.writeString(PluginArchives.filesRecordOf(directory), digestOfAnEmptyTree + "\n");
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		ZipStatus status = onlyStatusOf(report);
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals("UNSAFE_DIRECTORY", status.reason().name());
+		assertEquals(List.of(), report.loadableDirectories());
+		assertTrue(Files.isSymbolicLink(directory), "the link is not followed or removed");
+		assertTrue(Files.isRegularFile(elsewhere.resolve("plugin.properties")));
+	}
+
+	@Test
+	@DisplayName("a directory that holds a link anywhere is refused, though its digest record was rewritten to match")
+	void run_directoryWithALinkInside_isRefused() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(plugins, "signed-plugin", "genuine");
+		signer.sign(zip);
+		PluginStartCheck.run(plugins, trust, consent);
+		Path directory = PluginArchives.directoryOf(zip);
+		Path elsewhere = Files.createDirectories(configuration.resolve("elsewhere"));
+		linkOrSkip(directory.resolve("classes/link"), elsewhere);
+		Files.writeString(PluginArchives.filesRecordOf(directory),
+			PluginDirectoryDigest.of(directory) + "\n");
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		ZipStatus status = onlyStatusOf(report);
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals("UNSAFE_DIRECTORY", status.reason().name());
+		assertEquals(List.of(), report.loadableDirectories());
+	}
+
+	@Test
+	@DisplayName("a zip whose directory name is the name of another zip's digest record is refused together with that zip")
+	void run_zipNamedLikeADigestRecord_isRefusedWithTheOtherOne() throws Exception
+	{
+		Path plain = PluginZipFixtures.zipNamed(plugins, "x-1.0.0.zip", "x-plugin", "plain");
+		signer.sign(plain);
+		Path clashing = PluginZipFixtures.zipNamed(plugins, "x-1.0.0.files.zip", "y-plugin",
+			"clashing");
+		signer.sign(clashing);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(2, report.notLoaded().size(), report.zips().toString());
+		assertEquals("NAME_CLASH", report.notLoaded().getFirst().reason().name());
+		assertEquals(List.of(), report.loadableDirectories());
+		assertFalse(Files.exists(PluginArchives.directoryOf(plain)), "nothing was unpacked");
+		assertFalse(Files.exists(PluginArchives.directoryOf(clashing)), "nothing was unpacked");
+	}
+
+	@Test
+	@DisplayName("a zip whose directory name ends in .files loads when no other zip claims a name of it")
+	void run_zipWithADotFilesName_loadsWhenAlone() throws Exception
+	{
+		Path alone = PluginZipFixtures.zipNamed(plugins, "x-1.0.0.files.zip", "y-plugin", "alone");
+		signer.sign(alone);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(Standing.SIGNED, onlyStatusOf(report).standing());
+		assertEquals(List.of(PluginArchives.directoryOf(alone)), report.loadableDirectories());
+	}
+
+	@Test
+	@DisplayName("two zips that differ only in the case of .zip map onto one directory and are both refused")
+	void run_zipAndZipInCapitals_areBothRefused() throws Exception
+	{
+		Path lower = PluginZipFixtures.zipNamed(plugins, "foo-1.0.0.zip", "foo-plugin", "lower");
+		signer.sign(lower);
+		Path upper = plugins.resolve("foo-1.0.0.ZIP");
+		Files.copy(lower, upper);
+		Files.copy(PluginZipTrust.signatureOf(lower), PluginZipTrust.signatureOf(upper));
+		try (var listing = Files.list(plugins))
+		{
+			Assumptions.assumeTrue(
+				listing.filter(entry -> entry.getFileName().toString().endsWith("zip")
+					|| entry.getFileName().toString().endsWith("ZIP")).count() == 2,
+				"a file system that tells foo.zip from foo.ZIP");
+		}
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(2, report.notLoaded().size(), report.zips().toString());
+		assertEquals(List.of(), report.loadableDirectories());
+	}
+
+	private static void linkOrSkip(final Path link, final Path target)
+	{
+		try
+		{
+			Files.createSymbolicLink(link, target);
+		}
+		catch (IOException | UnsupportedOperationException | SecurityException noLinks)
+		{
+			Assumptions.abort("this file system or user cannot make symbolic links: " + noLinks);
+		}
+	}
+
+	private static void deleteTree(final Path root) throws IOException
+	{
+		try (var walk = Files.walk(root))
+		{
+			for (Path entry : walk.sorted(java.util.Comparator.reverseOrder()).toList())
+			{
+				Files.delete(entry);
+			}
+		}
 	}
 
 	private static ZipStatus onlyStatusOf(final PluginStartReport report)

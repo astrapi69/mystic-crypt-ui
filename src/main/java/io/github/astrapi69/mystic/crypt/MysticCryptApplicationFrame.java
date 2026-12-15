@@ -317,7 +317,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			"plugins");
 		pluginManager = new VerifiedPluginManager(pluginsDirectory.toPath(),
 			PluginTrust.forHost(pluginsDirectory.toPath()),
-			PluginZipConsent.in(getConfigurationDirectory().toPath()));
+			PluginZipConsent.in(PluginTrust.configurationDirectoryOf(pluginsDirectory.toPath())));
 	}
 
 	/**

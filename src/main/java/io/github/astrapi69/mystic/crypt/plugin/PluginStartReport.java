@@ -80,7 +80,17 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		/** the zip could not be read, so it could not be checked */
 		UNREADABLE,
 		/** it is verified, but its directory could not be unpacked or is in use */
-		NOT_UNPACKED
+		NOT_UNPACKED,
+		/**
+		 * the directory it was unpacked into is, or holds, a link, which unpacking never makes: it
+		 * was changed afterwards, so it is neither loaded nor touched
+		 */
+		UNSAFE_DIRECTORY,
+		/**
+		 * a name it owns (its directory, its checksum record, its digest record) is also owned by
+		 * another zip, or differs from it in case only, so neither is loaded
+		 */
+		NAME_CLASH
 	}
 
 	/**

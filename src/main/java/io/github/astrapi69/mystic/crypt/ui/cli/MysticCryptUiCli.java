@@ -169,10 +169,9 @@ public final class MysticCryptUiCli
 	 */
 	private static int executeWithThePlugins(final Path pluginsDirectory, final String... args)
 	{
-		Path configurationDirectory = pluginsDirectory.toAbsolutePath().getParent();
 		VerifiedPluginManager pluginManager = new VerifiedPluginManager(pluginsDirectory,
-			PluginTrust.forHost(pluginsDirectory), PluginZipConsent
-				.in(configurationDirectory == null ? pluginsDirectory : configurationDirectory));
+			PluginTrust.forHost(pluginsDirectory),
+			PluginZipConsent.in(PluginTrust.configurationDirectoryOf(pluginsDirectory)));
 		try
 		{
 			checkAndUnpackPluginArchives(pluginManager, pluginsDirectory);

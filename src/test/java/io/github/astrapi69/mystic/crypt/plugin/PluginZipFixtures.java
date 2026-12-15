@@ -54,7 +54,26 @@ final class PluginZipFixtures
 	static Path zipOf(final Path directory, final String id, final String content)
 		throws IOException
 	{
-		Path zip = directory.resolve(id + "-1.0.0.zip");
+		return zipNamed(directory, id + "-1.0.0.zip", id, content);
+	}
+
+	/**
+	 * As {@link #zipOf(Path, String, String)}, under a file name of the caller's choice
+	 *
+	 * @param directory
+	 *            where to write the zip
+	 * @param fileName
+	 *            the file name of the zip
+	 * @param id
+	 *            the plugin id
+	 * @param content
+	 *            what the file {@code classes/payload.txt} holds
+	 * @return the zip
+	 */
+	static Path zipNamed(final Path directory, final String fileName, final String id,
+		final String content) throws IOException
+	{
+		Path zip = directory.resolve(fileName);
 		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip)))
 		{
 			out.putNextEntry(new ZipEntry("plugin.properties"));

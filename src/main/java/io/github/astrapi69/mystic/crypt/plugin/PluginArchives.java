@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.security.NoSuchAlgorithmException;
 import java.util.logging.Level;
@@ -37,7 +38,7 @@ import org.pf4j.CompoundPluginDescriptorFinder;
 import org.pf4j.ManifestPluginDescriptorFinder;
 import org.pf4j.PluginDescriptor;
 import org.pf4j.PropertiesPluginDescriptorFinder;
-import org.pf4j.util.FileUtils;
+import org.pf4j.util.Unzip;
 
 import io.github.astrapi69.checksum.FileChecksumExtensions;
 import io.github.astrapi69.crypt.api.algorithm.HashAlgorithm;
@@ -158,15 +159,37 @@ public final class PluginArchives
 	public static Outcome unpackIfChanged(final Path zip, final boolean verifyTheDirectory)
 		throws IOException
 	{
-		String checksum = checksumOf(zip);
-		Path directory = directoryOf(zip);
+		return unpackIfChanged(zip, directoryOf(zip), verifyTheDirectory);
+	}
+
+	/**
+	 * Unpacks the given file into the given directory as {@link #unpackIfChanged(Path, boolean)}
+	 * does, reading the file named here and no other: the start check hands it a private copy of
+	 * the zip it judged, so that what is unpacked is what was judged and not a file that replaced
+	 * it in between (#1093). The checksum recorded beside the directory is the one of this file
+	 *
+	 * @param source
+	 *            the file to unpack, a plugin zip or a copy of one
+	 * @param directory
+	 *            the directory to unpack into
+	 * @param verifyTheDirectory
+	 *            whether a directory unpacked from this content but altered since, or recorded by
+	 *            an earlier release that wrote no record of its content, is unpacked again
+	 * @return what became of it
+	 * @throws IOException
+	 *             if the file cannot be read or unpacked, or a record cannot be written
+	 */
+	public static Outcome unpackIfChanged(final Path source, final Path directory,
+		final boolean verifyTheDirectory) throws IOException
+	{
+		String checksum = checksumOf(source);
 		Path record = recordOf(directory);
-		if (isUnpackedFrom(zip, directory) && (!verifyTheDirectory || isUntouched(directory)))
+		if (isUnpackedFrom(source, directory) && (!verifyTheDirectory || isUntouched(directory)))
 		{
 			return Outcome.UNCHANGED;
 		}
 		Path aside = null;
-		if (Files.exists(directory))
+		if (Files.exists(directory, LinkOption.NOFOLLOW_LINKS))
 		{
 			aside = asideOf(directory);
 			try
@@ -176,13 +199,13 @@ public final class PluginArchives
 			catch (IOException inUse)
 			{
 				LOGGER.log(Level.WARNING, inUse, () -> directory + " is in use and stays as it is"
-					+ " until the next start, which unpacks " + zip + ": " + inUse.getMessage());
+					+ " until the next start, which unpacks " + source + ": " + inUse.getMessage());
 				return Outcome.AFTER_RESTART;
 			}
 		}
 		try
 		{
-			FileUtils.expandIfZip(zip);
+			new Unzip(source.toFile(), directory.toFile()).extract();
 		}
 		catch (IOException unpacking)
 		{

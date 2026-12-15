@@ -114,4 +114,29 @@ class PluginTrustTest
 
 		assertEquals(List.of(key), trust.keys());
 	}
+
+	@Test
+	@DisplayName("the configuration directory of a plugins directory is the directory it lies in")
+	void configurationDirectoryOf_pluginsDirectory_isItsParent()
+	{
+		assertEquals(configurationDirectory,
+			PluginTrust.configurationDirectoryOf(configurationDirectory.resolve("plugins")));
+	}
+
+	@Test
+	@DisplayName("a relative plugins directory is resolved against the working directory, so the window and the command line agree")
+	void configurationDirectoryOf_relativePluginsDirectory_isMadeAbsolute()
+	{
+		assertEquals(Path.of("plugins").toAbsolutePath().getParent(),
+			PluginTrust.configurationDirectoryOf(Path.of("plugins")));
+	}
+
+	@Test
+	@DisplayName("a plugins directory with no parent is its own configuration directory")
+	void configurationDirectoryOf_root_isItself()
+	{
+		Path root = configurationDirectory.getRoot();
+
+		assertEquals(root, PluginTrust.configurationDirectoryOf(root));
+	}
 }

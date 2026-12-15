@@ -95,7 +95,21 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
 - The unpacked directory (T3): unpacking writes `<directory>.files.sha256`, the digest of what the directory holds
   (`PluginDirectoryDigest`: relative paths and file SHA-256, links not followed); at the start a directory whose digest differs
   from the record, or that has none (unpacked by an earlier release), is unpacked again from the verified zip, so it is never
-  loaded as found. A directory no verified zip stands beside is refused and named.
+  loaded as found. A directory no verified zip stands beside is refused and named. A directory that is, or holds, a link
+  (a symbolic link or a junction; unpacking makes none, so one means the directory was changed) is refused and not touched,
+  whatever its record says, since a digest counts a link by its target path and the content behind it lies outside the
+  directory. The record lies beside the directory and the digest is unkeyed: a process with the user's rights that rewrites
+  the directory and its record together is not stopped (the same-user writer of the plugins directory, a limit that stays).
+- What is unpacked is what was judged: the start copies each zip and its `.asc` once into a temporary directory of its own
+  (owner only where the file system has such), judges the copy, unpacks the copy and records the copy's SHA-256, so a zip
+  that is replaced in the plugins directory in between changes nothing about what runs; the next start judges the new file.
+- Record names that collide are refused: each zip owns its directory and the two records beside it (`<directory>.sha256`,
+  `<directory>.files.sha256`), compared without regard to case. Two zips that own one name, as `x.zip` and `x.files.zip` do
+  (the records of `x` and the directory of `x.files`), or as `foo.zip` and `foo.ZIP` do, are both not loaded and not unpacked,
+  with the reason "its name collides with that of another plugin zip". A zip whose name collides with none loads.
+- The directory of the consent record and of the development trust file is one place for the window, the command line and
+  the development binding: the parent of the plugins directory made absolute (`PluginTrust.configurationDirectoryOf`), so a
+  plugins directory the command line is pointed at by its system property reads both from beside it.
 - `VerifiedPluginManager`, the manager of the window and of `--cli`, lists to pf4j only the directories the check found
   loadable (`VerifiedPluginRepository`). pf4j's own repository would unpack every zip whoever signed it and load every jar and
   every directory as found, so that repository is not used: a jar in the plugins directory is therefore not loaded either (an
@@ -103,9 +117,8 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
 - Not in this slice, and a known gap until it lands: `loadPlugin(Path)` of pf4j, which Install from Zip calls for the zip it
   has just copied, still loads that one zip in the session it is installed in (the next start refuses it unless it passes);
   Install from Zip neither copies the `.asc` nor asks for consent yet. The two `zipTest` suites of the lethenon and the
-  release key plugin load their zip in a plain pf4j manager of their own and are not changed. A race between judging a zip and
-  unpacking it, by a process that can write the plugins directory, is not closed; that process can write the consent record
-  too (item 6).
+  release key plugin load their zip in a plain pf4j manager of their own and are not changed. A process that can write the plugins
+  directory or the consent record after the unpacking (item 6) is outside the defence, as above.
 
 To follow, each a change of its own (none decided differently):
 

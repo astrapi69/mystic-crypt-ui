@@ -57,8 +57,9 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
  * of two signatures by two subkeys of the same certificate, one that is not pinned before the
  * pinned one makes the zip not pinned: a refusal, never a wrongful trust. And the zip is read once
  * for its SHA-256 and once per entry for its signature, so a verdict holds for the file as it was
- * read: a process with the user's rights that replaces the zip in between, or before it is loaded,
- * is outside what this check defends, as the decision record states.
+ * read: the start check therefore judges and unpacks one private copy of the zip, and a process
+ * with the user's rights that changes the plugins directory after the unpacking is outside what
+ * this check defends, as the decision record states.
  * <p>
  * Nothing here loads, unpacks or copies a zip, and no Swing type appears.
  */

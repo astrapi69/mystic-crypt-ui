@@ -452,6 +452,11 @@ public class PluginsSettingsPanel extends JPanel
 					"could not be read");
 				case NOT_UNPACKED -> Messages.getString("settings.plugins.refused.not.unpacked",
 					"could not be unpacked");
+				case UNSAFE_DIRECTORY -> Messages.getString(
+					"settings.plugins.refused.unsafe.directory",
+					"its folder is or holds a link, so it was changed after it was unpacked");
+				case NAME_CLASH -> Messages.getString("settings.plugins.refused.name.clash",
+					"its name collides with that of another plugin zip");
 				case NONE -> "";
 			};
 		}
