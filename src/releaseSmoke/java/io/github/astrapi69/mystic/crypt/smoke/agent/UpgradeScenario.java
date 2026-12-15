@@ -160,7 +160,9 @@ final class UpgradeScenario
 			+ GuiActionRunner.execute(() -> String.valueOf(table.getValueAt(row, VALUE_COLUMN))));
 		Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
 		clipboard.setContents(new StringSelection(BEFORE_THE_COPY), null);
-		GuiActionRunner.execute(() -> table.setRowSelectionInterval(row, row));
+		GuiActionRunner.execute(() -> {
+			table.setRowSelectionInterval(row, row);
+		});
 		RealKeyboard.press(robot, table, "ctrl+c");
 		SwingSteps.waitUntil("Ctrl+C put the row on the clipboard", COPY_SECONDS,
 			() -> !BEFORE_THE_COPY.equals(textOf(clipboard)));

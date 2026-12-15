@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.smoke.agent;
 
-import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Frame;
 import java.awt.Window;
@@ -98,7 +97,7 @@ final class LookScenario
 
 	private JMenuBar menuBar()
 	{
-		Collection<Component> found = robot.finder()
+		Collection<JMenuBar> found = robot.finder()
 			.findAll(new GenericTypeMatcher<JMenuBar>(JMenuBar.class, true)
 			{
 				@Override
@@ -111,7 +110,7 @@ final class LookScenario
 		{
 			throw new IllegalStateException("the main window shows no menu bar");
 		}
-		return (JMenuBar)found.iterator().next();
+		return found.iterator().next();
 	}
 
 	/** The look and feel and the UI classes of the components given, as one line */
