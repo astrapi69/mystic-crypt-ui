@@ -119,6 +119,11 @@ jobs:
         if: ${{ !cancelled() }}
         continue-on-error: true
         shell: bash
+        env:
+          # own-display 1.1 refuses a test task that is not headless on Windows and macOS unless this names the
+          # runner as one of its own (DisplaySource.of); then the task runs on the runner's display. Set here only,
+          # so the headless unit suite above stays as it was measured
+          OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY: '1'
         run: |
           set +e
           start=$SECONDS
