@@ -185,6 +185,42 @@ class TestJoinKeepsWhatTheZipsCarry(JoinCase):
         self.assertFalse(out.exists())
 
 
+class TestJoinAccountsForEveryJarByItsBytes(JoinCase):
+    """A jar is the one of a component only when the component names the jar's SHA-256, and a module is named once"""
+
+    def refused(self, host, plugins, *reasons):
+        run, out = self.join(host, plugins)
+        self.assertEqual(1, run.returncode, run.stderr)
+        for reason in reasons:
+            self.assertIn(reason, run.stderr)
+        self.assertFalse(out.exists())
+
+    def test_join_refuses_aJarWhoseComponentNamesNoSha256(self):
+        unhashed = self.write_json("unhashed.json", sbom("p", [component(*QR)]))
+        zip_path = self.plugin_zip("p-1.0.0.zip", "p", {"qrcodegen-1.8.0.jar": QR_JAR})
+
+        self.refused(self.host, [(zip_path, unhashed)], "p-1.0.0.zip", "qrcodegen-1.8.0.jar", "SHA-256")
+
+    def test_join_refuses_aModuleTheHostAndAPluginDescribeWithOtherHashes(self):
+        host = self.write_json("host-qr.json", sbom("mystic-crypt-ui", [component(*QR, content=b"the host's qrcodegen")]))
+        wifi_sbom = self.write_json("wifi.json", sbom("wifi-qr-plugin", [component(*QR, content=QR_JAR)]))
+        wifi_zip = self.plugin_zip("wifi-qr-plugin-1.0.0.zip", "wifi-qr-plugin", {"qrcodegen-1.8.0.jar": QR_JAR})
+
+        self.refused(host, [(wifi_zip, wifi_sbom)], "qrcodegen", "other hashes")
+
+    def test_join_refuses_aModuleTheHostSbomNamesTwiceWithOtherHashes(self):
+        host = self.write_json("host-twice.json", sbom("mystic-crypt-ui", [component(*QR, content=b"one"),
+                                                                           component(*QR, content=b"two")]))
+
+        self.refused(host, [self.checksum_zip], "host-twice.json", "qrcodegen", "more than once")
+
+    def test_join_refuses_aModuleAPluginSbomNamesTwiceWithOtherHashes(self):
+        twice = self.write_json("twice.json", sbom("p", [component(*QR, content=QR_JAR), component(*QR, content=b"two")]))
+        zip_path = self.plugin_zip("p-1.0.0.zip", "p", {"qrcodegen-1.8.0.jar": QR_JAR})
+
+        self.refused(self.host, [(zip_path, twice)], "twice.json", "qrcodegen", "more than once")
+
+
 class TestJoinWritesOneDocument(JoinCase):
 
     def test_join_writesTheHostsMainComponent_theGivenTimestamp_andANewSerialNumber(self):
@@ -344,9 +380,10 @@ class CheckCase(JoinCase):
         run, _ = self.join(self.host, [(self.lethenon_zip, self.lethenon_sbom), self.checksum_zip], out=self.sbom_file)
         self.assertEqual(0, run.returncode, run.stderr)
 
-    def check(self, sbom_file=None, app=None, zips=None):
+    def check(self, sbom_file=None, app=None, zips=None, version="9.9"):
         zips = zips if zips is not None else [self.lethenon_zip, self.checksum_zip]
-        return self.run_script("check", str(sbom_file or self.sbom_file), "--application-jar", str(app or self.app),
+        return self.run_script("check", str(sbom_file or self.sbom_file), "--version", version,
+                               "--application-jar", str(app or self.app),
                                *[argument for path in zips for argument in ("--plugin", str(path))])
 
 
@@ -421,6 +458,57 @@ class TestCheck(CheckCase):
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn(RUNTIME_VERSIONS, run.stderr)
+
+    def test_check_fails_whenTheSbomIsOfAnotherVersionThanTheOneChecked(self):
+        document = json.loads(self.sbom_file.read_text(encoding="utf-8"))
+        document["metadata"]["component"]["version"] = "0.0"
+        path = self.write_json("renamed.cdx.json", document)
+
+        run = self.check(sbom_file=path)
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("0.0", run.stderr)
+        self.assertIn("9.9", run.stderr)
+
+    def test_check_fails_whenTheVersionAskedForIsNotTheSbomsOwn(self):
+        run = self.check(version="9.8")
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("9.8", run.stderr)
+
+    def test_check_fails_whenTheSbomDescribesAnotherApplication(self):
+        document = json.loads(self.sbom_file.read_text(encoding="utf-8"))
+        document["metadata"]["component"]["name"] = "other-application"
+        path = self.write_json("other.cdx.json", document)
+
+        run = self.check(sbom_file=path)
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("other-application", run.stderr)
+
+    def test_check_fails_whenTheComponentOfAPluginJarNamesNoSha256(self):
+        document = json.loads(self.sbom_file.read_text(encoding="utf-8"))
+        for entry in document["components"]:
+            if entry["name"] == "sqlite-jdbc":
+                del entry["hashes"]
+        path = self.write_json("unhashed.cdx.json", document)
+
+        run = self.check(sbom_file=path)
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("sqlite-jdbc-3.53.0.0.jar", run.stderr)
+        self.assertIn("SHA-256", run.stderr)
+
+    def test_check_fails_whenAModuleIsNamedTwiceWithOtherHashes(self):
+        document = json.loads(self.sbom_file.read_text(encoding="utf-8"))
+        document["components"].append(component(*QR, content=b"another qrcodegen"))
+        path = self.write_json("twice.cdx.json", document)
+
+        run = self.check(sbom_file=path)
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("qrcodegen", run.stderr)
+        self.assertIn("more than once", run.stderr)
 
     def test_check_fails_whenTheSbomIsMissing(self):
         run = self.check(sbom_file=self.directory / "gone.cdx.json")
