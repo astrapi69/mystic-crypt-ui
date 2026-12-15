@@ -17,18 +17,20 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
 import time
 import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "release-signature.py"
+DAY = 86400
 
 
 def gpg(home, *arguments, check=True):
-    """Runs gpg in the given home, without a terminal and without a passphrase"""
+    """Runs gpg in the given home, without a terminal, without a passphrase and with its messages in English"""
     return subprocess.run(
         ["gpg", "--homedir", str(home), "--batch", "--no-tty", "--pinentry-mode", "loopback", "--passphrase", "",
-         *arguments], capture_output=True, text=True, check=check)
+         *arguments], capture_output=True, text=True, check=check, env={**os.environ, "LC_ALL": "C"})
 
 
 def fingerprints(home, user_id):
@@ -155,6 +157,9 @@ class ReleaseSigningCommandTest(unittest.TestCase):
     these tests make that shape with throwaway keys: the subkeys on an "offline" home, then only the secret subkeys
     exported into the signing home, as the release key guide does. Ed25519 instead of the real key's RSA: which key
     gpg picks does not depend on the algorithm.
+
+    The plugin subkey is made first but dated later than the release subkey (--faked-system-time), so the newest
+    subkey is not also the last one in the key: a gpg that took the last subkey would fail the test without `!`.
     """
 
     @classmethod
@@ -162,13 +167,15 @@ class ReleaseSigningCommandTest(unittest.TestCase):
         cls.directory = Path(tempfile.mkdtemp())
         offline = cls.directory / "offline"
         offline.mkdir(mode=0o700)
-        gpg(offline, "--quick-gen-key", "Throwaway release key <release@example.invalid>", "ed25519", "sign", "never")
+        print("ReleaseSigningCommandTest: " + gpg(offline, "--version").stdout.splitlines()[0], file=sys.stderr)
+        now = int(time.time())
+        gpg(offline, "--faked-system-time", str(now - 20 * DAY), "--quick-gen-key",
+            "Throwaway release key <release@example.invalid>", "ed25519", "sign", "never")
         primary = fingerprints(offline, "release@example.invalid")[0]
-        gpg(offline, "--quick-add-key", primary, "ed25519", "sign", "never")
-        # gpg counts a key's creation time in seconds; the plugin subkey must be the newer one
-        time.sleep(2)
-        gpg(offline, "--quick-add-key", primary, "ed25519", "sign", "never")
-        cls.primary, cls.release_subkey, cls.plugin_subkey = fingerprints(offline, "release@example.invalid")
+        gpg(offline, "--faked-system-time", str(now - DAY), "--quick-add-key", primary, "ed25519", "sign", "never")
+        gpg(offline, "--faked-system-time", str(now - 10 * DAY), "--quick-add-key", primary, "ed25519", "sign",
+            "never")
+        cls.primary, cls.plugin_subkey, cls.release_subkey = fingerprints(offline, "release@example.invalid")
         subkeys = gpg(offline, "--armor", "--export-secret-subkeys", cls.primary).stdout
         subprocess.run(["gpgconf", "--homedir", str(offline), "--kill", "all"], capture_output=True)
         cls.home = cls.directory / "signer"
@@ -200,12 +207,21 @@ class ReleaseSigningCommandTest(unittest.TestCase):
         self.assertEqual(1, len(valid), status)
         return valid[0][2]
 
-    def test_theSigningHomeHoldsOnlyAStubOfThePrimaryKey(self):
+    def test_theSigningHomeHoldsOnlyAStubOfAPrimaryKeyThatMaySignAndCertify(self):
         listing = gpg(self.home, "--with-colons", "--list-secret-keys", self.primary).stdout
         primary = [line.split(":") for line in listing.splitlines() if line.startswith("sec:")]
 
         self.assertEqual(1, len(primary), listing)
         self.assertEqual("#", primary[0][14], listing)
+        self.assertIn("s", primary[0][11], listing)
+        self.assertIn("c", primary[0][11], listing)
+
+    def test_thePluginSubkeyIsTheNewerOneAndComesFirstInTheKey(self):
+        listing = gpg(self.home, "--with-colons", "--list-keys", self.primary).stdout
+        created = [int(line.split(":")[5]) for line in listing.splitlines() if line.startswith("sub:")]
+
+        self.assertEqual(2, len(created), listing)
+        self.assertGreater(created[0], created[1], listing)
 
     def test_theReleaseSubkeyWithAnExclamationMark_signsWithTheReleaseSubkey(self):
         self.assertEqual(self.release_subkey, self.signer(self.release_subkey + "!"))
@@ -217,6 +233,7 @@ class ReleaseSigningCommandTest(unittest.TestCase):
         answer, signature = self.sign(self.primary + "!")
 
         self.assertNotEqual(0, answer.returncode, answer.stderr)
+        self.assertIn("No secret key", answer.stderr)
         self.assertFalse(signature.exists() and signature.stat().st_size > 0)
 
 
