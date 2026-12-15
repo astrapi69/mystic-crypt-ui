@@ -511,9 +511,12 @@ installer on the gated commit with
 the maintainer sign it and the SBOM beside it with the release key's signing subkey, named by its fingerprint and `!`
 (`gpg --armor --detach-sign --local-user`, the command in release-workflow.md step 5, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
-`make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
-with the installer, its checksums, its signature, the SBOM and its signature, published once every run of the tagged commit is green and
-the installer downloaded from the draft passed `verify-installer` again (release-workflow.md, step 8).
+create the GitHub release as a draft, before the tag, with `--target` the gated commit and the installer, its
+checksums, its signature, the SBOM and its signature, run the release smoke against that draft in GitHub Actions
+(`gh workflow run release-smoke.yml --ref develop -f tag=RELEASE-X.Y.Z`, #1004), do the two things that stay by hand
+(one look at the window and TC-0183), then `make tag-release`, push the tag and move `master` onto it, and publish the
+very draft once the tag names the draft's target, every run of the tagged commit is green and the installer
+downloaded from the draft passed `verify-installer` again (release-workflow.md, steps 5 to 8).
 
 ### Two things to know before you tag
 
