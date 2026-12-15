@@ -281,7 +281,7 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
    the file, a jar no component accounts for, a zip with jars and no SBOM, a missing input and a CycloneDX version it
    does not know (1.6 and 1.7 are known).
 3. `scripts/verify-installer.sh` checks the result against the installer: the SBOM and its `.asc` are there, the `.asc`
-   is a good signature by the release key, and the SBOM names exactly the modules in the application jar's
+   is a good signature by the release key's signing subkey, and the SBOM names exactly the modules in the application jar's
    `META-INF/mystic-crypt-ui/runtime-versions.txt` and the jars of the plugin zips in the installer, and the same plugins
    (`scripts/sbom.py check`), and that its main component is the version being checked. A jar of a plugin zip is the
    one of a component only when the component names its SHA-256. The host's libraries are merged into the one application

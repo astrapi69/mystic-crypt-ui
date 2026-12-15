@@ -157,13 +157,14 @@ Prompt triggers: "release new version", "new release".
      `scripts/release_signature_test.py` measures the three commands on a throwaway key of this shape,
      with GnuPG 2.4.8 (run 49576714692, 2026-12-15). Extending the subkey's expiry keeps its
      fingerprint; a new release subkey changes it in the same change that publishes that subkey, in the
-     two signing commands and the expected `Subkey fingerprint` here. At once
+     two signing commands and the expected `Subkey fingerprint` here and in `release_subkey` of
+     `scripts/verify-installer.sh`. At once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
      prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
      8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
-     7C97 10E2 BD8D`; anything else stops the release. The maintainer compares the `Subkey fingerprint`
-     line himself: verify-installer accepts a good signature by the primary key or any of its subkeys, so
-     a signature by the plugin subkey passes it. Any later build of the installer writes a new
+     7C97 10E2 BD8D`; anything else stops the release. verify-installer checks the same: it accepts only
+     a good signature by this subkey and refuses one by the primary key or by any other subkey, the plugin
+     subkey included (`--subkey` of `scripts/release-signature.py`). Any later build of the installer writes a new
      file (next point): it needs a new signature, and verify-installer fails until it has one.
    - **the maintainer signs the SBOM after the installer**, with the same key and the same command
      shape (#1110); only he does, no agent touches the key:
@@ -176,9 +177,9 @@ Prompt triggers: "release new version", "new release".
      or `make sbom`, and the signature of an earlier file is none for the new one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
-     signature by the release key. The SBOM beside it has no checksum files: its `.asc` is the only thing
+     signature by the release signing subkey. The SBOM beside it has no checksum files: its `.asc` is the only thing
      that protects it (#1110). verify-installer checks that the file is there, that its `.asc` is a good
-     signature by the release key, that its main component is `mystic-crypt-ui` of the version being
+     signature by the release signing subkey, that its main component is `mystic-crypt-ui` of the version being
      checked, and that it names exactly the modules (group, artifact, version) the application jar lists
      in its `runtime-versions.txt`, the jars of the plugin zips in the installer (by file name and
      SHA-256) and those plugins, no more and no fewer. What it does not check: the application jar is one
