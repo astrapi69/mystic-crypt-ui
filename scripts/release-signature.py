@@ -108,10 +108,11 @@ def verdict(returncode, status, fingerprint, subkey=None):
     foreign = [fields[10] for fields in valid if fields[10] != fingerprint]
     if foreign:
         sys.exit(f"release-signature: signed by the key {foreign[0]}, not by the release key {fingerprint}")
+    other = [fields[1] for fields in valid if subkey is not None and fields[1] != subkey]
+    if other:
+        sys.exit(f"release-signature: signed by the key {other[0]} of the release key {fingerprint}, not by its "
+                 f"signing subkey {subkey}")
     key, date = valid[0][1], valid[0][2]
-    if subkey is not None and key != subkey:
-        sys.exit(f"release-signature: signed by the key {key} of the release key {fingerprint}, not by its signing "
-                 f"subkey {subkey}")
     return f"signed on {date} by {key}, a key of the release key {fingerprint}"
 
 

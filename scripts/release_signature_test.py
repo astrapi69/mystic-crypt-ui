@@ -52,7 +52,9 @@ class ReleaseSignatureTest(unittest.TestCase):
         gpg(cls.home, "--quick-add-key", primary_a, "ed25519", "sign", "never")
         cls.primary_a, cls.subkey_a, cls.other_subkey_a = fingerprints(cls.home, "a@example.invalid")
         gpg(cls.home, "--quick-gen-key", "Throwaway B <b@example.invalid>", "ed25519", "sign", "never")
-        cls.primary_b = fingerprints(cls.home, "b@example.invalid")[0]
+        primary_b = fingerprints(cls.home, "b@example.invalid")[0]
+        gpg(cls.home, "--quick-add-key", primary_b, "ed25519", "sign", "never")
+        cls.primary_b, cls.subkey_b = fingerprints(cls.home, "b@example.invalid")
         cls.key_a = cls.directory / "a.asc"
         cls.key_b = cls.directory / "b.asc"
         cls.key_a.write_text(gpg(cls.home, "--armor", "--export", cls.primary_a).stdout)
@@ -74,9 +76,11 @@ class ReleaseSignatureTest(unittest.TestCase):
             str(self.release))
 
     def verify(self, primary, key_file, signature=None, *options):
-        return subprocess.run(
-            ["python3", "-I", str(SCRIPT), "verify", str(self.release), str(signature or self.signature), primary,
-             "--key-file", str(key_file), *options], capture_output=True, text=True)
+        return self.script("verify", str(self.release), str(signature or self.signature), primary,
+                           "--key-file", str(key_file), *options)
+
+    def script(self, *arguments):
+        return subprocess.run(["python3", "-I", str(SCRIPT), *arguments], capture_output=True, text=True)
 
     def test_verify_passes_whenTheSubkeyOfTheNamedPrimaryKeySigned(self):
         self.sign(self.subkey_a)
@@ -104,13 +108,40 @@ class ReleaseSignatureTest(unittest.TestCase):
         self.assertIn(self.other_subkey_a, answer.stderr)
         self.assertIn(self.subkey_a, answer.stderr)
 
-    def test_verify_fails_whenThePrimaryKeyItselfSigned_andASigningSubkeyIsNamed(self):
+    def test_verify_fails_whenThePrimaryKeyItselfSigned_andItsOwnSigningSubkeyIsNamed(self):
         self.sign(self.primary_b)
 
-        answer = self.verify(self.primary_b, self.key_b, None, "--subkey", self.subkey_a)
+        answer = self.verify(self.primary_b, self.key_b, None, "--subkey", self.subkey_b)
 
         self.assertEqual(1, answer.returncode, answer.stdout)
         self.assertIn(self.primary_b, answer.stderr)
+        self.assertIn(self.subkey_b, answer.stderr)
+
+    def test_verify_fails_whenTheSignatureFileAlsoHoldsASignatureByAnotherSubkey(self):
+        gpg(self.home, "--armor", "--detach-sign", "--local-user", self.subkey_a + "!", "--local-user",
+            self.other_subkey_a + "!", "--output", str(self.signature), str(self.release))
+
+        answer = self.verify(self.primary_a, self.key_a, None, "--subkey", self.subkey_a)
+
+        self.assertEqual(1, answer.returncode, answer.stdout)
+        self.assertIn(self.other_subkey_a, answer.stderr)
+
+    def test_verify_takesTheOptionsInEitherOrder(self):
+        self.sign(self.subkey_a)
+
+        answer = self.script("verify", str(self.release), str(self.signature), self.primary_a,
+                             "--subkey", self.subkey_a, "--key-file", str(self.key_a))
+
+        self.assertEqual(0, answer.returncode, answer.stderr)
+
+    def test_verify_refusesAnUnknownOption_andTheKeyFileGivenTwice(self):
+        self.sign(self.subkey_a)
+
+        for options in (("--sub-key", self.subkey_a), ("--key-file", str(self.key_a))):
+            with self.subTest(options=options):
+                answer = self.verify(self.primary_a, self.key_a, None, *options)
+
+                self.assertEqual(2, answer.returncode, answer.stdout)
 
     def test_verify_takesTheSigningSubkeyAsTheDocumentsShowIt_withSpacesAndInLowerCase(self):
         self.sign(self.subkey_a)
