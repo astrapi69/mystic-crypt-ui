@@ -24,8 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.write;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -63,10 +63,10 @@ class ACreationWithoutAMasterKeyIsNotReportedAsWrittenTest
 
 		boolean written = GuardedCreate.createOrHandOver(noMasterKey, handedOver::add);
 
-		// PIN of the behaviour before the fix: reported as written, nothing handed over
-		assertTrue(written, "today the creation is reported as written");
-		assertTrue(handedOver.isEmpty(), "and nobody is told");
-		assertFalse(target.exists(), "while nothing was written");
-		assertNotNull(noMasterKey, "the model is unchanged");
+		assertFalse(written, "a creation that wrote nothing is not reported as written");
+		assertEquals(1, handedOver.size(), "the failure is handed over");
+		assertTrue(handedOver.get(0).getMessage().contains("nothing was written"),
+			"and says that nothing was written: " + handedOver.get(0).getMessage());
+		assertFalse(target.exists(), "nothing was written");
 	}
 }

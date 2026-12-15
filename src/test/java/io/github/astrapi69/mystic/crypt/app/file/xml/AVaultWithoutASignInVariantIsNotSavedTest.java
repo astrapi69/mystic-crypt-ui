@@ -25,6 +25,8 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -53,18 +55,22 @@ class AVaultWithoutASignInVariantIsNotSavedTest
 {
 
 	@Test
-	@DisplayName("a vault with neither password nor key file writes nothing yet reads as saved")
-	void anUndefinedVariant_isReportedAsSavedToday(@TempDir File directory)
+	@DisplayName("a vault with neither password nor key file writes nothing and stays dirty")
+	void anUndefinedVariant_isNotReportedAsSaved(@TempDir File directory)
 	{
 		File vault = new File(directory, "undefined.mcrdb");
 		ApplicationModelBean applicationModelBean = aDirtyModelWithNeitherFlag(vault);
 
-		// PIN of the behaviour before the fix: no write, no refusal, and the flag is cleared
-		ApplicationXmlFileStoreWorker.storeApplicationFile(applicationModelBean);
+		RuntimeException refusal = assertThrows(IllegalStateException.class,
+			() -> ApplicationXmlFileStoreWorker.storeApplicationFile(applicationModelBean),
+			"a save that cannot happen says so");
 
-		assertFalse(vault.exists(), "nothing was written");
-		assertFalse(applicationModelBean.isDirty(),
-			"yet the changes read as saved, so the close question no longer asks");
+		assertTrue(
+			refusal.getMessage().contains("sign-in")
+				&& refusal.getMessage().contains("nothing was written"),
+			"the message names the cause and that nothing was written: " + refusal.getMessage());
+		assertTrue(applicationModelBean.isDirty(), "the changes are still unsaved");
+		assertFalse(vault.exists(), "and nothing was written");
 	}
 
 	private static ApplicationModelBean aDirtyModelWithNeitherFlag(final File vault)
