@@ -1,3 +1,4 @@
+gradle/development-binding.gradle
 gradle/dependencies.gradle
 gradle/formatting.gradle
 gradle/tagging.gradle

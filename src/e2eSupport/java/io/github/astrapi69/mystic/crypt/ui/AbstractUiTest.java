@@ -55,6 +55,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import io.github.astrapi69.awt.window.adapter.CloseWindow;
 import io.github.astrapi69.file.delete.DeleteFileExtensions;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentTrustFile;
 
 /**
  * Base class for AssertJ-Swing end-to-end UI tests of this application.
@@ -123,6 +125,9 @@ abstract class AbstractUiTest
 
 	protected static final Path WIFI_QR_ZIP = Path
 		.of("plugins/wifi-qr-plugin/build/plugin-dist/wifi-qr-plugin-1.0.0.zip");
+
+	/** The key of this JVM that signs the plugin zips its tests install (#1093) */
+	private static DevelopmentPluginSigner throwawaySigner;
 
 	private String originalUserHome;
 
@@ -456,8 +461,31 @@ abstract class AbstractUiTest
 		{
 			throw new IOException("could not create plugins dir " + pluginsDir);
 		}
-		Files.copy(pluginZip, pluginsDir.toPath().resolve(pluginZip.getFileName()),
-			StandardCopyOption.REPLACE_EXISTING);
+		Path installed = pluginsDir.toPath().resolve(pluginZip.getFileName());
+		Files.copy(pluginZip, installed, StandardCopyOption.REPLACE_EXISTING);
+		signWithTheThrowawayKey(installed);
+	}
+
+	/**
+	 * Signs an installed plugin zip with the key this JVM made for its tests and hands the public
+	 * key to the host through the trust file of the temporary home, the way {@code make run} does
+	 * for its profile (#1093). The key is made at run time and never leaves the JVM
+	 */
+	protected void signWithTheThrowawayKey(Path installedZip) throws IOException
+	{
+		DevelopmentPluginSigner signer = throwawaySigner();
+		signer.sign(installedZip);
+		DevelopmentTrustFile.write(tempHome.toPath().resolve(".config/mystic-crypt-ui"),
+			List.of(signer.trustedKey()));
+	}
+
+	private static synchronized DevelopmentPluginSigner throwawaySigner() throws IOException
+	{
+		if (throwawaySigner == null)
+		{
+			throwawaySigner = DevelopmentPluginSigner.withNewKey();
+		}
+		return throwawaySigner;
 	}
 
 	/**

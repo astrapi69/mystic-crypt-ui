@@ -31,6 +31,15 @@ jar {
     }
 }
 
+// The development binding of the plugin trust (#1093, gradle/development-binding.gradle): the development
+// source set is packed into the jar of a development version and never into the jar of a release version,
+// the one whose version does not end in SNAPSHOT. That is the boundary, not a property or a file in a profile
+if (!releaseVersion) {
+    jar {
+        from(sourceSets.development.output)
+    }
+}
+
 // the signing block below reaches for script objects (layout, project.property, ant) at
 // execution time, which the configuration cache forbids - opt this task out instead of
 // failing the whole build
@@ -265,6 +274,10 @@ def mergedServiceFilesDirectory = layout.buildDirectory.dir('generated/merged-se
 tasks.register('mergedServiceFiles', MergedServiceFiles) {
     description = 'Merges the service files of every runtime library and of the application, for the all-dependencies jar.'
     sources.from(configurations.runtimeClasspath, sourceSets.main.output)
+    // the service file of the development source set is merged in only where the source set is packed
+    if (!releaseVersion) {
+        sources.from(sourceSets.development.output)
+    }
     destination = mergedServiceFilesDirectory
 }
 

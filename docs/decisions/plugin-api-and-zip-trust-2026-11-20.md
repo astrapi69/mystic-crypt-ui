@@ -66,14 +66,30 @@ changes):
   minimal on purpose (a persisted file, whose format the maintainer decides): no key fingerprint, no date and no file name are
   kept, since consent is keyed by the zip's content alone.
 
+Built in the second slice (#1093, the development binding of 2.6; still nothing checks a zip, so nothing changes for a user):
+
+- The development code is the source set `development` (`src/development`), which `gradle/packaging.gradle` packs into the jar
+  of a version that ends in `SNAPSHOT` and never into the jar of a release version; a unit test pins that every mention of the
+  source set in the packaging script sits inside `if (!releaseVersion)`. The host asks every `PluginTrustContribution` the class
+  path offers through `ServiceLoader` (`PluginTrust.forHost`); the one provider, `DevelopmentPluginTrust`, is in the
+  development source set, so a release jar has none and trusts its embedded keys alone, whatever a file or a property says.
+  The embedded set (`PluginTrust.EMBEDDED`) is empty until the maintainer's certificate is embedded.
+- The provider reads `development-plugin-trust.txt` (`DevelopmentTrustFile`, format version 1: a header line, then per key a
+  `key <full fingerprint of the pinned signing key>` line and the armored certificate) from the configuration directory, the
+  parent of the plugins directory; a damaged file holds no key, not even those before the damage. This reading of "adds the key
+  to the trust set" is an assumption the record did not fix: a file beside `plugins/`, written by the one who signs, and read
+  only by a class a release jar does not contain.
+- `DevelopmentPluginSigner` makes an Ed25519 key with a signing subkey in memory at every run, signs zips with it and writes the
+  trust file. `make run` calls its `main` after copying the plugin zips into the isolated profile (`scripts/run-isolated.sh`),
+  so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
+  once per test JVM.
+
 To follow, each a change of its own (none decided differently, none built):
 
 - the check at the start, before `PluginArchives.unpackChanged`, and in Settings > Plugins with the reason per zip, and the
   check of the unpacked directory (T3, 2.3);
 - the check and the consent dialog in Install from Zip (`PluginZipInstallation`, `PluginsSettingsPanel`), and "unsigned,
   installed by you" shown at every start;
-- the development binding of 2.6 (the source set, `make run` and its throwaway key) and the e2e suites signing with throwaway
-  keys;
 - the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
   snapshot version) and the installer laying down the `.asc` files;
 - the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its
