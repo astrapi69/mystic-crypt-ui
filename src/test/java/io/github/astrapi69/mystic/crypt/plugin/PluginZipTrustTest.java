@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -37,12 +38,15 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import org.bouncycastle.bcpg.ArmoredInputStream;
 import org.bouncycastle.bcpg.sig.RevocationReasonTags;
 import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.api.OpenPGPKey;
@@ -101,6 +105,7 @@ class PluginZipTrustTest
 			verdict.primaryKeyFingerprint());
 		assertEquals(ThrowawayOpenPgpKeys.signingFingerprintOf(trustedKey),
 			verdict.signingKeyFingerprint());
+		assertEquals(List.of("plugins <plugins@example.invalid>"), verdict.userIds());
 		assertEquals("", verdict.reason());
 		assertEquals(sha256Of(zipBytes), verdict.sha256());
 		assertEquals(zip, verdict.zip());
@@ -207,6 +212,91 @@ class PluginZipTrustTest
 		assertEquals(Outcome.CANNOT_BE_CHECKED, verdict.outcome());
 		assertFalse(verdict.reason().contains("plugin-trust-"), verdict.reason());
 		assertTrue(verdict.reason().contains("the trusted certificate"), verdict.reason());
+	}
+
+	@ParameterizedTest(name = "when no entry is pinned, {0}")
+	@MethodSource("trustSetsWhoseTellingAnswerIsNotTheFirst")
+	void judge_noEntryPinned_theMostTellingAnswerDecides(final String description,
+		final TrustSetMaker trustSetMaker, final boolean tampered, final Outcome expectedOutcome,
+		final String expectedReasonPart) throws Exception
+	{
+		OpenPGPKey stranger = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("stranger <s@example.invalid>");
+		sign(trustedKey, zipBytes);
+		if (tampered)
+		{
+			Files.write(zip, aPluginZip("a changed description"));
+		}
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip,
+			trustSetMaker.of(trustedKey, stranger));
+
+		assertEquals(expectedOutcome, verdict.outcome(), verdict.reason());
+		assertTrue(verdict.reason().contains(expectedReasonPart), verdict.reason());
+	}
+
+	static Stream<Arguments> trustSetsWhoseTellingAnswerIsNotTheFirst()
+	{
+		return Stream.of(Arguments.of(
+			"a valid signature by a key that is not pinned outweighs a certificate that cannot be read",
+			(TrustSetMaker)(trusted, stranger) -> PluginTrustSet.of(unreadableEntry(),
+				entryPinnedToThePrimaryOf(trusted)),
+			false, Outcome.SIGNING_KEY_NOT_PINNED, "not the pinned signing key"),
+			Arguments.of(
+				"a signature by a trusted key that does not verify outweighs a certificate that cannot be read",
+				(TrustSetMaker)(trusted, stranger) -> PluginTrustSet.of(unreadableEntry(),
+					pinnedEntryOf(trusted)),
+				true, Outcome.SIGNATURE_NOT_VALID, "does not match the file"),
+			Arguments.of(
+				"a signature by a trusted key that does not verify outweighs a signature by none of the keys",
+				(TrustSetMaker)(trusted, stranger) -> PluginTrustSet.of(pinnedEntryOf(stranger),
+					pinnedEntryOf(trusted)),
+				true, Outcome.SIGNATURE_NOT_VALID, "does not match the file"),
+			Arguments.of("a check that could not be made outweighs a signature by none of the keys",
+				(TrustSetMaker)(trusted, stranger) -> PluginTrustSet.of(pinnedEntryOf(stranger),
+					unreadableEntry()),
+				false, Outcome.CANNOT_BE_CHECKED, "the trusted certificate"));
+	}
+
+	@Test
+	@DisplayName("a signature cut short at any length, or with any one byte inverted, gives a verdict, never an exception")
+	void judge_damagedSignature_givesAVerdictNeverAnException() throws Exception
+	{
+		byte[] signatureBytes = dearmored(ThrowawayOpenPgpKeys.sign(trustedKey, zipBytes));
+		List<String> escaped = new ArrayList<>();
+		for (int length = 0; length < signatureBytes.length; length++)
+		{
+			escaped.add(
+				escapedWith(Arrays.copyOf(signatureBytes, length), "cut to " + length + " bytes"));
+		}
+		for (int index = 0; index < signatureBytes.length; index++)
+		{
+			byte[] changed = signatureBytes.clone();
+			changed[index] = (byte)~changed[index];
+			escaped.add(escapedWith(changed, "byte " + index + " inverted"));
+		}
+
+		assertEquals(List.of(), escaped.stream().filter(damage -> !damage.isEmpty()).toList(),
+			"of " + signatureBytes.length + " bytes, these damaged signatures threw");
+	}
+
+	/**
+	 * Judges the zip with the given signature bytes
+	 *
+	 * @return empty when a verdict came back, else the damage and the exception it threw
+	 */
+	private String escapedWith(final byte[] signatureBytes, final String damage) throws IOException
+	{
+		Files.write(PluginZipTrust.signatureOf(zip), signatureBytes);
+		try
+		{
+			PluginZipTrust.judge(zip, trust);
+			return "";
+		}
+		catch (IOException | RuntimeException escapedException)
+		{
+			return damage + ": " + escapedException;
+		}
 	}
 
 	@Test
@@ -457,6 +547,43 @@ class PluginZipTrustTest
 	interface Revocation
 	{
 		OpenPGPKey of(OpenPGPKey key, Instant revokedAt) throws PGPException;
+	}
+
+	/**
+	 * A trust set built from the trusted key and a stranger, as the cases of a parameterized test
+	 * give it
+	 */
+	@FunctionalInterface
+	interface TrustSetMaker
+	{
+		PluginTrustSet of(OpenPGPKey trusted, OpenPGPKey stranger) throws IOException;
+	}
+
+	private static PluginTrustSet.Key pinnedEntryOf(final OpenPGPKey key) throws IOException
+	{
+		return new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(key),
+			ThrowawayOpenPgpKeys.signingFingerprintOf(key));
+	}
+
+	private static PluginTrustSet.Key entryPinnedToThePrimaryOf(final OpenPGPKey key)
+		throws IOException
+	{
+		return new PluginTrustSet.Key(ThrowawayOpenPgpKeys.publicKeyOf(key),
+			ThrowawayOpenPgpKeys.fingerprintOf(key));
+	}
+
+	private static PluginTrustSet.Key unreadableEntry()
+	{
+		return new PluginTrustSet.Key("this is no certificate", "0".repeat(40));
+	}
+
+	private static byte[] dearmored(final String armored) throws IOException
+	{
+		try (ArmoredInputStream in = new ArmoredInputStream(
+			new ByteArrayInputStream(armored.getBytes(StandardCharsets.US_ASCII))))
+		{
+			return in.readAllBytes();
+		}
 	}
 
 	private static byte[] aPluginZip() throws IOException

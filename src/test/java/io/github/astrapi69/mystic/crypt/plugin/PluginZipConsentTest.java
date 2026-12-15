@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -181,6 +182,9 @@ class PluginZipConsentTest
 				"not US-ASCII"),
 			Arguments.of("more than the largest size",
 				new byte[(int)PluginZipConsent.MAXIMUM_FILE_SIZE + 1], "larger than"),
+			Arguments.of(
+				"exactly the largest size, of zeros, which is read and then refused by its content",
+				new byte[(int)PluginZipConsent.MAXIMUM_FILE_SIZE], headerOrEnd),
 			Arguments.of("one entry more than the maximum",
 				entries(PluginZipConsent.MAXIMUM_ENTRIES + 1), "more than 1000 entries"));
 	}
@@ -221,7 +225,9 @@ class PluginZipConsentTest
 	{
 		Files.createDirectory(directory.resolve(PluginZipConsent.FILE_NAME));
 
-		assertThrows(IOException.class, () -> PluginZipConsent.in(directory).isAccepted(FIRST));
+		IOException refused = assertThrows(IOException.class,
+			() -> PluginZipConsent.in(directory).isAccepted(FIRST));
+		assertTrue(refused.getMessage().contains("is no regular file"), refused.getMessage());
 	}
 
 	@Test
@@ -232,7 +238,25 @@ class PluginZipConsentTest
 		Files.createSymbolicLink(directory.resolve(PluginZipConsent.FILE_NAME),
 			Path.of("/dev/null"));
 
-		assertThrows(IOException.class, () -> PluginZipConsent.in(directory).isAccepted(FIRST));
+		IOException refused = assertThrows(IOException.class,
+			() -> PluginZipConsent.in(directory).isAccepted(FIRST));
+		assertTrue(refused.getMessage().contains("is no regular file"), refused.getMessage());
+	}
+
+	@Test
+	@EnabledOnOs({ OS.LINUX, OS.MAC })
+	@DisplayName("a regular consent file of several gigabytes is corrupt, and only one byte over the largest size of it is read")
+	void isAccepted_hugeRegularFile_isCorruptWithoutBeingReadWhole() throws Exception
+	{
+		Path file = directory.resolve(PluginZipConsent.FILE_NAME);
+		try (RandomAccessFile sparse = new RandomAccessFile(file.toFile(), "rw"))
+		{
+			// sparse on the file systems these platforms use: it takes no disk space, and a read
+			// of all of it would need an array larger than Java allows
+			sparse.setLength(3L * 1024L * 1024L * 1024L);
+		}
+
+		assertFalse(PluginZipConsent.in(directory).isAccepted(FIRST));
 	}
 
 	@ParameterizedTest(name = "\"{0}\" is no SHA-256")
