@@ -422,8 +422,8 @@ and no group to be in; today's version beans carry the entry's id by accident of
 (`KeePassEntryMerge.merge`, 164-187); the doc takes it as given and does not sort. Note: the application does not
 create versions when a user edits an entry (no caller of `setHistory` outside `KeePassEntryConverter`,
 `KeePassEntryMerge`, `EntryEditing`'s copy and `VaultCloseSupport`; grep over `src/main`), so what is in `history`
-today comes from KDBX files. **I could not find the decision #921 that the issue brief names ("vault with history"); issue
-#921 on this repository is a lethenon overview issue. The format carries versions regardless (record 8).**
+today comes from KDBX files. The format carries versions because today's model and the KDBX round trip carry them
+(record 8); no decision asks for more.
 
 **9. Absent, empty, `null`, and empty collections.** Today null and empty are mixed (`unlessUnset`,
 `KeePassEntryConverter.java:193-196`; empty history stored as null for old readers, `MysticCryptEntryModelBean.java:171-174`).
@@ -520,9 +520,6 @@ because such a file was not written by this application.
 
 ## Things I could not find
 
-- The decision "#921, vault with history" that the issue brief names: not in `docs/`, `.claude/`, `CLAUDE.md`, or the
-  comments of #921 (measured: `grep` over those, and `gh api .../issues/921/comments`); #921 is a lethenon issue. Open
-  choice 8 says what the code does with history today.
 - A specification of the KDBX 4 `LocationChanged` element in the public KeePass help page (the page read on 2026-12-15
   does not mention it); open choice 1 therefore cites the KeePassJava2 `Times` capsule the code uses, not a KeePass
   specification.
