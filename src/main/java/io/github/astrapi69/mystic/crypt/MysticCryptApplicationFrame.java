@@ -30,6 +30,7 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.io.Serial;
+import java.nio.file.Path;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +42,6 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.pf4j.DefaultPluginManager;
 import org.pf4j.PluginManager;
 import org.pf4j.PluginWrapper;
 
@@ -74,6 +74,9 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileDialog;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
+import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
+import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
@@ -312,25 +315,35 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		super.onBeforeInitialize();
 		File pluginsDirectory = DirectoryFactory.newDirectory(getConfigurationDirectory(),
 			"plugins");
-		pluginManager = new DefaultPluginManager(pluginsDirectory.toPath());
+		pluginManager = new VerifiedPluginManager(pluginsDirectory.toPath(),
+			PluginTrust.forHost(pluginsDirectory.toPath()),
+			PluginZipConsent.in(getConfigurationDirectory().toPath()));
 	}
 
 	/**
-	 * Unpacks again every plugin zip whose content is not what its directory holds, before pf4j
-	 * loads the plugins (#998). A failure is reported and the plugins load as pf4j unpacks them
+	 * Checks every plugin zip by its signature before anything is unpacked, then unpacks again
+	 * every zip that passes whose content is not what its directory holds, before pf4j loads the
+	 * plugins (#998, #1093). A zip that does not pass is not loaded and is named in Settings >
+	 * Plugins; a failure is reported and nothing else loads
 	 */
 	private void unpackChangedPluginArchives()
 	{
+		Path pluginsDirectory = pluginManager.getPluginsRoots().getFirst();
 		try
 		{
-			PluginArchives.unpackChanged(pluginManager.getPluginsRoots().getFirst());
+			if (pluginManager instanceof VerifiedPluginManager verified)
+			{
+				verified.checkBeforeLoading().notLoaded()
+					.forEach(refused -> log.warning(refused.zip() + " is not loaded: "
+						+ refused.reason() + " " + refused.detail()));
+				return;
+			}
+			PluginArchives.unpackChanged(pluginsDirectory);
 		}
 		catch (IOException exception)
 		{
-			log.log(Level.WARNING,
-				"could not unpack the plugin zips in " + pluginManager.getPluginsRoots().getFirst()
-					+ " by their content: " + exception.getMessage(),
-				exception);
+			log.log(Level.WARNING, "could not check and unpack the plugin zips in "
+				+ pluginsDirectory + " by their content: " + exception.getMessage(), exception);
 		}
 	}
 

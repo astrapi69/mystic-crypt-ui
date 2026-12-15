@@ -84,10 +84,31 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
   once per test JVM.
 
-To follow, each a change of its own (none decided differently, none built):
+Built in the third slice (#1093, the check at the start; waits for the maintainer's embedded certificate, since until then the
+host embeds no key and trusts nothing, so a build with this change loads no plugin that no development key signed):
 
-- the check at the start, before `PluginArchives.unpackChanged`, and in Settings > Plugins with the reason per zip, and the
-  check of the unpacked directory (T3, 2.3);
+- `PluginStartCheck` judges every `*.zip` of the plugins directory before anything is unpacked: a trusted signature loads it;
+  a zip nobody signed but whose SHA-256 is in the consent record (`PluginZipConsent`, read from the parent of the plugins
+  directory, which is the configuration directory for the application and for `--cli`) loads and is shown as "unsigned,
+  installed by you" at every start; any other zip is not loaded, not even unpacked, and Settings > Plugins and the command
+  line (standard error) name the reason. The shipped plugins get no exception.
+- The unpacked directory (T3): unpacking writes `<directory>.files.sha256`, the digest of what the directory holds
+  (`PluginDirectoryDigest`: relative paths and file SHA-256, links not followed); at the start a directory whose digest differs
+  from the record, or that has none (unpacked by an earlier release), is unpacked again from the verified zip, so it is never
+  loaded as found. A directory no verified zip stands beside is refused and named.
+- `VerifiedPluginManager`, the manager of the window and of `--cli`, lists to pf4j only the directories the check found
+  loadable (`VerifiedPluginRepository`). pf4j's own repository would unpack every zip whoever signed it and load every jar and
+  every directory as found, so that repository is not used: a jar in the plugins directory is therefore not loaded either (an
+  assumption: the record names zips only). A manager whose check never ran loads nothing.
+- Not in this slice, and a known gap until it lands: `loadPlugin(Path)` of pf4j, which Install from Zip calls for the zip it
+  has just copied, still loads that one zip in the session it is installed in (the next start refuses it unless it passes);
+  Install from Zip neither copies the `.asc` nor asks for consent yet. The two `zipTest` suites of the lethenon and the
+  release key plugin load their zip in a plain pf4j manager of their own and are not changed. A race between judging a zip and
+  unpacking it, by a process that can write the plugins directory, is not closed; that process can write the consent record
+  too (item 6).
+
+To follow, each a change of its own (none decided differently):
+
 - the check and the consent dialog in Install from Zip (`PluginZipInstallation`, `PluginsSettingsPanel`), and "unsigned,
   installed by you" shown at every start;
 - the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no

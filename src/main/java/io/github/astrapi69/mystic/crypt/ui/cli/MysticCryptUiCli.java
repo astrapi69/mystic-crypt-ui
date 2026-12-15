@@ -35,12 +35,12 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.pf4j.DefaultPluginManager;
-import org.pf4j.PluginManager;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
-import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
+import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
+import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import picocli.CommandLine;
 
@@ -142,19 +142,24 @@ public final class MysticCryptUiCli
 	}
 
 	/**
-	 * Unpacks again every plugin zip whose content is not what its directory holds, before pf4j
-	 * loads the plugins (#998). A failure is reported and the plugins load as pf4j unpacks them
+	 * Checks every plugin zip by its signature, then unpacks again every zip that passes whose
+	 * content is not what its directory holds, before pf4j loads the plugins (#998, #1093). A zip
+	 * that does not pass is not loaded and is named on standard error; a failure is reported and no
+	 * plugin loads
 	 */
-	private static void unpackChangedPluginArchives(final Path pluginsDirectory)
+	private static void checkAndUnpackPluginArchives(final VerifiedPluginManager pluginManager,
+		final Path pluginsDirectory)
 	{
 		try
 		{
-			PluginArchives.unpackChanged(pluginsDirectory);
+			pluginManager.checkBeforeLoading().notLoaded().forEach(refused -> LOGGER.warning(
+				refused.zip() + " is not loaded: " + refused.reason() + " " + refused.detail()));
 		}
 		catch (IOException exception)
 		{
-			LOGGER.log(Level.WARNING, exception, () -> "could not unpack the plugin zips in "
-				+ pluginsDirectory + " by their content: " + exception.getMessage());
+			LOGGER.log(Level.WARNING, exception,
+				() -> "could not check and unpack the plugin zips in " + pluginsDirectory
+					+ " by their content: " + exception.getMessage());
 		}
 	}
 
@@ -164,10 +169,13 @@ public final class MysticCryptUiCli
 	 */
 	private static int executeWithThePlugins(final Path pluginsDirectory, final String... args)
 	{
-		PluginManager pluginManager = new DefaultPluginManager(pluginsDirectory);
+		Path configurationDirectory = pluginsDirectory.toAbsolutePath().getParent();
+		VerifiedPluginManager pluginManager = new VerifiedPluginManager(pluginsDirectory,
+			PluginTrust.forHost(pluginsDirectory), PluginZipConsent
+				.in(configurationDirectory == null ? pluginsDirectory : configurationDirectory));
 		try
 		{
-			unpackChangedPluginArchives(pluginsDirectory);
+			checkAndUnpackPluginArchives(pluginManager, pluginsDirectory);
 			pluginManager.loadPlugins();
 			pluginManager.startPlugins();
 			return newCommandLine(pluginManager.getExtensions(PluginCommandContribution.class))

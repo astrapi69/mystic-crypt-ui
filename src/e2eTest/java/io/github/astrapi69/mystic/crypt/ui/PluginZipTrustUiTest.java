@@ -1,0 +1,125 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2015 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+
+import javax.swing.JTable;
+
+import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.fixture.DialogFixture;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
+
+/**
+ * The check of plugin zips at the start, seen through the window (#1093): a signed zip is loaded
+ * and shown as signed, a zip nobody signed is not loaded and Settings > Plugins names it with the
+ * reason, and a zip the user accepted although nobody signed it is loaded and shown as unsigned,
+ * installed by the user. The zips are the real built ones, signed with a key this JVM made.
+ */
+class PluginZipTrustUiTest extends AbstractUiTest
+{
+
+	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
+
+	@Test
+	@DisplayName("a signed zip loads, an unsigned zip is named with its reason and not loaded, an accepted zip loads as installed by the user")
+	void theStartLoadsWhatIsSignedOrAcceptedAndNamesTheRest() throws Exception
+	{
+		installPluginRequiringItBuilt(OBFUSCATION_ZIP);
+		Path pluginsDirectory = tempHome.toPath().resolve(".config/mystic-crypt-ui/plugins");
+		TestPrerequisites.requireBuiltPluginZips(CHECKSUM_ZIP, KEYGEN_ZIP);
+		Files.copy(CHECKSUM_ZIP, pluginsDirectory.resolve(CHECKSUM_ZIP.getFileName()),
+			StandardCopyOption.REPLACE_EXISTING);
+		Path accepted = pluginsDirectory.resolve(KEYGEN_ZIP.getFileName());
+		Files.copy(KEYGEN_ZIP, accepted, StandardCopyOption.REPLACE_EXISTING);
+		PluginZipConsent.in(tempHome.toPath().resolve(".config/mystic-crypt-ui"))
+			.accept(sha256Of(accepted));
+		File databaseFile = new File(tempHome, "plugin-zip-trust-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		Set<String> entries = PluginMenuEntries.ofTheRunningApplication().keySet();
+		DialogFixture settings = application.openSettingsDialog();
+		JTable table = settings.table("tblPlugins").target();
+		List<List<String>> rows = GuiActionRunner.execute(() -> rowsOf(table));
+
+		assertEquals(List.of("STARTED", "signed"), cellsOf(rows, "obfuscation", 2, 3),
+			"the signed zip is loaded and shown as signed: " + rows);
+		assertEquals(List.of("STARTED", "unsigned, installed by you"),
+			cellsOf(rows, "keygen", 2, 3), "the accepted zip is loaded and shown as such: " + rows);
+		assertEquals(List.of("not loaded", "no signature file beside the zip"),
+			cellsOf(rows, CHECKSUM_ZIP.getFileName().toString(), 2, 3),
+			"the unsigned zip is not loaded and says why: " + rows);
+		assertTrue(entries.stream().anyMatch(path -> path.startsWith("Plugins > Obfuscation")),
+			"the signed plugin has its menu: " + entries);
+		assertTrue(entries.stream().noneMatch(path -> path.toLowerCase().contains("checksum")),
+			"the unsigned plugin has no menu: " + entries);
+		assertTrue(Files.notExists(pluginsDirectory.resolve("checksum-plugin-1.0.0")),
+			"a zip nobody vouched for is not even unpacked");
+	}
+
+	private static List<List<String>> rowsOf(final JTable table)
+	{
+		List<List<String>> rows = new ArrayList<>();
+		for (int row = 0; row < table.getRowCount(); row++)
+		{
+			List<String> cells = new ArrayList<>();
+			for (int column = 0; column < table.getColumnCount(); column++)
+			{
+				cells.add(String.valueOf(table.getValueAt(row, column)));
+			}
+			rows.add(cells);
+		}
+		return rows;
+	}
+
+	private static List<String> cellsOf(final List<List<String>> rows, final String idPart,
+		final int first, final int second)
+	{
+		return rows.stream().filter(row -> row.get(0).toLowerCase().contains(idPart.toLowerCase()))
+			.map(row -> List.of(row.get(first), row.get(second))).findFirst().orElse(List.of());
+	}
+
+	private static String sha256Of(final Path file) throws Exception
+	{
+		return HexFormat.of()
+			.formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+	}
+}

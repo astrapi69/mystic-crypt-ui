@@ -72,6 +72,12 @@ public final class PluginArchives
 	static final String CHECKSUM_SUFFIX = ".sha256";
 
 	/**
+	 * What the name of the record of a directory's content adds to the directory's name: the digest
+	 * of what the directory held when it was unpacked, {@link PluginDirectoryDigest} (#1093)
+	 */
+	static final String FILES_SUFFIX = ".files" + CHECKSUM_SUFFIX;
+
+	/**
 	 * What the name of a directory moved aside adds to the directory's name, after a leading dot
 	 */
 	static final String ASIDE_SUFFIX = ".replaced";
@@ -131,10 +137,31 @@ public final class PluginArchives
 	 */
 	public static Outcome unpackIfChanged(final Path zip) throws IOException
 	{
+		return unpackIfChanged(zip, false);
+	}
+
+	/**
+	 * Unpacks the given plugin zip again unless the directory next to it was unpacked from this
+	 * very content, and, where asked, still holds what it held when it was unpacked (#1093): a file
+	 * changed, added or removed in the directory afterwards is not noticed by the zip's checksum,
+	 * and the start of the application, which trusts the zip alone, unpacks the zip again then
+	 *
+	 * @param zip
+	 *            the plugin zip
+	 * @param verifyTheDirectory
+	 *            whether a directory unpacked from this content but altered since, or recorded by
+	 *            an earlier release that wrote no record of its content, is unpacked again
+	 * @return what became of it
+	 * @throws IOException
+	 *             if the zip cannot be read or unpacked, or a record cannot be written
+	 */
+	public static Outcome unpackIfChanged(final Path zip, final boolean verifyTheDirectory)
+		throws IOException
+	{
 		String checksum = checksumOf(zip);
 		Path directory = directoryOf(zip);
 		Path record = recordOf(directory);
-		if (isUnpackedFrom(zip, directory))
+		if (isUnpackedFrom(zip, directory) && (!verifyTheDirectory || isUntouched(directory)))
 		{
 			return Outcome.UNCHANGED;
 		}
@@ -163,6 +190,8 @@ public final class PluginArchives
 			throw unpacking;
 		}
 		Files.writeString(record, checksum + "\n", StandardCharsets.US_ASCII);
+		Files.writeString(filesRecordOf(directory), PluginDirectoryDigest.of(directory) + "\n",
+			StandardCharsets.US_ASCII);
 		if (aside != null)
 		{
 			removeQuietly(aside);
@@ -257,6 +286,23 @@ public final class PluginArchives
 	}
 
 	/**
+	 * Tells whether the directory holds what it held when it was unpacked, by the digest recorded
+	 * beside it; a directory with no such record is not untouched, since nothing says what it held
+	 *
+	 * @param directory
+	 *            the directory unpacked from a zip before
+	 * @return true if the recorded digest is the directory's digest now
+	 * @throws IOException
+	 *             if the directory or the record cannot be read
+	 */
+	public static boolean isUntouched(final Path directory) throws IOException
+	{
+		Path record = filesRecordOf(directory);
+		return Files.isDirectory(directory) && Files.isRegularFile(record) && PluginDirectoryDigest
+			.of(directory).equals(Files.readString(record, StandardCharsets.US_ASCII).strip());
+	}
+
+	/**
 	 * The directory a plugin zip is unpacked into, its name without {@code .zip}, as pf4j names it
 	 *
 	 * @param zip
@@ -279,6 +325,18 @@ public final class PluginArchives
 	static Path recordOf(final Path directory)
 	{
 		return directory.resolveSibling(directory.getFileName() + CHECKSUM_SUFFIX);
+	}
+
+	/**
+	 * The file that records what a directory held when it was unpacked
+	 *
+	 * @param directory
+	 *            the unpacked directory
+	 * @return the digest file beside it
+	 */
+	static Path filesRecordOf(final Path directory)
+	{
+		return directory.resolveSibling(directory.getFileName() + FILES_SUFFIX);
 	}
 
 	/**
@@ -305,7 +363,8 @@ public final class PluginArchives
 		Files.move(aside, directory);
 	}
 
-	private static void removeWhatWasMovedAside(final Path pluginsRoot) throws IOException
+	/** Removes what an earlier replacement left aside in the plugins directory */
+	static void removeWhatWasMovedAside(final Path pluginsRoot) throws IOException
 	{
 		try (DirectoryStream<Path> leftovers = Files.newDirectoryStream(pluginsRoot,
 			entry -> Files.isDirectory(entry) && entry.getFileName().toString().startsWith(".")

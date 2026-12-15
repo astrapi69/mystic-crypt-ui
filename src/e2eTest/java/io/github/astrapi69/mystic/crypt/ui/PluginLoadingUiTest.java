@@ -160,10 +160,11 @@ class PluginLoadingUiTest extends AbstractUiTest
 			"every plugin's menu carries its plugin's icon, these do not: " + withoutAnIcon);
 	}
 
-	private static void installPlugin(File pluginsDir, Path zip) throws Exception
+	private void installPlugin(File pluginsDir, Path zip) throws Exception
 	{
-		Files.copy(zip, pluginsDir.toPath().resolve(zip.getFileName()),
-			StandardCopyOption.REPLACE_EXISTING);
+		Path installed = pluginsDir.toPath().resolve(zip.getFileName());
+		Files.copy(zip, installed, StandardCopyOption.REPLACE_EXISTING);
+		signWithTheThrowawayKey(installed);
 	}
 
 	/** Reads the texts of all items under the frame's "Plugins" menu, on the EDT */
