@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.panel.properties;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JOptionPane;
@@ -85,14 +86,14 @@ class PropertiesPanelFieldNamesTest
 	}
 
 	@Test
-	@DisplayName("Today the dialog of a new property takes an empty name")
+	@DisplayName("Today the dialog of a new property takes an empty name, which the field delivers as null")
 	void aNewPropertyWithNoName_isTaken()
 	{
 		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
 
 		answering(entry, "").onAdd(null);
 
-		assertEquals(List.of("pin", ""), namesIn(entry));
+		assertEquals(Arrays.asList("pin", null), namesIn(entry));
 	}
 
 	@Test
