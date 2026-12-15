@@ -27,7 +27,6 @@ package io.github.astrapi69.mystic.crypt.keepass;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -252,10 +251,11 @@ public class KeePassEntryConverterTest
 	/**
 	 * An entry made by hand and given one of the shipped icons in the entry editor, written to a
 	 * KeePass file and read back (#1010). The export writes an icon only from the entry's KeePass
-	 * index, so what this reads back is the icon the file carries
+	 * index, so what this reads back is the icon the file carries: the one chosen, since a choice
+	 * sets the index for every entry (decided by the maintainer on 2026-12-15)
 	 */
 	@Test
-	public void testAnIconChosenForAHandMadeEntryIsNotInTheFile() throws Exception
+	public void testAnIconChosenForAHandMadeEntryReachesTheFile() throws Exception
 	{
 		MysticCryptEntryModelBean bean = MysticCryptEntryModelBean.builder()
 			.title("made by hand".toCharArray()).build();
@@ -263,8 +263,8 @@ public class KeePassEntryConverterTest
 
 		MysticCryptEntryModelBean readBack = writtenAndReadBack(bean);
 
-		assertNotEquals(Integer.valueOf(CHOSEN_ICON), readBack.getKeePassIconIndex(),
-			"the chosen icon does not reach the file");
+		assertEquals(Integer.valueOf(CHOSEN_ICON), readBack.getKeePassIconIndex(),
+			"the chosen icon reaches the file");
 	}
 
 	private static MysticCryptEntryModelBean writtenAndReadBack(
