@@ -55,7 +55,7 @@ jar anew. For a release the maintainer then signs that file, `gpg --armor --deta
 release key's signing subkey, named in `--local-user` by its fingerprint followed by `!` so that gpg
 cannot choose another subkey of the same key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
 PREVIOUS=<last release>` runs the checks of a release on it: that it opens as an archive, both
-checksum files, the `.asc` as a good signature by the release key, the application jar's signer
+checksum files, the `.asc` as a good signature by the release key's signing subkey and by no other key, the application jar's signer
 equal to the previous release's, and more. An installer without an `.asc`, such as a developer
 build, fails that check. With `INSTALLER=<file>` it checks another file, such as the one
 downloaded from the release.
