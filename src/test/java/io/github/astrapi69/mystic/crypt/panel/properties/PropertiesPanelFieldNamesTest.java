@@ -25,15 +25,17 @@
 package io.github.astrapi69.mystic.crypt.panel.properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JOptionPane;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.model.BaseModel;
@@ -42,10 +44,14 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 /**
  * The names the "Properties" tab takes for a custom property: a name that is empty, one of the five
  * KeePass standard names or one the entry already has would overwrite another field in a KeePass
- * export (astrapi69/mystic-crypt-ui#865). Today's behaviour, pinned before the fix
+ * export, so the dialog refuses it and asks again with what was typed
+ * (astrapi69/mystic-crypt-ui#865)
  */
 class PropertiesPanelFieldNamesTest
 {
+
+	/** What the panel was told to show to the person */
+	private final List<String> refusals = new ArrayList<>();
 
 	private static MysticCryptEntryModelBean anEntryWithOneProperty()
 	{
@@ -54,17 +60,28 @@ class PropertiesPanelFieldNamesTest
 		return entry;
 	}
 
-	private static PropertiesPanel answering(final MysticCryptEntryModelBean entry,
-		final String typedKey)
+	/**
+	 * A panel whose dialog gets the key typed in and is answered with OK the first time and with
+	 * Cancel the second time, which is the person giving up after the refusal
+	 */
+	private PropertiesPanel answering(final MysticCryptEntryModelBean entry, final String typedKey)
 	{
 		return new PropertiesPanel(BaseModel.of(entry))
 		{
+			private int asked;
+
 			@Override
 			protected int askForProperty(final PropertiesNewEntryPanel panel, final String title)
 			{
 				panel.getTxtKey().setText(typedKey);
 				panel.getTxtValue().setText("typed");
-				return JOptionPane.OK_OPTION;
+				return ++asked == 1 ? JOptionPane.OK_OPTION : JOptionPane.CANCEL_OPTION;
+			}
+
+			@Override
+			protected void showRefusal(final String message)
+			{
+				refusals.add(message);
 			}
 		};
 	}
@@ -74,49 +91,72 @@ class PropertiesPanelFieldNamesTest
 		return entry.getProperties().stream().map(KeyValuePair::getKey).toList();
 	}
 
-	@Test
-	@DisplayName("Today the dialog of a new property takes the name Password")
-	void aNewPropertyNamedPassword_isTaken()
+	@ParameterizedTest(name = "a new property named \"{0}\" is refused")
+	@ValueSource(strings = { "", "   ", "Title", "UserName", "Password", "URL", "Notes", "pin" })
+	@DisplayName("The dialog of a new property refuses an empty name, a standard name and a taken name")
+	void aNewPropertyWithAnUnusableName_isRefused(final String typedKey)
+	{
+		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
+		PropertiesPanel panel = answering(entry, typedKey);
+
+		panel.onAdd(null);
+
+		assertEquals(List.of("pin"), namesIn(entry));
+		assertEquals(1, panel.getTblProperties().getRowCount());
+		assertEquals(1, refusals.size());
+	}
+
+	@ParameterizedTest(name = "a new property named \"{0}\" is taken")
+	@ValueSource(strings = { "password", "PASSWORD", "Pin", "title ", "other" })
+	@DisplayName("A name that differs from a standard or taken name is taken: the comparison is exact")
+	void aNewPropertyWithAFineName_isTaken(final String typedKey)
 	{
 		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
 
-		answering(entry, "Password").onAdd(null);
+		answering(entry, typedKey).onAdd(null);
 
-		assertEquals(List.of("pin", "Password"), namesIn(entry));
+		assertEquals(List.of("pin", typedKey), namesIn(entry));
+		assertTrue(refusals.isEmpty());
 	}
 
 	@Test
-	@DisplayName("Today the dialog of a new property takes an empty name, which the field delivers as null")
-	void aNewPropertyWithNoName_isTaken()
+	@DisplayName("The refusal says what is wrong with the name")
+	void theRefusal_saysWhatIsWrong()
 	{
-		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
+		answering(anEntryWithOneProperty(), "Password").onAdd(null);
 
-		answering(entry, "").onAdd(null);
-
-		assertEquals(Arrays.asList("pin", null), namesIn(entry));
+		assertTrue(refusals.get(0).contains("\"Password\""), refusals.get(0));
 	}
 
-	@Test
-	@DisplayName("Today the dialog of a new property takes a name the entry already has")
-	void aNewPropertyWithATakenName_isTaken()
+	@ParameterizedTest(name = "renaming a property to \"{0}\" is refused")
+	@ValueSource(strings = { "", "Notes", "second" })
+	@DisplayName("The edit dialog refuses to rename a property to an empty, a standard or a taken name")
+	void renamingAPropertyToAnUnusableName_isRefused(final String typedKey)
 	{
 		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
-
-		answering(entry, "pin").onAdd(null);
-
-		assertEquals(List.of("pin", "pin"), namesIn(entry));
-	}
-
-	@Test
-	@DisplayName("Today the edit dialog renames a property to a standard name")
-	void renamingAPropertyToAStandardName_isTaken()
-	{
-		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
-		PropertiesPanel panel = answering(entry, "Notes");
+		entry.getProperties().add(new KeyValuePair<>("second", "2"));
+		PropertiesPanel panel = answering(entry, typedKey);
 		panel.getTblProperties().setRowSelectionInterval(0, 0);
 
 		panel.onEditSelected();
 
-		assertEquals(List.of("Notes"), namesIn(entry));
+		assertEquals(List.of("pin", "second"), namesIn(entry));
+		assertEquals(1, refusals.size());
+	}
+
+	@Test
+	@DisplayName("The edit dialog takes a change of the value that keeps a name a vault already holds")
+	void editingTheValueOfAnExistingCollision_isNotRefused()
+	{
+		MysticCryptEntryModelBean entry = anEntryWithOneProperty();
+		entry.getProperties().add(new KeyValuePair<>("Password", "old"));
+		PropertiesPanel panel = answering(entry, "Password");
+		panel.getTblProperties().setRowSelectionInterval(1, 1);
+
+		panel.onEditSelected();
+
+		assertEquals(List.of("pin", "Password"), namesIn(entry));
+		assertEquals("typed", entry.getProperties().get(1).getValue());
+		assertTrue(refusals.isEmpty());
 	}
 }

@@ -39,6 +39,7 @@ import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxHistory;
 import org.linguafranca.pwdb.kdbx.jackson.model.Times;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.EntryText;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -134,6 +135,7 @@ public final class KeePassEntryConverter
 	public static KdbxEntry toJacksonEntry(final KdbxDatabase database,
 		final MysticCryptEntryModelBean bean)
 	{
+		requireFieldNamesThatOverwriteNothing(bean);
 		KdbxEntry entry = database.newEntry();
 		// the KeePass library takes Strings for every property, so this boundary is where an
 		// entry's text becomes one; the entry's own fields stay characters (#294)
@@ -183,6 +185,55 @@ public final class KeePassEntryConverter
 		// last: every setter above stamped the modification time with now
 		KeePassLibraryFields.setTimes(entry, timesOf(bean, KeePassLibraryFields.getTimes(entry)));
 		return entry;
+	}
+
+	/**
+	 * Refuses an entry whose custom properties or attachments would overwrite another field in the
+	 * file: the library keeps one value per name, and a property named like a standard one replaced
+	 * it, so a vault that holds such a name is not exported before it loses a value silently
+	 * (astrapi69/mystic-crypt-ui#865)
+	 *
+	 * @throws EntryFieldNameCollisionException
+	 *             when a property has an empty or a standard name or a name another property has,
+	 *             or two attachments have one name
+	 */
+	private static void requireFieldNamesThatOverwriteNothing(final MysticCryptEntryModelBean bean)
+	{
+		Set<String> propertyNames = new LinkedHashSet<>();
+		if (bean.getProperties() != null)
+		{
+			for (KeyValuePair<String, String> property : bean.getProperties())
+			{
+				String name = property.getKey();
+				EntryFieldNames.problemOf(name, propertyNames).ifPresent(problem -> {
+					throw collisionOf(bean, name, EntryFieldNameCollisionException.Kind.PROPERTY,
+						problem);
+				});
+				propertyNames.add(name);
+			}
+		}
+		Set<String> attachmentNames = new LinkedHashSet<>();
+		if (bean.getResources() != null)
+		{
+			for (FileContentInfo resource : bean.getResources())
+			{
+				if (!attachmentNames.add(resource.getName()))
+				{
+					throw collisionOf(bean, resource.getName(),
+						EntryFieldNameCollisionException.Kind.ATTACHMENT,
+						EntryFieldNames.Problem.DUPLICATE);
+				}
+			}
+		}
+	}
+
+	private static EntryFieldNameCollisionException collisionOf(
+		final MysticCryptEntryModelBean bean, final String fieldName,
+		final EntryFieldNameCollisionException.Kind kind, final EntryFieldNames.Problem problem)
+	{
+		String title = bean.getTitle() == null ? "" : new String(bean.getTitle());
+		return new EntryFieldNameCollisionException(title, bean.getPath(), fieldName, kind,
+			problem);
 	}
 
 	/**

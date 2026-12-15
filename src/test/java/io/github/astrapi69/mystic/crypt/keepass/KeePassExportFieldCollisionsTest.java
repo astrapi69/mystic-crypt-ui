@@ -26,12 +26,17 @@ package io.github.astrapi69.mystic.crypt.keepass;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.linguafranca.pwdb.Entry;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
@@ -42,10 +47,10 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 
 /**
- * What a KeePass export does with a custom property or an attachment that has the name of another
- * field of the entry (astrapi69/mystic-crypt-ui#865). Today's behaviour, pinned before the fix: the
- * library keeps one value per name, so the standard property is replaced and of two fields of one
- * name only one survives
+ * A KeePass export does not let a custom property or an attachment overwrite another field of the
+ * entry: the library keeps one value per name, so a custom property named {@code Password} replaced
+ * the entry's real password in the file, and of two properties or attachments with one name only
+ * the last survived. The export refuses such an entry (astrapi69/mystic-crypt-ui#865)
  */
 class KeePassExportFieldCollisionsTest
 {
@@ -65,41 +70,42 @@ class KeePassExportFieldCollisionsTest
 		return FileContentInfo.builder().name(name).content(content.getBytes()).build();
 	}
 
-	@Test
-	@DisplayName("Today a custom property named Password replaces the entry's password in the export")
-	void aCustomPropertyNamedPassword_replacesThePasswordInTheExport()
+	@ParameterizedTest(name = "a custom property named \"{0}\" refuses the export")
+	@ValueSource(strings = { "Title", "UserName", "Password", "URL", "Notes", "" })
+	@DisplayName("A custom property that has the name of a standard field or none refuses the export")
+	void aCustomPropertyWithAStandardNameOrNone_refusesTheExport(final String name)
 	{
 		MysticCryptEntryModelBean entry = anEntry(TestPasswords.throwawayChars(),
-			List.of(new KeyValuePair<>("Password", "other value")), List.of());
+			List.of(new KeyValuePair<>(name, "other value")), List.of());
 
-		KdbxEntry exported = KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry);
-
-		assertEquals("other value", exported.getProperty(Entry.STANDARD_PROPERTY_NAME_PASSWORD));
+		EntryFieldNameCollisionException refusal = assertThrows(
+			EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
+		assertEquals(EntryFieldNameCollisionException.Kind.PROPERTY, refusal.getKind());
+		assertEquals(name, refusal.getFieldName());
 	}
 
 	@Test
-	@DisplayName("Today of two custom properties of one name only one survives the export")
-	void twoCustomPropertiesOfOneName_oneSurvivesTheExport()
+	@DisplayName("Two custom properties of one name refuse the export")
+	void twoCustomPropertiesOfOneName_refuseTheExport()
 	{
 		MysticCryptEntryModelBean entry = anEntry(TestPasswords.throwawayChars(),
 			List.of(new KeyValuePair<>("pin", "1111"), new KeyValuePair<>("pin", "2222")),
 			List.of());
 
-		KdbxEntry exported = KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry);
-
-		assertEquals(1, exported.getPropertyNames().stream().filter("pin"::equals).count());
+		assertThrows(EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
 	}
 
 	@Test
-	@DisplayName("Today of two attachments of one name only one survives the export")
-	void twoAttachmentsOfOneName_oneSurvivesTheExport()
+	@DisplayName("Two attachments of one name refuse the export")
+	void twoAttachmentsOfOneName_refuseTheExport()
 	{
 		MysticCryptEntryModelBean entry = anEntry(TestPasswords.throwawayChars(), List.of(),
 			List.of(anAttachment("codes.txt", "first"), anAttachment("codes.txt", "second")));
 
-		KdbxEntry exported = KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry);
-
-		assertEquals(1, exported.getBinaryPropertyNames().size());
+		assertThrows(EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
 	}
 
 	@Test
@@ -118,5 +124,56 @@ class KeePassExportFieldCollisionsTest
 		assertEquals("lower", exported.getProperty("password"));
 		assertEquals("1111", exported.getProperty("pin"));
 		assertEquals(2, exported.getBinaryPropertyNames().size());
+	}
+
+	@Test
+	@DisplayName("The refusal names the entry by its title and path and the field by its name, and holds no value")
+	void theRefusal_namesTheEntryAndTheField_butNoValue()
+	{
+		char[] password = TestPasswords.throwawayChars();
+		MysticCryptEntryModelBean entry = anEntry(password,
+			List.of(new KeyValuePair<>("Password", "typed-secret-value")), List.of());
+		entry.setProperty("path", "Bank/Private");
+
+		EntryFieldNameCollisionException refusal = assertThrows(
+			EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
+		String shown = KeePassExportRefusal.messageFor(refusal);
+
+		assertTrue(shown.contains("\"the bank\""), shown);
+		assertTrue(shown.contains("Bank/Private"), shown);
+		assertTrue(shown.contains("\"Password\""), shown);
+		assertFalse(shown.contains("typed-secret-value"));
+		assertFalse(shown.contains(new String(password)));
+		assertFalse(String.valueOf(refusal.getMessage()).contains("typed-secret-value"));
+	}
+
+	@Test
+	@DisplayName("The refusal for an attachment names the attachment")
+	void theRefusalForAnAttachment_namesIt()
+	{
+		MysticCryptEntryModelBean entry = anEntry(TestPasswords.throwawayChars(), List.of(),
+			List.of(anAttachment("codes.txt", "first"), anAttachment("codes.txt", "second")));
+
+		EntryFieldNameCollisionException refusal = assertThrows(
+			EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
+
+		assertEquals(EntryFieldNameCollisionException.Kind.ATTACHMENT, refusal.getKind());
+		assertTrue(KeePassExportRefusal.messageFor(refusal).contains("codes.txt"));
+	}
+
+	@Test
+	@DisplayName("A version in the history of the entry is checked too")
+	void aVersionInTheHistory_isCheckedToo()
+	{
+		MysticCryptEntryModelBean version = anEntry(TestPasswords.throwawayChars(),
+			List.of(new KeyValuePair<>("Title", "x")), List.of());
+		MysticCryptEntryModelBean entry = anEntry(TestPasswords.throwawayChars(), List.of(),
+			List.of());
+		entry.setHistory(List.of(version));
+
+		assertThrows(EntryFieldNameCollisionException.class,
+			() -> KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), entry));
 	}
 }
