@@ -5,8 +5,9 @@ import org.gradle.api.file.RegularFile
 // The CycloneDX Gradle plugin for the SBOM of a release (#1110), applied to a build from outside, so that no build file
 // carries it and nothing of it reaches the installer or a plugin zip: it is a tool of the release, like gpg is.
 //   ./gradlew -I gradle/sbom.init.gradle cyclonedxDirectBom
-//   ./gradlew -I gradle/sbom.init.gradle -p plugins/<name> cyclonedxDirectBom
-// make sbom runs both and scripts/sbom.py joins what they write. The plugin and what it brings are held by the
+//   ./gradlew -I $PWD/gradle/sbom.init.gradle -p plugins/<name> cyclonedxDirectBom
+// make sbom runs both and scripts/sbom.py joins what they write. With -p the script's path is read from the project
+// directory it names, not from the working directory, so a plugin build is given the absolute path. The plugin and what it brings are held by the
 // verification files of every build it is applied to (docs/development.md, "Dependency verification"), which
 // .github/workflows/verification-metadata.yml writes with this script applied.
 //

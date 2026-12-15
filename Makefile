@@ -406,7 +406,7 @@ izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable j
 # carries. The zips are the ones install.xml names, so the plugins have to be built (make plugins) and the runnable
 # jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
 # is not named here makes the join refuse, since its zip then carries a jar no SBOM accounts for.
-SBOM_INIT := gradle/sbom.init.gradle
+SBOM_INIT := $(CURDIR)/gradle/sbom.init.gradle
 SBOM_PLUGINS := lethenon-plugin wifi-qr-plugin
 SBOM_VERSION := $(shell sed -n 's/^projectVersion=//p' gradle.properties)
 SBOM_FILE := build/distributions/mystic-crypt-ui-$(SBOM_VERSION)-sbom.cdx.json

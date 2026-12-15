@@ -307,7 +307,7 @@ jobs:
           # here and in SBOM_PLUGINS of the Makefile, or scripts/sbom.py refuses its zip
           sbom_tasks() {
             case "$(basename "$1")" in
-              lethenon-plugin|wifi-qr-plugin) echo "-I gradle/sbom.init.gradle help spotlessCheck cyclonedxDirectBom" ;;
+              lethenon-plugin|wifi-qr-plugin) echo "-I $PWD/gradle/sbom.init.gradle help spotlessCheck cyclonedxDirectBom" ;;
               *) echo "help spotlessCheck" ;;
             esac
           }
@@ -357,7 +357,7 @@ jobs:
         # what this invocation resolves
         run: |
           source "$RUNNER_TEMP/verification.sh"
-          write_until_complete . host -I gradle/sbom.init.gradle help spotlessCheck runtimeLicences cyclonedxDirectBom
+          write_until_complete . host -I "$PWD/gradle/sbom.init.gradle" help spotlessCheck runtimeLicences cyclonedxDirectBom
       - name: Publish the host to the local Maven repository
         # A plugin build compiles against the host from the local Maven repository (gradle/plugin-repositories.gradle),
         # as make plugins has it. This build is verified with the host's files just written, and with no key server:
@@ -388,7 +388,7 @@ jobs:
         # machine without a cache. The plugin builds take the host from the local Maven repository published above
         run: |
           source "$RUNNER_TEMP/verification.sh"
-          verify_from_empty_home . host -I gradle/sbom.init.gradle help spotlessCheck runtimeLicences cyclonedxDirectBom
+          verify_from_empty_home . host -I "$PWD/gradle/sbom.init.gradle" help spotlessCheck runtimeLicences cyclonedxDirectBom
           for build in plugins/*/build.gradle; do
             dir="$(dirname "$build")"
             verify_from_empty_home "$dir" "$(basename "$dir")" $(sbom_tasks "$dir")
