@@ -196,9 +196,34 @@ Prompt triggers: "release new version", "new release".
    - First release this way: 8.16, gate runs 45600604264 (gradle.yml) and 45600609197 (e2e.yml) on
      `0031c500`, which `RELEASE-8.16` names. The double build joined the gate on 2026-12-10, after
      8.18, and the unit suite on Windows and macOS on 2026-12-11.
-   - **the maintainer runs the release smoke by hand**: the `release smoke` subset of
-     `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
-     installer, after the checksums are written. The tag waits for his go after this hand test
+   - **the draft release, made before the tag, carries the signed files to Actions** (#1004, the
+     maintainer's decision of 2026-12-10). After verify-installer passed, in the worktree of the gated
+     commit, with the title and the notes written with the file tool into `../_work/` from the CHANGELOG
+     entry of step 3:
+     `gh release create RELEASE-X.Y.Z --draft --target <the full 40-character headSha of the gate runs> --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc <sbom> <sbom>.asc`
+     (the six files step 8 lists). A draft creates no tag, and no workflow of this repository starts on a
+     tag. `--verify-tag` cannot be used here, since the tag does not exist yet; what replaces its
+     protection is `--target` the gated commit and the check of step 8 that the tag names that same
+     commit. Signing stays local and no key reaches Actions: the draft is how the signed bytes get there.
+   - **the automated release smoke runs against that draft**, in GitHub Actions (AG-021):
+     `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z`, `<ref>` the branch of the gate
+     runs, its `headSha` the commit to be tagged. Its job `fetch` (the only one with `contents: write`,
+     which reading a draft needs, and with no project code in it) downloads the installer, `.sha256`,
+     `.sha512` and `.asc` of the draft, passes `sha256sum -c` and `sha512sum -c` and hands them on as an
+     artifact; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey
+     with `scripts/release-signature.py`, as verify-installer does, installs the previous published
+     release and the candidate over it unattended and runs `releaseSmokeTest`, the suite `e2e.yml` runs
+     against the latest published release after every merge. Green is the job summary's
+     `releaseSmokeTest: N classes, M tests, 0 failures, 0 errors, S skipped` with M above 0, the job
+     `smoke` green and the installer's sha256 in its summary equal to the local installer's; a red smoke
+     is a red test and stops the release (Troubleshooting). A rebuilt installer replaces the draft's files
+     with `gh release upload RELEASE-X.Y.Z --clobber`, with new checksums and a new signature of its own,
+     and the smoke runs again. The summary and the run id go with the release's evidence.
+   - **the maintainer runs what stays by hand**, against the BUILT installer, after the smoke is green:
+     the one look at the window (layout, fonts and the rendering on the real desktop, Wayland, the
+     application menu and the icon, which Xvfb cannot show) and TC-0183 (the start through the
+     installer's menu entry), the cases of `docs/manual-tests/testplan-mystic-crypt-ui.md` that name
+     themselves manual only for the release candidate. The tag waits for his go after this hand test
      (#948).
 6. **Tag + push**: `make without-slot TARGET=tag-release` (the target starts Gradle, so outside
    CI it runs through the slot script or deliberately without one), which is where the tag's
@@ -225,26 +250,28 @@ Prompt triggers: "release new version", "new release".
    release branch, and a reader could not tell which release it corresponded to without checking
    the tags (#248). It is a numbered step here rather than a habit for exactly that reason. Never
    the other direction: master carries nothing develop does not.
-8. **GitHub release, a draft until every station is green** (RL-083). From the CHANGELOG entry,
-   the title (`mystic-crypt-ui X.Y.Z`) and the notes each written with the file tool into
-   `../_work/`:
-
-   ```bash
-   gh release create RELEASE-X.Y.Z --draft --verify-tag --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc <sbom> <sbom>.asc
-   ```
-
-   It uploads six files: the installer, the checksum files `make izpack-installer` writes next to it, the
-   signature of step 5, and the SBOM with its signature (#1110). Checksums on the same page do not reveal a replaced installer, since whoever can replace
-   it can replace them too; the signature does, once its key is compared with the fingerprint
-   SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
-   of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
-   develop. The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
+8. **Publish the draft of step 5, once every station is green** (RL-083). The release was created as a
+   draft before the tag, with its title, its notes and its six files: the installer, the checksum files
+   `make izpack-installer` writes next to it, the signature of step 5, and the SBOM with its signature
+   (#1110). Checksums on the same page do not reveal a replaced installer, since whoever can replace it
+   can replace them too; the signature does, once its key is compared with the fingerprint SECURITY.md
+   publishes (#1108). Read the notes once more against the CHANGELOG entry and edit them with
+   `gh release edit RELEASE-X.Y.Z --notes-file ../_work/release-notes.md` if the entry changed. Because the
+   draft was made without `--verify-tag`, a tag that is missing or names another commit would not stop
+   the publishing: GitHub would create a missing tag at the draft's target, and a tag pushed to another
+   commit would ship files that were never smoked. So, first, the draft's target, the tag and the gate
+   agree: `gh release view RELEASE-X.Y.Z --json targetCommitish,isDraft` names the draft and the 40-character
+   commit of the gate runs, `git rev-parse RELEASE-X.Y.Z^{commit}` prints the same commit, and
+   `gh api repos/astrapi69/mystic-crypt-ui/git/ref/tags/RELEASE-X.Y.Z` shows the tag on GitHub (steps 6 and 7).
+   The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
+   - that agreement holds, and the run of `release-smoke.yml` of step 5 was green on this very draft;
    - every run of the tagged commit has concluded with success, at the latest in the one re-run
      Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
      at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
      still running, the last until 13:06:20 UTC;
    - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the six files,
-     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
+     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild, and the
+     files the smoke ran against;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
      INSTALLER=<that directory>/mystic-crypt-ui-X.Y.Z-installer.jar` passed (the second run of step 5).
    `gh` 2.46.0 finds a draft by its tag for `view`, `download` and `edit`, and a draft creates no
@@ -277,3 +304,6 @@ build, and no line of its package refresh read the distribution's archive (a pac
 carries is no such case). A failed test, an artifact that differs, any other red result and a second
 red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
 draft, the tag stays (RL-056) and the maintainer decides what ships.
+A red `release-smoke.yml` run is a failed test: it stops the release before the tag, the draft of step 5
+stays a draft and the fix goes in its own commit, then the release restarts; no re-run of it is among the
+three reasons.
