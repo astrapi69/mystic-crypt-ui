@@ -63,8 +63,8 @@ changes):
   consent at all; the next acceptance writes a new file with that one entry. A path that is no regular file is an error and is
   not read. It is written to a temporary file in the same directory and moved over the old one; a power loss can leave an
   empty file, and two acceptances at the same time can lose one entry, each of which asks the user again. The format was chosen
-  minimal on purpose (a persisted file, AG-104): no key fingerprint, no date and no file name are kept, since consent is keyed
-  by the zip's content alone.
+  minimal on purpose (a persisted file, whose format the maintainer decides): no key fingerprint, no date and no file name are
+  kept, since consent is keyed by the zip's content alone.
 
 To follow, each a change of its own (none decided differently, none built):
 
