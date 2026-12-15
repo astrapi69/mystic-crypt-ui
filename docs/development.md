@@ -199,7 +199,8 @@ new detected one each fail). To accept a new state, never run PIT locally: take 
 `mutation-baseline` of the failed run, which holds it as the run would write it, put it at the repository root in the
 same pull request and read its diff; every changed line is a mutant gained or lost. By hand,
 `gh workflow run mutation.yml --ref <branch> -f ratchet-mode=update` writes the file from a run of that branch and keeps
-it as the same artifact. Exit code 2 in the log means the ratchet could not work (no report, no file), not a difference.
+it as the same artifact. Exit code 2 in the log means the ratchet could not work (no report, no file), not a difference,
+and such a run uploads no artifact; the job summary names the case.
 
 ## Dependency verification
 

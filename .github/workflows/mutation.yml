@@ -80,11 +80,17 @@ jobs:
           RATCHET_EXIT_CODE: ${{ steps.ratchet.outputs.exit-code }}
           RATCHET_MODE: ${{ inputs.ratchet-mode || 'check' }}
         run: |
+          case "$RATCHET_MODE/$RATCHET_EXIT_CODE" in
+            check/0) verdict="The detected mutants are exactly the lines of mutation-baseline.txt." ;;
+            check/1) verdict="The detected mutants differ from mutation-baseline.txt (the step log lists each one); the artifact mutation-baseline holds the file as this run would write it." ;;
+            update/0) verdict="mutation-baseline.txt was written from this run; the artifact mutation-baseline holds it." ;;
+            */2) verdict="The ratchet could not work (no report, no file, or one it could not read); the step log says why, and no artifact mutation-baseline was uploaded." ;;
+            *) verdict="The ratchet reported no exit code this step knows." ;;
+          esac
           {
             echo "## Mutation ratchet"
             echo ""
-            echo "mode $RATCHET_MODE, strict, exit code $RATCHET_EXIT_CODE (0 no difference or file written, 1 difference, 2 the ratchet could not work): mutation-baseline.txt"
-            echo "On a difference the artifact mutation-baseline holds the file as this run would write it."
+            echo "mode $RATCHET_MODE, strict, exit code $RATCHET_EXIT_CODE: $verdict"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Fetch awesome-well-tested's context converter and schema
         # mutation-context.json is specified in awesome-well-tested (docs/mutation-context.md); the
