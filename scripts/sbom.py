@@ -269,8 +269,8 @@ def check(sbom_path, version, application_jar, zip_paths):
     carried, carried_plugins, problems = set(host_modules), set(), []
     for zip_path in zip_paths:
         with open_zip(zip_path, "plugin zip") as archive:
-            plugin_id, version, _ = plugin_of(archive, zip_path)
-            carried_plugins.add((plugin_id, version))
+            plugin_id, plugin_version, _ = plugin_of(archive, zip_path)
+            carried_plugins.add((plugin_id, plugin_version))
             for jar in jars_of(archive):
                 try:
                     carried.add(key_of(component_of_jar(archive, jar, libraries, zip_path, sbom_path)))
@@ -278,10 +278,10 @@ def check(sbom_path, version, application_jar, zip_paths):
                     problems.append(str(refusal))
     problems += [f"{sbom_path}: {name_of(key)} is carried by the installer and not named" for key in sorted(carried - named)]
     problems += [f"{sbom_path}: {name_of(key)} is named and not carried by the installer" for key in sorted(named - carried)]
-    problems += [f"{sbom_path}: the plugin {name}:{version} is carried by the installer and not named"
-                 for name, version in sorted(carried_plugins - named_plugins)]
-    problems += [f"{sbom_path}: the plugin {name}:{version} is named and not carried by the installer"
-                 for name, version in sorted(named_plugins - carried_plugins)]
+    problems += [f"{sbom_path}: the plugin {name}:{plugin_version} is carried by the installer and not named"
+                 for name, plugin_version in sorted(carried_plugins - named_plugins)]
+    problems += [f"{sbom_path}: the plugin {name}:{plugin_version} is named and not carried by the installer"
+                 for name, plugin_version in sorted(named_plugins - carried_plugins)]
     if problems:
         raise Refusal("\n".join(problems))
     print(f"ok {sbom_path}: {len(named)} components ({len(host_modules)} in the application jar, "
