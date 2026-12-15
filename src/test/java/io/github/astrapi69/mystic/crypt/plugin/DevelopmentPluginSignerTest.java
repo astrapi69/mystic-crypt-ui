@@ -159,7 +159,8 @@ class DevelopmentPluginSignerTest
 		PluginTrustSet.Key first = DevelopmentPluginSigner.withNewKey().trustedKey();
 		DevelopmentTrustFile.write(directory, List.of(first));
 		Path file = directory.resolve(DevelopmentTrustFile.FILE_NAME);
-		Files.writeString(file, Files.readString(file) + "key broken\n", StandardCharsets.US_ASCII);
+		Files.writeString(file, Files.readString(file, StandardCharsets.UTF_8) + "key broken\n",
+			StandardCharsets.UTF_8);
 
 		assertEquals(List.of(), DevelopmentTrustFile.read(directory));
 	}
