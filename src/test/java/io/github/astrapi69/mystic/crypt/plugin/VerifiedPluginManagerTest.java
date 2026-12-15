@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -34,6 +35,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.pf4j.PluginRuntimeException;
 import org.pf4j.PluginWrapper;
 
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
@@ -104,5 +106,71 @@ class VerifiedPluginManagerTest
 
 		assertEquals(List.of(), manager.getPlugins());
 		assertEquals(List.of(loose), manager.report().refusedDirectories());
+	}
+
+	@Test
+	@DisplayName("a signed zip that the check never saw is not loaded by loadPlugin, and neither is a directory")
+	void loadPlugin_unadmittedZipAndDirectory_areRefused() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+		manager.checkBeforeLoading();
+		Path zip = PluginZipFixtures.zipOf(plugins, "late-plugin", "a");
+		signer.sign(zip);
+		Path loose = Files.createDirectories(plugins.resolve("loose-plugin-1.0.0"));
+		Files.writeString(loose.resolve("plugin.properties"),
+			"plugin.id=loose-plugin\nplugin.version=1.0.0\n");
+
+		assertThrows(PluginRuntimeException.class, () -> manager.loadPlugin(zip));
+		assertThrows(PluginRuntimeException.class, () -> manager.loadPlugin(loose));
+
+		assertEquals(List.of(), manager.getPlugins());
+		assertTrue(Files.notExists(plugins.resolve("late-plugin-1.0.0")),
+			"a refused path is not unpacked either");
+	}
+
+	@Test
+	@DisplayName("a zip put into the plugins directory after the start is loaded once admit passed it")
+	void admit_signedZip_canBeLoaded() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+		manager.checkBeforeLoading();
+		Path zip = PluginZipFixtures.zipOf(plugins, "late-plugin", "a");
+		signer.sign(zip);
+
+		PluginStartReport.ZipStatus status = manager.admit(zip);
+
+		assertEquals(PluginStartReport.Standing.SIGNED, status.standing(), status.detail());
+		assertEquals("late-plugin", manager.loadPlugin(zip));
+		assertTrue(manager.report().statusOfDirectory(PluginArchives.directoryOf(zip)).isPresent());
+	}
+
+	@Test
+	@DisplayName("a zip nobody signed is refused by admit and cannot be loaded, unless the user accepted its content")
+	void admit_unsignedZip_isLoadedOnlyWithConsent() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		PluginZipConsent consent = PluginZipConsent.in(configuration);
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(DevelopmentPluginSigner.withNewKey().trustedKey()), consent);
+		manager.checkBeforeLoading();
+		Path zip = PluginZipFixtures.zipOf(plugins, "late-plugin", "a");
+
+		PluginStartReport.ZipStatus refused = manager.admit(zip);
+
+		assertEquals(PluginStartReport.Reason.NO_SIGNATURE_FILE, refused.reason());
+		assertThrows(PluginRuntimeException.class, () -> manager.loadPlugin(zip));
+		assertTrue(Files.notExists(plugins.resolve("late-plugin-1.0.0")));
+
+		consent.accept(refused.sha256());
+		PluginStartReport.ZipStatus accepted = manager.admit(zip);
+
+		assertEquals(PluginStartReport.Standing.INSTALLED_BY_USER, accepted.standing());
+		assertEquals("late-plugin", manager.loadPlugin(zip));
 	}
 }

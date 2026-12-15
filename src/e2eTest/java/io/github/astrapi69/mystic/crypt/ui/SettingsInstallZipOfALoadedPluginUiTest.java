@@ -294,6 +294,7 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 				target.closeEntry();
 			}
 		}
+		signWithTheThrowawayKey(changed);
 		return changed;
 	}
 

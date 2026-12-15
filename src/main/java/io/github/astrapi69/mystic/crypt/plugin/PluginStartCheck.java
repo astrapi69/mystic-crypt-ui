@@ -144,6 +144,30 @@ public final class PluginStartCheck
 		});
 	}
 
+	/**
+	 * Checks one zip that lies in the plugins directory, as the start does, after an install put it
+	 * there: a name it owns that another zip of the directory owns too refuses it
+	 *
+	 * @param zip
+	 *            the plugin zip in the plugins directory
+	 * @param trust
+	 *            the keys trusted to sign plugin zips
+	 * @param consent
+	 *            the zips the user accepted although no trusted key signed them
+	 * @return what became of the zip
+	 * @throws IOException
+	 *             if the plugins directory cannot be listed
+	 */
+	static ZipStatus checkInPlace(final Path zip, final PluginTrustSet trust,
+		final PluginZipConsent consent) throws IOException
+	{
+		Path parent = zip.toAbsolutePath().normalize().getParent();
+		Map<Path, Path> clashing = clashingNames(
+			zipsOf(parent).stream().map(other -> other.toAbsolutePath().normalize()).toList());
+		Path clashesWith = clashing.get(zip.toAbsolutePath().normalize());
+		return clashesWith == null ? checkOne(zip, trust, consent) : nameClash(zip, clashesWith);
+	}
+
 	private static ZipStatus checkOne(final Path zip, final PluginTrustSet trust,
 		final PluginZipConsent consent, final Consumer<Path> afterJudging)
 	{

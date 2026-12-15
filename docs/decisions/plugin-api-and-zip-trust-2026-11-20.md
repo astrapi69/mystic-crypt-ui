@@ -84,7 +84,7 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
   once per test JVM.
 
-Built in the third slice (#1093, the check at the start; waits for the maintainer's embedded certificate, since until then the
+Built in the third and fourth slices (#1093, the check at the start and Install from Zip; waits for the maintainer's embedded certificate, since until then the
 host embeds no key and trusts nothing, so a build with this change loads no plugin that no development key signed):
 
 - `PluginStartCheck` judges every `*.zip` of the plugins directory before anything is unpacked: a trusted signature loads it;
@@ -114,16 +114,24 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   loadable (`VerifiedPluginRepository`). pf4j's own repository would unpack every zip whoever signed it and load every jar and
   every directory as found, so that repository is not used: a jar in the plugins directory is therefore not loaded either (an
   assumption: the record names zips only). A manager whose check never ran loads nothing.
-- Not in this slice, and a known gap until it lands: `loadPlugin(Path)` of pf4j, which Install from Zip calls for the zip it
-  has just copied, still loads that one zip in the session it is installed in (the next start refuses it unless it passes);
-  Install from Zip neither copies the `.asc` nor asks for consent yet. The two `zipTest` suites of the lethenon and the
-  release key plugin load their zip in a plain pf4j manager of their own and are not changed. A process that can write the plugins
-  directory or the consent record after the unpacking (item 6) is outside the defence, as above.
+- Install from Zip (`PluginsSettingsPanel`, `PluginZipAdmission`) goes through the same judge. The chosen zip and the `.asc`
+  beside it (nowhere else is looked) are copied once into a temporary directory and judged there; what is installed is that
+  copy, with its signature, so the bytes installed are the bytes judged. A zip a trusted key signed, or whose SHA-256 is in
+  the consent record, installs without a question. Any other zip installs only after a dialog that shows the file name, the
+  SHA-256 and the signing key's fingerprint or "no signature", with No as the default; on Yes the host writes the SHA-256
+  into the consent record (`PluginZipConsent.accept`, the only place the application writes it) and then installs. The
+  question comes after the checks that refuse a zip outright (not a plugin zip, another plugin under that name, the plugin
+  loaded from another file) and after the "same version already installed" message, so it is never asked for a zip that would
+  be refused anyway or that changes nothing. A new plugin is then checked and unpacked as the start checks every zip
+  (`VerifiedPluginManager.admit`) and loaded; an update of a loaded plugin puts the zip and its signature beside the running
+  directory and runs from the next start, which judges it again. `loadPlugin(Path)` of pf4j loads a directory, or the directory
+  of a zip, only when the start check or `admit` passed it, and refuses anything else, so no path loads what the check did not
+  pass. The two `zipTest` suites of the lethenon and the release key plugin load their zip in a plain pf4j manager of their own
+  and are not changed. A process that can write the plugins directory or the consent record after the unpacking (item 6) is
+  outside the defence, as above.
 
 To follow, each a change of its own (none decided differently):
 
-- the check and the consent dialog in Install from Zip (`PluginZipInstallation`, `PluginsSettingsPanel`), and "unsigned,
-  installed by you" shown at every start;
 - the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
   snapshot version) and the installer laying down the `.asc` files;
 - the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its

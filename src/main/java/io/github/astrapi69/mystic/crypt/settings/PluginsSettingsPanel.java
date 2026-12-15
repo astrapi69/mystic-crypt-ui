@@ -31,7 +31,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 
 import javax.swing.*;
@@ -46,6 +45,7 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.InvalidPluginZipException;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
+import io.github.astrapi69.mystic.crypt.plugin.PluginZipAdmission;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipInstallation;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 
@@ -153,30 +153,10 @@ public class PluginsSettingsPanel extends JPanel
 			return;
 		}
 		File zip = fileChooser.getSelectedFile();
-		try
+		try (PluginZipAdmission admission = PluginZipAdmission.examine(zip.toPath(),
+			verifiedManager().trust(), verifiedManager().consent()))
 		{
-			Path target = pluginManager.getPluginsRoots().getFirst().resolve(zip.getName());
-			PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager,
-				zip.toPath(), target);
-			switch (decision.kind())
-			{
-				case REFUSED_OTHER_PLUGIN :
-					throw new IOException(String.format(Messages.getString(
-						"settings.plugins.install.other.plugin",
-						"%s holds the plugin %s, but the plugin installed under this name is %s"),
-						zip.getName(), decision.pluginId(), decision.otherPluginId()));
-				case REFUSED_OTHER_FILE :
-					throw new IOException(String.format(
-						Messages.getString("settings.plugins.install.other.name",
-							"The plugin %s is loaded from another file than %s"),
-						decision.pluginId(), zip.getName()));
-				case UPDATE_OF_LOADED :
-					installOverALoadedPlugin(zip.toPath(), target, decision.loaded());
-					break;
-				default :
-					installNewPlugin(zip.toPath(), target);
-					break;
-			}
+			installJudged(admission);
 		}
 		catch (InvalidPluginZipException invalid)
 		{
@@ -190,6 +170,116 @@ public class PluginsSettingsPanel extends JPanel
 		}
 	}
 
+	/**
+	 * The manager that judges what is installed: without one nothing can be installed, since a zip
+	 * that no check passed must not be loaded
+	 */
+	private VerifiedPluginManager verifiedManager()
+	{
+		if (pluginManager instanceof VerifiedPluginManager verified)
+		{
+			return verified;
+		}
+		throw new IllegalStateException(Messages.getString("settings.plugins.install.no.check",
+			"this plugin manager cannot check a plugin zip"));
+	}
+
+	/**
+	 * Installs the judged copy of the chosen zip: how it stands to the loaded plugins is decided
+	 * first, a zip nobody signed and the user never accepted is installed only when the user
+	 * accepts it now, and what is copied is the copy that was judged
+	 */
+	private void installJudged(final PluginZipAdmission admission) throws IOException
+	{
+		Path target = pluginManager.getPluginsRoots().getFirst().resolve(admission.fileName());
+		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager,
+			admission.judgedZip(), target);
+		switch (decision.kind())
+		{
+			case REFUSED_OTHER_PLUGIN :
+				throw new IOException(String.format(
+					Messages.getString("settings.plugins.install.other.plugin",
+						"%s holds the plugin %s, but the plugin installed under this name is %s"),
+					admission.fileName(), decision.pluginId(), decision.otherPluginId()));
+			case REFUSED_OTHER_FILE :
+				throw new IOException(String.format(
+					Messages.getString("settings.plugins.install.other.name",
+						"The plugin %s is loaded from another file than %s"),
+					decision.pluginId(), admission.fileName()));
+			default :
+				break;
+		}
+		if (isTheInstalledVersion(admission, target, decision))
+		{
+			showAlreadyInstalled();
+			return;
+		}
+		if (!admission.passes())
+		{
+			if (!confirmUnsigned(admission))
+			{
+				return;
+			}
+			admission.accept();
+		}
+		if (decision.kind() == PluginZipInstallation.Kind.UPDATE_OF_LOADED)
+		{
+			installOverALoadedPlugin(admission, target, decision.loaded());
+		}
+		else
+		{
+			installNewPlugin(admission, target);
+		}
+	}
+
+	/** Whether the chosen zip holds what the loaded plugin was unpacked from already */
+	private static boolean isTheInstalledVersion(final PluginZipAdmission admission,
+		final Path target, final PluginZipInstallation.Decision decision) throws IOException
+	{
+		return decision.kind() == PluginZipInstallation.Kind.UPDATE_OF_LOADED && PluginArchives
+			.isUnpackedFrom(admission.judgedZip(), PluginArchives.directoryOf(target));
+	}
+
+	private void showAlreadyInstalled()
+	{
+		JOptionPane.showMessageDialog(this,
+			Messages.getString("settings.plugins.install.unchanged.message",
+				"This version of the plugin is already installed. Nothing changed."),
+			Messages.getString("settings.plugins.install.unchanged.title",
+				"Plugin already installed"),
+			JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	/**
+	 * Asks whether to install a zip no trusted key signed, with what the user needs to decide: the
+	 * file name, the SHA-256 and the key that signed it or that there is no signature. The answer
+	 * No is the default
+	 *
+	 * @param admission
+	 *            the judged zip
+	 * @return true only when the user answered Yes
+	 */
+	boolean confirmUnsigned(final PluginZipAdmission admission)
+	{
+		String signer = admission.signingKeyFingerprint().isEmpty()
+			? Messages.getString("settings.plugins.install.consent.no.signature", "no signature")
+			: String.format(
+				Messages.getString("settings.plugins.install.consent.untrusted.key",
+					"%s (a key this application does not trust)"),
+				admission.signingKeyFingerprint());
+		String message = String.format(Messages.getString(
+			"settings.plugins.install.consent.message",
+			"This plugin zip is not signed by a key this application trusts.%n%nFile: %s%nSHA-256: %s%nSigned by: %s%n%nA plugin runs with the same access as the application, including your vault. Install it only if you got it from a source you trust.%n%nInstall it?"),
+			admission.fileName(), admission.sha256(), signer);
+		Object yes = Messages.getString("settings.plugins.install.consent.yes", "Yes");
+		Object no = Messages.getString("settings.plugins.install.consent.no", "No");
+		return JOptionPane.showOptionDialog(this, message,
+			Messages.getString("settings.plugins.install.consent.title",
+				"Install an unsigned plugin?"),
+			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] { yes, no },
+			no) == 0;
+	}
+
 	private void showInstallFailed(final String reason)
 	{
 		JOptionPane.showMessageDialog(this,
@@ -200,42 +290,42 @@ public class PluginsSettingsPanel extends JPanel
 	}
 
 	/**
-	 * Installs the zip of a plugin that is not loaded: unpacked, loaded and started, or, where its
-	 * directory is in use, left for the next start (#998)
+	 * Installs the zip of a plugin that is not loaded: put into the plugins directory with its
+	 * signature, checked and unpacked as the start checks every zip, then loaded and started, or,
+	 * where its directory is in use, left for the next start (#998)
 	 */
-	private void installNewPlugin(final Path zip, final Path target) throws IOException
+	private void installNewPlugin(final PluginZipAdmission admission, final Path target)
+		throws IOException
 	{
-		Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
-		if (PluginArchives.unpackIfChanged(target) == PluginArchives.Outcome.AFTER_RESTART)
+		admission.installInto(target);
+		PluginStartReport.ZipStatus status = verifiedManager().admit(target);
+		if (status.loaded())
+		{
+			loadAndStart(target);
+			return;
+		}
+		if (status.reason() == PluginStartReport.Reason.NOT_UNPACKED
+			&& Files.isDirectory(PluginArchives.directoryOf(target)))
 		{
 			reportUpdateForTheNextStart(Messages.getString(
 				"settings.plugins.install.after.restart.message",
 				"The plugin is in use. Its new version is installed and runs after the next start of the application."));
 			return;
 		}
-		loadAndStart(target);
+		throw new IOException(
+			PluginTableModel.reasonText(status.reason()) + " (" + status.detail() + ")");
 	}
 
 	/**
-	 * Installs the zip of a plugin that is loaded: the zip alone is put into the plugins directory
-	 * and the directory of the running plugin is left as it is, since its class loader reads loose
-	 * classes from it and two versions would meet in it. The next start unpacks the zip before any
-	 * plugin is loaded (#1045)
+	 * Installs the zip of a plugin that is loaded: the zip and its signature alone are put into the
+	 * plugins directory and the directory of the running plugin is left as it is, since its class
+	 * loader reads loose classes from it and two versions would meet in it. The next start checks
+	 * and unpacks the zip before any plugin is loaded (#1045)
 	 */
-	private void installOverALoadedPlugin(final Path zip, final Path target,
+	private void installOverALoadedPlugin(final PluginZipAdmission admission, final Path target,
 		final PluginWrapper loaded) throws IOException
 	{
-		if (PluginArchives.isUnpackedFrom(zip, PluginArchives.directoryOf(target)))
-		{
-			JOptionPane.showMessageDialog(this,
-				Messages.getString("settings.plugins.install.unchanged.message",
-					"This version of the plugin is already installed. Nothing changed."),
-				Messages.getString("settings.plugins.install.unchanged.title",
-					"Plugin already installed"),
-				JOptionPane.INFORMATION_MESSAGE);
-			return;
-		}
-		Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
+		admission.installInto(target);
 		if (loaded.getPluginState() == PluginState.DISABLED)
 		{
 			reportUpdateForTheNextStart(Messages.getString(
