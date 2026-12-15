@@ -27,12 +27,12 @@ package io.github.astrapi69.mystic.crypt.smoke;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,7 +40,6 @@ import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.concurrent.TimeUnit;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -53,7 +52,9 @@ import io.github.astrapi69.crypt.api.key.KeyFormat;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.smoke.InstalledApplication.Run;
 import io.github.astrapi69.mystic.crypt.smoke.agent.LockData;
+import io.github.astrapi69.mystic.crypt.smoke.agent.LookData;
 import io.github.astrapi69.mystic.crypt.smoke.agent.RoundTripData;
 import io.github.astrapi69.mystic.crypt.smoke.agent.SmokePlan;
 
@@ -73,10 +74,8 @@ import io.github.astrapi69.mystic.crypt.smoke.agent.SmokePlan;
 class ReleaseSmokeTest
 {
 
-	private static final String DESKTOP_ENTRY = ".local/share/applications/mystic-crypt-ui.desktop";
-	private static final long INSTALL_MINUTES = 5;
-	private static final long RUN_MINUTES = 8;
-	private static final String END_LINE = "END File > Exit";
+	private static final String END_LINE = InstalledApplication.END_LINE;
+	private static final String PROFILE = ".config/mystic-crypt-ui";
 
 	/** The one refusal of a database with a password and a key file, whichever factor is wrong */
 	private static final String REFUSAL_OF_A_WRONG_FACTOR = "The master password or the key file is wrong.";
@@ -84,13 +83,13 @@ class ReleaseSmokeTest
 	@TempDir
 	static Path home;
 
-	private static List<String> startLine;
+	private static InstalledApplication application;
 
 	@BeforeAll
 	static void installTheRelease() throws IOException, InterruptedException
 	{
-		install(Path.of(required("mystic.crypt.ui.release.smoke.installer")), home);
-		startLine = DesktopEntry.startLine(home.resolve(DESKTOP_ENTRY));
+		application = InstalledApplication
+			.install(Path.of(required("mystic.crypt.ui.release.smoke.installer")), home, "latest");
 	}
 
 	@Test
@@ -307,6 +306,115 @@ class ReleaseSmokeTest
 				"the settings file holds the minute the dialog set: " + settingsFile()));
 	}
 
+	@Test
+	@DisplayName("TC-0180: a first start in a profile that does not exist comes up with the sign-in dialog in the "
+		+ "default look (FlatLaf Light), no error window and no stack trace in the output; a database made "
+		+ "through New... signs in and the main window opens in the same look")
+	void aFirstStartInAProfileThatDoesNotExistComesUpInTheDefaultLook()
+		throws IOException, InterruptedException
+	{
+		Path user = Files.createDirectory(home.resolve("first-start-user"));
+		Path profile = user.resolve(PROFILE);
+		boolean profileBefore = Files.exists(profile);
+
+		Run run = run("first-start",
+			lookPlan(user.resolve("first-start.mcrdb"), TestPasswords.throwaway(), ""), user);
+
+		run.assertEnded();
+		List<String> seen = run.seen("S8");
+		assertAll(() -> assertFalse(profileBefore, "the profile did not exist before the start"),
+			() -> assertTrue(Files.isDirectory(profile), "the start made its profile"),
+			() -> assertEquals(3, seen.size(),
+				"the sign-in dialog, the main window and the windows\n" + run.evidence()),
+			() -> assertTheLook(seen.get(0), "sign-in dialog ", LookData.DEFAULT, run),
+			() -> assertTheLook(seen.get(1), "main window ", LookData.DEFAULT, run),
+			() -> assertNoErrorWindow(seen.get(2), run), () -> assertNoStackTrace(run));
+	}
+
+	@Test
+	@DisplayName("TC-0181 and TC-0182: a look chosen in View > Look and Feel is the look the next start comes up in, "
+		+ "the sign-in dialog and the main window alike and with no mixed look: FlatLaf Dark, FlatLaf Light, "
+		+ "Nimbus and Metal, each saved by one start and applied by the next")
+	void aLookChosenInTheViewMenuIsTheLookOfTheNextStart() throws IOException, InterruptedException
+	{
+		Path user = Files.createDirectory(home.resolve("looks-user"));
+		Path database = user.resolve("looks.mcrdb");
+		String masterSecret = TestPasswords.throwaway();
+		List<LookData> chosen = LookData.CHOICES;
+		for (int start = 0; start <= chosen.size(); start++)
+		{
+			LookData saved = start == 0 ? LookData.DEFAULT : chosen.get(start - 1);
+			LookData next = start < chosen.size() ? chosen.get(start) : null;
+			String name = "look-" + start;
+
+			Run run = run(name,
+				lookPlan(database, masterSecret, next == null ? "" : next.menuText()), user);
+
+			run.assertEnded();
+			List<String> seen = run.seen("S8");
+			assertAll(name + ", saved " + saved.menuText(),
+				() -> assertEquals(next == null ? 3 : 4, seen.size(), run.evidence()),
+				() -> assertTheLook(seen.get(0), "sign-in dialog ", saved, run),
+				() -> assertTheLook(seen.get(1), "main window ", saved, run),
+				() -> assertNoErrorWindow(seen.get(2), run), () -> assertNoStackTrace(run), () -> {
+					if (next != null)
+					{
+						assertTheLook(seen.get(3), "chose " + next.menuText() + " ", next, run);
+					}
+				});
+		}
+	}
+
+	/**
+	 * The plan of S8: the database in the profile of the start, which the first start creates, and
+	 * the look to choose, none for an empty text
+	 */
+	private static Properties lookPlan(final Path database, final String masterSecret,
+		final String lookChoice)
+	{
+		Properties plan = new Properties();
+		plan.setProperty(SmokePlan.SCENARIO, SmokePlan.LOOK);
+		plan.setProperty(SmokePlan.DATABASE, database.toString());
+		plan.setProperty(SmokePlan.MASTER_SECRET, masterSecret);
+		if (!lookChoice.isEmpty())
+		{
+			plan.setProperty(SmokePlan.LOOK_CHOICE, lookChoice);
+		}
+		return plan;
+	}
+
+	/**
+	 * A line of S8 names the look and feel class of the look and every UI class it reports comes
+	 * from the package of that look: a window in a mixed look has components from another package
+	 */
+	private static void assertTheLook(final String line, final String prefix, final LookData look,
+		final Run run)
+	{
+		String expectedStart = prefix + "look " + look.lookClass() + " | name ";
+		assertTrue(line.startsWith(expectedStart), "expected a line that starts '" + expectedStart
+			+ "', the agent wrote '" + line + "'\n" + run.evidence());
+		List<String> uiClasses = java.util.Arrays.stream(line.split(" \\| "))
+			.filter(part -> part.contains(" UI "))
+			.map(part -> part.substring(part.indexOf(" UI ") + 4)).toList();
+		assertFalse(uiClasses.isEmpty(), "the line reports no UI class: " + line);
+		uiClasses.forEach(uiClass -> assertTrue(uiClass.startsWith(look.componentPackage()),
+			uiClass + " is not drawn by the look " + look.lookClass() + ", the line is '" + line
+				+ "'\n" + run.evidence()));
+	}
+
+	private static void assertNoErrorWindow(final String windows, final Run run)
+	{
+		assertTrue(windows.startsWith("windows showing "), windows);
+		assertFalse(windows.toLowerCase(java.util.Locale.ROOT).contains("error"),
+			"a window that reports an error is showing: " + windows + "\n" + run.evidence());
+	}
+
+	private static void assertNoStackTrace(final Run run)
+	{
+		assertTrue(run.log.lines().noneMatch(line -> line.contains("Exception")),
+			"the application printed a stack trace\n" + run.evidence());
+	}
+
 	/**
 	 * A refusal line without what the application said, which the test does not know the words of
 	 */
@@ -412,125 +520,20 @@ class ReleaseSmokeTest
 		return lines.stream().filter(line -> line.startsWith("node ")).toList();
 	}
 
-	/** One start of the installed application: what it wrote, how it ended, what it printed */
-	private static final class Run
-	{
-		private final boolean ended;
-		private final int exitCode;
-		private final List<String> lines;
-		private final String log;
-
-		private Run(final boolean ended, final int exitCode, final List<String> lines,
-			final String log)
-		{
-			this.ended = ended;
-			this.exitCode = exitCode;
-			this.lines = lines;
-			this.log = log;
-		}
-
-		/** The lines of one scenario, without their {@code SEEN <scenario> } */
-		List<String> seen(final String scenario)
-		{
-			String prefix = "SEEN " + scenario + " ";
-			return lines.stream().filter(line -> line.startsWith(prefix))
-				.map(line -> line.substring(prefix.length())).toList();
-		}
-
-		void assertEnded()
-		{
-			assertAll(
-				() -> assertTrue(ended,
-					"the application did not end within " + RUN_MINUTES + " minutes\n"
-						+ evidence()),
-				() -> assertEquals(0, ended ? exitCode : -1, "exit code\n" + evidence()),
-				() -> assertEquals(END_LINE,
-					lines.isEmpty() ? "(no line)" : lines.get(lines.size() - 1),
-					"the last line the agent wrote\n" + evidence()),
-				() -> assertTrue(lines.stream().noneMatch(line -> line.startsWith("FAIL ")),
-					"a scenario failed\n" + evidence()));
-		}
-
-		String evidence()
-		{
-			return "agent lines " + lines + "\napplication output:\n" + log;
-		}
-	}
-
 	private static Run run(final String name, final Properties plan)
 		throws IOException, InterruptedException
 	{
-		Path planFile = home.resolve("release-smoke-plan-" + name + ".properties");
-		try (Writer writer = Files.newBufferedWriter(planFile, StandardCharsets.UTF_8))
-		{
-			plan.store(writer, null);
-		}
-		Path results = home.resolve("release-smoke-results-" + name + ".txt");
-		Path log = home.resolve("application-" + name + ".log");
-		Process application = start(planFile, results, log);
-		boolean ended = application.waitFor(RUN_MINUTES, TimeUnit.MINUTES);
-		if (!ended)
-		{
-			application.destroyForcibly().waitFor();
-		}
-		List<String> lines = Files.exists(results)
-			? Files.readAllLines(results, StandardCharsets.UTF_8)
-			: List.of();
-		return new Run(ended, ended ? application.exitValue() : -1, lines, contentOf(log));
+		return application.run(name, plan, home);
 	}
 
-	private static void install(final Path installer, final Path home)
+	private static Run run(final String name, final Properties plan, final Path user)
 		throws IOException, InterruptedException
 	{
-		Path options = home.resolve("install.options");
-		Files.writeString(options, "INSTALL_PATH=" + home.resolve("app/mystic-crypt-ui") + "\n",
-			StandardCharsets.UTF_8);
-		Process install = new ProcessBuilder(javaOfThisJvm(), "-Duser.home=" + home, "-jar",
-			installer.toString(), "-options", options.toString()).redirectErrorStream(true)
-				.redirectOutput(home.resolve("install.log").toFile()).start();
-		boolean ended = install.waitFor(INSTALL_MINUTES, TimeUnit.MINUTES);
-		if (!ended)
-		{
-			install.destroyForcibly().waitFor();
-		}
-		String log = contentOf(home.resolve("install.log"));
-		assertTrue(ended,
-			"the installer did not end within " + INSTALL_MINUTES + " minutes\n" + log);
-		assertEquals(0, install.exitValue(), "the installer's exit code\n" + log);
-	}
-
-	private static Process start(final Path planFile, final Path results, final Path log)
-		throws IOException
-	{
-		Path agent = Path.of(required("mystic.crypt.ui.release.smoke.agent"));
-		List<String> toolOptions = List.of("-Duser.home=" + home,
-			"-D" + SmokePlan.PROPERTY + "=" + planFile, "-javaagent:" + agent + "=" + results);
-		toolOptions.forEach(option -> assertTrue(!option.contains(" ") && !option.contains("\""),
-			"JAVA_TOOL_OPTIONS splits at a space and takes no quotes: " + option));
-		ProcessBuilder builder = new ProcessBuilder(startLine).redirectErrorStream(true)
-			.redirectOutput(log.toFile());
-		builder.environment().put("JAVA_TOOL_OPTIONS", String.join(" ", toolOptions));
-		return builder.start();
-	}
-
-	private static String javaOfThisJvm()
-	{
-		return ProcessHandle.current().info().command().orElseThrow(() -> new IllegalStateException(
-			"the command of this JVM is not known, so no java to install with"));
+		return application.run(name, plan, user);
 	}
 
 	private static String required(final String property)
 	{
-		String value = System.getProperty(property, "");
-		assertTrue(!value.isBlank(),
-			"the build gives " + property + "; run the task releaseSmokeTest");
-		return value;
-	}
-
-	private static String contentOf(final Path log) throws IOException
-	{
-		return Files.exists(log)
-			? Files.readString(log, StandardCharsets.UTF_8)
-			: "(no " + log.getFileName() + ")";
+		return InstalledApplication.required(property);
 	}
 }

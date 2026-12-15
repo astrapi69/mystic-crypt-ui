@@ -74,6 +74,37 @@ public final class SmokePlan
 	 */
 	public static final String LOCKED = "locked";
 
+	/**
+	 * S6, run by the PREVIOUS release: a database is created and filled by hand, a KeePass file is
+	 * imported through File &gt; Import, everything is read and the database saved
+	 */
+	public static final String UPGRADE_WRITE = "upgradewrite";
+
+	/**
+	 * S7, run by the candidate over that installation: the previous release's database is opened
+	 * and read, a masked row is copied, an entry is changed, saved, locked and unlocked
+	 */
+	public static final String UPGRADE_OPEN = "upgradeopen";
+
+	/** S7, a new process of the candidate: the database is opened again and read */
+	public static final String UPGRADE_REOPEN = "upgradereopen";
+
+	/**
+	 * S8: a start in a profile of its own, which creates the database when it is not there, reads
+	 * the look it comes up in and, when the plan names one, chooses another in View &gt; Look and
+	 * Feel
+	 */
+	public static final String LOOK = "look";
+
+	/** The key of the look to choose in View &gt; Look and Feel, absent for none */
+	public static final String LOOK_CHOICE = "look.choice";
+
+	/** The key of the path of the KeePass file the previous release imports */
+	public static final String KEEPASS_FILE = "keepass.file";
+
+	/** The key of the password of that KeePass file */
+	public static final String KEEPASS_SECRET = "keepass.secret";
+
 	/** The key of the database file's path */
 	public static final String DATABASE = "database";
 
@@ -178,6 +209,22 @@ public final class SmokePlan
 	Path foreignKey(final String key)
 	{
 		return Path.of(required(key));
+	}
+
+	Path keepassFile()
+	{
+		return Path.of(required(KEEPASS_FILE));
+	}
+
+	String keepassPassword()
+	{
+		return required(KEEPASS_SECRET);
+	}
+
+	/** The look to choose, or an empty text when the scenario chooses none */
+	String lookChoice()
+	{
+		return values.getProperty(LOOK_CHOICE, "");
 	}
 
 	String masterPassword()

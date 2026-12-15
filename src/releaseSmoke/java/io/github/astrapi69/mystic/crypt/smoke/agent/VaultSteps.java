@@ -320,6 +320,29 @@ final class VaultSteps
 		return SwingSteps.awaitDialog(robot, EDIT_ENTRY_TITLE);
 	}
 
+	/**
+	 * Changes the title and the password of the entry an edit dialog shows: the title set through
+	 * its field, the password and its repeat cleared and typed with the keyboard
+	 *
+	 * @param edit
+	 *            the open edit dialog
+	 * @param title
+	 *            the new title
+	 * @param password
+	 *            the new password
+	 */
+	void changeTitleAndPassword(final DialogFixture edit, final String title, final String password)
+	{
+		field(edit, "txtEntryName", title);
+		for (String name : new String[] { "txtPassword", "txtRepeat" })
+		{
+			JTextComponent field = SwingSteps.named(robot, edit.target(), name,
+				JTextComponent.class);
+			SwingSteps.setText(field, "");
+			RealKeyboard.type(robot, field, password);
+		}
+	}
+
 	private static int rowOf(final JTable table, final String title)
 	{
 		for (int row = 0; row < table.getRowCount(); row++)

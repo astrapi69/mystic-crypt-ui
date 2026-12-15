@@ -8,9 +8,12 @@
 // components by their titles and names, the way a person finds them, and the application it drives is the installed
 // one, not this build.
 //
-// Started with the version of a published release whose installer scripts/fetch-release-jar.sh has cached:
-//   scripts/fetch-release-jar.sh <version> && ./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version>
-// e2e.yml runs it against the latest release after every merge and every night.
+// Started with the version of a published release whose installer scripts/fetch-release-jar.sh has cached, and the
+// version of the release before it, whose installer is cached the same way: the previous release writes the database
+// the upgrade scenarios open (S6, S7), and the first installer is installed over it:
+//   scripts/fetch-release-jar.sh <version> && scripts/fetch-release-jar.sh <previous>
+//   ./gradlew releaseSmokeTest -PreleaseSmokeVersion=<version> -PreleaseSmokePreviousVersion=<previous>
+// e2e.yml runs it with the latest release and the one before it after every merge and every night.
 sourceSets {
     releaseSmoke {
         // TestPasswords, for the made-up passwords of the round trip: nothing of the application, only of the tests
@@ -68,7 +71,7 @@ def releaseSmokeAgent = tasks.register('releaseSmokeAgent', Sync) {
 
 tasks.register('releaseSmokeTest', Test) {
     description = 'Installs a published release unattended and drives it from its installed launcher (#1004). ' +
-        'Needs -PreleaseSmokeVersion and the installer scripts/fetch-release-jar.sh caches'
+        'Needs -PreleaseSmokeVersion and -PreleaseSmokePreviousVersion and the installers scripts/fetch-release-jar.sh caches'
     group = 'verification'
     useJUnitPlatform()
     testClassesDirs = sourceSets.releaseSmoke.output.classesDirs
@@ -79,15 +82,27 @@ tasks.register('releaseSmokeTest', Test) {
     }
     def version = providers.gradleProperty('releaseSmokeVersion').getOrElse('')
     def installer = "${project.releaseJarsRoot}/${version}/mystic-crypt-ui-${version}-installer.jar".toString()
+    def previousVersion = providers.gradleProperty('releaseSmokePreviousVersion').getOrElse('')
+    def previousInstaller = "${project.releaseJarsRoot}/${previousVersion}/mystic-crypt-ui-${previousVersion}-installer.jar".toString()
+    // the KeePassXC file the previous release imports: the fixture of the KeePass end-to-end suite, which stays where it is
+    def keepassFixture = layout.projectDirectory.file('src/e2eKdbx/resources/kdbx/keepassxc-2.7.10-kdbx4.kdbx')
     def agentDirectory = layout.buildDirectory.dir('release-smoke-agent')
     dependsOn releaseSmokeAgent
     inputs.dir(agentDirectory).withPropertyName('agent').withNormalizer(ClasspathNormalizer)
     inputs.property('releaseSmokeVersion', version)
+    inputs.property('releaseSmokePreviousVersion', previousVersion)
+    inputs.file(keepassFixture).withPropertyName('keepassFixture').withPathSensitivity(PathSensitivity.NONE)
     if (version) {
         inputs.file(installer).withPropertyName('installer').withPathSensitivity(PathSensitivity.NONE)
     }
+    if (previousVersion) {
+        inputs.file(previousInstaller).withPropertyName('previousInstaller').withPathSensitivity(PathSensitivity.NONE)
+    }
     systemProperty 'mystic.crypt.ui.release.smoke.version', version
     systemProperty 'mystic.crypt.ui.release.smoke.installer', installer
+    systemProperty 'mystic.crypt.ui.release.smoke.previous.version', previousVersion
+    systemProperty 'mystic.crypt.ui.release.smoke.previous.installer', previousInstaller
+    systemProperty 'mystic.crypt.ui.release.smoke.keepass', keepassFixture.asFile.absolutePath
     systemProperty 'mystic.crypt.ui.release.smoke.agent',
         agentDirectory.get().file('release-smoke-agent.jar').asFile.absolutePath
     doFirst {
@@ -95,9 +110,14 @@ tasks.register('releaseSmokeTest', Test) {
             throw new GradleException('releaseSmokeTest needs the release to install: -PreleaseSmokeVersion=<version>, ' +
                 'its installer fetched first with scripts/fetch-release-jar.sh <version>')
         }
+        if (!previousVersion) {
+            throw new GradleException('releaseSmokeTest needs the release before it: -PreleaseSmokePreviousVersion=<version>, ' +
+                'its installer fetched first with scripts/fetch-release-jar.sh <version>')
+        }
     }
-    // installing and five starts of the application, each with the scenarios; the agent's own waits end well before
-    timeout = java.time.Duration.ofMinutes(30)
+    // two installations, one installed over the other, and some twenty starts of the application, each with its
+    // scenario; the agent's own waits end well before
+    timeout = java.time.Duration.ofMinutes(60)
     testLogging { events 'started', 'failed' }
     finalizedBy 'testSummary'
     doLast { logger.lifecycle('releaseSmokeTest: executed in this build') }
