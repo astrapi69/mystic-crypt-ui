@@ -34,16 +34,23 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -107,39 +114,75 @@ class PluginZipConsentTest
 		}
 	}
 
-	@ParameterizedTest(name = "a file with {0} is corrupt: it accepts nothing, even the valid entry in it")
+	@ParameterizedTest(name = "a file with {0} is corrupt: it accepts nothing, even the valid entry in it, and the warning names why")
 	@MethodSource("corruptFiles")
-	void isAccepted_corruptFile_isFalse(final String description, final byte[] content)
-		throws Exception
+	void isAccepted_corruptFile_isFalse(final String description, final byte[] content,
+		final String expectedWhy) throws Exception
 	{
 		Files.write(directory.resolve(PluginZipConsent.FILE_NAME), content);
+		List<LogRecord> warnings = new CopyOnWriteArrayList<>();
+		Handler collector = new Handler()
+		{
+			@Override
+			public void publish(final LogRecord logRecord)
+			{
+				warnings.add(logRecord);
+			}
 
-		assertFalse(PluginZipConsent.in(directory).isAccepted(FIRST), description);
+			@Override
+			public void flush()
+			{
+			}
+
+			@Override
+			public void close()
+			{
+			}
+		};
+		Logger logger = Logger.getLogger(PluginZipConsent.class.getName());
+		logger.addHandler(collector);
+		try
+		{
+			assertFalse(PluginZipConsent.in(directory).isAccepted(FIRST), description);
+		}
+		finally
+		{
+			logger.removeHandler(collector);
+		}
+
+		assertEquals(1, warnings.size(), description);
+		String why = String.valueOf(warnings.get(0).getParameters()[1]);
+		assertTrue(why.contains(expectedWhy), why);
 	}
 
 	static Stream<Arguments> corruptFiles()
 	{
 		String header = PluginZipConsent.HEADER;
-		return Stream.of(Arguments.of("no content", new byte[0]),
-			Arguments.of("another header", ascii("something else\n" + FIRST + "\n")),
-			Arguments.of("no header", ascii(FIRST + "\n")),
+		String headerOrEnd = "its header or its last line end";
+		return Stream.of(Arguments.of("no content", new byte[0], headerOrEnd),
+			Arguments.of("another header", ascii("something else\n" + FIRST + "\n"), headerOrEnd),
+			Arguments.of("no header", ascii(FIRST + "\n"), headerOrEnd),
 			Arguments.of("a future version",
-				ascii("mystic-crypt-ui plugin zip consent v2\n" + FIRST + "\n")),
+				ascii("mystic-crypt-ui plugin zip consent v2\n" + FIRST + "\n"), headerOrEnd),
 			Arguments.of("a line that is no SHA-256",
-				ascii(header + "\n" + FIRST + "\nnot-a-hash\n")),
+				ascii(header + "\n" + FIRST + "\nnot-a-hash\n"), "line 3 is no SHA-256"),
 			Arguments.of("a short SHA-256",
-				ascii(header + "\n" + FIRST + "\n" + "b".repeat(63) + "\n")),
+				ascii(header + "\n" + FIRST + "\n" + "b".repeat(63) + "\n"),
+				"line 3 is no SHA-256"),
 			Arguments.of("an upper case SHA-256",
-				ascii(header + "\n" + FIRST + "\n" + "B".repeat(64) + "\n")),
-			Arguments.of("no final line end", ascii(header + "\n" + FIRST)),
-			Arguments.of("a carriage return", ascii(header + "\r\n" + FIRST + "\r\n")),
-			Arguments.of("a blank line", ascii(header + "\n" + FIRST + "\n\n")),
+				ascii(header + "\n" + FIRST + "\n" + "B".repeat(64) + "\n"),
+				"line 3 is no SHA-256"),
+			Arguments.of("no final line end", ascii(header + "\n" + FIRST), headerOrEnd),
+			Arguments.of("a carriage return", ascii(header + "\r\n" + FIRST + "\r\n"), headerOrEnd),
+			Arguments.of("a blank line", ascii(header + "\n" + FIRST + "\n\n"),
+				"line 3 is no SHA-256"),
 			Arguments.of("a byte outside US-ASCII",
-				concat(ascii(header + "\n" + FIRST + "\n"), new byte[] { (byte)0xC3, (byte)0xA4 })),
+				concat(ascii(header + "\n" + FIRST + "\n"), new byte[] { (byte)0xC3, (byte)0xA4 }),
+				"not US-ASCII"),
 			Arguments.of("more than the largest size",
-				new byte[(int)PluginZipConsent.MAXIMUM_FILE_SIZE + 1]),
+				new byte[(int)PluginZipConsent.MAXIMUM_FILE_SIZE + 1], "larger than"),
 			Arguments.of("one entry more than the maximum",
-				entries(PluginZipConsent.MAXIMUM_ENTRIES + 1)));
+				entries(PluginZipConsent.MAXIMUM_ENTRIES + 1), "more than 1000 entries"));
 	}
 
 	@Test
@@ -181,7 +224,19 @@ class PluginZipConsentTest
 		assertThrows(IOException.class, () -> PluginZipConsent.in(directory).isAccepted(FIRST));
 	}
 
+	@Test
+	@EnabledOnOs({ OS.LINUX, OS.MAC })
+	@DisplayName("a consent file that is a link to a device is an error and is not read, since a link to /dev/zero would be read without end")
+	void isAccepted_linkToADevice_throws() throws Exception
+	{
+		Files.createSymbolicLink(directory.resolve(PluginZipConsent.FILE_NAME),
+			Path.of("/dev/null"));
+
+		assertThrows(IOException.class, () -> PluginZipConsent.in(directory).isAccepted(FIRST));
+	}
+
 	@ParameterizedTest(name = "\"{0}\" is no SHA-256")
+	@NullSource
 	@ValueSource(strings = { "", "abc",
 			"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
 			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

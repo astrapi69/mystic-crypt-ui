@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -64,9 +65,16 @@ import java.util.regex.Pattern;
  * {@value #MAXIMUM_FILE_SIZE} bytes. What does not match this exactly (another header, a line that
  * is no SHA-256, a missing final line end, a byte outside US-ASCII, a larger file) is corrupt, and
  * a corrupt file counts as no consent at all: nothing in it is believed. The next
- * {@link #accept(String)} then writes a new file with that one entry. The file is written to a file
- * of its own first and moved over the old one, so a crash leaves the old or the new file, never
- * half of one.
+ * {@link #accept(String)} then writes a new file with that one entry. A path that is no regular
+ * file (a directory, or a link to a device or a pipe) is not read at all and is an error, and of a
+ * regular file no more than one byte over the largest size is read.
+ * <p>
+ * The file is written to a file of its own first and moved over the old one, so a crash of the
+ * application leaves the old or the new file, never half of one. The new file is not forced to the
+ * disk, so after a power loss it can be empty, which is corrupt and counts as no consent: the user
+ * is asked again. Two {@link #accept(String)} calls at the same time, from two windows or two
+ * processes, can lose one of the two entries; that zip, too, asks again. Each loss refuses, none
+ * trusts.
  * <p>
  * Limit, as the decision record states it: the file lies in a directory a process with the user's
  * rights can write, so the record is no defence against a zip replaced by such a process, only
@@ -122,7 +130,7 @@ public final class PluginZipConsent
 	 * @throws IllegalArgumentException
 	 *             when the argument is no SHA-256
 	 * @throws IOException
-	 *             when the file exists and cannot be read
+	 *             when the file exists and is no regular file or cannot be read
 	 */
 	public boolean isAccepted(final String sha256) throws IOException
 	{
@@ -162,18 +170,22 @@ public final class PluginZipConsent
 	 */
 	private Optional<Set<String>> entries() throws IOException
 	{
-		byte[] content;
-		try
+		if (Files.exists(file) && !Files.isRegularFile(file))
 		{
-			if (Files.size(file) > MAXIMUM_FILE_SIZE)
-			{
-				return corrupt("it is larger than " + MAXIMUM_FILE_SIZE + " bytes");
-			}
-			content = Files.readAllBytes(file);
+			throw new IOException(file + " is no regular file and is not read");
+		}
+		byte[] content;
+		try (InputStream in = Files.newInputStream(file))
+		{
+			content = in.readNBytes((int)MAXIMUM_FILE_SIZE + 1);
 		}
 		catch (NoSuchFileException absent)
 		{
 			return Optional.empty();
+		}
+		if (content.length > MAXIMUM_FILE_SIZE)
+		{
+			return corrupt("it is larger than " + MAXIMUM_FILE_SIZE + " bytes");
 		}
 		return parsed(content);
 	}
@@ -248,6 +260,10 @@ public final class PluginZipConsent
 
 	private static String normalized(final String sha256)
 	{
+		if (sha256 == null)
+		{
+			throw new IllegalArgumentException("not a SHA-256 but null");
+		}
 		String lower = sha256.toLowerCase(Locale.ROOT);
 		if (!SHA_256.matcher(lower).matches())
 		{

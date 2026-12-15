@@ -37,7 +37,7 @@ Decided by the maintainer on 2026-12-15 (comment on #1093):
    without a vault; the sign-in runs before the plugins load, but they stay loaded when another vault is opened later. The
    limit of item 2 stays: a program running as the user can write that directory too; the authenticated list is item 5.
 7. The format of the consent record as built in the first slice (below). Tests for a zip signed by a revoked and by an expired
-   signing key come before the wiring.
+   signing key come before the wiring; they are written (below).
 
 Built in the first slice (#1093, the support layer, nothing wired into loading or the dialog; no behaviour of the application
 changes):
@@ -45,21 +45,26 @@ changes):
 - `PluginZipTrust.judge(zip, trust)` in `io.github.astrapi69.mystic.crypt.plugin` judges a zip by `<zip>.asc` through
   `OpenPgpSignatures.verifyDetached` of mystic-crypt. The trust set is injectable (`PluginTrustSet`: per entry the armored
   certificate and the full fingerprint of the pinned signing key), so a test passes keys made at run time and the application
-  later passes the embedded ones. The verdict (`PluginZipVerdict`) names one of five cases: `SIGNED_BY_TRUSTED_KEY` (with the
-  fingerprints of the signing key and its primary key), `NO_SIGNATURE_FILE`, `SIGNATURE_NOT_VALID` (the library's reason: a
-  key that is none of the trusted ones, a zip that does not match, a key expired or revoked when it signed),
-  `SIGNING_KEY_NOT_PINNED` (valid for a trusted certificate but made by another key, for example another subkey of the same
-  primary) and `CANNOT_BE_CHECKED` (an empty, corrupt or oversize signature file, or an empty trust set). Only the first
-  counts as trusted; the verdict also carries the zip's SHA-256 (lower case hex, the same checksum #998 records). A zip that is
-  no readable file is an `IOException`, not a verdict.
+  later passes the embedded ones. Each entry is checked against its own certificate alone, so a pin counts only beside the
+  certificate it belongs to, and a zip with several signatures is trusted when one of them is by the pinned key of an entry.
+  The verdict (`PluginZipVerdict`) names one of five cases: `SIGNED_BY_TRUSTED_KEY` (with the fingerprints of the signing key
+  and its primary key), `NO_SIGNATURE_FILE`, `SIGNATURE_NOT_VALID` (the library's reason: a key that is none of the trusted
+  ones, a zip that does not match, a key expired or revoked when it signed), `SIGNING_KEY_NOT_PINNED` (valid for a trusted
+  certificate but made by another key than the one pinned beside it, for example another subkey of the same primary) and
+  `CANNOT_BE_CHECKED` (an empty, corrupt or oversize signature file, a certificate that cannot be read, or an empty trust
+  set). Only the first counts as trusted, and only a signature that verified names its signer; the verdict also carries the
+  zip's SHA-256 (lower case hex, the same checksum #998 records). A zip that is no readable file is an `IOException`, not a
+  verdict.
 - `PluginZipConsent` keeps the SHA-256 of each zip the user accepted although no trusted key signed it. Format, version 1:
   the file `plugin-zip-consent.txt` in a directory the caller gives (the configuration directory, item 6), US-ASCII, `\n` line
   ends; the first line is `mystic-crypt-ui plugin zip consent v1`, then one lower case SHA-256 (64 hex digits) per line, the
   last line ends with `\n`; at most 1000 entries and 131072 bytes. Anything else (another header or version, a line that is no
   SHA-256, no final line end, a byte outside US-ASCII, a larger file) makes the file corrupt, and a corrupt file counts as no
-  consent at all; the next acceptance writes a new file with that one entry. It is written to a temporary file in the same
-  directory and moved over the old one. The format was chosen minimal on purpose (a persisted file, AG-104): no key
-  fingerprint, no date and no file name are kept, since consent is keyed by the zip's content alone.
+  consent at all; the next acceptance writes a new file with that one entry. A path that is no regular file is an error and is
+  not read. It is written to a temporary file in the same directory and moved over the old one; a power loss can leave an
+  empty file, and two acceptances at the same time can lose one entry, each of which asks the user again. The format was chosen
+  minimal on purpose (a persisted file, AG-104): no key fingerprint, no date and no file name are kept, since consent is keyed
+  by the zip's content alone.
 
 To follow, each a change of its own (none decided differently, none built):
 
@@ -76,9 +81,18 @@ To follow, each a change of its own (none decided differently, none built):
   nothing, so the wiring above is built and tested with throwaway keys only;
 - the allow-list of 2.7, with the 9.0 format.
 
-Not built, and the first slice does not claim it: a revoked or expired signing key is judged by the library, and the tests of
-this slice cover an untrusted key, a tampered zip, a signature of another zip, a missing, empty, corrupt and oversize signature
-file and an unpinned key, not yet a revoked or expired key made with a throwaway certificate.
+Tested in the first slice, with keys made at run time: an untrusted key, a tampered zip, a signature of another zip, a missing,
+empty, corrupt and oversize signature file, an unpinned key, a pin that stands beside another certificate, two signatures of
+which the second is by a pinned key, a certificate that cannot be read, and keys revoked (the primary or the signing subkey; as
+compromised, superseded or retired, or without a reason) or with an expired signing subkey. Not covered by a test of this slice:
+an expired primary key.
+
+Two limits stay, both the library's judgement taken as it is. A revocation as superseded or retired, and an expiry, count from
+their time on, so whoever holds such a key can still make a signature dated before that time, and it counts; only a revocation
+as compromised, or one without a reason, refuses every signature of the key (RFC 9580 section 5.2.3.31, quoted in 2.5). A key
+that may be in other hands is therefore revoked as compromised, never retired. And the library answers with the first valid
+signature it finds for one certificate, so of two signatures by two subkeys of the same certificate, one that is not pinned
+before the pinned one makes the zip not pinned: a refusal, never a wrongful trust.
 
 The sections below are the analysis of 2026-11-20 and still say "recommended" and "open" where the maintainer has since decided;
 read them with the list above.
