@@ -220,6 +220,45 @@ class TestPlugins(InstallerCase):
         self.assertEqual("a-plugin\nb-plugin\n", run.stdout)
 
 
+class TestPluginZips(InstallerCase):
+    """plugin-zips writes the plugin zips out, which verify-installer reads their jars from (#1110)"""
+
+    def plugin_zips_of(self, plugins):
+        target = self.directory / "zips"
+        return self.run_script("plugin-zips", str(self.installer(plugins=plugins)), str(target)), target
+
+    def test_pluginZips_areWrittenByTheirPluginId_andTheirPathsPrinted(self):
+        first, second = plugin_zip("plugin.id=a-plugin\n"), plugin_zip("plugin.id=b-plugin\n")
+
+        run, target = self.plugin_zips_of(JUNK + streams(first) + streams(second))
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual(first, (target / "a-plugin.zip").read_bytes())
+        self.assertEqual(second, (target / "b-plugin.zip").read_bytes())
+        self.assertEqual(f"{target / 'a-plugin.zip'}\n{target / 'b-plugin.zip'}\n", run.stdout)
+
+    def test_pluginZips_areRefused_whenThePackHoldsNoPluginZip(self):
+        run, target = self.plugin_zips_of(streams(b"readme"))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("no plugin zip", run.stderr)
+        self.assertEqual("", run.stdout)
+
+    def test_pluginZips_areRefused_whenTwoZipsNameOnePluginId(self):
+        run, target = self.plugin_zips_of(streams(plugin_zip("plugin.id=a-plugin\n"),
+                                                  plugin_zip("plugin.id=a-plugin\nplugin.version=2\n")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("a-plugin", run.stderr)
+
+    def test_pluginZips_areRefused_whenAPluginIdIsNoFileName(self):
+        run, target = self.plugin_zips_of(streams(plugin_zip("plugin.id=../escape\n")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("../escape", run.stderr)
+        self.assertFalse((self.directory / "escape.zip").exists())
+
+
 class TestArguments(InstallerCase):
 
     def test_usage_isPrintedOnStandardError_forArgumentsThatFitNoCommand(self):
