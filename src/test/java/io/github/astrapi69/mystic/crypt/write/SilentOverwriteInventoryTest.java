@@ -96,7 +96,11 @@ class SilentOverwriteInventoryTest
 			"internal state: settings and memos, one that cannot be read is kept aside first (#1082)"),
 		Map.entry("PluginsSettingsPanel.java", "internal state: copies an installed plugin zip"),
 		Map.entry("PluginArchives.java",
-			"internal state: the checksum of the zip a plugin directory was unpacked from (#998)"));
+			"internal state: the checksum of the zip a plugin directory was unpacked from (#998)"),
+		Map.entry("PluginZipConsent.java",
+			"internal state: the record of plugin zips the user accepted, replaced as a whole (#1093)"),
+		Map.entry("PluginZipTrust.java",
+			"a temporary file of its own, made for one call and deleted after it (#1093)"));
 
 	@Test
 	@DisplayName("every file that can overwrite is either behind the question or named as pending")

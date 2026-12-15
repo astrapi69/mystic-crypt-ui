@@ -332,7 +332,7 @@ public final class PluginArchives
 		}
 	}
 
-	private static String checksumOf(final Path zip) throws IOException
+	static String checksumOf(final Path zip) throws IOException
 	{
 		try
 		{

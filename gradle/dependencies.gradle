@@ -164,6 +164,11 @@ dependencies {
     // (jdeps over the host jar, 2026-11-20). What ships is held by the constraint above
     testImplementation libs.silly.io
 
+    // PluginZipTrustTest makes its throwaway key and signature with Bouncy Castle's OpenPGP API (#1093); the
+    // constraint above holds the version and puts no class on the compile class path, and a library a test
+    // uses is declared directly. The application's own code reaches bcpg only through mystic-crypt
+    testImplementation libs.bcpg.jdk18on
+
     // Note: use of bundles...
     testImplementation libs.bundles.unit.testing
     testRuntimeOnly libs.junit.platform.launcher
