@@ -46,28 +46,29 @@ class EditNodeLeafUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	@Test
-	void leafChoiceOfAChildlessNode_pin() throws IOException
+	void leafChoiceOfAChildlessNode_reachesTheElement() throws IOException
 	{
-		FrameFixture frame = signedInWithNode("leaf-pin.mcrdb", "Childless");
+		FrameFixture frame = signedInWithNode("leaf.mcrdb", "Childless");
 
 		application.editNodeLeaf(frame, "Childless", true);
 
-		// PIN of the behaviour before the fix: the node says leaf, its element does not
-		assertArrayEquals(new boolean[] { true, false }, application.leafStateOf("Childless"),
-			"today the node and its element disagree after the edit");
+		assertArrayEquals(new boolean[] { true, true }, application.leafStateOf("Childless"),
+			"the node and its element agree that the node is a leaf");
+		assertTrue(application.editDialogShowsLeafTicked(frame, "Childless"),
+			"the dialog reopens with the choice that was made");
 	}
 
 	@Test
-	void leafChoiceOfANodeWithChildren_pin() throws IOException
+	void leafChoiceOfANodeWithChildren_isRefusedAndExplained() throws IOException
 	{
-		FrameFixture frame = signedInWithNode("leaf-children-pin.mcrdb", "Parent");
+		FrameFixture frame = signedInWithNode("leaf-children.mcrdb", "Parent");
 		application.addChildNode(frame, "Parent", "Child");
 
 		application.editNodeLeaf(frame, "Parent", true);
+		application.dismissMessageDialog("Node has children");
 
-		// PIN of the behaviour before the fix: a node with a child is made a leaf
-		assertArrayEquals(new boolean[] { true, false }, application.leafStateOf("Parent"),
-			"today the node is made a leaf although it has a child");
+		assertArrayEquals(new boolean[] { false, false }, application.leafStateOf("Parent"),
+			"a node with a child stays a folder, in the node and in its element");
 		assertEquals(1, application.treeChildNamesOf("Parent").size(), "the child is still there");
 		assertTrue(application.treeChildNamesOf("Parent").contains("Child"));
 	}
