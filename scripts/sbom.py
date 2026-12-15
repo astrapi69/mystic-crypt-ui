@@ -212,7 +212,9 @@ def join(host_path, plugin_arguments, out_path, timestamp):
             target.write("\n")
     except OSError as error:
         raise Refusal(f"{out_path}: cannot be written: {error.strerror or error}")
-    print(f"==> {out_path}: {sum(1 for entry in components if not is_plugin(entry))} components, {len(plugins)} plugins")
+    libraries = [entry for entry in components if not is_plugin(entry)]
+    licensed = sum(1 for entry in libraries if entry.get("licenses"))
+    print(f"==> {out_path}: {len(libraries)} components, {licensed} with a licence, {len(plugins)} plugins")
 
 
 def runtime_modules(application_jar):

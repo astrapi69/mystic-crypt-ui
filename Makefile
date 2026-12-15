@@ -43,7 +43,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -68,7 +68,7 @@ GRADLE_TARGETS := all all-dependencies-jar build build-full build-stacktrace bui
 	plugin-checksum plugin-console plugin-conversion plugin-file-crypt plugin-kem-demo plugin-keygen \
 	plugin-keystore plugin-lethenon plugin-menu-designer plugin-obfuscation plugin-password-hash \
 	plugin-pqc-signature plugin-release-key plugin-secret-sharing plugin-wifi-qr plugins plugins-install publish-local \
-	run run-isolated spotless-java spotless-misc tag-release test test-e2e test-e2e-demo test-fast \
+	run run-isolated sbom spotless-java spotless-misc tag-release test test-e2e test-e2e-demo test-fast \
 	verify-installer version-catalog-format version-catalog-update
 SLOT_GOALS := $(filter $(GRADLE_TARGETS),$(MAKECMDGOALS))
 ifneq ($(SLOT_GOALS),)
@@ -397,6 +397,30 @@ pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where
 izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable jar with the installer, then its checksums; needs the release keystore
 	JAVA_HOME=$(JAVA_HOME) $(SIGNING) ./gradlew --no-daemon createAllDependendiesJar -PcreateIzPackInstaller=true $(GRADLE_FLAGS)
 	JAVA_HOME=$(JAVA_HOME) ./gradlew checksumInstaller $(GRADLE_FLAGS)
+	$(MAKE) sbom GRADLE_FLAGS="$(GRADLE_FLAGS)"
+
+# The SBOM of a release (#1110): the CycloneDX Gradle plugin, applied through gradle/sbom.init.gradle so that no
+# build file carries it and nothing of it reaches the installer, writes one document for the host (runtimeClasspath)
+# and one for each plugin build that bundles jars (the configuration `bundled`); scripts/sbom.py joins them into
+# build/distributions/mystic-crypt-ui-<version>-sbom.cdx.json, keeping from a plugin's document only what its zip
+# carries. The zips are the ones install.xml names, so the plugins have to be built (make plugins) and the runnable
+# jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
+# is not named here makes the join refuse, since its zip then carries a jar no SBOM accounts for.
+SBOM_INIT := gradle/sbom.init.gradle
+SBOM_PLUGINS := lethenon-plugin wifi-qr-plugin
+SBOM_VERSION := $(shell sed -n 's/^projectVersion=//p' gradle.properties)
+SBOM_FILE := build/distributions/mystic-crypt-ui-$(SBOM_VERSION)-sbom.cdx.json
+SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip' src/main/izpack/install.xml)
+sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
+sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
+	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }
+	JAVA_HOME=$(JAVA_HOME) ./gradlew -I $(SBOM_INIT) cyclonedxDirectBom $(GRADLE_FLAGS)
+	for plugin in $(SBOM_PLUGINS); do \
+		JAVA_HOME=$(JAVA_HOME) ./gradlew $(PLUGIN_DAEMON) -I $(SBOM_INIT) -p plugins/$$plugin cyclonedxDirectBom $(GRADLE_FLAGS) || exit 1; \
+	done
+	mkdir -p build/distributions
+	python3 -I scripts/sbom.py join --host build/reports/cyclonedx-direct/bom.json --out $(SBOM_FILE) \
+		$(foreach zip,$(SHIPPED_PLUGIN_ZIPS),$(call sbom_plugin_argument,$(zip)))
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER
