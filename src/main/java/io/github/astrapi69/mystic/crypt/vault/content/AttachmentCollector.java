@@ -80,6 +80,15 @@ final class AttachmentCollector
 		return id;
 	}
 
+	/** Overwrites the blobs this collector cloned, for a run that failed. */
+	void wipe()
+	{
+		for (byte[] blob : blobs.values())
+		{
+			java.util.Arrays.fill(blob, (byte)0);
+		}
+	}
+
 	List<AttachmentInfo> attachments()
 	{
 		return attachments;

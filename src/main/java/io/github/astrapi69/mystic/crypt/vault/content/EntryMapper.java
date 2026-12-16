@@ -124,7 +124,10 @@ final class EntryMapper
 	{
 		if (isFilled(bean.getDateTimesOfModification()))
 		{
-			throw new VaultMappingException(where + " holds dateTimesOfModification, which the "
+			KeySetPair<String, OffsetDateTime> pair = bean.getDateTimesOfModification();
+			throw new VaultMappingException(where + " holds dateTimesOfModification (key "
+				+ (pair.getKey() == null ? "unset" : "set") + ", "
+				+ (pair.getValues() == null ? 0 : pair.getValues().size()) + " values), which the "
 				+ "9.0 document does not carry; the migration is refused");
 		}
 		Instant creation = MappingTimes.checked(bean.getCreationTime(), where + " creationTime");

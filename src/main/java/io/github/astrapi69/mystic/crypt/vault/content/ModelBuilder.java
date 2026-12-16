@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -66,6 +67,8 @@ final class ModelBuilder
 
 	private final Map<String, AttachmentInfo> attachmentsById = new HashMap<>();
 
+	private final List<byte[]> cloned = new ArrayList<>();
+
 	ModelBuilder(final VaultDocument document, final Map<String, byte[]> blobs)
 	{
 		this.document = document;
@@ -76,7 +79,32 @@ final class ModelBuilder
 		}
 	}
 
+	/**
+	 * The byte arrays this builder cloned from the blobs, for the caller to wipe and for the
+	 * failure path of {@link #build}.
+	 */
+	List<byte[]> cloned()
+	{
+		return cloned;
+	}
+
 	ApplicationModelBean build(final MasterPwFileModelBean signIn)
+	{
+		try
+		{
+			return buildModel(signIn);
+		}
+		catch (RuntimeException e)
+		{
+			for (byte[] clone : cloned)
+			{
+				Arrays.fill(clone, (byte)0);
+			}
+			throw e;
+		}
+	}
+
+	private ApplicationModelBean buildModel(final MasterPwFileModelBean signIn)
 	{
 		Map<String, Long> nodeIds = new LinkedHashMap<>();
 		long counter = 0;
@@ -84,6 +112,7 @@ final class ModelBuilder
 		{
 			nodeIds.put(group.id(), ++counter);
 		}
+		checkReferences(nodeIds);
 		Map<String, Set<Long>> childrenOf = childrenOf(nodeIds);
 		Map<String, List<MysticCryptEntryModelBean>> entriesOf = entriesOf();
 		Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> nodes = new LinkedHashMap<>();
@@ -101,6 +130,30 @@ final class ModelBuilder
 		}
 		return ApplicationModelBean.builder().masterPwFileModelBean(signIn).rootTreeAsMap(nodes)
 			.lastId(counter == 0 ? null : counter).build();
+	}
+
+	/**
+	 * Fails closed on a document the reader did not validate: an entry whose group does not exist
+	 * and a group whose parent does not exist would be dropped or made a root by the maps below.
+	 */
+	private void checkReferences(final Map<String, Long> nodeIds)
+	{
+		for (VaultGroup group : document.groups())
+		{
+			if (group.parentId() != null && !nodeIds.containsKey(group.parentId()))
+			{
+				throw new VaultMappingException("the group " + group.id() + " names the parent "
+					+ group.parentId() + ", which is no group of the document");
+			}
+		}
+		for (VaultEntry entry : document.entries())
+		{
+			if (!nodeIds.containsKey(entry.groupId()))
+			{
+				throw new VaultMappingException("the entry " + entry.id() + " names the group "
+					+ entry.groupId() + ", which is no group of the document");
+			}
+		}
 	}
 
 	private Map<String, Set<Long>> childrenOf(final Map<String, Long> nodeIds)
@@ -217,8 +270,9 @@ final class ModelBuilder
 				throw new VaultMappingException("the attachment " + attachmentId
 					+ " has no index element or no bytes; the document cannot be mapped");
 			}
-			resources
-				.add(FileContentInfo.builder().name(info.name()).content(bytes.clone()).build());
+			byte[] copy = bytes.clone();
+			cloned.add(copy);
+			resources.add(FileContentInfo.builder().name(info.name()).content(copy).build());
 		}
 		return resources;
 	}
@@ -274,12 +328,47 @@ final class ModelBuilder
 		{
 			facts.add("approved plugins: " + document.approvedPlugins().size());
 		}
+		int mixed = fieldsOfMixedProtection();
+		if (mixed > 0)
+		{
+			facts.add("custom field names of the same name with different protection: " + mixed
+				+ "; the model protects by name, so all fields of such a name are protected");
+		}
 		int extra = extraMembersOf(document);
 		if (extra > 0)
 		{
 			facts.add("extensions and unknown members: " + extra);
 		}
 		return facts;
+	}
+
+	private int fieldsOfMixedProtection()
+	{
+		int count = 0;
+		for (VaultEntry entry : document.entries())
+		{
+			count += mixedNamesOf(entry.content());
+			for (EntryContent version : entry.history())
+			{
+				count += mixedNamesOf(version);
+			}
+		}
+		return count;
+	}
+
+	private static int mixedNamesOf(final EntryContent content)
+	{
+		Map<String, Boolean> protection = new HashMap<>();
+		Set<String> mixed = new LinkedHashSet<>();
+		for (CustomField field : content.customFields())
+		{
+			Boolean before = protection.put(field.name(), field.protectedValue());
+			if (before != null && before != field.protectedValue())
+			{
+				mixed.add(field.name());
+			}
+		}
+		return mixed.size();
 	}
 
 	private static int extraMembersOf(final VaultDocument document)

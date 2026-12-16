@@ -44,6 +44,14 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * reflective, and nothing is wired into the saving or the loading of a vault yet.
  *
  * <p>
+ * {@link #toDocument} is the MIGRATION path, for a legacy model that has no 9.0 identity yet: it
+ * mints a new vault id and new group ids, takes each {@code lastMoveTime} from the creation time or
+ * the clock of the run, and fills every required time that is missing from that clock. A 9.0 vault
+ * is therefore never saved through {@code toModel} and then {@code toDocument}: that would give
+ * every group a new id on each save and lose the ids, the move times, the tombstones and the
+ * extensions of the document (the carry belongs to the wiring slice, #866).
+ *
+ * <p>
  * Today's model to the document ({@link #toDocument}) repairs what the application's own paths can
  * produce and counts it in the {@link MappingReport}, and refuses the rest with a
  * {@link VaultMappingException} (2.6, decision 21).
@@ -77,7 +85,30 @@ public final class VaultContentMapper
 	public static MappedDocument toDocument(final ApplicationModelBean model,
 		final MappingContext context)
 	{
-		Instant migrationTime = VaultTimes.truncate(context.migrationTime());
+		Instant migrationTime = MappingTimes.checked(context.migrationTime(),
+			"the migrationTime of the context");
+		if (migrationTime == null)
+		{
+			throw new VaultMappingException(
+				"the migrationTime of the context is missing; the migration is refused");
+		}
+		AttachmentCollector attachments = new AttachmentCollector(
+			() -> context.idSource().get().toString());
+		try
+		{
+			return map(model, context, migrationTime, attachments);
+		}
+		catch (RuntimeException e)
+		{
+			attachments.wipe();
+			throw e;
+		}
+	}
+
+	private static MappedDocument map(final ApplicationModelBean model,
+		final MappingContext context, final Instant migrationTime,
+		final AttachmentCollector attachments)
+	{
 		ReportCollector report = new ReportCollector();
 		List<LegacyTree.Group> legacyGroups = legacyGroupsOf(model, report);
 		Map<Long, String> groupIds = new HashMap<>();
@@ -92,8 +123,6 @@ public final class VaultContentMapper
 			}
 		}
 		GroupMapper groupMapper = new GroupMapper(migrationTime, report);
-		AttachmentCollector attachments = new AttachmentCollector(
-			() -> context.idSource().get().toString());
 		EntryMapper entryMapper = new EntryMapper(migrationTime, context.idSource(), report,
 			attachments);
 		List<VaultGroup> groups = new ArrayList<>();
@@ -154,23 +183,46 @@ public final class VaultContentMapper
 		final Map<Long, List<MysticCryptEntryModelBean>> movedEntries, final ReportCollector report)
 	{
 		List<MysticCryptEntryModelBean> entries = new ArrayList<>();
-		List<MysticCryptEntryModelBean> own = group.element().getDefaultContent();
-		if (own != null)
-		{
-			entries.addAll(own);
-		}
+		String where = "the group " + group.element().getName();
+		Object content = group.element().getDefaultContent();
+		addBeans(entries, content, where);
 		List<MysticCryptEntryModelBean> moved = group.nodeId() == null
 			? null
 			: movedEntries.get(group.nodeId());
 		if (moved != null)
 		{
-			for (MysticCryptEntryModelBean entry : moved)
+			List<MysticCryptEntryModelBean> beans = new ArrayList<>();
+			addBeans(beans, moved, where + " in dataOfNodes");
+			for (MysticCryptEntryModelBean entry : beans)
 			{
 				entries.add(entry);
 				report.dataOfNodesEntryMoved();
 			}
 		}
 		return entries;
+	}
+
+	private static void addBeans(final List<MysticCryptEntryModelBean> target, final Object content,
+		final String where)
+	{
+		if (content == null)
+		{
+			return;
+		}
+		if (!(content instanceof List<?> list))
+		{
+			throw new VaultMappingException(
+				where + " holds a content that is no list of entries; the migration is refused");
+		}
+		for (Object element : list)
+		{
+			if (element != null && !(element instanceof MysticCryptEntryModelBean))
+			{
+				throw new VaultMappingException(where + " holds an element that is no entry ("
+					+ element.getClass().getSimpleName() + "); the migration is refused");
+			}
+			target.add((MysticCryptEntryModelBean)element);
+		}
 	}
 
 	private static void addEntries(final List<VaultEntry> target, final EntryMapper mapper,

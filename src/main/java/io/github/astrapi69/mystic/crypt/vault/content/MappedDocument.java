@@ -39,4 +39,16 @@ import java.util.Map;
  */
 public record MappedDocument(VaultDocument document, Map<String, byte[]> blobs,
 	MappingReport report) {
+
+	/**
+	 * Overwrites the attachment bytes of this result with zeros. The mapper cloned them from the
+	 * model, so they are the caller's to wipe once the container slice has written them.
+	 */
+	public void wipe()
+	{
+		for (byte[] blob : blobs.values())
+		{
+			java.util.Arrays.fill(blob, (byte)0);
+		}
+	}
 }
