@@ -211,9 +211,11 @@ jobs:
             echo "### What this job's token (contents: read) sees"
             listed="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | "\(.tag_name) draft=\(.draft)"')"
             echo "releases listed: $(printf '%s\n' "$listed" | wc -l), drafts among them: $(printf '%s\n' "$listed" | grep -c 'draft=true' || true)"
-            if printf '%s\n' "$listed" | grep -q -x -F "$TAG draft=true"; then
+            # a here-string, not printf piped into grep -q: grep -q stops at the first match, and under pipefail
+            # the writer's SIGPIPE (exit 141) would turn a found line into a miss
+            if grep -q -x -F "$TAG draft=true" <<< "$listed"; then
               echo "$TAG is listed as a draft: a contents: read token sees a draft"
-            elif printf '%s\n' "$listed" | grep -q -x -F "$TAG draft=false"; then
+            elif grep -q -x -F "$TAG draft=false" <<< "$listed"; then
               echo "$TAG is listed as published; no draft of this repository showed to this token"
             else
               echo "$TAG is not listed for this token"
