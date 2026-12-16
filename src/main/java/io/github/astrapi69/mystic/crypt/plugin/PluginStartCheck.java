@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -158,12 +159,12 @@ public final class PluginStartCheck
 		}
 		try
 		{
-			Path copy = copyOf(zip, privateDirectory);
+			Path copy = PluginZipCopy.copyForJudging(zip, privateDirectory, false);
 			ZipStatus judged = statusOf(zip, copy, trust, consent);
 			afterJudging.accept(zip);
 			return unpacked(judged, copy);
 		}
-		catch (IOException unreadable)
+		catch (IOException | RuntimeException unreadable)
 		{
 			return unreadable(zip, unreadable);
 		}
@@ -171,19 +172,6 @@ public final class PluginStartCheck
 		{
 			deleteQuietly(privateDirectory);
 		}
-	}
-
-	/** The zip and its signature, copied side by side under the zip's own name */
-	private static Path copyOf(final Path zip, final Path privateDirectory) throws IOException
-	{
-		Path copy = privateDirectory.resolve(zip.getFileName().toString());
-		Files.copy(zip, copy);
-		Path signature = PluginZipTrust.signatureOf(zip);
-		if (Files.isRegularFile(signature))
-		{
-			Files.copy(signature, PluginZipTrust.signatureOf(copy));
-		}
-		return copy;
 	}
 
 	private static void deleteQuietly(final Path directory)
@@ -199,33 +187,31 @@ public final class PluginStartCheck
 		}
 	}
 
-	private static ZipStatus unreadable(final Path zip, final IOException failed)
+	private static ZipStatus unreadable(final Path zip, final Exception failed)
 	{
 		return new ZipStatus(zip, Standing.NOT_LOADED, Reason.UNREADABLE,
 			failed.getMessage() == null ? failed.toString() : failed.getMessage(), "", "");
 	}
 
 	/**
-	 * The zips that share a name of those they own: the directory a zip is unpacked into, and the
-	 * two records beside it. Names are compared without regard to case, since two names that differ
-	 * in case only are one on a file system that ignores it. Each such zip maps to another that
-	 * shares a name with it
+	 * The zips that share a name of those they own: the directory a zip is unpacked into, the two
+	 * records beside it, and the zip's own file and signature. Names are compared without regard to
+	 * case, since two names that differ in case only are one on a file system that ignores it. Each
+	 * such zip maps to another that shares a name with it
 	 */
 	private static Map<Path, Path> clashingNames(final List<Path> zips)
 	{
-		Map<String, List<Path>> owners = new HashMap<>();
+		Map<String, Set<Path>> owners = new HashMap<>();
 		for (Path zip : zips)
 		{
-			Path directory = PluginArchives.directoryOf(zip);
-			for (Path owned : List.of(directory, PluginArchives.recordOf(directory),
-				PluginArchives.filesRecordOf(directory)))
+			for (Path owned : namesOwnedBy(zip))
 			{
 				owners.computeIfAbsent(owned.getFileName().toString().toLowerCase(Locale.ROOT),
-					name -> new ArrayList<>()).add(zip);
+					name -> new LinkedHashSet<>()).add(zip);
 			}
 		}
 		Map<Path, Path> clashing = new HashMap<>();
-		for (List<Path> sharing : owners.values())
+		for (Set<Path> sharing : owners.values())
 		{
 			if (sharing.size() > 1)
 			{
@@ -237,6 +223,18 @@ public final class PluginStartCheck
 			}
 		}
 		return clashing;
+	}
+
+	/**
+	 * What a zip owns beside the directory it is unpacked into and the two records of that
+	 * directory: its own file and its signature, which unpacking another zip into a directory of
+	 * that name would move aside and delete
+	 */
+	private static List<Path> namesOwnedBy(final Path zip)
+	{
+		Path directory = PluginArchives.directoryOf(zip);
+		return List.of(directory, PluginArchives.recordOf(directory),
+			PluginArchives.filesRecordOf(directory), zip, PluginZipTrust.signatureOf(zip));
 	}
 
 	private static ZipStatus nameClash(final Path zip, final Path other)
