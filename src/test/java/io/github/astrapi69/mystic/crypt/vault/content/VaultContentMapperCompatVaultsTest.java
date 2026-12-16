@@ -34,43 +34,38 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.Security;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.collection.pair.KeySetPair;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileReader;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 
 /**
  * Every vault a release wrote, 7.2 to 8.14, with every protection, is opened through the sign-in
- * and mapped. The vaults of 7.x map to a document the writer and the reader accept. Every vault of
- * 8 and later holds two values under a key in {@code dateTimesOfModification} of its entries
- * (measured in the run of this test, 2026-12-16), which the specification (2.6, 4.4) calls empty
- * and refuses when it is not: the mapper refuses them, and this test pins that until the maintainer
- * decides what the migration does.
- *
- * <p>
- * TODO(clarify): is the migration of every vault of 8 and later to be refused? Assumed, as the
- * specification says: yes. A refusal blocks every such vault, so the recommendation to the
- * maintainer is to drop the two values and count them in the report.
+ * and mapped to a document that the writer and the reader accept. Every vault of 8 and later holds
+ * two values under a key in {@code dateTimesOfModification} of its entries, because the fixture
+ * writer fills the field on purpose ({@code scripts/fixtures/WriteWithAnOldRelease.java}, the lines
+ * that set the key "title" and two times); no release writes it. The specification (2.6, 4.4) calls
+ * the field empty and refuses a vault where it is not: one case pins that refusal on an untouched
+ * fixture, the others empty the field on the model they read and then map it.
  */
 class VaultContentMapperCompatVaultsTest
 {
 
 	private record Fixture(String file, String password, boolean keyFile) {
-
-		boolean holdsDateTimesOfModification()
-		{
-			return !file.startsWith("vault-7.");
-		}
 	}
 
 	static Stream<Fixture> compatVaults()
@@ -116,11 +111,33 @@ class VaultContentMapperCompatVaultsTest
 		return target;
 	}
 
-	@ParameterizedTest(name = "{0}")
-	@DisplayName("a vault of 7.x is mapped to a document that the writer and the reader accept; a vault of 8 and later is refused for its dateTimesOfModification")
-	@MethodSource("compatVaults")
-	void toDocument_everyCompatVault_isMappedAndWritable(final Fixture fixture,
-		@TempDir final File directory) throws IOException
+	private static void emptyDateTimesOfModification(final ApplicationModelBean model)
+	{
+		model.getRootTreeAsMap().values().forEach(node -> {
+			Object content = node.getElement().getDefaultContent();
+			if (content instanceof List<?> beans)
+			{
+				beans.forEach(bean -> empty((MysticCryptEntryModelBean)bean));
+			}
+		});
+		if (model.getDataOfNodes() != null)
+		{
+			model.getDataOfNodes().values()
+				.forEach(beans -> beans.forEach(VaultContentMapperCompatVaultsTest::empty));
+		}
+	}
+
+	private static void empty(final MysticCryptEntryModelBean bean)
+	{
+		bean.setDateTimesOfModification(new KeySetPair<>());
+		if (bean.getHistory() != null)
+		{
+			bean.getHistory().forEach(VaultContentMapperCompatVaultsTest::empty);
+		}
+	}
+
+	private static ApplicationModelBean open(final Fixture fixture, final File directory)
+		throws IOException
 	{
 		File vault = copy("/compat/vaults/" + fixture.file(), new File(directory, fixture.file()));
 		MasterPwFileModelBean credentials = MasterPwFileModelBean.builder()
@@ -136,21 +153,37 @@ class VaultContentMapperCompatVaultsTest
 			credentials.setKeyFileInfo(
 				FileInfo.toFileInfo(copy("/pem/private.pem", new File(directory, "private.pem"))));
 		}
-		ApplicationModelBean model = ApplicationXmlFileReader.read(credentials);
+		return ApplicationXmlFileReader.read(credentials);
+	}
 
-		if (fixture.holdsDateTimesOfModification())
-		{
-			VaultMappingException refusal = assertThrows(VaultMappingException.class,
-				() -> VaultContentMapper.toDocument(model, LegacyModels.context()), fixture.file());
-			assertTrue(refusal.getMessage().contains("dateTimesOfModification (key set, 2 values)"),
-				refusal.getMessage());
-			return;
-		}
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("a vault of every release, with the fixture writer's dateTimesOfModification emptied, is mapped to a document that the writer accepts")
+	@MethodSource("compatVaults")
+	void toDocument_everyCompatVault_isMappedAndWritable(final Fixture fixture,
+		@TempDir final File directory) throws IOException
+	{
+		ApplicationModelBean model = open(fixture, directory);
+		emptyDateTimesOfModification(model);
+
 		MappedDocument mapped = VaultContentMapper.toDocument(model, LegacyModels.context());
 
 		assertFalse(mapped.document().groups().isEmpty(), fixture.file());
 		assertFalse(mapped.document().entries().isEmpty(), fixture.file());
 		assertDoesNotThrow(() -> VaultContentWriter.toCanonicalUtf8(mapped.document(),
 			VaultContentLimits.STARTING_VALUES), fixture.file());
+	}
+
+	@Test
+	@DisplayName("a vault of 8 and later as the fixture writer wrote it is refused for its dateTimesOfModification")
+	void toDocument_untouchedVaultOf8_isRefused(@TempDir final File directory) throws IOException
+	{
+		ApplicationModelBean model = open(
+			new Fixture("vault-8.14.mcrdb", TestPasswords.VAULT_OF_8_14_FIXTURE, false), directory);
+
+		VaultMappingException refusal = assertThrows(VaultMappingException.class,
+			() -> VaultContentMapper.toDocument(model, LegacyModels.context()));
+
+		assertTrue(refusal.getMessage().contains("dateTimesOfModification (key set, 2 values)"),
+			refusal.getMessage());
 	}
 }
