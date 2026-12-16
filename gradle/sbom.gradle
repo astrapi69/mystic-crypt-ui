@@ -1,4 +1,3 @@
-import org.cyclonedx.model.Component
 import org.gradle.api.file.RegularFile
 
 // The CycloneDX SBOM of the host (#1110): what the runnable jar is packed from, the modules of the runtimeClasspath, as
@@ -7,10 +6,12 @@ import org.gradle.api.file.RegularFile
 // that carries it. ShippedLicencesTest reads the licences of the shipped modules from this document, so `test` depends
 // on the task: the POMs the plugin reads them from come through Gradle's own artifact resolution, which the
 // verification files cover (docs/development.md, "Dependency verification").
-// The XML twin is not written, and an artifact that does not resolve fails the task instead of missing from the document.
+// The plugin's model classes are not visible to an applied script, so the project type is looked up through the task's
+// own class loader. The XML twin is not written, and an artifact that does not resolve fails the task instead of
+// missing from the document.
 tasks.named('cyclonedxDirectBom') { task ->
     task.includeConfigs = ['runtimeClasspath']
-    task.projectType = Component.Type.APPLICATION
+    task.projectType = Enum.valueOf(task.class.classLoader.loadClass('org.cyclonedx.model.Component$Type'), 'APPLICATION')
     task.failOnUnresolvedDependencies = true
     task.xmlOutput.convention((RegularFile) null)
 }
