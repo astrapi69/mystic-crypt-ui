@@ -202,23 +202,33 @@ Prompt triggers: "release new version", "new release".
      entry of step 3:
      `gh release create RELEASE-X.Y.Z --draft --target <the full 40-character headSha of the gate runs> --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc <sbom> <sbom>.asc`
      (the six files step 8 lists). A draft creates no tag, and no workflow of this repository starts on a
-     tag. `--verify-tag` cannot be used here, since the tag does not exist yet; what replaces its
-     protection is `--target` the gated commit and the check of step 8 that the tag names that same
-     commit. Signing stays local and no key reaches Actions: the draft is how the signed bytes get there.
+     tag. `--verify-tag` cannot be used here, since the tag does not exist yet. `--target` the gated
+     commit only matters while the tag is missing: GitHub then creates it there when the draft is
+     published. Once the tag exists the target binds nothing (measured 2026-12-16: the published
+     RELEASE-8.16, 8.17 and 8.18 report `targetCommitish` `develop`, while their tags name `0031c5007`,
+     `7fd57077f` and `a1a36c53b`). What binds the release to the gated commit is the check of step 8
+     that the tag on GitHub names the gate's commit. Signing stays local and no key reaches Actions: the
+     draft is how the signed bytes get there. The signed, not yet published installer is also a workflow
+     artifact of the smoke run, which anyone with read access to this public repository can download while
+     it exists: it is kept one day and deleted by the run's last job (the maintainer's decision of
+     2026-12-16).
    - **the automated release smoke runs against that draft**, in GitHub Actions (AG-021):
-     `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z`, `<ref>` the branch of the gate
-     runs, its `headSha` the commit to be tagged. Its job `fetch` (the only one with `contents: write`,
+     `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, `<ref>` the
+     branch of the gate runs, `<headSha>` the full commit of the gate runs, which is the commit to be tagged;
+     the run fails when its checkout is another commit. Its job `fetch` (the only one with `contents: write`,
      which reading a draft needs, and with no project code in it) downloads the installer, `.sha256`,
      `.sha512` and `.asc` of the draft, passes `sha256sum -c` and `sha512sum -c` and hands them on as an
-     artifact; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey
+     artifact kept one day; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey
      with `scripts/release-signature.py`, as verify-installer does, installs the previous published
      release and the candidate over it unattended and runs `releaseSmokeTest`, the suite `e2e.yml` runs
-     against the latest published release after every merge. Green is the job summary's
+     against the latest published release after every merge; its job `cleanup` (`actions: write` only, no
+     project code) then deletes the artifact and logs what it deleted. Green is the job summary's
      `releaseSmokeTest: N classes, M tests, 0 failures, 0 errors, S skipped` with M above 0, the job
-     `smoke` green and the installer's sha256 in its summary equal to the local installer's; a red smoke
-     is a red test and stops the release (Troubleshooting). A rebuilt installer replaces the draft's files
-     with `gh release upload RELEASE-X.Y.Z --clobber`, with new checksums and a new signature of its own,
-     and the smoke runs again. The summary and the run id go with the release's evidence.
+     `smoke` green, its line "the built commit is the commit to be tagged", and the installer's sha256 in
+     its summary equal to the local installer's. A red smoke run is a gate run (Troubleshooting). A rebuilt
+     installer needs all six files replaced with `gh release upload RELEASE-X.Y.Z --clobber`, since
+     `make izpack-installer` also writes a new SBOM, which is signed again, as are the installer's checksums
+     and signature; then the smoke runs again. The summary and the run id go with the release's evidence.
    - **the maintainer runs what stays by hand**, against the BUILT installer, after the smoke is green:
      the one look at the window (layout, fonts and the rendering on the real desktop, Wayland, the
      application menu and the icon, which Xvfb cannot show) and TC-0183 (the start through the
@@ -234,8 +244,9 @@ Prompt triggers: "release new version", "new release".
    line, but
    prefer the target: a shape retyped from prose is a shape that drifts, and this line said
    `vX.Y.Z` through three releases while every tag in the repository said otherwise (#291).
-   **A pushed tag is never deleted or moved.** If the publishing workflow it triggers
-   fails, the fix goes on the branch and the workflow is re-run on the SAME tag. A deleted
+   **A pushed tag is never deleted or moved.** No workflow of this repository starts on a tag
+   (`git grep -n 'tags:' .github/workflows`: none); if one is added and fails, the fix goes on the
+   branch and the workflow is re-run on the SAME tag. A deleted
    or moved tag rewrites what a version means for everyone who already fetched it, to
    repair a run that can simply be repeated. Before a release depends on a publishing
    workflow that has changed, run it once manually against a snapshot target: a workflow
@@ -256,15 +267,17 @@ Prompt triggers: "release new version", "new release".
    (#1110). Checksums on the same page do not reveal a replaced installer, since whoever can replace it
    can replace them too; the signature does, once its key is compared with the fingerprint SECURITY.md
    publishes (#1108). Read the notes once more against the CHANGELOG entry and edit them with
-   `gh release edit RELEASE-X.Y.Z --notes-file ../_work/release-notes.md` if the entry changed. Because the
-   draft was made without `--verify-tag`, a tag that is missing or names another commit would not stop
-   the publishing: GitHub would create a missing tag at the draft's target, and a tag pushed to another
-   commit would ship files that were never smoked. So, first, the draft's target, the tag and the gate
-   agree: `gh release view RELEASE-X.Y.Z --json targetCommitish,isDraft` names the draft and the 40-character
-   commit of the gate runs, `git rev-parse RELEASE-X.Y.Z^{commit}` prints the same commit, and
-   `gh api repos/astrapi69/mystic-crypt-ui/git/ref/tags/RELEASE-X.Y.Z` shows the tag on GitHub (steps 6 and 7).
+   `gh release edit RELEASE-X.Y.Z --notes-file ../_work/release-notes.md` if the entry changed. The draft
+   was made without `--verify-tag`, so nothing in `gh` stops a tag that is missing or names another
+   commit: a missing tag would be created by GitHub at the draft's target, and a tag pushed to another
+   commit would ship files that were never smoked. So, first, the tag on GitHub names the gate's commit:
+   `git ls-remote origin 'refs/tags/RELEASE-X.Y.Z^{}'` prints the 40-character `headSha` of the gate runs
+   (the `^{}` reads the commit the annotated tag points at; the REST ref
+   `git/ref/tags/RELEASE-X.Y.Z` returns the tag object, measured on RELEASE-8.18: `593639b1c`, where the
+   commit is `a1a36c53b`), and `gh release view RELEASE-X.Y.Z --json isDraft` still says the release is a
+   draft (steps 6 and 7).
    The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
-   - that agreement holds, and the run of `release-smoke.yml` of step 5 was green on this very draft;
+   - the tag names the gate's commit, and the run of `release-smoke.yml` of step 5 was green on this very draft;
    - every run of the tagged commit has concluded with success, at the latest in the one re-run
      Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
      at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
@@ -304,6 +317,7 @@ build, and no line of its package refresh read the distribution's archive (a pac
 carries is no such case). A failed test, an artifact that differs, any other red result and a second
 red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
 draft, the tag stays (RL-056) and the maintainer decides what ships.
-A red `release-smoke.yml` run is a failed test: it stops the release before the tag, the draft of step 5
-stays a draft and the fix goes in its own commit, then the release restarts; no re-run of it is among the
-three reasons.
+The `release-smoke.yml` run of step 5 is a gate run: the one re-run for the three reasons applies to it as
+to every gate run, with its reason and both attempts in the release's evidence. A red smoke run of another
+cause stops the release before the tag: the draft of step 5 stays a draft and the fix goes in its own
+commit, then the release restarts.
