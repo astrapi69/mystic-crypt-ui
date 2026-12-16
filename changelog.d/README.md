@@ -20,11 +20,12 @@ the block and changes no file. From the first release after 8.18 the script also
   `make merge-pr` refuses a pull request that is missing a required fragment and names the
   expected file.
 - **Dependency updates**: an exception to the family's CHANGELOG rule, decided by the maintainer on
-  2026-12-10 in #1123. A pull request of the self-hosted Renovate is `build(deps): ...` and brings no
-  fragment. From the first release after 8.18, `assemble_changelog.py` collects the subjects of the
-  commits that no `RELEASE-*` tag reaches and that start with `build(deps)` into a section
-  DEPENDENCIES at the end of the version block, one bullet per distinct subject with its pull request
-  number. It collects every such subject, hand-made bumps as well as Renovate's (measured on
+  2026-12-10 in #1123. A pull request titled `build(deps): ...`, the self-hosted Renovate's among them,
+  needs no fragment and may bring one. From the first release after 8.18, `assemble_changelog.py`
+  collects the subjects of the commits that no `RELEASE-*` tag reaches and that start with
+  `build(deps)` into a section DEPENDENCIES after the sections the fragments fill, one bullet per
+  distinct subject with its pull request number; a KNOWN ISSUES section, written by hand in the release
+  pull request, stays last. It collects every such subject, hand-made bumps as well as Renovate's (measured on
   2026-12-16: `RELEASE-8.18..HEAD` held #1292, #1308 and #1329 without a fragment), in the subject's
   own words and not rewritten. It skips a pull request that brought a fragment of its own, whose
   entry then stands in its own section, and a bump that a `Revert "build(deps): ..."` commit

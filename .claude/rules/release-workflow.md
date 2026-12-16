@@ -52,7 +52,8 @@ Prompt triggers: "release new version", "new release".
    **Dependencies** (an exception to the family's CHANGELOG rule, decided by the maintainer on 2026-12-10
    in #1123): from the first release after 8.18 the script also collects the subjects of the
    `build(deps)` commits that no `RELEASE-*` tag reaches, the pull requests of the self-hosted Renovate and
-   hand-made bumps alike, into a section DEPENDENCIES at the end of the block, in the subject's own words.
+   hand-made bumps alike, into a section DEPENDENCIES after the sections the fragments fill, in the
+   subject's own words; a KNOWN ISSUES section, written by hand, stays last.
    It skips a pull request that brought a fragment of its own and a bump that a revert undid, and refuses a
    `build(deps)!` subject without a fragment, a fragment or a `build(deps)` subject that names an
    unpublished advisory id, and a repository without a `RELEASE-*` tag. A `build(deps)` pull request merged

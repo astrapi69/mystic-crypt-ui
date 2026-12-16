@@ -6,7 +6,7 @@ new version's block, in the section order and shape CHANGELOG.md already uses; n
 in the file is touched, and the intro sentence under the version heading stays the release
 pull request's manual work. The subjects of the `build(deps)` commits that no release tag reaches
 (the pull requests of the self-hosted Renovate and hand-made bumps alike, #1123) become a section
-DEPENDENCIES at the end of the block; a pull request that brought a fragment of its own is skipped
+DEPENDENCIES after the fragments' sections; a pull request that brought a fragment of its own is skipped
 there, its fragment stands in its own section. Standard library only - towncrier would bring a package, a
 pyproject and a template for a file shape this script reproduces in a few lines (AG-103).
 
