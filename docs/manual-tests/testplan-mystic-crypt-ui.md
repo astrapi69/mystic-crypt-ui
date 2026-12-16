@@ -28,14 +28,26 @@ come from the build output and age here (DC-010).
 
 ## Release smoke (the subset for a release candidate)
 
-Before a tag, the maintainer runs this subset against the **built installer**, about 25
-minutes (release-workflow.md step 5): **TS-0001** (database round-trip), **TS-0004** (lock
-and unlock factors), **TS-0005** (protected values), **TS-0015** (the installer round),
-**TS-0017** (a vault of an earlier version) and **TS-0018** (the start). The suites below
-carry the marker `(release smoke)`. The 15 minutes were the estimate for the five suites
-before 8.16; the added ten are an estimate for the four cases of TS-0018 (one first start, four
-starts with a saved look, one start from the menu), not a measured time: replace it with the
-time of the first 8.16 round.
+Since #1004 the release smoke runs in GitHub Actions, against the signed installer of the release
+candidate: `release-smoke.yml`, started with the release's tag, takes the installer from the release's
+draft, which is made before the tag, and drives the installed application from inside its JVM
+(release-workflow.md step 5). **TS-0001** (database round-trip), **TS-0004** (lock and unlock
+factors), **TS-0005** (protected values), **TS-0015** (the installer round), **TS-0017** (a vault of an
+earlier version) and **TS-0018** (the start) carry the marker `(release smoke)`; every case of them
+that says `ReleaseSmokeTest` or `ReleaseSmokeUpgradeTest` in its `automated by` is covered by that run,
+and the same suite runs against the latest published release in `e2e.yml` after every merge and every
+night.
+
+What the maintainer does by hand before the tag, against the BUILT installer (release-workflow.md
+step 5): **one look at the window** (layout, fonts, the rendering on the real desktop, which Xvfb
+cannot show), **TC-0183** (the start through the installer's menu entry) and **one case with his real
+data**: he opens his real database of the previous release with the installed candidate, saves and
+reopens it (the real-data half of TC-0152 and TC-0170, which no run can write). The other cases below that
+name themselves `manual only` for a part (the expiry date, a lethenon wallet's words opened through the
+dialog, the desktop clipboard, the look as painted) stay outside the automated run, each with its reason,
+and are not part of the release smoke by hand unless the maintainer takes one up. The earlier estimate of 25 minutes for the whole subset by hand, and the 10
+minutes for TS-0018, no longer apply; the first release round with the automated run replaces them
+with the measured time of the hand part.
 
 ## Prerequisite before every round: really start the current build
 
@@ -83,7 +95,7 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       database through "New...", the same three folders with two entries each, title, user name,
       URL and notes set through their fields, password and repeat typed with xdotool, and the
       tree and every entry read back through the edit dialogs before the save; the expiry date
-      is not driven there either), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      is not driven there either), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0012 Give one entry custom fields and attach a file. - automated by
       `EditEntryCancelUiTest#ok_takesCustomFieldsAndAnAttachedFile_andAReopenGivesThemBack`
       (two custom fields, a UTF-8 text file and a file of all 256 byte values through "Add
@@ -91,7 +103,7 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       installed release by `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart`
       (scenario S2: two custom fields on "Bank entry 1", their values typed with xdotool, and
       the two files attached through "Add File"; scenario S3: both back after the restart,
-      the attachments' bytes by TC-0015), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      the attachments' bytes by TC-0015), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0013 Save, close the application, restart, sign in. - automated by
       `DatabaseRoundTripUiTest#aFullTreeComesBackAfterSaveEndAndRestart` (save, the
       application's own end path with the exit injected, an in-JVM restart through
@@ -104,7 +116,7 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (the first process saves
       and ends through File > Exit with exit code 0, a second process signs in with the master
       password typed with xdotool; a test of the e2e suites cannot end its own JVM and observe a
-      successor, #288), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      successor, #288), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0014 Everything is back: tree structure, every field, the custom field, the
       attachment. - automated by
       `DatabaseRoundTripUiTest#aFullTreeComesBackAfterSaveEndAndRestart` (folders by where they hang,
@@ -117,7 +129,7 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (scenario S3: the tree,
       every entry's five text fields with the password by its SHA-256, both custom fields and the
       attachments' names equal what S2 read before the save and what was typed; the attachments'
-      bytes by TC-0015; the expiry date manual only), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      bytes by TC-0015; the expiry date manual only), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0015 View the attachment with a double click, then write it out with "Save to" and
       open the file outside the application - content identical. - automated by
       `DatabaseRoundTripUiTest#theAttachmentIsShownAndWrittenOutByteForByte` (after a save
@@ -129,7 +141,7 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       the installed release after a real restart by
       `ReleaseSmokeTest#aDatabaseBuiltByHandComesBackAfterARealRestart` (scenario S3: the double
       click shows the text and opens a dialog for the binary file, "Save to" proposes the
-      attachment's name and writes both files, compared byte for byte with their sources), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      attachment's name and writes both files, compared byte for byte with their sources), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 
 ## TS-0002 The backup file (#847)
 
@@ -198,14 +210,14 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       key file...", locked; the key file moved away while the prompt is up; the master password
       typed with xdotool; the refusal is the missing-file message naming the path, nothing exists
       at the path afterwards, the workspace stays locked; the file is put back and the same
-      factors unlock, the tree is as it was before the lock), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      factors unlock, the tree is as it was before the lock), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0043 Same lock: point the prompt at a different key (same format). Refused. -
       automated by `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_refusesEveryWrongFactorAlike`;
       in the installed release by
       `ReleaseSmokeTest#aLockedDatabaseNamesAMovedKeyFileAndRefusesForeignKeys` (scenario S4: the
       right master password with a foreign key made at run time, once as PEM PKCS#1, the format
       "Create key file..." writes, once as PEM PKCS#8: both refused with "The master password or the
-      key file is wrong.", the workspace stays locked, and the database's own key file unlocks it), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      key file is wrong.", the workspace stays locked, and the database's own key file unlocks it), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0044 Database opened with a key file only: lock, unlock with the key file. -
       automated by
       `UnlockAsksForTheFactorsOfOpeningUiTest#aKeyFileOnlyDatabase_unlocksWithItsKeyFile` and
@@ -235,7 +247,7 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       closed, so the settings file holds it; the database locked and the prompt cancelled; still
       open after 30 seconds, closed after 60 to 150 seconds as the lock entry of the File menu
       shows; "Open Database..." offers the master password and the key file of the database,
-      refuses the master password alone and the key file alone, and opens with both), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate manual only until the release run of #1004 installs it
+      refuses the master password alone and the key file alone, and opens with both), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
 
 ## TS-0005 Protected values in the "Properties" tab (#946) (release smoke)
 
@@ -254,8 +266,7 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       protected field and `bar` for the plain one), against the latest published release in
       `e2e.yml` after every merge and every night; manual only: a lethenon wallet's words opened
       through the dialog, since the lethenon plugin and its tests belong to the session ccw
-      (TS-0008); against the release candidate manual only until the release run of #1004
-      installs it
+      (TS-0008); against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0051 Select and copy the masked row: what arrives on the clipboard is the mask, not
       the value. - automated by `PropertiesPanelProtectedValuesTest#theCopyOfAMaskedRow_putsTheMaskOnTheClipboard`
       (the table's own transfer handler into a clipboard of the test's own) and
@@ -264,9 +275,9 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       release by `ReleaseSmokeUpgradeTest#copyingTheMaskedRowCopiesTheMask` (scenario S7: the row
       selected, Ctrl+C pressed through `xdotool` on the build's display, the clipboard of the
       application's JVM read: the name, a tab and `********`), against the latest published release
-      in `e2e.yml`; manual only: Ctrl+C on the desktop's own clipboard (Wayland, the desktop's
-      clipboard manager), which Xvfb does not have, and the release candidate until the release run
-      of #1004 installs it
+      in `e2e.yml` and against the release candidate by `release-smoke.yml` on its draft, before the
+      tag; manual only: Ctrl+C on the desktop's own clipboard (Wayland, the desktop's clipboard
+      manager), which Xvfb does not have
 - [ ] TC-0052 Open the property in the edit dialog: it opens masked and shows the value only
       on request. - automated by
       `AProtectedPropertyOfAnImportedEntryIsMaskedInTheEditDialogUiTest#thePropertyDialogOpensTheProtectedValueMaskedAndShowsItOnRequest`
@@ -595,8 +606,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `ReleaseSmokeTest#theInstalledReleaseStartsNamesItsVersionAndEnds` (scenario S0: the
       installer runs unattended into a throwaway home, the application starts with the `Exec`
       line of the desktop entry it wrote, and the sign-in dialog appears), against the latest
-      published release in `e2e.yml` after every merge and every night; against the release
-      candidate manual only until the release run of #1004 installs it. The installer file itself,
+      published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag. The installer file itself,
       its checksums, its signature and the application jar inside it are checked by
       `make without-slot TARGET=verify-installer`, `scripts/verify-installer.sh`
 - [ ] TC-0151 Help > Info (the menu entry is "Info", not "About") names the released version.
@@ -607,8 +617,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       release version by `make verify-installer`; that the installed application's own Help >
       Info window names the released version by
       `ReleaseSmokeTest#theInstalledReleaseStartsNamesItsVersionAndEnds` (scenario S1), against
-      the latest published release; against the release candidate manual only until the release
-      run of #1004 installs it
+      the latest published release; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0152 Open a real database created with the previous release. - automated half:
       `AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest#theChange_survivesTheWholeChain_andNothingElseMoves`
       (case "8.14": the previous release's fixture signs in through the dialog),
@@ -620,8 +629,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       a folder with two entries and a KeePass import, the latest release is installed over that
       installation and signs in to it in the same profile; every folder, entry, custom field and
       attachment read in both is identical), against the latest published release and the one
-      before it in `e2e.yml` after every merge and every night; against the release candidate
-      manual only until the release run of #1004 installs it, and a real database of the previous
+      before it in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag, and a real database of the previous
       release manual only (it holds data and shapes no run writes; the fixtures of
       `compat/vaults` are written by fixed old releases, not by the previous one, and stay for
       the model-level cases above)
@@ -651,7 +659,7 @@ On a COPY of a real vault created with an earlier release, never the original.
       the application ended and a new process signed in; the reader's dump of every folder and
       entry after the unlock and after the reopen equals the dump before with that one entry's
       line replaced), against the latest published release and the one before it in `e2e.yml`;
-      against the release candidate manual only until the release run of #1004 installs it; the
+      against the release candidate by `release-smoke.yml` on its draft, before the tag; the
       chain on a real vault manual only
 
 ## TS-0018 The start (release smoke)
@@ -682,8 +690,7 @@ covers #1075 as it covers the other changes of 8.16).
       sign-in dialog in `FlatLightLaf` with every UI class it reports drawn by FlatLaf, a database
       made through New..., the main window in the same look, no window with "error" in its title
       showing, and no line with "Exception" in the application's output), against the latest
-      published release in `e2e.yml` after every merge and every night; against the release
-      candidate manual only until the release run of #1004 installs it; that the dialog is on a
+      published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag; that the dialog is on a
       real screen: manual only (Xvfb has no real screen)
 - [ ] TC-0181 Start with a saved FlatLaf look: choose View > Look and Feel > FlatLaf Dark, end
       the application, start it again, and repeat with FlatLaf Light. The sign-in dialog and,
@@ -701,8 +708,7 @@ covers #1075 as it covers the other changes of 8.16).
       window report the look and feel class and the UI classes of a button, the menu bar and the
       tree, which all have to come from the package of that look, the windows showing hold none
       with "error" in its title and the output holds no "Exception"), against the latest
-      published release in `e2e.yml`; against the release candidate manual only until the release
-      run of #1004 installs it; the look as painted, on a real screen, with the installed
+      published release in `e2e.yml`; against the release candidate by `release-smoke.yml` on its draft, before the tag; the look as painted, on a real screen, with the installed
       application: manual only (a mixed look is a thing to see; the test reads classes, not
       pixels)
 - [ ] TC-0182 Start with a saved JDK look: choose View > Look and Feel > Nimbus, end the
@@ -750,6 +756,9 @@ points there instead of carrying numbers that age.
   `KeePassRoundTripUiTest`) are in `src/e2eTest`, not here.
 - `src/test` (task `test`) - the unit suites, including `WikiLinksTest` (TS-0014's
   automated half), `VaultFileWriterTest` (TS-0002) and the vault format round trips.
+- `src/releaseSmoke` (task `releaseSmokeTest`, `release-smoke.yml` and `e2e.yml`) - a published or
+  drafted installer installed unattended into a throwaway home and driven from inside the installed
+  application's JVM; the cases name their scenario in `automated by`.
 - `make without-slot TARGET=verify-installer PREVIOUS=<release>` - archive, checksums, the
   OpenPGP signature, the jar's signer, class major, mystic-crypt against Central, plugins, the jar
   tests, a start.
@@ -762,5 +771,7 @@ points there instead of carrying numbers that age.
 - Whether a font size, a contrast or a window split is **comfortable**.
 - Whether another program accepts the written files (KeePass, openssl, `sha256sum`, a
   browser for a certificate, a real lethenon node).
-- The installed launcher on a machine without a development build (TS-0015), and a real
-  restart of the installed application (TS-0011).
+- The installed launcher and the menu entry of a real desktop (TC-0183), and the look of the
+  installed application as painted on a real screen; the installer, the launcher, a real restart and
+  the upgrade over the previous release run in the release smoke (`src/releaseSmoke`, TS-0001,
+  TS-0004, TS-0005, TS-0015, TS-0017 and TS-0018).
