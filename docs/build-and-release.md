@@ -501,7 +501,7 @@ because a copy here kept naming `vX.Y.Z` tags and a `make test` plus `make test-
 after the rules had moved on (#911). In short: capture the state and wait for confirmation, pick
 the version per SemVer, run the dependency currency check in GitHub Actions
 (`gh workflow run gradle.yml --ref develop -f dependency-updates=true`) and merge its bump pull
-requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, merge the release pull
+requests, assemble the changelog from `changelog.d/` and the `build(deps)` commits of the release, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
 double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
