@@ -46,7 +46,10 @@ Prompt triggers: "release new version", "new release".
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
    `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both with
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); it also
+   collects the `build(deps)` subjects since the last `RELEASE-*` tag, the pull requests of the self-hosted
+   Renovate that bring no fragment, into a section DEPENDENCIES at the end of the block, and skips a pull request
+   that brought a fragment of its own (#1123); commit both with
    `git commit -F ../_work/changelog-commit.txt`, the file written with the file tool and holding
    `docs: changelog for vX.Y.Z`,
    write the intro sentence under the version heading by hand. For an advisory published with

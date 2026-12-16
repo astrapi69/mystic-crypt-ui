@@ -17,6 +17,14 @@ the block and changes no file.
   change (`!` in the title). `chore`, `test`, `refactor`, `ci`, `build` and `docs` need none.
   `make merge-pr` refuses a pull request that is missing a required fragment and names the
   expected file.
+- **Dependency updates**: a pull request of the self-hosted Renovate is `build(deps): ...` and brings
+  no fragment (#1123). `assemble_changelog.py` collects the `build(deps)` subjects of the commits
+  since the last `RELEASE-*` tag into a section DEPENDENCIES at the end of the version block, one
+  bullet per distinct subject with its pull request number, and skips a pull request that brought a
+  fragment of its own, whose entry then stands in its own section. A release with no such commits
+  has no such section; a release with nothing but such commits is assembled from them alone. The
+  script refuses to run in a repository without a release tag, since it could not tell which
+  commits belong to the release.
 - **Exception**: a fix for an unpublished security advisory brings no fragment that names the
   advisory or describes the hole (AG-032, AG-117). The release pull request that publishes the
   advisory carries one neutral line in the `security` section instead, for example "Fixes a
