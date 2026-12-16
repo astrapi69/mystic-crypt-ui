@@ -129,6 +129,23 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   pass. The two `zipTest` suites of the lethenon and the release key plugin load their zip in a plain pf4j manager of their own
   and are not changed. A process that can write the plugins directory or the consent record after the unpacking (item 6) is
   outside the defence, as above.
+- Install from Zip asks before a downgrade (the maintainer's decision of 2026-12-16, after a blind review of the stack). The
+  signature covers the whole zip, `plugin.properties` with `plugin.version` included, so the version can be compared: when the
+  zip is the update of a loaded plugin and its `plugin.version` is lower than the loaded one (pf4j's `VersionManager`, which
+  reads semantic versions; a version it cannot compare counts as lower), a dialog names the plugin and both versions, with No as
+  the default, and the zip installs only on Yes; an equal or higher version installs as before. The precedent is the rollback
+  protection of The Update Framework specification. What stays outside it: the signature binds neither the plugin id, the
+  version nor the file name, so the question is asked only for a plugin that is loaded under that file name, never for a zip
+  that installs as a new plugin or for the start of the application, where an older signed zip copied into the plugins
+  directory by a process with the user's rights loads as it is; a revocation of the plugin signing subkey takes effect only
+  with a new host release, since the certificate that carries it is embedded in the host; a signature made before the key
+  expired, or before a revocation that is not a compromise, stays valid for ever (the library's contract); and a user who
+  answers Yes decides for himself.
+- The acceptance of an unsigned zip is recorded before the zip is checked in place, since that check reads it, and is taken
+  back, with the files the install put into the plugins directory, when the install fails. A consent record that cannot be read
+  counts as no consent in Install from Zip too, as at the start. A record that is corrupt is replaced by one with the new entry
+  alone at the next accept (`PluginZipConsentTest.accept_overACorruptFile_startsAgain`): the entries of the corrupt file counted
+  for nothing, so none is lost that was believed.
 
 To follow, each a change of its own (none decided differently):
 
@@ -424,8 +441,8 @@ Not in scope, named so nobody counts on it:
   help, and `java -jar` checks none (inference);
 - a compromised release key or build machine, and a plugin that is properly signed and malicious;
 - sandboxing a loaded plugin: the JVM offers none (the SecurityManager is permanently disabled since JDK 24, JEP 486);
-- downgrade to an older signed zip: it is not prevented by a signature alone; `plugin.version` ordering and a minimum version
-  can be added later;
+- downgrade to an older signed zip: a signature alone does not prevent it. Install from Zip asks before it (the maintainer's decision
+  of 2026-12-16; the bullet on the downgrade under the third and fourth slices lists the limits that stay);
 - the user's own choice: a consent dialog is not a defence against a user who accepts everything.
 
 Honest limit: a process that may write to the user's configuration directory is, on most systems, already able to run code as

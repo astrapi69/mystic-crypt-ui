@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -166,7 +167,7 @@ public class PluginsSettingsPanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showInstallFailed(exception.getMessage());
+			showInstallFailed(failureReasonOf(exception));
 		}
 	}
 
@@ -214,21 +215,25 @@ public class PluginsSettingsPanel extends JPanel
 			showAlreadyInstalled();
 			return;
 		}
-		if (!admission.passes())
+		if (PluginZipInstallation.isDowngrade(pluginManager, decision, admission.judgedZip())
+			&& !confirmDowngrade(decision.pluginId(),
+				PluginArchives.pluginVersionOf(admission.judgedZip()),
+				decision.loaded().getDescriptor().getVersion()))
 		{
-			if (!confirmUnsigned(admission))
-			{
-				return;
-			}
-			admission.accept();
+			return;
+		}
+		boolean userAccepts = !admission.passes();
+		if (userAccepts && !confirmUnsigned(admission))
+		{
+			return;
 		}
 		if (decision.kind() == PluginZipInstallation.Kind.UPDATE_OF_LOADED)
 		{
-			installOverALoadedPlugin(admission, target, decision.loaded());
+			installOverALoadedPlugin(admission, target, decision.loaded(), userAccepts);
 		}
 		else
 		{
-			installNewPlugin(admission, target);
+			installNewPlugin(admission, target, userAccepts);
 		}
 	}
 
@@ -261,12 +266,7 @@ public class PluginsSettingsPanel extends JPanel
 	 */
 	boolean confirmUnsigned(final PluginZipAdmission admission)
 	{
-		String signer = admission.signingKeyFingerprint().isEmpty()
-			? Messages.getString("settings.plugins.install.consent.no.signature", "no signature")
-			: String.format(
-				Messages.getString("settings.plugins.install.consent.untrusted.key",
-					"%s (a key this application does not trust)"),
-				admission.signingKeyFingerprint());
+		String signer = signerTextOf(admission);
 		String message = String.format(Messages.getString(
 			"settings.plugins.install.consent.message",
 			"This plugin zip is not signed by a key this application trusts.%n%nFile: %s%nSHA-256: %s%nSigned by: %s%n%nA plugin runs with the same access as the application, including your vault. Install it only if you got it from a source you trust.%n%nInstall it?"),
@@ -278,6 +278,69 @@ public class PluginsSettingsPanel extends JPanel
 				"Install an unsigned plugin?"),
 			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] { yes, no },
 			no) == 0;
+	}
+
+	/**
+	 * The "Signed by" line of the consent dialog: what the check found about the signature, so that
+	 * a signature that exists and failed is not shown as no signature
+	 */
+	static String signerTextOf(final PluginZipAdmission admission)
+	{
+		return switch (admission.outcome())
+		{
+			case SIGNATURE_NOT_VALID -> String
+				.format(Messages.getString("settings.plugins.install.consent.signature.not.valid",
+					"a signature that does not verify: %s"), admission.reason());
+			case CANNOT_BE_CHECKED -> String.format(
+				Messages.getString("settings.plugins.install.consent.signature.cannot.be.checked",
+					"a signature that could not be checked: %s"),
+				admission.reason());
+			default -> admission.signingKeyFingerprint().isEmpty()
+				? Messages.getString("settings.plugins.install.consent.no.signature",
+					"no signature")
+				: String.format(
+					Messages.getString("settings.plugins.install.consent.untrusted.key",
+						"%s (a key this application does not trust)"),
+					admission.signingKeyFingerprint());
+		};
+	}
+
+	/**
+	 * Asks whether to install an older version over the loaded plugin, naming both versions. A
+	 * signature does not say which version is newer, so an older zip of the plugin, validly signed,
+	 * can bring back a flaw a newer version fixed. The answer No is the default
+	 *
+	 * @param pluginId
+	 *            the plugin the zip holds
+	 * @param zipVersion
+	 *            the version in the zip
+	 * @param loadedVersion
+	 *            the version that is installed
+	 * @return true only when the user answered Yes
+	 */
+	boolean confirmDowngrade(final String pluginId, final String zipVersion,
+		final String loadedVersion)
+	{
+		String message = String.format(Messages.getString(
+			"settings.plugins.install.downgrade.message",
+			"This zip holds version %2$s of the plugin %1$s, but version %3$s is installed.%n%nA signature does not say which version is newer, so an older signed zip can bring back a flaw that a newer version fixed. Install the older version only if you mean to.%n%nInstall version %2$s?"),
+			pluginId, zipVersion, loadedVersion);
+		Object yes = Messages.getString("settings.plugins.install.consent.yes", "Yes");
+		Object no = Messages.getString("settings.plugins.install.consent.no", "No");
+		return JOptionPane.showOptionDialog(this, message,
+			Messages.getString("settings.plugins.install.downgrade.title",
+				"Install an older version?"),
+			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] { yes, no },
+			no) == 0;
+	}
+
+	/** What the install-failed dialog says: the message, or the kind of failure when it has none */
+	static String failureReasonOf(final Exception exception)
+	{
+		String message = exception.getMessage();
+		return message == null || message.isBlank()
+			? exception.getClass().getSimpleName()
+			: message;
 	}
 
 	private void showInstallFailed(final String reason)
@@ -292,28 +355,41 @@ public class PluginsSettingsPanel extends JPanel
 	/**
 	 * Installs the zip of a plugin that is not loaded: put into the plugins directory with its
 	 * signature, checked and unpacked as the start checks every zip, then loaded and started, or,
-	 * where its directory is in use, left for the next start (#998)
+	 * where its directory is in use, left for the next start (#998). When the check refuses it, the
+	 * zip goes out of the plugins directory again and an acceptance the user gave just now is taken
+	 * back
 	 */
-	private void installNewPlugin(final PluginZipAdmission admission, final Path target)
-		throws IOException
+	private void installNewPlugin(final PluginZipAdmission admission, final Path target,
+		final boolean userAccepts) throws IOException
 	{
-		admission.installInto(target);
-		PluginStartReport.ZipStatus status = verifiedManager().admit(target);
-		if (status.loaded())
+		AtomicReference<PluginStartReport.ZipStatus> checked = new AtomicReference<>();
+		admission.install(target, userAccepts, () -> {
+			PluginStartReport.ZipStatus status = verifiedManager().admit(target);
+			checked.set(status);
+			if (!status.loaded() && !isLeftForTheNextStart(status, target))
+			{
+				throw new IOException(
+					PluginTableModel.reasonText(status.reason()) + " (" + status.detail() + ")");
+			}
+		});
+		if (checked.get().loaded())
 		{
 			loadAndStart(target);
 			return;
 		}
-		if (status.reason() == PluginStartReport.Reason.NOT_UNPACKED
-			&& Files.isDirectory(PluginArchives.directoryOf(target)))
-		{
-			reportUpdateForTheNextStart(Messages.getString(
-				"settings.plugins.install.after.restart.message",
-				"The plugin is in use. Its new version is installed and runs after the next start of the application."));
-			return;
-		}
-		throw new IOException(
-			PluginTableModel.reasonText(status.reason()) + " (" + status.detail() + ")");
+		reportUpdateForTheNextStart(Messages.getString(
+			"settings.plugins.install.after.restart.message",
+			"The plugin is in use. Its new version is installed and runs after the next start of the application."));
+	}
+
+	/**
+	 * Whether the zip is verified and only its directory is in use, so the next start unpacks it
+	 */
+	private static boolean isLeftForTheNextStart(final PluginStartReport.ZipStatus status,
+		final Path target)
+	{
+		return status.reason() == PluginStartReport.Reason.NOT_UNPACKED
+			&& Files.isDirectory(PluginArchives.directoryOf(target));
 	}
 
 	/**
@@ -323,9 +399,10 @@ public class PluginsSettingsPanel extends JPanel
 	 * and unpacks the zip before any plugin is loaded (#1045)
 	 */
 	private void installOverALoadedPlugin(final PluginZipAdmission admission, final Path target,
-		final PluginWrapper loaded) throws IOException
+		final PluginWrapper loaded, final boolean userAccepts) throws IOException
 	{
-		admission.installInto(target);
+		admission.install(target, userAccepts, () -> {
+		});
 		if (loaded.getPluginState() == PluginState.DISABLED)
 		{
 			reportUpdateForTheNextStart(Messages.getString(

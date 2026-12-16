@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Objects;
@@ -81,35 +82,45 @@ public final class PluginZipAdmission implements AutoCloseable
 	 *            the zips the user accepted although no trusted key signed them
 	 * @return the admission; close it to remove the copy
 	 * @throws IOException
-	 *             if the zip is no readable file or cannot be copied
+	 *             if the zip is no readable regular file, is larger than a plugin zip can be, or
+	 *             cannot be copied
 	 */
 	public static PluginZipAdmission examine(final Path chosenZip, final PluginTrustSet trust,
 		final PluginZipConsent consent) throws IOException
 	{
 		Objects.requireNonNull(trust, "trust");
 		Objects.requireNonNull(consent, "consent");
-		if (!Files.isRegularFile(chosenZip))
-		{
-			throw new IOException(chosenZip + " is not a file");
-		}
 		Path directory = Files.createTempDirectory("plugin-install-");
 		try
 		{
-			Path copy = directory.resolve(chosenZip.getFileName().toString());
-			Files.copy(chosenZip, copy);
-			Path signature = PluginZipTrust.signatureOf(chosenZip);
-			if (Files.isRegularFile(signature))
-			{
-				Files.copy(signature, PluginZipTrust.signatureOf(copy));
-			}
+			Path copy = PluginZipCopy.copyForJudging(chosenZip, directory, true);
 			PluginZipVerdict verdict = PluginZipTrust.judge(copy, trust);
-			boolean consented = !verdict.trusted() && consent.isAccepted(verdict.sha256());
+			boolean consented = !verdict.trusted() && acceptedBefore(consent, verdict.sha256());
 			return new PluginZipAdmission(directory, copy, verdict, consent, consented);
 		}
 		catch (IOException | RuntimeException failed)
 		{
 			remove(directory);
 			throw failed;
+		}
+	}
+
+	/**
+	 * Whether the user accepted this content before; a record that cannot be read counts as no
+	 * consent, as at the start, so that it asks again instead of stopping the install
+	 */
+	private static boolean acceptedBefore(final PluginZipConsent consent, final String sha256)
+	{
+		try
+		{
+			return consent.isAccepted(sha256);
+		}
+		catch (IOException | RuntimeException unreadable)
+		{
+			LOGGER.log(Level.WARNING, unreadable,
+				() -> "the consent record cannot be read, so no zip counts as accepted: "
+					+ unreadable.getMessage());
+			return false;
 		}
 	}
 
@@ -166,6 +177,26 @@ public final class PluginZipAdmission implements AutoCloseable
 	}
 
 	/**
+	 * The outcome of the judgement
+	 *
+	 * @return the outcome
+	 */
+	public PluginZipVerdict.Outcome outcome()
+	{
+		return verdict.outcome();
+	}
+
+	/**
+	 * The library's words for why the zip is not trusted, empty for a trusted zip
+	 *
+	 * @return the reason, in English
+	 */
+	public String reason()
+	{
+		return verdict.reason();
+	}
+
+	/**
 	 * Records the user's acceptance of exactly this content in the consent record
 	 *
 	 * @throws IOException
@@ -176,9 +207,98 @@ public final class PluginZipAdmission implements AutoCloseable
 		consent.accept(verdict.sha256());
 	}
 
+	/** A step of an installation that can fail */
+	@FunctionalInterface
+	public interface InstallStep
+	{
+		/**
+		 * Runs the step
+		 *
+		 * @throws IOException
+		 *             if the step fails
+		 */
+		void run() throws IOException;
+	}
+
+	/**
+	 * Installs the judged copy at the target and runs the step that checks it in place. When the
+	 * user accepted this content just now, the acceptance is recorded first, since the check in
+	 * place reads it, and it is taken back, with the files this call put into the plugins
+	 * directory, when the copy or the step fails: an acceptance given for an install that did not
+	 * happen must not outlive it
+	 *
+	 * @param target
+	 *            the zip's place in the plugins directory
+	 * @param userAccepts
+	 *            whether the user accepted this content just now
+	 * @param checkInPlace
+	 *            the step that runs after the copy, for example the check of the zip in place
+	 * @throws IOException
+	 *             if a file cannot be written or the step fails
+	 */
+	public void install(final Path target, final boolean userAccepts,
+		final InstallStep checkInPlace) throws IOException
+	{
+		Path signatureTarget = PluginZipTrust.signatureOf(target);
+		boolean zipWasThere = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
+		boolean signatureWasThere = Files.exists(signatureTarget, LinkOption.NOFOLLOW_LINKS);
+		if (userAccepts)
+		{
+			accept();
+		}
+		try
+		{
+			installInto(target);
+			checkInPlace.run();
+		}
+		catch (IOException | RuntimeException failed)
+		{
+			if (userAccepts)
+			{
+				withdrawQuietly(failed);
+			}
+			if (!zipWasThere)
+			{
+				removeQuietly(target, failed);
+			}
+			if (!signatureWasThere)
+			{
+				removeQuietly(signatureTarget, failed);
+			}
+			throw failed;
+		}
+	}
+
+	private void withdrawQuietly(final Exception failed)
+	{
+		try
+		{
+			consent.withdraw(verdict.sha256());
+		}
+		catch (IOException | RuntimeException stays)
+		{
+			failed.addSuppressed(stays);
+		}
+	}
+
+	private static void removeQuietly(final Path file, final Exception failed)
+	{
+		try
+		{
+			Files.deleteIfExists(file);
+		}
+		catch (IOException stays)
+		{
+			failed.addSuppressed(stays);
+		}
+	}
+
 	/**
 	 * Puts the judged copy and its signature into the plugins directory under the given name; a
-	 * signature that lies there from an earlier zip of this name is removed when this zip has none
+	 * signature that lies there from an earlier zip of this name is removed when this zip has none.
+	 * Both files are written beside their places first, and the old ones are moved aside while the
+	 * new ones move in, so a failure leaves the old zip and its signature as they were and never a
+	 * zip with the signature of another
 	 *
 	 * @param target
 	 *            the zip's place in the plugins directory
@@ -187,17 +307,108 @@ public final class PluginZipAdmission implements AutoCloseable
 	 */
 	public void installInto(final Path target) throws IOException
 	{
+		installInto(target, () -> {
+		});
+	}
+
+	/**
+	 * As {@link #installInto(Path)}, running the step after the signature moved in and before the
+	 * zip does, so that a test can fail the install between the two files
+	 */
+	void installInto(final Path target, final InstallStep betweenTheFiles) throws IOException
+	{
+		Path signatureTarget = PluginZipTrust.signatureOf(target);
 		Path signature = PluginZipTrust.signatureOf(judgedZip);
-		if (Files.isRegularFile(signature))
+		boolean signed = Files.isRegularFile(signature);
+		Path stagedZip = hiddenBeside(target, ".part");
+		Path stagedSignature = hiddenBeside(signatureTarget, ".part");
+		Path zipBackup = hiddenBeside(target, ".old");
+		Path signatureBackup = hiddenBeside(signatureTarget, ".old");
+		boolean zipBackedUp = false;
+		boolean signatureBackedUp = false;
+		boolean signaturePlaced = false;
+		boolean zipPlaced = false;
+		try
 		{
-			Files.copy(signature, PluginZipTrust.signatureOf(target),
-				StandardCopyOption.REPLACE_EXISTING);
+			Files.copy(judgedZip, stagedZip, StandardCopyOption.REPLACE_EXISTING);
+			if (signed)
+			{
+				Files.copy(signature, stagedSignature, StandardCopyOption.REPLACE_EXISTING);
+			}
+			zipBackedUp = moveAside(target, zipBackup);
+			signatureBackedUp = moveAside(signatureTarget, signatureBackup);
+			if (signed)
+			{
+				Files.move(stagedSignature, signatureTarget);
+				signaturePlaced = true;
+			}
+			betweenTheFiles.run();
+			Files.move(stagedZip, target);
+			zipPlaced = true;
+			Files.deleteIfExists(zipBackup);
+			Files.deleteIfExists(signatureBackup);
 		}
-		else
+		catch (IOException | RuntimeException failed)
 		{
-			Files.deleteIfExists(PluginZipTrust.signatureOf(target));
+			putBack(target, zipPlaced, zipBackedUp, zipBackup, failed);
+			putBack(signatureTarget, signaturePlaced, signatureBackedUp, signatureBackup, failed);
+			throw failed;
 		}
-		Files.copy(judgedZip, target, StandardCopyOption.REPLACE_EXISTING);
+		finally
+		{
+			deleteHidden(stagedZip);
+			deleteHidden(stagedSignature);
+		}
+	}
+
+	/** A hidden file beside the place, which no zip name and no plugin directory name matches */
+	private static Path hiddenBeside(final Path place, final String suffix)
+	{
+		return place.resolveSibling("." + place.getFileName() + suffix);
+	}
+
+	/** Moves the file out of the way, true when there was one */
+	private static boolean moveAside(final Path place, final Path backup) throws IOException
+	{
+		if (!Files.exists(place, LinkOption.NOFOLLOW_LINKS))
+		{
+			return false;
+		}
+		Files.move(place, backup, StandardCopyOption.REPLACE_EXISTING);
+		return true;
+	}
+
+	/** Takes back what a failed install changed at the place: the new file out, the old one in */
+	private static void putBack(final Path place, final boolean placed, final boolean backedUp,
+		final Path backup, final Exception failed)
+	{
+		try
+		{
+			if (placed)
+			{
+				Files.deleteIfExists(place);
+			}
+			if (backedUp)
+			{
+				Files.move(backup, place, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		catch (IOException stays)
+		{
+			failed.addSuppressed(stays);
+		}
+	}
+
+	private static void deleteHidden(final Path file)
+	{
+		try
+		{
+			Files.deleteIfExists(file);
+		}
+		catch (IOException stays)
+		{
+			LOGGER.log(Level.INFO, stays, () -> file + " stays: " + stays.getMessage());
+		}
 	}
 
 	/** Removes the copy */

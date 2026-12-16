@@ -25,12 +25,14 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -201,5 +203,128 @@ class PluginZipAdmissionTest
 	{
 		assertThrows(IOException.class,
 			() -> PluginZipAdmission.examine(chosen.resolve("none.zip"), trust, consent));
+	}
+
+	@Test
+	@DisplayName("a chosen zip larger than the cap is refused before it is copied")
+	void examine_zipOverTheCap_isRefused() throws Exception
+	{
+		Path huge = chosen.resolve("huge-plugin-1.0.0.zip");
+		try (RandomAccessFile file = new RandomAccessFile(huge.toFile(), "rw"))
+		{
+			file.setLength(256L * 1024 * 1024 + 1);
+		}
+
+		assertThrows(IOException.class, () -> PluginZipAdmission.examine(huge, trust, consent));
+	}
+
+	@Test
+	@DisplayName("a signature file larger than the cap is refused before it is copied")
+	void examine_signatureOverTheCap_isRefused() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(chosen, "padded-plugin", "x");
+		signer.sign(zip);
+		Path signature = PluginZipTrust.signatureOf(zip);
+		Files.writeString(signature, Files.readString(signature) + "\n".repeat(1024 * 1024 + 1));
+
+		assertThrows(IOException.class, () -> PluginZipAdmission.examine(zip, trust, consent));
+	}
+
+	@Test
+	@DisplayName("a consent record that cannot be read counts as no consent, as at the start, and does not stop the install")
+	void examine_consentPathIsADirectory_isNoConsent() throws Exception
+	{
+		Files.createDirectory(configuration.resolve(PluginZipConsent.FILE_NAME));
+		Path zip = PluginZipFixtures.zipOf(chosen, "mine-plugin", "mine");
+
+		try (PluginZipAdmission admission = assertDoesNotThrow(
+			() -> PluginZipAdmission.examine(zip, trust, consent),
+			"an unreadable consent record stopped the install"))
+		{
+			assertFalse(admission.passes());
+		}
+	}
+
+	@Test
+	@DisplayName("when the install fails after the user said yes, the acceptance is taken back and the copy that was put there is removed")
+	void install_failureAfterTheCopy_withdrawsTheAcceptanceAndRemovesTheCopy() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(chosen, "mine-plugin", "mine");
+		Path target = plugins.resolve(zip.getFileName());
+
+		try (PluginZipAdmission admission = PluginZipAdmission.examine(zip, trust, consent))
+		{
+			IOException failed = assertThrows(IOException.class,
+				() -> admission.install(target, true, () -> {
+					throw new IOException("a name it owns is owned by another zip");
+				}));
+
+			assertEquals("a name it owns is owned by another zip", failed.getMessage());
+			assertFalse(consent.isAccepted(admission.sha256()),
+				"the acceptance outlived the install");
+		}
+		assertFalse(Files.exists(target), "the refused zip stays in the plugins directory");
+		assertFalse(Files.exists(PluginZipTrust.signatureOf(target)));
+	}
+
+	@Test
+	@DisplayName("when the install succeeds after the user said yes, the acceptance stays and the zip is installed")
+	void install_success_keepsTheAcceptance() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(chosen, "mine-plugin", "mine");
+		Path target = plugins.resolve(zip.getFileName());
+
+		try (PluginZipAdmission admission = PluginZipAdmission.examine(zip, trust, consent))
+		{
+			admission.install(target, true, () -> {
+			});
+
+			assertTrue(consent.isAccepted(admission.sha256()));
+		}
+		assertArrayEquals(Files.readAllBytes(zip), Files.readAllBytes(target));
+	}
+
+	@Test
+	@DisplayName("a failure after the copy leaves a zip that was there before in the plugins directory")
+	void install_failureAfterTheCopy_keepsWhatWasThereBefore() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(chosen, "mine-plugin", "mine");
+		Path target = plugins.resolve(zip.getFileName());
+		Files.writeString(target, "an earlier zip");
+
+		try (PluginZipAdmission admission = PluginZipAdmission.examine(zip, trust, consent))
+		{
+			assertThrows(IOException.class, () -> admission.install(target, true, () -> {
+				throw new IOException("check failed");
+			}));
+		}
+
+		assertTrue(Files.exists(target),
+			"a file that was there before is not this install's to remove");
+	}
+
+	@Test
+	@DisplayName("a failure between the signature and the zip leaves the old pair as it was")
+	void installInto_failureBetweenTheFiles_keepsTheOldPair() throws Exception
+	{
+		Path oldZip = PluginZipFixtures.zipOf(chosen, "signed-plugin", "old");
+		signer.sign(oldZip);
+		Path target = plugins.resolve(oldZip.getFileName());
+		Files.copy(oldZip, target);
+		Files.copy(PluginZipTrust.signatureOf(oldZip), PluginZipTrust.signatureOf(target));
+		byte[] oldSignature = Files.readAllBytes(PluginZipTrust.signatureOf(target));
+		Path newZip = PluginZipFixtures.zipOf(chosen, "signed-plugin", "new");
+		signer.sign(newZip);
+
+		try (PluginZipAdmission admission = PluginZipAdmission.examine(newZip, trust, consent))
+		{
+			assertThrows(IOException.class, () -> admission.installInto(target, () -> {
+				throw new IOException("the disk is full");
+			}));
+		}
+
+		assertArrayEquals(Files.readAllBytes(oldZip), Files.readAllBytes(target));
+		assertArrayEquals(oldSignature, Files.readAllBytes(PluginZipTrust.signatureOf(target)),
+			"the signature was replaced and the zip was not: the old zip no longer verifies");
 	}
 }
