@@ -246,6 +246,10 @@ Prompt triggers: "release new version", "new release".
    line, but
    prefer the target: a shape retyped from prose is a shape that drifts, and this line said
    `vX.Y.Z` through three releases while every tag in the repository said otherwise (#291).
+   **Before the tag is pushed**, `git rev-parse RELEASE-X.Y.Z^{commit}` has to print the `headSha` of the
+   gate runs: `tagRelease` tags the HEAD of the tree it runs in and checks nothing else. A mismatch stops
+   here, before the push, since a pushed tag is never deleted or moved (RL-056), and step 7 pushes the tag's
+   commit onto `master` unchecked. The `ls-remote` check of step 8 is the second look.
    **A pushed tag is never deleted or moved.** No workflow of this repository starts on a tag
    (`git grep -n 'tags:' .github/workflows`: none); if one is added and fails, the fix goes on the
    branch and the workflow is re-run on the SAME tag. A deleted
