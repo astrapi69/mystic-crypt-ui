@@ -573,6 +573,15 @@ Among the workflows under `.github/workflows/`:
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
   paths and charsets, and reports them without counting them until the own-display plugin gives a display on
   these runners. Each outcome, its duration, the counts and the failed classes go into the job summary.
+- **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
+  `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
+  release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a
+  published one. Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
+  checksum files and its `.asc`, checks the checksums, writes their SHA-256 into the job summary and hands the
+  files on as an artifact kept one day; `smoke` (`contents: read`) checks the signature against the release
+  signing subkey, installs the previous release and the candidate over it and runs `releaseSmokeTest`; `cleanup`
+  (`actions: write` only) deletes the artifact when the smoke ends. The first step of `fetch` refuses a bad
+  tag, previous release or commit before anything is read.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of
