@@ -186,10 +186,16 @@ plugin version bump therefore has to be mirrored in `install.xml`.
 
 ### Packaging and installer
 
-Every installer target depends on `plugins` first: the installer ships the internal plugin zips
-(pack `plugins` in `src/main/izpack/install.xml`), except the menu designer, so they have to be
-built before izpack packs them, otherwise it fails on the missing files. They also need the release
-keystore; see [Building the installer](#building-the-installer).
+The installer ships the internal plugin zips (pack `plugins` in `src/main/izpack/install.xml`),
+except the menu designer, each with a detached signature `<zip>.asc` by the plugin signing subkey
+(#1093). The zips are built by `make plugins` and signed by `make sign-plugin-zips`, which only the
+maintainer runs, on the signing machine; `make izpack-installer` and `make izpack-installer-signed`
+build neither, they pack the signed zips as they are, and stop at `check-plugin-zip-signatures` when
+a zip, a signature, or a good signature by that subkey is missing, so a rebuilt zip cannot slip in
+under the signature of another. The subkey's fingerprint is pinned once, as `plugin_subkey` in
+`scripts/verify-installer.sh`; while it is the all-zero placeholder, signing and packing refuse.
+The installer targets also need the release keystore; see
+[Building the installer](#building-the-installer).
 
 ## The fat jar
 
@@ -411,8 +417,10 @@ installer build with a missing-file error.
 
 ### What the installer needs in place
 
-`make izpack-installer` runs four steps (the target in the `Makefile`): its `plugins`
-prerequisite builds every plugin zip; `createAllDependendiesJar -PcreateIzPackInstaller=true`,
+`make izpack-installer` runs four steps (the target in the `Makefile`): its prerequisite
+`check-plugin-zip-signatures` refuses unless every shipped plugin zip, built by `make plugins` and
+signed by `make sign-plugin-zips`, carries a good signature by the plugin signing subkey, and builds
+no zip itself; `createAllDependendiesJar -PcreateIzPackInstaller=true`,
 with the keystore's passwords from `scripts/with-signing-passwords.sh`, cleans and builds the
 fat jar and signs it; `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
 the installer and then writes its `.sha256` and `.sha512` files next to it; and `make sbom`, which
@@ -436,8 +444,8 @@ The two other targets:
 
 - `make clean-build-installer` builds the plugins and the signed fat jar the same way, then runs
   `build izPackCreateInstaller`; it writes no checksums.
-- `make izpack-installer-signed` runs `createIzPackInstallerFromSignedJar`, which orders
-  the whole chain:
+- `make izpack-installer-signed` checks the plugin zip signatures like `izpack-installer`, then runs
+  `createIzPackInstallerFromSignedJar`, which orders the whole chain:
 
   ```gradle
   task createIzPackInstallerFromSignedJar(dependsOn: [clean, withAllDependendiesJar, jar, izPackCreateInstaller]) {
@@ -506,8 +514,9 @@ request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
 double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
 Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
-installer on the gated commit with
-`make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
+installer on the gated commit with `make without-slot TARGET=sign-plugin-zips PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
+(the maintainer signs the plugin zips) and then
+`make without-slot TARGET=izpack-installer`, have
 the maintainer sign it and the SBOM beside it with the release key's signing subkey, named by its fingerprint and `!`
 (`gpg --armor --detach-sign --local-user`, the command in release-workflow.md step 5, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then

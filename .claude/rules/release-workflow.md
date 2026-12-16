@@ -138,11 +138,30 @@ Prompt triggers: "release new version", "new release".
      that commit. Building beforehand from the release branch ties the release to a commit the tag
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
+   - **the maintainer signs the plugin zips before the installer is built**, with the plugin signing
+     subkey (#1093); only he does, no agent touches the key. In the clean worktree of the next bullet,
+     on the signing machine, from a normal terminal:
+     `make without-slot TARGET=sign-plugin-zips PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`.
+     It builds the shipped plugin zips (the ones `install.xml` names) without the tests the gate ran
+     there, and writes a `<zip>.asc` beside each with
+     `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`, the fingerprint being
+     `plugin_subkey` in `scripts/verify-installer.sh`, the one place it is pinned (never retyped);
+     the `!` makes gpg sign with exactly that subkey, as for the installer below. While `plugin_subkey`
+     is the all-zero placeholder, which it is until that subkey exists and its fingerprint is
+     written there, the target refuses before it builds anything. `make izpack-installer` and
+     `make izpack-installer-signed` then build no plugin zip: they pack the signed ones as they are, and
+     stop first (`make check-plugin-zip-signatures`) unless every shipped zip has a `.asc` that is a good
+     signature by exactly that subkey of the release key, as `scripts/release-signature.py --subkey`
+     checks it with the key from keys.openpgp.org (`KEY_FILE=<public key>` names a file instead). A plugin
+     zip built again after it was signed is signed again, since the signature covers its bytes; the
+     check, not the build, catches a zip that changed. verify-installer checks the same on the zips
+     inside the installer ("plugin signatures"), together with "release version" and "development code".
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
      `git rev-parse HEAD` is the `headSha` of the four gate runs above (gradle.yml, e2e.yml, reproducible-build.yml and host-platforms.yml; the smoke run of the draft follows and checks the same commit), without the tests the gate ran
      there, from a normal terminal:
-     `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
-     (the plugin set in `install.xml` must match the Makefile `plugins:` list). It ends with
+     `make without-slot TARGET=izpack-installer`
+     (the plugin set in `install.xml` must match the Makefile `plugins:` list; the plugin zips are the
+     ones of the bullet above, signed). It ends with
      `make sbom` (#1110), which writes the CycloneDX SBOM of what the installer ships,
      `build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`, next to the installer: the host's
      runtime modules and, of the two plugin builds that bundle jars, the modules of the jars their zips

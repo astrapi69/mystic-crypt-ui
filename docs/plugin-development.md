@@ -848,8 +848,9 @@ entry and extend the pack description:
 
 The `../` in `src` is relative to the izpack base directory, which is the build directory
 (`baseDir = file("$buildDirectory")` in `gradle/izpack.gradle`), so it points back at the repository
-root. The zips must exist before izpack runs, which is why `make izpack-installer` depends on
-`plugins`; a missing file fails the installer build.
+root. The zips must exist, signed, before izpack runs: `make plugins` builds them and
+`make sign-plugin-zips` signs them, and `make izpack-installer` checks the signatures and builds
+no zip; a missing file or signature fails the installer build.
 
 The release checklist requires that the plugin set in `install.xml` matches the Makefile `plugins:`
 list, so these two are edited together.
