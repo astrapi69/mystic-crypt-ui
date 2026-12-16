@@ -116,7 +116,11 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertEqual([], [path for path in self.work.iterdir() if path.name.endswith(".asc")])
 
     def test_sign_isRefused_forAZipThatDoesNotExist(self):
-        run = self.sign(self.work / "missing-plugin-1.0.0.zip")
+        self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("missing")))
+        try:
+            run = self.sign(self.work / "missing-plugin-1.0.0.zip")
+        finally:
+            self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c")))
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("missing-plugin-1.0.0.zip", run.stderr)
