@@ -3,13 +3,28 @@
 # mutation-ratchet (https://github.com/astrapi69/mutation-ratchet) fails when the detected mutants of a run
 # are not these lines. Do not edit by hand. Rewrite with:
 # mutation-ratchet.py update <mutations.xml> <this file>
+# io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/keepass/EntryFieldNames::problemOf
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/keepass/EntryFieldNames::problemOf
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/keepass/EntryFieldNames::problemOf
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | collisionOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | collisionOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::collisionOf
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::expiryTimeOf
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | expiryTimeOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::expiryTimeOf
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | historyOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | requireFieldNamesThatOverwriteNothing | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | requireFieldNamesThatOverwriteNothing | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | requireFieldNamesThatOverwriteNothing | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | requireFieldNamesThatOverwriteNothing | VoidMethodCallMutator | removed call to java/util/Optional::ifPresent
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | setStandardProperty | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | timesOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | timesOf | NegateConditionalsMutator | negated conditional
@@ -30,6 +45,7 @@ io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry 
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::toJacksonEntry
+io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::requireFieldNamesThatOverwriteNothing
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::setStandardProperty
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::setStandardProperty
 io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter | toJacksonEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/keepass/KeePassEntryConverter::setStandardProperty

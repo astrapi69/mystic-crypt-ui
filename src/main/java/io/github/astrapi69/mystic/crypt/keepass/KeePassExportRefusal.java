@@ -74,11 +74,18 @@ public final class KeePassExportRefusal
 	 * The message for a refused export
 	 *
 	 * @param refusal
-	 *            what the export failed with; its text is not shown
+	 *            what the export failed with; its text is not shown. An entry refused because a
+	 *            field of it would overwrite another is the one refusal that says more: it names
+	 *            the entry by its title and path and the field by its name, and no value
+	 *            (astrapi69/mystic-crypt-ui#865)
 	 * @return the message for the person
 	 */
 	public static String messageFor(final Exception refusal)
 	{
+		if (refusal instanceof EntryFieldNameCollisionException collision)
+		{
+			return collision.refusalText();
+		}
 		return Messages.getString("keepass.export.failed.message",
 			"Could not export the KeePass file.");
 	}
