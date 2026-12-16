@@ -511,9 +511,13 @@ installer on the gated commit with
 the maintainer sign it and the SBOM beside it with the release key's signing subkey, named by its fingerprint and `!`
 (`gpg --armor --detach-sign --local-user`, the command in release-workflow.md step 5, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
-`make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
-with the installer, its checksums, its signature, the SBOM and its signature, published once every run of the tagged commit is green and
-the installer downloaded from the draft passed `verify-installer` again (release-workflow.md, step 8).
+create the GitHub release as a draft, before the tag, with `--target` the gated commit and the installer, its
+checksums, its signature, the SBOM and its signature, run the release smoke against that draft in GitHub Actions
+(`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, #1004), do the three things that stay by hand,
+on the installer whose SHA-256 the smoke recorded (one look at the window, TC-0183, and the maintainer's real
+database of the previous release opened with the installed candidate, saved and reopened), then `make tag-release`, push the tag and move `master` onto it, and publish the
+very draft once the tag on GitHub names the gate's commit, every run of the tagged commit is green and the installer
+downloaded from the draft passed `verify-installer` again (release-workflow.md, steps 5 to 8).
 
 ### Two things to know before you tag
 
@@ -571,6 +575,15 @@ Among the workflows under `.github/workflows/`:
   paths and charsets, on the runner's display, which own-display 1.1 takes because that step sets
   `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`; they count, so a red or missing result fails the job. Each outcome,
   its duration, the counts and the failed classes go into the job summary.
+- **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
+  `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
+  release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a
+  published one. Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
+  checksum files and its `.asc`, checks the checksums, writes their SHA-256 into the job summary and hands the
+  files on as an artifact kept one day; `smoke` (`contents: read`) checks the signature against the release
+  signing subkey, installs the previous release and the candidate over it and runs `releaseSmokeTest`; `cleanup`
+  (`actions: write` only) deletes the artifact when the smoke ends. The first step of `fetch` refuses a bad
+  tag, previous release or commit before anything is read.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of
@@ -598,8 +611,8 @@ version-catalog-update` and `make version-catalog-format` maintain it;
 ### Configuration cache
 
 `gradle.properties` turns on caching, parallel execution, configure-on-demand, file-system
-watching and the configuration cache, and degrades configuration-cache problems to
-warnings:
+watching and the configuration cache, and lets configuration-cache problems fail the build
+(#1110):
 
 ```properties
 org.gradle.caching=true
@@ -607,11 +620,27 @@ org.gradle.parallel=true
 org.gradle.configureondemand=true
 org.gradle.vfs.watch=true
 org.gradle.configuration-cache=true
-org.gradle.configuration-cache.problems=warn
+org.gradle.configuration-cache.problems=fail
 ```
 
-The comment above the last line gives the grgit plugin as its reason, which started git processes
-at configuration time; the build no longer applies grgit (the tag task is a plain `Exec` in
-`gradle/tagging.gradle`), and whether anything else still needs the setting has not been measured.
-The other configuration-cache accommodation is the `jar.notCompatibleWithConfigurationCache(...)`
-call for signing.
+`fail` is Gradle's recommendation: in warn mode Gradle stores cache entries even when problems are
+present, which can lead to silently incorrect builds on a cache hit, while a task declared
+incompatible with the cache does not fail the build on its problems (Gradle user guide, "Debugging
+and Troubleshooting the Configuration Cache"). The setting was `warn` for the grgit plugin, which
+started git processes at configuration time; the build no longer applies grgit (the tag task is a
+plain `Exec` in `gradle/tagging.gradle`). The two tasks declared incompatible are `:jar`
+(`jar.notCompatibleWithConfigurationCache(...)`, because of its signing step, which is not touched)
+and `:runtimeLicences` (until the SBOM replaces it).
+
+Measured on `f8ad3773`, the head of the pull request that made the switch, in GitHub Actions; no run
+failed because of it. Java CI on the pull request (49770303522), forced (49770307850) and with the
+dependency-update check (49770312664), the double build (49770323363), mutation testing (49770328469)
+and the verification metadata (49770333335) all succeeded; the UI run (49770318335) wrote all three
+suites and failed one test on the lost settings-tab click of #962, which is not a configuration-cache
+problem. The Gradle invocations of the release that run only on the maintainer's machine ran on a
+throwaway branch with a keystore made for the run (49770454507): `createAllDependendiesJar
+-PcreateIzPackInstaller=true`, `checksumInstaller` and `tagRelease --dry-run` each ended in
+`BUILD SUCCESSFUL` and wrote the installer and its two checksum files. The only problems any of these
+runs reported are those of the two declared tasks: `:runtimeLicences` (cannot serialize the
+dependency handler) and the signing step of `:jar` (`Task.project` at execution time,
+`gradle/packaging.gradle` lines 68 and 80 to 82).

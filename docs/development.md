@@ -16,7 +16,9 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
   and a window manager of its own with them and never uses the display of your desktop. The end-to-end suite
   (`e2eTest`) and the release smoke (`releaseSmokeTest`) also need **`xdotool`**: the release smoke's agent types the
   password fields with it, on that display (#1004), and the X server scene a lost click reports reads the window under
-  the pointer with it (#962).
+  the pointer with it (#962). The release smoke runs in GitHub Actions, in `e2e.yml` against the latest published
+  release and in `release-smoke.yml` against a release candidate's draft
+  (`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`).
 - **`python3`** for the script test suites that `make plugins` runs (its rule in the `Makefile` lists
   them), and **`gpg`** for the tests of the release key plugin.
 - **`make install-hooks`**, once per clone and once per worktree: the pre-commit hook then refuses a
