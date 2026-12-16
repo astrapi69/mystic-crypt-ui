@@ -629,6 +629,7 @@ class AdvisoryTest(Sandbox):
     def test_the_same_id_bare_is_refused_where_the_url_passes(self):
         self.answer({"found": self.third_party_advisory("published")})
         self.assertEqual(0, self.check_body(f"see {advisory_url(THIRD_PARTY)}").returncode)
+        self.answer({"found": self.third_party_advisory("published")})
         result = self.check_body(f"see {ADVISORY}")
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn("an advisory id, unknown to GitHub's advisory database", result.stderr)
