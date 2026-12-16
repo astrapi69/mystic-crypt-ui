@@ -364,6 +364,191 @@ io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeHistory | VoidMet
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeHistory | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/VaultCloseSupport::wipeAll
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeTree | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeTree | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach
+# io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::add
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | attachments | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::attachments
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | blobs | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::blobs
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | sha256Of | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::sha256Of
+# io.github.astrapi69.mystic.crypt.vault.content.EntryMapper
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | attachmentIdsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::attachmentIdsOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | attachmentIdsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | attachmentIdsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | content | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | content | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | content | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::content
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::customFieldsOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | customFieldsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::expiryOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::expiryOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | expiryOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::expiryDateDropped
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::idOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::idOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | idOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::duplicateEntryIdRenewed
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | isFilled | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::isFilled
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | isFilled | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | isFilled | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | isFilled | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | map | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | map | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::map
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::nonEmptyText
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | text | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::text
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | text | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::validIndex
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::validIndex
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::iconDropped
+io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | version | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::version
+# io.github.astrapi69.mystic.crypt.vault.content.GroupMapper
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | checkKeys | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | flagOf | BooleanFalseReturnValsMutator | replaced Boolean return with False for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::flagOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | flagOf | BooleanTrueReturnValsMutator | replaced Boolean return with True for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::flagOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | flagOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | flagOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::iconIndexOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | iconIndexOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::iconDropped
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::map
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::checkKeys
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | map | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::leafFlagCleared
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | timeOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | timeOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | timeOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::timeOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | uuidOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::uuidOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | uuidOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/GroupMapper::uuidOf
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | uuidOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | uuidOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.GroupMapper | uuidOf | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.LegacyTree
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkAgreement | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkAgreement | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkAgreement | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkLinks | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkLinks | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkLinks | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | checkLinks | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/LegacyTree::checkAgreement
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | childrenOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/LegacyTree::childrenOf
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | childrenOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/LegacyTree::groupsOf
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | MathMutator | Replaced integer subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/LegacyTree::checkLinks
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | VoidMethodCallMutator | removed call to java/util/Deque::push
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | groupsOf | VoidMethodCallMutator | removed call to java/util/Deque::push
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | EmptyObjectReturnValsMutator | replaced Long return value with 0L for io/github/astrapi69/mystic/crypt/vault/content/LegacyTree::rootOf
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.MappingReport
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.MappingTimes
+io.github.astrapi69.mystic.crypt.vault.content.MappingTimes | checked | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingTimes | checked | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.MappingTimes | checked | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/MappingTimes::checked
+io.github.astrapi69.mystic.crypt.vault.content.MappingTimes | checked | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/MappingTimes::checked
+# io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | beanOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | beanOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::beanOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | beanOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::beanOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | beanOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setHistory
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | beanOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setProtectedPropertyKeys
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | build | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | build | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | build | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | build | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::build
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | chars | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | chars | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::chars
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | childrenOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::childrenOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | childrenOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | countOf | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::countOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::elementOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::putTime
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::putTime
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | elementOf | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setIconPath
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | entriesOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::entriesOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | extraMembersOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | extraMembersOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | extraMembersOf | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::extraMembersOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | lambda$childrenOf$0 | EmptyObjectReturnValsMutator | replaced return value with Collections.emptySet for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::lambda$childrenOf$0
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | lambda$entriesOf$0 | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::lambda$entriesOf$0
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | notCarried | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::notCarried
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | notCarried | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | notCarried | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | notCarried | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | offsetOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | offsetOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::offsetOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | propertiesOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::propertiesOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | protectedKeysOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptySet for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::protectedKeysOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | protectedKeysOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | putTime | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | resourcesOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ModelBuilder::resourcesOf
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | resourcesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ModelBuilder | resourcesOf | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.content.Normalized
 io.github.astrapi69.mystic.crypt.vault.content.Normalized | list | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/Normalized::list
 io.github.astrapi69.mystic.crypt.vault.content.Normalized | list | NegateConditionalsMutator | negated conditional
@@ -434,9 +619,45 @@ io.github.astrapi69.mystic.crypt.vault.content.ObjectView | text | NegateConditi
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | text | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | uuid | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::uuid
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | uuid | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.ReportCollector
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | build | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::build
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | dataOfNodesEntryMoved | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | duplicateEntryIdRenewed | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | emptyTreeRepaired | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | expiryDateDropped | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | iconDropped | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ReportCollector | leafFlagCleared | MathMutator | Replaced integer addition with subtraction
 # io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits | checkCount | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits | checkCount | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | addEntries | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | addEntries | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | addEntries | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | dataOfNodesOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::dataOfNodesOf
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | dataOfNodesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | dataOfNodesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | dataOfNodesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | entriesOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::entriesOf
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | entriesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | entriesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | entriesOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | entriesOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::dataOfNodesEntryMoved
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | lambda$toDocument$0 | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::lambda$toDocument$0
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | legacyGroupsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::legacyGroupsOf
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | legacyGroupsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::legacyGroupsOf
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | legacyGroupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | legacyGroupsOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | legacyGroupsOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ReportCollector::emptyTreeRepaired
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::toDocument
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toDocument | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::addEntries
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toModel | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toModel | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toModel | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::toModel
 # io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | read | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::read
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | read | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentRules::check
@@ -477,6 +698,7 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries 
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentRules::checkContent
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentRules::checkContent
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEntries | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentRules::checkEveryAttachmentIsNamed
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules | checkEveryAttachmentIsNamed | ConditionalsBoundaryMutator | changed conditional boundary
