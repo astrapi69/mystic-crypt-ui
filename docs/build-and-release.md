@@ -513,8 +513,9 @@ the maintainer sign it and the SBOM beside it with the release key's signing sub
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
 create the GitHub release as a draft, before the tag, with `--target` the gated commit and the installer, its
 checksums, its signature, the SBOM and its signature, run the release smoke against that draft in GitHub Actions
-(`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, #1004), do the two things that stay by hand
-(one look at the window and TC-0183), then `make tag-release`, push the tag and move `master` onto it, and publish the
+(`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, #1004), do the three things that stay by hand,
+on the installer whose SHA-256 the smoke recorded (one look at the window, TC-0183, and the maintainer's real
+database of the previous release opened with the installed candidate, saved and reopened), then `make tag-release`, push the tag and move `master` onto it, and publish the
 very draft once the tag on GitHub names the gate's commit, every run of the tagged commit is green and the installer
 downloaded from the draft passed `verify-installer` again (release-workflow.md, steps 5 to 8).
 
