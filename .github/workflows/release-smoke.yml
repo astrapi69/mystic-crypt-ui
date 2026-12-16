@@ -10,7 +10,10 @@
 # Reading a DRAFT release needs a token with contents: write (GitHub's REST documentation lists drafts only for users
 # with push access). So the job "fetch" holds that right and nothing else: it checks out no project code and runs no
 # project script, it downloads the release's four files, checks the two checksums and hands the files on as a workflow
-# artifact. The job "smoke", which builds and runs project code, has contents: read.
+# artifact. The job "smoke", which builds and runs project code, has contents: read. The artifact holds the signed,
+# not yet published candidate, and in a public repository anyone with read access can download a run's artifact, so it
+# is kept one day and the job "cleanup", which has actions: write and nothing else and runs no project code, deletes
+# it as soon as the smoke ends, green or red (the maintainer's decision of 2026-12-16).
 
 name: Release smoke
 
@@ -22,7 +25,12 @@ on:
         type: string
         required: true
       previous:
-        description: 'The version installed first, the one the candidate is installed over, for example 8.18; empty: the latest published release other than the tag'
+        description: 'The release installed first, the one the candidate is installed over, for example RELEASE-8.18 or 8.18; empty: the latest published release other than the tag'
+        type: string
+        required: false
+        default: ''
+      commit:
+        description: 'The full 40-character commit the gate runs built and that will be tagged; the harness is checked out from --ref and has to be that commit. Empty: not checked'
         type: string
         required: false
         default: ''
@@ -98,7 +106,7 @@ jobs:
           name: release-candidate
           path: candidate
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
 
   smoke:
     needs: fetch
@@ -120,6 +128,24 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tmp"
           echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
           df -h "$RUNNER_TEMP" /tmp
+      - name: Name the built commit and compare it with the commit to be tagged
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          built="$(git rev-parse HEAD)"
+          echo "the harness was built from $built" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$COMMIT" ]; then
+            echo "no commit to be tagged was given: the harness commit is not compared" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "'$COMMIT' is not a full 40-character commit"
+            exit 1
+          elif [ "$COMMIT" != "$built" ]; then
+            echo "the commit to be tagged is $COMMIT, this run built $built"
+            exit 1
+          else
+            echo "the built commit is the commit to be tagged" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Fetch the four files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -157,7 +183,15 @@ jobs:
             if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '"gh release view finds " + $ENV.TAG + ", draft=" + (.isDraft | tostring)'; then :; else echo "gh release view $TAG fails for this token"; fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$PREVIOUS_INPUT" ]; then
-            previous="$PREVIOUS_INPUT"
+            previous="${PREVIOUS_INPUT#RELEASE-}"
+            if ! [[ "$previous" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "the previous release '$PREVIOUS_INPUT' is not RELEASE-<version> or <version>"
+              exit 1
+            fi
+            if [ "$previous" = "$VERSION" ]; then
+              echo "the previous release is the candidate $VERSION itself: its installer would be overwritten"
+              exit 1
+            fi
           else
             published="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName')"
             previous="$(printf '%s\n' "$published" | grep -v -x -F "$TAG" | grep -m 1 '^RELEASE-' || true)"
@@ -199,6 +233,7 @@ jobs:
           sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
           sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
       - name: Run the release smoke against the candidate
+        # the built commit is in the summary above; green is this step, the results check and the line below
         env:
           PREVIOUS: ${{ steps.previous.outputs.previous }}
         run: |
@@ -234,3 +269,33 @@ jobs:
             build/test-results/releaseSmokeTest
             build/own-display
           retention-days: 14
+
+  cleanup:
+    # deletes the artifact of the candidate once the smoke ended, whatever it concluded, and so also when the fetch
+    # job uploaded it and the smoke never started. No checkout and no project code: gh and the REST API only. The
+    # token has actions: write and nothing else (GitHub Docs, "Removing workflow artifacts")
+    needs: [fetch, smoke]
+    if: always()
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete the artifact of the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "release-candidate") | .id')"
+          if [ -z "$ids" ]; then
+            echo "run $RUN_ID has no artifact release-candidate: nothing to delete" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            echo "deleted artifact release-candidate (id $id) of run $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          left="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "release-candidate")] | length')"
+          echo "artifacts release-candidate left in run $RUN_ID: $left" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$left" = 0 ]
