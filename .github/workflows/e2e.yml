@@ -72,7 +72,8 @@ jobs:
       - name: Install Xvfb and the e2e harness's tools
         # the same as in gradle.yml: the refresh may fail on a third-party repository of the runner image, the
         # install is the gate (#293); fluxbox, wmctrl, x11-utils and iproute2 are what the own-display plugin's
-        # harness needs (#505, #597, #741); xdotool types the password fields of the release smoke (#1004)
+        # harness needs (#505, #597, #741); xdotool types the password fields of the release smoke (#1004) and reads
+        # the window under the pointer for the X server scene a lost click reports (#962)
         run: |
           sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
           sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
