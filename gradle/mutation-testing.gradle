@@ -52,6 +52,7 @@ pitest {
             "io.github.astrapi69.mystic.crypt.vault.*",
             "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter",
             "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter",
+            "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames",
             "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings",
             "io.github.astrapi69.mystic.crypt.settings.PluginSettings"
     ]
@@ -64,6 +65,8 @@ pitest {
             "io.github.astrapi69.mystic.crypt.vault.*",
             "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverterTest",
             "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverterTest",
+            "io.github.astrapi69.mystic.crypt.keepass.KeePassExportFieldCollisionsTest",
+            "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNamesTest",
             "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettingsTest",
             "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest"
     ]

@@ -1042,24 +1042,33 @@ public class SecretKeyTreeWithContentPanel
 		if (option == JOptionPane.OK_OPTION)
 		{
 			NodeModel modelObject = panel.getModelObject();
-			boolean leaf = modelObject.isLeaf();
 			String name = modelObject.getName();
+			int childCount = selectedTreeNode.getChildren() == null
+				? 0
+				: selectedTreeNode.getChildren().size();
+			boolean leaf = NodeLeafChoice.leafAfterEdit(modelObject.isLeaf(), childCount);
 			selectedTreeNode.setLeaf(leaf);
+			selectedTreeNode.getValue().setLeaf(leaf);
+			selectedDefaultMutableTreeNode.setAllowsChildren(!leaf);
 			selectedTreeNode.setDisplayValue(name);
-
-			if (selectedTreeNode.getValue().isLeaf() != leaf)
-			{
-				// set to leaf only if the node has no children
-				if ((leaf) || 0 == selectedDefaultMutableTreeNode.getChildCount())
-				{
-					selectedTreeNode.getValue().setLeaf(!leaf);
-				}
-			}
-
 			selectedTreeNode.getValue().setName(name);
 
 			reload(selectedDefaultMutableTreeNode);
+			if (NodeLeafChoice.isRefused(modelObject.isLeaf(), childCount))
+			{
+				tellThatANodeWithChildrenIsNoLeaf();
+			}
 		}
+	}
+
+	private void tellThatANodeWithChildrenIsNoLeaf()
+	{
+		DialogExtensions.showMessageDialog(SecretKeyTreeWithContentPanel.this,
+			Messages.getString("dialog.edit.node.leaf.refused.title", "Node has children"),
+			Messages.getString("dialog.edit.node.leaf.refused.message",
+				"A node with children cannot be a leaf. Remove or move its children first. "
+					+ "The other changes were applied."),
+			JOptionPane.WARNING_MESSAGE);
 	}
 
 	/**

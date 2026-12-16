@@ -6,9 +6,9 @@ name: Host tests on Windows and macOS
 # - a test that needs a display is skipped there (@NeedsADisplay), since the own-display plugin gives a
 #   test task an Xvfb on Linux only (#505, #741);
 # - a test that runs a shell script is skipped on Windows.
-# The selected end-to-end tests about files on disk, paths and charsets are started as well, and
-# reported, not counted, until the own-display plugin gives a display on these runners (the second
-# decision of the same day).
+# The selected end-to-end tests about files on disk, paths and charsets are started as well and COUNT: a red
+# or missing result makes the job red. They run on the runner's display, which own-display 1.1 takes when the
+# step sets OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1 (the second decision of the same day, "Go für 1.1, dann zählen").
 
 on:
   workflow_dispatch:
@@ -112,13 +112,17 @@ jobs:
           status=$?
           echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
           exit $status
-      - name: The selected end-to-end tests as they are
+      - name: The selected end-to-end tests, counted
         # files on disk, paths and charsets: the remembered sign-in in another charset (#1081) and the key file
         # that opened or is gone (#937); the unpacking of #998 is PluginArchivesTest, part of the unit suite
         id: e2e
         if: ${{ !cancelled() }}
-        continue-on-error: true
         shell: bash
+        env:
+          # own-display 1.1 refuses a test task that is not headless on Windows and macOS unless this names the
+          # runner as one of its own (DisplaySource.of); then the task runs on the runner's display. Set here only,
+          # so the headless unit suite above stays as it was measured
+          OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY: '1'
         run: |
           set +e
           start=$SECONDS
@@ -168,7 +172,7 @@ jobs:
             echo "the unit suite headless: $HEADLESS after ${HEADLESS_SECONDS:-?} s"
             echo "  test: $(counts build/test-results/test)"
             failed build/test-results/test
-            echo "the selected end-to-end tests, not counted until they get a display here: $E2E after ${E2E_SECONDS:-?} s"
+            echo "the selected end-to-end tests, counted: $E2E after ${E2E_SECONDS:-?} s"
             echo "  e2eTest: $(counts build/test-results/e2eTest)"
             failed build/test-results/e2eTest
             echo "  e2eLockTest: $(counts build/test-results/e2eLockTest)"
@@ -181,6 +185,10 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           set -- build/test-results/test/TEST-*.xml
           [ -f "$1" ] || { echo "the headless unit suite wrote no result: nothing was measured"; exit 1; }
+          for suite in e2eTest e2eLockTest; do
+            set -- build/test-results/$suite/TEST-*.xml
+            [ -f "$1" ] || { echo "the end-to-end suite $suite wrote no result: it counts, so that is red"; exit 1; }
+          done
       - name: Keep the test results
         # the XML carries the stack traces the summary leaves out
         if: always()

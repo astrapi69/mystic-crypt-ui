@@ -572,8 +572,9 @@ Among the workflows under `.github/workflows/`:
   needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
-  paths and charsets, and reports them without counting them until the own-display plugin gives a display on
-  these runners. Each outcome, its duration, the counts and the failed classes go into the job summary.
+  paths and charsets, on the runner's display, which own-display 1.1 takes because that step sets
+  `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`; they count, so a red or missing result fails the job. Each outcome,
+  its duration, the counts and the failed classes go into the job summary.
 - **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
   `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
   release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a

@@ -39,6 +39,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTableStateMachine;
+import io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
@@ -132,11 +133,15 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 	protected void onAdd(final ActionEvent actionEvent)
 	{
 		PropertiesNewEntryPanel panel = new PropertiesNewEntryPanel();
-		int option = askForProperty(panel,
-			Messages.getString("dialog.new.crypt.properties.title", "New Property Value."));
-		if (option == JOptionPane.OK_OPTION)
+		String title = Messages.getString("dialog.new.crypt.properties.title",
+			"New Property Value.");
+		while (askForProperty(panel, title) == JOptionPane.OK_OPTION)
 		{
 			PropertyForm form = panel.getModelObject();
+			if (refusesName(form.getKey(), null))
+			{
+				continue;
+			}
 			KeyValuePair<String, String> newProperty = new KeyValuePair<>(form.getKey(),
 				form.getValue());
 			getModelObject().getProperties().add(newProperty);
@@ -145,7 +150,44 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 				VaultEntryProperties.setProtected(getModelObject(), newProperty, true);
 			}
 			tableModel.add(new PropertyEntry(newProperty));
+			return;
 		}
+	}
+
+	/**
+	 * Tells the person when a name would overwrite another field in a KeePass export: an empty
+	 * name, one of the five standard names or a name another property of the entry has. The dialog
+	 * is asked again with what was typed, so the person corrects the name instead of typing it all
+	 * again (astrapi69/mystic-crypt-ui#865)
+	 *
+	 * @param name
+	 *            the name the person typed
+	 * @param edited
+	 *            the property that is being renamed, which does not count as another one, or null
+	 *            for a new property
+	 * @return true when the name was refused
+	 */
+	private boolean refusesName(final String name, final KeyValuePair<String, String> edited)
+	{
+		List<String> namesInUse = getModelObject().getProperties().stream()
+			.filter(property -> property != edited).map(KeyValuePair::getKey).toList();
+		return EntryFieldNames.problemOf(name, namesInUse).map(problem -> {
+			showRefusal(problem.messageFor(name));
+			return true;
+		}).orElse(false);
+	}
+
+	/**
+	 * Tells the person why a name was refused
+	 *
+	 * @param message
+	 *            what is wrong with the name
+	 */
+	protected void showRefusal(final String message)
+	{
+		JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(this), message,
+			Messages.getString("dialog.crypt.properties.name.refused.title", "Name not possible"),
+			JOptionPane.WARNING_MESSAGE);
 	}
 
 	protected void onRemove(final ActionEvent actionEvent)
@@ -191,16 +233,22 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 		PropertyForm form = new PropertyForm(previousName, tableEntry.getValue(),
 			isProtectedName(previousName));
 		PropertiesNewEntryPanel panel = new PropertiesNewEntryPanel(BaseModel.of(form));
-		int option = askForProperty(panel,
-			Messages.getString("dialog.edit.crypt.properties.title", "Edit Property Value."));
-		if (option == JOptionPane.OK_OPTION)
+		String title = Messages.getString("dialog.edit.crypt.properties.title",
+			"Edit Property Value.");
+		while (askForProperty(panel, title) == JOptionPane.OK_OPTION)
 		{
+			boolean renamed = !previousName.equals(form.getKey());
+			if (renamed && refusesName(form.getKey(), tableEntry))
+			{
+				continue;
+			}
 			tableEntry.setKey(form.getKey());
 			tableEntry.setValue(form.getValue());
 			VaultEntryProperties.renamed(getModelObject(), previousName, form.getKey());
 			VaultEntryProperties.setProtected(getModelObject(), tableEntry,
 				form.isProtectedValue());
 			getTblProperties().getGenericTableModel().fireTableDataChanged();
+			return;
 		}
 	}
 

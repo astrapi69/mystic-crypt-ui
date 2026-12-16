@@ -828,6 +828,85 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Adds a child under the named node through the real user flow: right-click the node, "add
+	 * node...", type the name into the "New node" dialog, OK
+	 */
+	ApplicationSteps addChildNode(org.assertj.swing.fixture.FrameFixture frame, String parentName,
+		String childName)
+	{
+		chooseFromTreeNodePopup(frame, parentName, "add node...");
+
+		DialogFixture newNodeDialog = findDialogWithTitle("New node");
+		GuiActionRunner.execute(() -> newNodeDialog.textBox().target().setText(childName));
+		robot.waitForIdle();
+		UiTestSpeed.step();
+		clickDialogButton(newNodeDialog, "OK");
+		awaitDialogClosed(newNodeDialog, "new-node dialog");
+		return this;
+	}
+
+	/**
+	 * Sets the "Is leaf" box of the "Edit node" dialog of the named node to the given value and
+	 * confirms with OK. A message the edit answers with is the caller's to handle
+	 */
+	ApplicationSteps editNodeLeaf(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
+		boolean leaf)
+	{
+		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+
+		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		GuiActionRunner.execute(() -> {
+			javax.swing.JCheckBox leafBox = editNodeDialog.checkBox().target();
+			if (leafBox.isSelected() != leaf)
+			{
+				leafBox.doClick();
+			}
+		});
+		robot.waitForIdle();
+		UiTestSpeed.step();
+		clickDialogButton(editNodeDialog, "OK");
+		awaitDialogClosed(editNodeDialog, "edit-node dialog");
+		return this;
+	}
+
+	/**
+	 * Opens the "Edit node" dialog of the named node, reads whether its "Is leaf" box is ticked and
+	 * closes the dialog without confirming
+	 */
+	boolean editDialogShowsLeafTicked(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
+	{
+		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		boolean ticked = GuiActionRunner
+			.execute(() -> editNodeDialog.checkBox().target().isSelected());
+		GuiActionRunner.execute(() -> editNodeDialog.target().dispose());
+		awaitDialogClosed(editNodeDialog, "edit-node dialog");
+		return ticked;
+	}
+
+	/**
+	 * Whether the tree node with the given name is a leaf, and whether its element is: the two must
+	 * agree
+	 *
+	 * @return the leaf flag of the node, then the leaf flag of its element
+	 */
+	boolean[] leafStateOf(String nodeName)
+	{
+		return GuiActionRunner.execute(() -> {
+			BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = MysticCryptApplicationFrame
+				.getInstance().getApplicationPanel().getSecretKeyTreeWithContentPanel()
+				.getModelObject();
+			BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> node = root
+				.traverse().stream()
+				.filter(candidate -> candidate.getValue() != null
+					&& nodeName.equals(candidate.getValue().getName()))
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("no node named '" + nodeName + "'"));
+			return new boolean[] { node.isLeaf(), node.getValue().isLeaf() };
+		});
+	}
+
+	/**
 	 * Duplicates the tree node with the given display name through the real user flow: right-click,
 	 * "Duplicate node...", type the duplicate's name into the "Name for duplicate" dialog, OK
 	 */
