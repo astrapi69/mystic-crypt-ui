@@ -129,7 +129,9 @@ Prompt triggers: "release new version", "new release".
      `e2eTest: N classes, M tests, 0 failures, 0 errors, S skipped` and
      `e2eLockTest: N classes, M tests, 0 failures, 0 errors, S skipped`, and the step's conclusion
      success; a red end-to-end step, or one that wrote no result, is red (measured 2026-12-15 on both
-     runners: 1 class, 1 test and 2 classes, 10 tests, 0 skipped). On Linux the same tests count in
+     runners, run 49594010503 on `e9821a5a`: 1 class, 1 test and 2 classes, 10 tests, 0 skipped). The
+     step checks that each suite wrote a result, not how many tests ran, so a selection that shrinks
+     still reads green. On Linux the same tests count in
      the e2e.yml run above.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names

@@ -568,7 +568,8 @@ Among the workflows under `.github/workflows/`:
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
   paths and charsets, on the runner's display, which own-display 1.1 takes because that step sets
-  `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`; they count, so a red or missing result fails the job. Each outcome, its duration, the counts and the failed classes go into the job summary.
+  `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`; they count, so a red or missing result fails the job. Each outcome,
+  its duration, the counts and the failed classes go into the job summary.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of
