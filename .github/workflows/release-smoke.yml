@@ -53,6 +53,34 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
     steps:
+      - name: Check the inputs before anything is downloaded
+        # a bad previous release or commit is refused here, before this job reads or downloads the release
+        env:
+          TAG: ${{ inputs.tag }}
+          PREVIOUS_INPUT: ${{ inputs.previous }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^RELEASE-[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "the tag '$TAG' is not RELEASE-<version>"
+            exit 1
+          fi
+          if [ -n "$PREVIOUS_INPUT" ]; then
+            previous="${PREVIOUS_INPUT#RELEASE-}"
+            if ! [[ "$previous" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "the previous release '$PREVIOUS_INPUT' is not RELEASE-<version> or <version>"
+              exit 1
+            fi
+            if [ "$previous" = "${TAG#RELEASE-}" ]; then
+              echo "the previous release is the candidate ${TAG#RELEASE-} itself: its installer would be overwritten"
+              exit 1
+            fi
+          fi
+          if [ -n "$COMMIT" ] && ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "'$COMMIT' is not a full 40-character commit"
+            exit 1
+          fi
+          echo "inputs ok: tag $TAG, previous '${PREVIOUS_INPUT:-none}', commit '${COMMIT:-none}'"
       - name: Read the tag and what the release holds
         id: release
         env:
