@@ -127,6 +127,16 @@ jobs:
           cd candidate
           sha256sum -c "mystic-crypt-ui-$VERSION-installer.jar.sha256"
           sha512sum -c "mystic-crypt-ui-$VERSION-installer.jar.sha512"
+      - name: Write the SHA-256 of every file it downloaded into the job summary
+        # so that the publishing step can compare them with the local files (release-workflow.md step 8)
+        run: |
+          set -euo pipefail
+          {
+            echo "### SHA-256 of the files downloaded from the release"
+            echo '```'
+            (cd candidate && sha256sum -- *)
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Hand the four files on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -295,8 +295,10 @@ Prompt triggers: "release new version", "new release".
      at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
      still running, the last until 13:06:20 UTC;
    - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the six files,
-     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild, and the
-     files the smoke ran against;
+     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild; of
+     these, the installer, `.sha256`, `.sha512` and `.asc` are the files the smoke ran against, and their
+     SHA-256 are in the summary of the job `fetch` of the run (the installer's also in `smoke`): they equal
+     the local files' (`sha256sum`). The SBOM and its `.asc` are not touched by the smoke;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
      INSTALLER=<that directory>/mystic-crypt-ui-X.Y.Z-installer.jar` passed (the second run of step 5).
    `gh` 2.46.0 finds a draft by its tag for `view`, `download` and `edit`, and a draft creates no
