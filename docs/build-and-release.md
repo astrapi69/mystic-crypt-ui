@@ -611,8 +611,8 @@ version-catalog-update` and `make version-catalog-format` maintain it;
 ### Configuration cache
 
 `gradle.properties` turns on caching, parallel execution, configure-on-demand, file-system
-watching and the configuration cache, and degrades configuration-cache problems to
-warnings:
+watching and the configuration cache, and lets configuration-cache problems fail the build
+(#1110):
 
 ```properties
 org.gradle.caching=true
@@ -620,11 +620,27 @@ org.gradle.parallel=true
 org.gradle.configureondemand=true
 org.gradle.vfs.watch=true
 org.gradle.configuration-cache=true
-org.gradle.configuration-cache.problems=warn
+org.gradle.configuration-cache.problems=fail
 ```
 
-The comment above the last line gives the grgit plugin as its reason, which started git processes
-at configuration time; the build no longer applies grgit (the tag task is a plain `Exec` in
-`gradle/tagging.gradle`), and whether anything else still needs the setting has not been measured.
-The other configuration-cache accommodation is the `jar.notCompatibleWithConfigurationCache(...)`
-call for signing.
+`fail` is Gradle's recommendation: in warn mode Gradle stores cache entries even when problems are
+present, which can lead to silently incorrect builds on a cache hit, while a task declared
+incompatible with the cache does not fail the build on its problems (Gradle user guide, "Debugging
+and Troubleshooting the Configuration Cache"). The setting was `warn` for the grgit plugin, which
+started git processes at configuration time; the build no longer applies grgit (the tag task is a
+plain `Exec` in `gradle/tagging.gradle`). The two tasks declared incompatible are `:jar`
+(`jar.notCompatibleWithConfigurationCache(...)`, because of its signing step, which is not touched)
+and `:runtimeLicences` (until the SBOM replaces it).
+
+Measured on `f8ad3773`, the head of the pull request that made the switch, in GitHub Actions; no run
+failed because of it. Java CI on the pull request (49770303522), forced (49770307850) and with the
+dependency-update check (49770312664), the double build (49770323363), mutation testing (49770328469)
+and the verification metadata (49770333335) all succeeded; the UI run (49770318335) wrote all three
+suites and failed one test on the lost settings-tab click of #962, which is not a configuration-cache
+problem. The Gradle invocations of the release that run only on the maintainer's machine ran on a
+throwaway branch with a keystore made for the run (49770454507): `createAllDependendiesJar
+-PcreateIzPackInstaller=true`, `checksumInstaller` and `tagRelease --dry-run` each ended in
+`BUILD SUCCESSFUL` and wrote the installer and its two checksum files. The only problems any of these
+runs reported are those of the two declared tasks: `:runtimeLicences` (cannot serialize the
+dependency handler) and the signing step of `:jar` (`Task.project` at execution time,
+`gradle/packaging.gradle` lines 68 and 80 to 82).
