@@ -92,6 +92,9 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	private static final List<String> LENIENT_VERIFICATION = List.of("--dependency-verification",
 		"lenient");
 
+	/** Set once the plugin build has resolved its Gradle plugins online in this JVM */
+	private static boolean pluginBuildIsWarm;
+
 	@Test
 	@Timeout(value = 5, unit = TimeUnit.MINUTES)
 	@DisplayName("with -PuseMavenLocal, a plugin build resolves a library candidate from the local repository")
@@ -202,6 +205,7 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	private static Run resolveTheCandidate(File directory, File localRepository,
 		List<String> options) throws Exception
 	{
+		warmUpThePluginBuildOnline();
 		File initScript = new File(directory, "resolve-candidate.init.gradle");
 		Files.writeString(initScript.toPath(), "allprojects {\n"
 			+ "    tasks.register('resolveCandidate') {\n"
@@ -222,6 +226,30 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 		assertTrue(process.waitFor(4, TimeUnit.MINUTES),
 			"the plugin build did not finish: " + output);
 		return new Run(process.exitValue(), output);
+	}
+
+	/**
+	 * Lets the plugin build resolve its own Gradle plugins once with the network. The test's builds
+	 * are offline, and an offline build that finds the plugins' files in the Gradle home but never
+	 * resolved them itself cannot verify their signatures: measured in the library gate, where a
+	 * consumer job runs only the unit tests, the offline build failed on the own-display marker's
+	 * POM, and the same build passed after one online build in the same Gradle home. Where the
+	 * plugin builds ran online before, as in this repository's CI, the warm-up is a no-op.
+	 */
+	private static synchronized void warmUpThePluginBuildOnline() throws Exception
+	{
+		if (pluginBuildIsWarm)
+		{
+			return;
+		}
+		Process process = new ProcessBuilder(new File("gradlew").getAbsolutePath(), "--no-daemon",
+			"-p", PLUGIN, "--no-configuration-cache", "--console=plain", "help")
+				.redirectErrorStream(true).start();
+		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		assertTrue(process.waitFor(4, TimeUnit.MINUTES),
+			"the warm-up build did not finish: " + output);
+		assertEquals(0, process.exitValue(), "the online warm-up of the plugin build: " + output);
+		pluginBuildIsWarm = true;
 	}
 
 	private record Run(int exit, String output) {
