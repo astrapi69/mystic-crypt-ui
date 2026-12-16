@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureKind;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
 
@@ -176,13 +177,31 @@ public final class PluginZipTrust
 	{
 		try
 		{
-			return new AnswerOfOneKey(key, verifiedAgainst(zip, signature, key), "");
+			return new AnswerOfOneKey(key, onlyBinary(verifiedAgainst(zip, signature, key)), "");
 		}
 		catch (IOException cannotBeChecked)
 		{
 			return new AnswerOfOneKey(key, null, Objects.toString(cannotBeChecked.getMessage(),
 				cannotBeChecked.getClass().getSimpleName()));
 		}
+	}
+
+	/**
+	 * The answer with a valid signature that is not a binary one made invalid: a text signature
+	 * covers the text and not its line endings, so it vouches for a file only up to them, and a zip
+	 * is bytes
+	 */
+	private static OpenPgpSignatureCheck onlyBinary(final OpenPgpSignatureCheck check)
+	{
+		if (!check.valid() || check.kind() == OpenPgpSignatureKind.BINARY)
+		{
+			return check;
+		}
+		return new OpenPgpSignatureCheck(false,
+			"the signature is " + check.kind().inWords() + ", and only a binary signature "
+				+ "vouches for the bytes of a zip",
+			check.kind(), check.primaryKeyFingerprint(), check.signingKeyFingerprint(),
+			check.userIds(), check.created());
 	}
 
 	/**

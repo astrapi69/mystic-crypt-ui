@@ -24,16 +24,19 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -445,6 +448,163 @@ class PluginStartCheckTest
 
 		assertEquals(2, report.notLoaded().size(), report.zips().toString());
 		assertEquals(List.of(), report.loadableDirectories());
+	}
+
+	@Test
+	@DisplayName("a zip larger than the cap is refused as unreadable and is not judged")
+	void run_zipOverTheCap_isUnreadable() throws Exception
+	{
+		Path huge = plugins.resolve("huge-plugin-1.0.0.zip");
+		try (RandomAccessFile file = new RandomAccessFile(huge.toFile(), "rw"))
+		{
+			file.setLength(256L * 1024 * 1024 + 1);
+		}
+
+		ZipStatus status = onlyStatusOf(PluginStartCheck.run(plugins, trust, consent));
+
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals(Reason.UNREADABLE, status.reason(), status.detail());
+	}
+
+	@Test
+	@DisplayName("a signature file larger than the cap is refused as unreadable, even when its first part is a good signature")
+	void run_signatureOverTheCap_isUnreadable() throws Exception
+	{
+		Path zip = PluginZipFixtures.zipOf(plugins, "padded-plugin", "x");
+		signer.sign(zip);
+		Path signature = PluginZipTrust.signatureOf(zip);
+		Files.writeString(signature, Files.readString(signature) + "\n".repeat(1024 * 1024 + 1),
+			StandardCharsets.US_ASCII);
+
+		ZipStatus status = onlyStatusOf(PluginStartCheck.run(plugins, trust, consent));
+
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals(Reason.UNREADABLE, status.reason(), status.detail());
+	}
+
+	@Test
+	@DisplayName("a named pipe called like a zip is refused at once and does not hang the start")
+	void run_pipeNamedLikeAZip_isRefusedWithoutHanging() throws Exception
+	{
+		Path pipe = plugins.resolve("pipe-plugin-1.0.0.zip");
+		Process made = new ProcessBuilder("mkfifo", pipe.toString()).inheritIO().start();
+		Assumptions.assumeTrue(made.waitFor() == 0 && Files.exists(pipe), "mkfifo is available");
+		AtomicReference<PluginStartReport> report = new AtomicReference<>();
+		Thread start = new Thread(() -> {
+			try
+			{
+				report.set(PluginStartCheck.run(plugins, trust, consent));
+			}
+			catch (IOException failed)
+			{
+				throw new UncheckedIOException(failed);
+			}
+		});
+		start.setDaemon(true);
+		start.start();
+		start.join(10_000);
+		boolean hung = start.isAlive();
+		if (hung)
+		{
+			// let the blocked open of the reader go, so that the test JVM ends
+			Files.newOutputStream(pipe).close();
+			start.join(10_000);
+		}
+
+		assertFalse(hung, "the start waited for a pipe to be written to");
+		ZipStatus status = onlyStatusOf(report.get());
+		assertEquals(Reason.UNREADABLE, status.reason(), status.detail());
+	}
+
+	@Test
+	@DisplayName("a zip called like another zip's file is refused together with it, and neither file is touched")
+	void run_zipNamedLikeAnotherZip_isRefusedWithTheOtherOne() throws Exception
+	{
+		Path file = PluginZipFixtures.zipNamed(plugins, "x.zip", "x-plugin", "file");
+		signer.sign(file);
+		Path clashing = PluginZipFixtures.zipNamed(plugins, "x.zip.zip", "y-plugin", "clashing");
+		signer.sign(clashing);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(Reason.NAME_CLASH, Reason.NAME_CLASH),
+			report.zips().stream().map(ZipStatus::reason).toList(), report.zips().toString());
+		assertTrue(Files.isRegularFile(file), "the zip x.zip is still a file");
+		assertTrue(Files.isRegularFile(clashing));
+	}
+
+	@Test
+	@DisplayName("a zip called like another zip's signature file is refused together with it, and the signature stays")
+	void run_zipNamedLikeAnotherZipsSignature_isRefusedWithTheOtherOne() throws Exception
+	{
+		Path file = PluginZipFixtures.zipNamed(plugins, "x.zip", "x-plugin", "file");
+		signer.sign(file);
+		Path clashing = PluginZipFixtures.zipNamed(plugins, "x.zip.asc.zip", "y-plugin",
+			"clashing");
+		signer.sign(clashing);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(Reason.NAME_CLASH, Reason.NAME_CLASH),
+			report.zips().stream().map(ZipStatus::reason).toList(), report.zips().toString());
+		assertTrue(Files.isRegularFile(PluginZipTrust.signatureOf(file)),
+			"the signature of x.zip is still a file");
+	}
+
+	@Test
+	@DisplayName("an unexpected exception while one zip is checked refuses that zip and the other zips are still checked")
+	void run_exceptionInOneZip_doesNotStopTheOthers() throws Exception
+	{
+		Path first = PluginZipFixtures.zipOf(plugins, "a-plugin", "a");
+		signer.sign(first);
+		Path second = PluginZipFixtures.zipOf(plugins, "b-plugin", "b");
+		signer.sign(second);
+
+		PluginStartReport report = assertDoesNotThrow(
+			() -> PluginStartCheck.run(plugins, trust, consent, judged -> {
+				if (judged.equals(first))
+				{
+					throw new IllegalStateException("the library failed in an unexpected way");
+				}
+			}), "one zip's failure ended the check of all");
+
+		assertEquals(Standing.NOT_LOADED, report.zips().get(0).standing());
+		assertEquals(Standing.SIGNED, report.zips().get(1).standing());
+		assertEquals(List.of(PluginArchives.directoryOf(second)), report.loadableDirectories());
+	}
+
+	@Test
+	@DisplayName("a zip that is a link is refused as unreadable, its content is not judged")
+	void run_zipThatIsALink_isRefused() throws Exception
+	{
+		Path elsewhere = Files.createDirectories(configuration.resolve("elsewhere"));
+		Path real = PluginZipFixtures.zipOf(elsewhere, "linked-plugin", "x");
+		signer.sign(real);
+		Path link = plugins.resolve(real.getFileName());
+		linkOrSkip(link, real);
+		Files.copy(PluginZipTrust.signatureOf(real), PluginZipTrust.signatureOf(link));
+
+		ZipStatus status = onlyStatusOf(PluginStartCheck.run(plugins, trust, consent));
+
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals(Reason.UNREADABLE, status.reason(), status.detail());
+	}
+
+	@Test
+	@DisplayName("a signature file that is a link is refused as unreadable, the zip beside it is not loaded")
+	void run_signatureThatIsALink_isRefused() throws Exception
+	{
+		Path elsewhere = Files.createDirectories(configuration.resolve("elsewhere"));
+		Path zip = PluginZipFixtures.zipOf(plugins, "linked-plugin", "x");
+		signer.sign(zip);
+		Path signature = PluginZipTrust.signatureOf(zip);
+		Path real = Files.move(signature, elsewhere.resolve(signature.getFileName()));
+		linkOrSkip(signature, real);
+
+		ZipStatus status = onlyStatusOf(PluginStartCheck.run(plugins, trust, consent));
+
+		assertEquals(Standing.NOT_LOADED, status.standing());
+		assertEquals(Reason.UNREADABLE, status.reason(), status.detail());
 	}
 
 	private static void linkOrSkip(final Path link, final Path target)
