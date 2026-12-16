@@ -628,9 +628,9 @@ present, which can lead to silently incorrect builds on a cache hit, while a tas
 incompatible with the cache does not fail the build on its problems (Gradle user guide, "Debugging
 and Troubleshooting the Configuration Cache"). The setting was `warn` for the grgit plugin, which
 started git processes at configuration time; the build no longer applies grgit (the tag task is a
-plain `Exec` in `gradle/tagging.gradle`). The two tasks declared incompatible are `:jar`
-(`jar.notCompatibleWithConfigurationCache(...)`, because of its signing step, which is not touched)
-and `:runtimeLicences` (until the SBOM replaces it).
+plain `Exec` in `gradle/tagging.gradle`). The one task declared incompatible is `:jar`
+(`jar.notCompatibleWithConfigurationCache(...)`, because of its signing step, which is not touched); the other
+one, `:runtimeLicences`, was replaced by the CycloneDX SBOM of the host (`gradle/sbom.gradle`, #1110).
 
 Measured on `f8ad3773`, the head of the pull request that made the switch, in GitHub Actions; no run
 failed because of it. Java CI on the pull request (49770303522), forced (49770307850) and with the
@@ -641,6 +641,6 @@ problem. The Gradle invocations of the release that run only on the maintainer's
 throwaway branch with a keystore made for the run (49770454507): `createAllDependendiesJar
 -PcreateIzPackInstaller=true`, `checksumInstaller` and `tagRelease --dry-run` each ended in
 `BUILD SUCCESSFUL` and wrote the installer and its two checksum files. The only problems any of these
-runs reported are those of the two declared tasks: `:runtimeLicences` (cannot serialize the
+runs reported are those of the two tasks declared incompatible then: `:runtimeLicences` (cannot serialize the
 dependency handler) and the signing step of `:jar` (`Task.project` at execution time,
 `gradle/packaging.gradle` lines 68 and 80 to 82).
