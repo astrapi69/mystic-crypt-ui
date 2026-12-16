@@ -312,6 +312,7 @@ class PluginZipAdmissionTest
 		Path target = plugins.resolve(oldZip.getFileName());
 		Files.copy(oldZip, target);
 		Files.copy(PluginZipTrust.signatureOf(oldZip), PluginZipTrust.signatureOf(target));
+		byte[] oldBytes = Files.readAllBytes(target);
 		byte[] oldSignature = Files.readAllBytes(PluginZipTrust.signatureOf(target));
 		Path newZip = PluginZipFixtures.zipOf(chosen, "signed-plugin", "new");
 		signer.sign(newZip);
@@ -323,7 +324,7 @@ class PluginZipAdmissionTest
 			}));
 		}
 
-		assertArrayEquals(Files.readAllBytes(oldZip), Files.readAllBytes(target));
+		assertArrayEquals(oldBytes, Files.readAllBytes(target));
 		assertArrayEquals(oldSignature, Files.readAllBytes(PluginZipTrust.signatureOf(target)),
 			"the signature was replaced and the zip was not: the old zip no longer verifies");
 	}
