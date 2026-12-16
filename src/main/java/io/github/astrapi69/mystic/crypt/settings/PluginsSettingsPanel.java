@@ -581,7 +581,7 @@ public class PluginsSettingsPanel extends JPanel
 			{
 				case 0 -> name;
 				case 2 -> Messages.getString("settings.plugins.state.not.loaded", "not loaded");
-				case TRUST_COLUMN -> reasonText(status.reason());
+				case TRUST_COLUMN -> reasonWithDetail(status);
 				default -> "";
 			};
 		}
@@ -596,6 +596,17 @@ public class PluginsSettingsPanel extends JPanel
 					"folder without a verified zip");
 				default -> "";
 			};
+		}
+
+		/**
+		 * The localized reason a zip is not loaded, with the detail of the check after it when
+		 * there is one
+		 */
+		static String reasonWithDetail(PluginStartReport.ZipStatus status)
+		{
+			String reason = reasonText(status.reason());
+			String detail = status.detail().strip();
+			return detail.isEmpty() ? reason : reason + " (" + detail + ")";
 		}
 
 		/** The localized reason a zip is not loaded, found by the reason's name */
