@@ -229,6 +229,12 @@ Prompt triggers: "release new version", "new release".
      installer needs all six files replaced with `gh release upload RELEASE-X.Y.Z --clobber`, since
      `make izpack-installer` also writes a new SBOM, which is signed again, as are the installer's checksums
      and signature; then the smoke runs again. The summary and the run id go with the release's evidence.
+   - **a hotfix of a release without this workflow** (8.18 and earlier: `git ls-tree -r RELEASE-8.18 --
+     .github/workflows/release-smoke.yml gradle/release-smoke.gradle` lists neither, measured 2026-12-16)
+     has no automated smoke, since a hotfix branch runs the workflow files of the release it was cut from.
+     It runs the hand smoke as that release's own test plan carries it (the `release smoke` subset of
+     `docs/manual-tests/testplan-mystic-crypt-ui.md` at that release's tag), against the BUILT installer;
+     the draft is made as above and step 8 is unchanged.
    - **the maintainer runs what stays by hand**, against the BUILT installer, after the smoke is green:
      the one look at the window (layout, fonts and the rendering on the real desktop, Wayland, the
      application menu and the icon, which Xvfb cannot show), TC-0183 (the start through the
