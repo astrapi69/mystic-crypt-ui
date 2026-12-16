@@ -63,7 +63,7 @@ class InstallerPackDescriptionTest
 		.compile("<pack name=\"plugins\".*?<description>(.*?)</description>", Pattern.DOTALL);
 
 	private static final Pattern PACKED_PLUGIN = Pattern
-		.compile("<singlefile src=\"\\.\\./plugins/([a-z-]+)-plugin/");
+		.compile("<singlefile src=\"\\.\\./plugins/([a-z-]+)-plugin/[^\"]*\\.zip\"");
 
 	@Test
 	@DisplayName("a plugin the installer does not carry is not named in its description")
