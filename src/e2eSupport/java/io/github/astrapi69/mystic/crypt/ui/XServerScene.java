@@ -28,19 +28,26 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * What the X server holds at one moment, read with the tools the UI runners install (x11-utils and
- * wmctrl): the window the window manager calls active, the ids of the windows the window manager
- * keeps in its lists on the root window, the same list with each window's place, and the windows
- * directly under the root in the order the X server stacks them.
+ * What the X server holds at one moment, read with the tools the UI runners install (x11-utils,
+ * wmctrl and xdotool): the window the window manager calls active, the ids of the windows the
+ * window manager keeps in its lists on the root window, the same list with each window's place, the
+ * windows directly under the root in the order the X server stacks them, and the window under the
+ * pointer with what it is.
  * <p>
  * The click on a settings tab that was lost on 2026-12-11 (run 48754150222) landed on the tab of a
  * dialog that did not move, while no window of the application was active before or after it
  * (#962). Java sees only its own windows, so whether the window manager kept the focus elsewhere or
  * another X window stood over the dialog at the pointer is said only by the X server. A lost click
- * reports this scene right after the click and when the step gives up.
+ * reports this scene right after the click and when the step gives up. In UI run 49770318335 a
+ * window without a name, directly under the root, covered the pointer and was stacked above the
+ * dialog; the root's list of windows says neither whether it was mapped nor what it belonged to,
+ * which the part about the window under the pointer reads.
  */
 final class XServerScene
 {
@@ -50,6 +57,19 @@ final class XServerScene
 		List.of("xprop", "-root", "_NET_ACTIVE_WINDOW"),
 		List.of("xprop", "-root", "_NET_CLIENT_LIST", "_NET_CLIENT_LIST_STACKING"),
 		List.of("wmctrl", "-l", "-G", "-p"), List.of("xwininfo", "-root", "-children"));
+
+	/**
+	 * The command that reads where the pointer is, as shell assignments; its {@code WINDOW} is the
+	 * decimal id of the client window xdotool finds from the root's child that the X server reports
+	 * under the pointer, searching that child's parents and then its children, or that child itself
+	 * when it holds no client, or the root when the pointer is over no child
+	 * ({@code xdo_get_mouse_location2} in xdotool's xdo.c)
+	 */
+	private static final List<String> POINTER = List.of("xdotool", "getmouselocation", "--shell");
+
+	/** The line of {@link #POINTER}'s answer that names the window under the pointer */
+	private static final Pattern WINDOW_LINE = Pattern.compile("^WINDOW=(\\d+)$",
+		Pattern.MULTILINE);
 
 	/** How long one command may take before the scene says it did not answer */
 	private static final long SECONDS_PER_COMMAND = 5;
@@ -81,14 +101,14 @@ final class XServerScene
 	}
 
 	/**
-	 * Reads the scene with the {@link #COMMANDS}
+	 * Reads the scene with the {@link #COMMANDS}, then the window under the pointer
 	 *
 	 * @return the output of every command, each under the command line; xwininfo lists the windows
 	 *         under the root bottom-most first, the order XQueryTree gives
 	 */
 	static String read()
 	{
-		return read(COMMANDS);
+		return read(COMMANDS) + "\n" + windowUnderThePointer();
 	}
 
 	/**
@@ -104,9 +124,56 @@ final class XServerScene
 		List<String> parts = new ArrayList<>();
 		for (List<String> command : commands)
 		{
-			parts.add("$ " + String.join(" ", command) + "\n" + outputOf(command));
+			parts.add(partOf(command, outputOf(command)));
 		}
 		return String.join("\n", parts);
+	}
+
+	/**
+	 * Reads where the pointer is and, when that names a window, what the window is: its place, its
+	 * map state, its parent and children (xwininfo), and its class, name, type and process (xprop)
+	 *
+	 * @return the pointer's location under its command line, followed by the commands about the
+	 *         window it names
+	 */
+	private static String windowUnderThePointer()
+	{
+		String location = outputOf(POINTER);
+		String pointer = partOf(POINTER, location);
+		return windowIn(location).map(window -> pointer + "\n" + read(commandsAbout(window)))
+			.orElse(pointer);
+	}
+
+	/**
+	 * The window an answer of {@link #POINTER} names
+	 *
+	 * @param location
+	 *            the answer, or what kept the command from answering
+	 * @return the decimal id of its {@code WINDOW} line, or nothing when it has none
+	 */
+	static Optional<String> windowIn(final String location)
+	{
+		Matcher window = WINDOW_LINE.matcher(location);
+		return window.find() ? Optional.of(window.group(1)) : Optional.empty();
+	}
+
+	/**
+	 * The commands that read what a window is
+	 *
+	 * @param window
+	 *            the window's id
+	 * @return xwininfo for its place, map state, parent and children, and xprop for its class,
+	 *         name, type and process
+	 */
+	private static List<List<String>> commandsAbout(final String window)
+	{
+		return List.of(List.of("xwininfo", "-id", window, "-stats", "-tree"), List.of("xprop",
+			"-id", window, "WM_CLASS", "WM_NAME", "_NET_WM_WINDOW_TYPE", "_NET_WM_PID"));
+	}
+
+	private static String partOf(final List<String> command, final String output)
+	{
+		return "$ " + String.join(" ", command) + "\n" + output;
 	}
 
 	/**
