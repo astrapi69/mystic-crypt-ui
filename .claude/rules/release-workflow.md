@@ -132,7 +132,7 @@ Prompt triggers: "release new version", "new release".
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
-     `git rev-parse HEAD` is the `headSha` of all four gate runs, without the tests the gate ran
+     `git rev-parse HEAD` is the `headSha` of the four gate runs above (gradle.yml, e2e.yml, reproducible-build.yml and host-platforms.yml; the smoke run of the draft follows and checks the same commit), without the tests the gate ran
      there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
      (the plugin set in `install.xml` must match the Makefile `plugins:` list). It ends with
@@ -211,11 +211,20 @@ Prompt triggers: "release new version", "new release".
      draft is how the signed bytes get there. The signed, not yet published installer is also a workflow
      artifact of the smoke run, which anyone with read access to this public repository can download while
      it exists: it is kept one day and deleted by the run's last job (the maintainer's decision of
-     2026-12-16).
+     2026-12-16). The agent creates the draft and starts the smoke only inside a release the maintainer
+     approved (RL-054). For a release that carries a security fix the candidate is a downloadable artifact
+     for at most the run's duration, and by then its fix is already public as the squash commit on
+     `develop` (AG-117), so the artifact adds little.
    - **the automated release smoke runs against that draft**, in GitHub Actions (AG-021):
      `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, `<ref>` the
      branch of the gate runs, `<headSha>` the full commit of the gate runs, which is the commit to be tagged;
-     the input `commit` is required, and the run fails when its checkout is another commit. Its job `fetch` (the only one with `contents: write`,
+     the input `commit` is required, and the run fails when its checkout is another commit. The release it
+     installs first is `previous`, by default the latest published release other than the tag: for a hotfix
+     of an older line, or a re-run after the candidate itself was published, that is not the release before
+     the candidate, so pass `-f previous=<release>` explicitly there. The release key for the `.asc` check
+     comes from keys.openpgp.org by its fingerprint (`scripts/release-signature.py`), a keyserver and no
+     package or artifact repository: a failure there is not one of the three reasons of RL-055, so it stops
+     the release and the maintainer decides. Its job `fetch` (the only one with `contents: write`,
      which reading a draft needs, and with no project code in it) downloads the installer, `.sha256`,
      `.sha512` and `.asc` of the draft, passes `sha256sum -c` and `sha512sum -c` and hands them on as an
      artifact kept one day; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey
@@ -228,7 +237,7 @@ Prompt triggers: "release new version", "new release".
      its summary equal to the local installer's. A red smoke run is a gate run (Troubleshooting). A rebuilt
      installer needs all six files replaced with `gh release upload RELEASE-X.Y.Z --clobber`, since
      `make izpack-installer` also writes a new SBOM, which is signed again, as are the installer's checksums
-     and signature; then the smoke runs again. The summary and the run id go with the release's evidence.
+     and signature; then verify-installer, the smoke and the hand look run again on the new files. The summary and the run id go with the release's evidence.
    - **a hotfix of a release without this workflow** (8.18 and earlier: `git ls-tree -r RELEASE-8.18 --
      .github/workflows/release-smoke.yml gradle/release-smoke.gradle` lists neither, measured 2026-12-16)
      has no automated smoke, since a hotfix branch runs the workflow files of the release it was cut from.
