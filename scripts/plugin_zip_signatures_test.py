@@ -81,7 +81,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
                            *map(str, zips or self.zips))
 
     def sign_by(self, zipped, key):
-        gpg(self.home, "--armor", "--detach-sign", "--local-user", key + "!", "--output", str(zipped) + ".asc",
+        gpg(self.home, "--yes", "--armor", "--detach-sign", "--local-user", key + "!", "--output", str(zipped) + ".asc",
             str(zipped))
 
     def verified_by(self, zipped, subkey):
