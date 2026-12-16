@@ -116,7 +116,7 @@ class EntryIconsTest
 	}
 
 	@Test
-	@DisplayName("choosing an icon stores its path and leaves a hand-made entry without an index")
+	@DisplayName("choosing an icon for an entry made by hand stores its path and the KeePass index of that icon, so a KeePass export carries it")
 	void choosingStoresThePath()
 	{
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
@@ -124,7 +124,7 @@ class EntryIconsTest
 		EntryIcons.choose(entry, FOLDER);
 
 		assertEquals(FOLDER, entry.getIcon());
-		assertNull(entry.getKeePassIconIndex());
+		assertEquals(48, entry.getKeePassIconIndex());
 	}
 
 	@Test
@@ -141,7 +141,7 @@ class EntryIconsTest
 	}
 
 	@Test
-	@DisplayName("choosing none removes the path, and the index of an imported entry with it")
+	@DisplayName("choosing none removes the path and the KeePass index with it")
 	void choosingNoneClearsBoth()
 	{
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().keePassIconIndex(19)

@@ -15,6 +15,8 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
 - **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
   and a window manager of its own with them and never uses the display of your desktop. The release smoke
   (`releaseSmokeTest`) also needs **`xdotool`**: its agent types the password fields with it, on that display (#1004).
+  It runs in GitHub Actions, in `e2e.yml` against the latest published release and in `release-smoke.yml`
+  against a release candidate's draft (`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`).
 - **`python3`** for the script test suites that `make plugins` runs (its rule in the `Makefile` lists
   them), and **`gpg`** for the tests of the release key plugin.
 - **`make install-hooks`**, once per clone and once per worktree: the pre-commit hook then refuses a
@@ -195,6 +197,17 @@ and the next green run closes it (`scripts/develop_watch.py`). A workflow that i
 joins the list in the same change. `gh workflow run develop-watch.yml -f run-id=<id>` reports one run by hand, and
 what it writes says it was replayed.
 
+## The mutation ratchet
+
+`.github/workflows/mutation.yml` checks after PIT that the mutants it detected are exactly the lines of
+`mutation-baseline.txt` (astrapi69/mutation-ratchet, strict: a mutant no longer detected, one gone from the report and a
+new detected one each fail). To accept a new state, never run PIT locally: take the file from the artifact
+`mutation-baseline` of the failed run, which holds it as the run would write it, put it at the repository root in the
+same pull request and read its diff; every changed line is a mutant gained or lost. By hand,
+`gh workflow run mutation.yml --ref <branch> -f ratchet-mode=update` writes the file from a run of that branch and keeps
+it as the same artifact. Exit code 2 in the log means the ratchet could not work (no report, no file), not a difference,
+and such a run uploads no artifact; the job summary names the case.
+
 ## Dependency verification
 
 `gradle/verification-metadata.xml` names how every artifact the host build downloads is verified: the libraries with
@@ -248,7 +261,10 @@ A pull request that changes what the build downloads writes the file again: a ve
 `setup-gradle` chooses the version of the dependency graph plugin. Until it does, the required check `build` fails
 at the first artifact the file does not know and names it. A task that downloads only when it runs, as
 `spotlessCheck` and `runtimeLicences` do, is named in the workflow's invocation, because the file is written from
-what that invocation resolves; a new task of that kind is added there.
+what that invocation resolves; a new task of that kind is added there. The SBOM task of a release,
+`cyclonedxDirectBom`, is one: the host's and the files of the two plugin builds that bundle jars (`lethenon-plugin`,
+`wifi-qr-plugin`) are written with `-I gradle/sbom.init.gradle`, which applies the CycloneDX Gradle plugin, so
+they hold the plugin, what it needs and the POMs it reads the licences from, and no other build's file does.
 
 A verified build needs the POM and module files themselves, where a build without the file is content with what
 Gradle remembers of them. A job whose restored Gradle cache no longer holds them downloads them again, so a
@@ -262,6 +278,38 @@ A candidate of a family library that is published only to `~/.m2` is not in the 
 ```bash
 make bump-check GRADLE_FLAGS="-PuseMavenLocal --dependency-verification lenient"
 ```
+
+## The SBOM of a release
+
+Every release carries `mystic-crypt-ui-<version>-sbom.cdx.json`, one CycloneDX document of what its installer ships
+(#1110), with a detached `.asc` by the release key. `make sbom`, which `make izpack-installer` runs at its end, writes
+it into `build/distributions/` and needs the plugin zips (`make plugins`):
+
+1. The CycloneDX Gradle plugin 3.6.1 (`org.cyclonedx.bom`) writes the host's document over `runtimeClasspath`, the
+   modules the runnable jar is packed from, and one for each plugin build with a `bundled` configuration,
+   `lethenon-plugin` and `wifi-qr-plugin`. It is applied from outside by `gradle/sbom.init.gradle`
+   (`./gradlew -I gradle/sbom.init.gradle cyclonedxDirectBom`), so it is no dependency of any build file and nothing of
+   it reaches the installer or a plugin zip.
+2. `scripts/sbom.py join` makes one document of them. `bundled` resolves transitively and names more than a zip
+   carries, in other versions too (Bouncy Castle 1.86 where the installer ships 1.87), so of a plugin's document it
+   keeps only the components whose jar the zip holds: a jar `<name>-<version>.jar` (or with a classifier) is the one of
+   the component of that name and version, and the component must name a SHA-256 that the jar's bytes have. Every
+   shipped plugin is a component of its own with the modules it carries among its dependencies. The join refuses, naming
+   the file, a jar no component accounts for, a zip with jars and no SBOM, a missing input and a CycloneDX version it
+   does not know (1.6 and 1.7 are known).
+3. `scripts/verify-installer.sh` checks the result against the installer: the SBOM and its `.asc` are there, the `.asc`
+   is a good signature by the release key's signing subkey, and the SBOM names exactly the modules in the application jar's
+   `META-INF/mystic-crypt-ui/runtime-versions.txt` and the jars of the plugin zips in the installer, and the same plugins
+   (`scripts/sbom.py check`), and that its main component is the version being checked. A jar of a plugin zip is the
+   one of a component only when the component names its SHA-256. The host's libraries are merged into the one application
+   jar, so they are compared by name and version only, never by bytes.
+
+Two documents of one commit differ in `serialNumber` and `metadata.timestamp`; the timestamp is one of the minimum
+elements of an SBOM (NTIA, 2021) and stays. Nothing compares the SBOM with another build's, since it is no part of a jar
+the double build compares. A forced `gradle.yml` run builds it once (`make sbom`, artifact `sbom`) so a broken join
+shows in the release gate. A new plugin build with a `bundled` configuration is added to `SBOM_PLUGINS` in the
+`Makefile` and to `sbom_tasks` in `verification-metadata.yml`; until then the join refuses its zip. The tests are
+`scripts/sbom_test.py` and `scripts/installer_pack_test.py`.
 
 ## The Lethenon plugin
 

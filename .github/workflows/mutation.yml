@@ -13,6 +13,12 @@ name: Mutation testing
 
 on:
   workflow_dispatch:
+    inputs:
+      ratchet-mode:
+        description: 'check compares the detected mutants with mutation-baseline.txt; update writes the file from this run and keeps it as the artifact mutation-baseline'
+        type: choice
+        options: [ check, update ]
+        default: check
   schedule:
     # Mondays at 04:17 UTC - an odd minute, so it does not queue up with everyone else's hourly jobs
     - cron: '17 4 * * 1'
@@ -56,6 +62,36 @@ jobs:
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
       - name: Run mutation testing
         run: ./gradlew pitest
+      # The ratchet: the mutants PIT detected must be exactly the lines of mutation-baseline.txt (strict).
+      # A run that differs uploads the file as it would write it as the artifact mutation-baseline, so
+      # nobody runs PIT locally to accept a new state; by hand, ratchet-mode update does the same on demand.
+      - name: Mutation ratchet
+        id: ratchet
+        uses: astrapi69/mutation-ratchet@3268438a9fc32d1a34a9ac7cbfd99b8d57f298d6 # v1.2.1
+        with:
+          report: build/reports/pitest/mutations.xml
+          baseline: mutation-baseline.txt
+          mode: ${{ inputs.ratchet-mode || 'check' }}
+          strictness: strict
+          artifact-name: mutation-baseline
+      - name: Report the ratchet in the job summary
+        if: ${{ !cancelled() && steps.ratchet.conclusion != 'skipped' }}
+        env:
+          RATCHET_EXIT_CODE: ${{ steps.ratchet.outputs.exit-code }}
+          RATCHET_MODE: ${{ inputs.ratchet-mode || 'check' }}
+        run: |
+          case "$RATCHET_MODE/$RATCHET_EXIT_CODE" in
+            check/0) verdict="The detected mutants are exactly the lines of mutation-baseline.txt." ;;
+            check/1) verdict="The detected mutants differ from mutation-baseline.txt (the step log lists each one); the artifact mutation-baseline holds the file as this run would write it." ;;
+            update/0) verdict="mutation-baseline.txt was written from this run; the artifact mutation-baseline holds it." ;;
+            */2) verdict="The ratchet could not work (no report, no file, or one it could not read); the step log says why, and no artifact mutation-baseline was uploaded." ;;
+            *) verdict="The ratchet reported no exit code this step knows." ;;
+          esac
+          {
+            echo "## Mutation ratchet"
+            echo ""
+            echo "mode $RATCHET_MODE, strict, exit code $RATCHET_EXIT_CODE: $verdict"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Fetch awesome-well-tested's context converter and schema
         # mutation-context.json is specified in awesome-well-tested (docs/mutation-context.md); the
         # converter that writes it and the schema it is checked against are pinned to a commit there,

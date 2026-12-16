@@ -411,12 +411,16 @@ installer build with a missing-file error.
 
 ### What the installer needs in place
 
-`make izpack-installer` runs three steps (the target in the `Makefile`): its `plugins`
+`make izpack-installer` runs four steps (the target in the `Makefile`): its `plugins`
 prerequisite builds every plugin zip; `createAllDependendiesJar -PcreateIzPackInstaller=true`,
 with the keystore's passwords from `scripts/with-signing-passwords.sh`, cleans and builds the
-fat jar and signs it; and `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
-the installer and then writes its `.sha256` and `.sha512` files next to it. What the installer
-step reads from `build`:
+fat jar and signs it; `checksumInstaller`, which depends on `izPackCreateInstaller`, builds
+the installer and then writes its `.sha256` and `.sha512` files next to it; and `make sbom`, which
+writes the SBOM of the release beside it (see "The SBOM of a release" in `docs/development.md`). The SBOM
+has no checksum files, its signature is its only protection, and what `verify-installer` can compare with the
+installer has a limit: the application jar merges the host's libraries into one jar, so their names and versions
+are compared with the list the build writes into it and their bytes never are; only the jars of the plugin zips
+are compared by SHA-256. What the installer step reads from `build`:
 
 - `build/resources/main/...`, that is a completed `processResources`, for the launchers,
   the desktop entry and the icon;
@@ -504,11 +508,16 @@ double build with `gh workflow run reproducible-build.yml --ref develop`, and th
 Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with
 `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`, have
-the maintainer sign it with the release key (`gpg --armor --detach-sign`, #1108) and
+the maintainer sign it and the SBOM beside it with the release key's signing subkey, named by its fingerprint and `!`
+(`gpg --armor --detach-sign --local-user`, the command in release-workflow.md step 5, #1108, #1110) and
 check it with `make without-slot TARGET=verify-installer PREVIOUS=<last release>`, then
-`make tag-release`, push the tag, move `master` onto it and create the GitHub release as a draft
-with the installer, its checksums and its signature, published once every run of the tagged commit is green and
-the installer downloaded from the draft passed `verify-installer` again (release-workflow.md, step 8).
+create the GitHub release as a draft, before the tag, with `--target` the gated commit and the installer, its
+checksums, its signature, the SBOM and its signature, run the release smoke against that draft in GitHub Actions
+(`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, #1004), do the three things that stay by hand,
+on the installer whose SHA-256 the smoke recorded (one look at the window, TC-0183, and the maintainer's real
+database of the previous release opened with the installed candidate, saved and reopened), then `make tag-release`, push the tag and move `master` onto it, and publish the
+very draft once the tag on GitHub names the gate's commit, every run of the tagged commit is green and the installer
+downloaded from the draft passed `verify-installer` again (release-workflow.md, steps 5 to 8).
 
 ### Two things to know before you tag
 
@@ -563,8 +572,18 @@ Among the workflows under `.github/workflows/`:
   needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
-  paths and charsets, and reports them without counting them until the own-display plugin gives a display on
-  these runners. Each outcome, its duration, the counts and the failed classes go into the job summary.
+  paths and charsets, on the runner's display, which own-display 1.1 takes because that step sets
+  `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`; they count, so a red or missing result fails the job. Each outcome,
+  its duration, the counts and the failed classes go into the job summary.
+- **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
+  `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
+  release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a
+  published one. Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
+  checksum files and its `.asc`, checks the checksums, writes their SHA-256 into the job summary and hands the
+  files on as an artifact kept one day; `smoke` (`contents: read`) checks the signature against the release
+  signing subkey, installs the previous release and the candidate over it and runs `releaseSmokeTest`; `cleanup`
+  (`actions: write` only) deletes the artifact when the smoke ends. The first step of `fetch` refuses a bad
+  tag, previous release or commit before anything is read.
 - **`wiki-mirror.yml`** ("Wiki mirror"), on push to `master` that changes `docs/wiki/**`, and on
   `workflow_dispatch`, never on a pull request. It runs `scripts/mirror-wiki.sh`, which clones the
   GitHub wiki with plain git, writes and deletes pages until the wiki holds exactly the pages of

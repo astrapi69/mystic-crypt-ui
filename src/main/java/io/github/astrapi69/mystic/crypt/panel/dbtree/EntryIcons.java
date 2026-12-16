@@ -114,9 +114,9 @@ public final class EntryIcons
 	}
 
 	/**
-	 * Stores the choice on the entry. An entry that carries a KeePass index has it moved to the
-	 * chosen icon, so the table and a KeePass export show what was chosen; an entry without one
-	 * stays without
+	 * Stores the choice on the entry: the path, and the KeePass index of the chosen icon, for every
+	 * entry, so the table and a KeePass export show what was chosen (a KeePass export writes an
+	 * icon only from the index). None clears both (decided by the maintainer on 2026-12-15, #1010)
 	 *
 	 * @param entry
 	 *            the entry
@@ -133,10 +133,7 @@ public final class EntryIcons
 				"the icon " + path + " is not one of the icons the application ships");
 		}
 		entry.setIcon(path);
-		if (entry.getKeePassIconIndex() != null)
-		{
-			entry.setKeePassIconIndex(KeePassIcons.indexOfPath(path));
-		}
+		entry.setKeePassIconIndex(KeePassIcons.indexOfPath(path));
 	}
 
 	/**
