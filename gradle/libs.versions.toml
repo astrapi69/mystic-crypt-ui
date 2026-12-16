@@ -21,6 +21,7 @@ gradle-plugin-pitest-version = "1.19.0"
 log4j-version = "2.26.1"
 pitest-junit5-plugin-version = "1.2.3"
 pitest-version = "1.30.2"
+gradle-plugin-cyclonedx-version = "3.6.1"
 gradle-plugin-dependency-analysis-version = "3.21.0"
 gradle-plugin-lombok-version = "9.8.3"
 gradle-plugin-own-display-version = "1.1"
@@ -151,6 +152,7 @@ unit-testing = [
 ]
 
 [plugins]
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "gradle-plugin-cyclonedx-version" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "gradle-plugin-dependency-analysis-version" }
 gradle-izpack-plugin = { id = "com.bmuschko.izpack", version.ref = "gradle-izpack-plugin-version" }
 gradle-versions-plugin = { id = "io.github.ben-manes.versions", version.ref = "gradle-plugin-versions-version" }

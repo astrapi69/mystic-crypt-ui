@@ -11,4 +11,4 @@ gradle/testing.gradle
 gradle/release-smoke.gradle
 gradle/version-catalog-update.gradle
 gradle/dependency-analysis.gradle
-gradle/runtime-licences.gradle
+gradle/sbom.gradle
