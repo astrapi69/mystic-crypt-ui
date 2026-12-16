@@ -4,10 +4,10 @@
 The release pull request runs it once (squash pilot, 2026-11-11): the fragments become the
 new version's block, in the section order and shape CHANGELOG.md already uses; nothing else
 in the file is touched, and the intro sentence under the version heading stays the release
-pull request's manual work. The subjects of the `build(deps)` commits since the last release tag
-(the pull requests of the self-hosted Renovate, #1123) become a section DEPENDENCIES at the end of
-the block; a pull request that brought a fragment of its own is skipped there, its fragment
-stands in its own section. Standard library only - towncrier would bring a package, a
+pull request's manual work. The subjects of the `build(deps)` commits that no release tag reaches
+(the pull requests of the self-hosted Renovate and hand-made bumps alike, #1123) become a section
+DEPENDENCIES at the end of the block; a pull request that brought a fragment of its own is skipped
+there, its fragment stands in its own section. Standard library only - towncrier would bring a package, a
 pyproject and a template for a file shape this script reproduces in a few lines (AG-103).
 
 Usage: scripts/assemble_changelog.py <version> [--write | --dry-run]
@@ -33,7 +33,10 @@ RELEASE_VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
 
 RELEASE_TAG_PATTERN = "RELEASE-*"
 
-DEPENDENCY_SUBJECT = re.compile(r"build\(deps\)!?: (?P<text>.+?)(?: \(#(?P<number>[0-9]+)\))?")
+DEPENDENCY_SUBJECT = re.compile(
+    r"build\(deps\)(?P<breaking>!)?: (?P<text>.+?)(?: \(#(?P<number>[0-9]+)\))?")
+
+REVERT_SUBJECT = re.compile(r'Revert "(?P<original>build\(deps\)!?: .+)"(?: \(#[0-9]+\))?')
 
 
 def fragment_files(directory):
@@ -99,13 +102,24 @@ def unpublished_advisory_ids(text, is_published):
 def dependency_bullets(subjects, fragment_numbers):
     """The bullets of the section DEPENDENCIES: one per distinct `build(deps)` subject, in the order
     given, the prefix dropped and the pull request number kept. A pull request whose number is in
-    ``fragment_numbers`` brought a fragment of its own and is skipped (#1123)."""
+    ``fragment_numbers`` brought a fragment of its own and is skipped, and so is a bump that a
+    `Revert "build(deps): ..."` subject undoes. Every `build(deps)` subject counts, a hand-made bump
+    as much as one of Renovate's (#1123). A `build(deps)!` subject without a fragment is refused: a
+    breaking change is called out and brings a fragment like every breaking change."""
+    reverted = {match.group("original") for match in
+                (REVERT_SUBJECT.fullmatch(subject.strip()) for subject in subjects) if match}
     bullets = []
     for subject in subjects:
-        match = DEPENDENCY_SUBJECT.fullmatch(subject.strip())
-        if match is None or match.group("number") in fragment_numbers:
+        subject = subject.strip()
+        match = DEPENDENCY_SUBJECT.fullmatch(subject)
+        if match is None or subject in reverted:
             continue
         number = match.group("number")
+        if number in fragment_numbers:
+            continue
+        if match.group("breaking"):
+            raise SystemExit(f"assemble-changelog: '{subject}' is a breaking change without a fragment"
+                             " in changelog.d/ - a breaking change brings its fragment like every other")
         bullet = "- " + match.group("text") + (f" (#{number})" if number else "")
         if bullet not in bullets:
             bullets.append(bullet)
@@ -113,20 +127,22 @@ def dependency_bullets(subjects, fragment_numbers):
 
 
 def subjects_since_last_tag(run=subprocess.run, cwd=None):
-    """The subjects of the commits after the last release tag, oldest first. No release tag and a
-    failing git are refused: a release block that silently misses its dependency updates would be
+    """The subjects of the commits that no release tag reaches, oldest first: those of the release in
+    the making. Not `<nearest tag>..HEAD`: a hotfix tagged on a side branch and merged after the next
+    release would be listed again. No release tag (a clone without tags or a shallow one included) and
+    a failing git are refused: a release block that silently misses its dependency updates would be
     worse than none (gate principle: a check that cannot check never reports green). ``run`` is
     subprocess.run, a parameter so that a test can answer for git."""
-    described = run(["git", "describe", "--tags", "--abbrev=0", "--match", RELEASE_TAG_PATTERN],
-                    capture_output=True, text=True, cwd=cwd)
-    if described.returncode != 0:
-        raise SystemExit("assemble-changelog: git finds no release tag (RELEASE-*) before HEAD, so the"
-                         " commits of this release cannot be listed - not touching anything")
-    tag = described.stdout.strip()
-    log = run(["git", "log", "--reverse", "--format=%s", f"{tag}..HEAD"],
+    listed = run(["git", "tag", "--list", RELEASE_TAG_PATTERN], capture_output=True, text=True, cwd=cwd)
+    tags = listed.stdout.split() if listed.returncode == 0 else []
+    if not tags:
+        raise SystemExit("assemble-changelog: git finds no release tag (RELEASE-*), so the commits of"
+                         " this release cannot be listed - not touching anything")
+    log = run(["git", "log", "--reverse", "--format=%s", "HEAD", "--not", *tags, "--"],
               capture_output=True, text=True, cwd=cwd)
     if log.returncode != 0:
-        raise SystemExit(f"assemble-changelog: git log {tag}..HEAD failed: {log.stderr.strip()}")
+        raise SystemExit(f"assemble-changelog: git log of the commits no release tag reaches failed:"
+                         f" {log.stderr.strip()}")
     return log.stdout.splitlines()
 
 
@@ -149,6 +165,13 @@ def assemble(version, fragments, is_published=lambda advisory_id: False, depende
         if not bullet.startswith("- "):
             raise SystemExit(f"assemble-changelog: {path} does not start with a bullet ('- ')")
         by_section.setdefault(section, []).append(bullet)
+    for bullet in dependencies:
+        if unpublished_advisory_ids(bullet, is_published):
+            number = re.search(r"\(#([0-9]+)\)\s*$", bullet)
+            raise SystemExit("assemble-changelog: the build(deps) subject"
+                             + (f" of #{number.group(1)}" if number else "")
+                             + " names an advisory id whose advisory is not published - the release pull"
+                             " request carries the neutral SECURITY line without an id (AG-117)")
     lines = [f"Version {version}", "-------------", ""]
     for section in SECTION_ORDER:
         if section not in by_section:
@@ -210,7 +233,7 @@ def main(argv):
     dependencies = dependency_bullets(subjects_since_last_tag(cwd=repository), fragment_numbers)
     if not fragments and not dependencies:
         raise SystemExit("assemble-changelog: no fragments in changelog.d/ and no build(deps) commits"
-                         " since the last release tag - a release without user-visible changes states"
+                         " in this release - a release without user-visible changes states"
                          " that by hand, this script has nothing to do")
     strays = unmerged_fragments(fragments, pull_request_state)
     if strays:
