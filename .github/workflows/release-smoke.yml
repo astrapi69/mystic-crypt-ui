@@ -296,6 +296,12 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
             echo "deleted artifact release-candidate (id $id) of run $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-          left="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "release-candidate")] | length')"
-          echo "artifacts release-candidate left in run $RUN_ID: $left" | tee -a "$GITHUB_STEP_SUMMARY"
+          # the listing may still show the artifact for a few seconds after the DELETE (measured in run 49766889524:
+          # deleted at 10:02:18, listed at 10:02:19, gone when read afterwards)
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            left="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "release-candidate")] | length')"
+            [ "$left" = 0 ] && break
+            sleep 3
+          done
+          echo "artifacts release-candidate left in run $RUN_ID after $attempt reads: $left" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$left" = 0 ]
