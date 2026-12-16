@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Dialog;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,10 +37,14 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import javax.swing.JTable;
 
+import org.assertj.swing.core.GenericTypeMatcher;
+import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.finder.WindowFinder;
 import org.assertj.swing.fixture.DialogFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -75,6 +80,13 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		String notice = dismissTheNoticeAboutRefusedPlugins();
+		assertTrue(
+			notice.contains(CHECKSUM_ZIP.getFileName().toString())
+				&& notice.contains("no signature file beside the zip"),
+			"the notice names the refused zip and why: " + notice);
+		assertTrue(!notice.contains("obfuscation") && !notice.contains("keygen"),
+			"the notice names no zip that is loaded: " + notice);
 		Set<String> entries = PluginMenuEntries.ofTheRunningApplication().keySet();
 		DialogFixture settings = application.openSettingsDialog();
 		JTable table = settings.table("tblPlugins").target();
@@ -93,6 +105,39 @@ class PluginZipTrustUiTest extends AbstractUiTest
 			"the unsigned plugin has no menu: " + entries);
 		assertTrue(Files.notExists(pluginsDirectory.resolve("checksum-plugin-1.0.0")),
 			"a zip nobody vouched for is not even unpacked");
+	}
+
+	/** Finds the notice the start gives about refused plugins, reads its text and closes it */
+	private String dismissTheNoticeAboutRefusedPlugins()
+	{
+		DialogFixture told = WindowFinder.findDialog(new GenericTypeMatcher<Dialog>(Dialog.class)
+		{
+			@Override
+			protected boolean isMatching(final Dialog dialog)
+			{
+				return "Plugins not loaded".equals(dialog.getTitle()) && dialog.isShowing();
+			}
+		}).withTimeout(15, TimeUnit.SECONDS).using(robot);
+		String message = GuiActionRunner.execute(() -> textOf(told.target()));
+		told.button(JButtonMatcher.withText("OK")).click();
+		return message;
+	}
+
+	private static String textOf(final java.awt.Container container)
+	{
+		StringBuilder text = new StringBuilder();
+		for (java.awt.Component component : container.getComponents())
+		{
+			if (component instanceof javax.swing.JLabel label && label.getText() != null)
+			{
+				text.append(label.getText()).append(' ');
+			}
+			if (component instanceof java.awt.Container inner)
+			{
+				text.append(textOf(inner));
+			}
+		}
+		return text.toString();
 	}
 
 	private static List<List<String>> rowsOf(final JTable table)

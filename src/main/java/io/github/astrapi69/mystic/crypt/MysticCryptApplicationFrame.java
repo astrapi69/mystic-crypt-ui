@@ -74,6 +74,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileDialog;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
@@ -88,6 +89,7 @@ import io.github.astrapi69.mystic.crypt.plugin.vault.SignedInKeyCrypt;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
+import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
@@ -147,6 +149,9 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	FrameMode frameMode;
 
 	PluginManager pluginManager;
+
+	/** What the user is told at the start about refused plugins, null when none was refused */
+	private String refusedPluginsNotice;
 
 	/** The plugins that keep entries in the vault, each bound to its own marker (#675) */
 	PluginVaultConnections pluginVaultConnections;
@@ -333,9 +338,10 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		{
 			if (pluginManager instanceof VerifiedPluginManager verified)
 			{
-				verified.checkBeforeLoading().notLoaded()
-					.forEach(refused -> log.warning(refused.zip() + " is not loaded: "
-						+ refused.reason() + " " + refused.detail()));
+				PluginStartReport report = verified.checkBeforeLoading();
+				report.notLoaded().forEach(refused -> log.warning(refused.zip() + " is not loaded: "
+					+ refused.reason() + " " + refused.detail()));
+				refusedPluginsNotice = PluginStartNotice.textOf(report).orElse(null);
 				return;
 			}
 			PluginArchives.unpackChanged(pluginsDirectory);
@@ -464,6 +470,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		startTheIdleLockWatchdog();
 		startTheClipboardClearWatchdog();
 		UnreadableFileNotices.listen(this::tell);
+		tellAboutRefusedPlugins();
 		StartupSignal.startCompleted();
 	}
 
@@ -482,6 +489,21 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			case UnreadableFileNotices.KeyFilesNotRemembered notRemembered ->
 				tellThatKeyFilesAreNotRemembered(notRemembered);
 		}
+	}
+
+	/**
+	 * Tells the user which plugins the check at the start refused (#1093), so that a menu that is
+	 * missing is not a silent loss; Settings > Plugins keeps the full list with each reason
+	 */
+	private void tellAboutRefusedPlugins()
+	{
+		String notice = refusedPluginsNotice;
+		if (notice == null)
+		{
+			return;
+		}
+		SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, notice,
+			PluginStartNotice.title(), JOptionPane.WARNING_MESSAGE));
 	}
 
 	/**
