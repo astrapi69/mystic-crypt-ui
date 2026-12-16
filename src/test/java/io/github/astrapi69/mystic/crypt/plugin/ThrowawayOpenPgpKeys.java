@@ -278,12 +278,36 @@ final class ThrowawayOpenPgpKeys
 	static String signAt(final OpenPGPKey key, final byte[] data, final Instant created)
 		throws PGPException, IOException
 	{
+		return signAs(PGPSignature.BINARY_DOCUMENT, key, data, created);
+	}
+
+	/**
+	 * As {@link #signAt}, but a text signature (type 0x01), which covers the text and not its line
+	 * endings; the data must hold no line ending, so that it is its own canonical form
+	 *
+	 * @param key
+	 *            the key to sign with
+	 * @param data
+	 *            what is signed, without a line ending
+	 * @param created
+	 *            when the signature says it was made
+	 * @return the armored signature
+	 */
+	static String signTextAt(final OpenPGPKey key, final byte[] data, final Instant created)
+		throws PGPException, IOException
+	{
+		return signAs(PGPSignature.CANONICAL_TEXT_DOCUMENT, key, data, created);
+	}
+
+	private static String signAs(final int signatureType, final OpenPGPKey key, final byte[] data,
+		final Instant created) throws PGPException, IOException
+	{
 		PGPSecretKey secretKey = signingSecretKeyOf(key);
 		PGPPublicKey publicKey = secretKey.getPublicKey();
 		PGPSignatureGenerator generator = new PGPSignatureGenerator(
 			new BcPGPContentSignerBuilder(publicKey.getAlgorithm(), HashAlgorithmTags.SHA512),
 			publicKey);
-		generator.init(PGPSignature.BINARY_DOCUMENT, secretKey.extractPrivateKey(null));
+		generator.init(signatureType, secretKey.extractPrivateKey(null));
 		PGPSignatureSubpacketGenerator hashed = new PGPSignatureSubpacketGenerator();
 		hashed.setSignatureCreationTime(false, Date.from(created));
 		hashed.setIssuerFingerprint(false, publicKey);
