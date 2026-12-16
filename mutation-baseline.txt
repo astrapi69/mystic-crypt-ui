@@ -364,6 +364,12 @@ io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeHistory | VoidMet
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeHistory | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/VaultCloseSupport::wipeAll
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeTree | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeTree | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach
+# io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | key | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | string | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 # io.github.astrapi69.mystic.crypt.vault.content.Normalized
 io.github.astrapi69.mystic.crypt.vault.content.Normalized | list | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/Normalized::list
 io.github.astrapi69.mystic.crypt.vault.content.Normalized | list | NegateConditionalsMutator | negated conditional
@@ -372,12 +378,13 @@ io.github.astrapi69.mystic.crypt.vault.content.Normalized | members | NegateCond
 # io.github.astrapi69.mystic.crypt.vault.content.ObjectView
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | additionalMembers | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::additionalMembers
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | additionalMembers | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | additionalMembers | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ObjectView::checkKey
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | checkKey | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | checkStrings | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | checkStrings | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ObjectView::checkKey
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | checkStrings | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ObjectView::checkStrings
-io.github.astrapi69.mystic.crypt.vault.content.ObjectView | checkStrings | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | elementsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::elementsOf
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | elementsOf | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.content.ObjectView | elementsOf | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | extensions | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | extensions | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | extensions | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::extensions
@@ -416,6 +423,7 @@ io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalUuidArray | 
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalUuidArray | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalUuidArray | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | pathOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::pathOf
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | refuseMembers | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | required | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | required | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::required
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | requiredBoolean | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::requiredBoolean
@@ -431,7 +439,6 @@ io.github.astrapi69.mystic.crypt.vault.content.ObjectView | requiredTime | NullR
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | requiredUuid | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::requiredUuid
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | text | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::text
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | text | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.content.ObjectView | text | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | uuid | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::uuid
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | uuid | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits
@@ -445,6 +452,7 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readAttachme
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readContent | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readContent
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readCustomField | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readCustomField
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readEntry | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readEntry
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ObjectView::refuseMembers
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readGroup | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readGroup
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readTombstone | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readTombstone
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readUtf8
@@ -572,6 +580,7 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | pluginToJson
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | pluginToJson | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | pluginToJson | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | toCanonicalUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter::toCanonicalUtf8
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | toCanonicalUtf8 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | toJson | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter::toJson
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | toJson | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::array
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | toJson | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::array
@@ -659,12 +668,15 @@ io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NegateCon
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::parse
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::parse
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::setStrictness
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parseUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::parseUtf8
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parseUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::parseUtf8
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readArray | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readArray | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readArray
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readArray | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::beginArray
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readArray | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::endArray
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readArray | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::arrayElement
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readNumber | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readNumber | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readNumber | ConditionalsBoundaryMutator | changed conditional boundary
@@ -678,5 +690,8 @@ io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readObject | Nega
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readObject | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readObject
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readObject | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::beginObject
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readObject | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::endObject
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::key
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readString
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::string
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readValue
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::nextNull
