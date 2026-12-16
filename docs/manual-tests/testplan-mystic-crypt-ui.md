@@ -40,11 +40,12 @@ night.
 
 What the maintainer does by hand before the tag, against the BUILT installer (release-workflow.md
 step 5): **one look at the window** (layout, fonts, the rendering on the real desktop, which Xvfb
-cannot show) and **TC-0183** (the start through the installer's menu entry). The cases below that name
-themselves `manual only` for a part (the expiry date, a lethenon wallet's words opened through the
-dialog, the desktop clipboard, a real database of the previous release, the look as painted) stay
-outside the automated run, each with its reason, and are not part of the release smoke by hand unless
-the maintainer takes one up. The earlier estimate of 25 minutes for the whole subset by hand, and the 10
+cannot show), **TC-0183** (the start through the installer's menu entry) and **one case with his real
+data**: he opens his real database of the previous release with the installed candidate, saves and
+reopens it (the real-data half of TC-0152 and TC-0170, which no run can write). The other cases below that
+name themselves `manual only` for a part (the expiry date, a lethenon wallet's words opened through the
+dialog, the desktop clipboard, the look as painted) stay outside the automated run, each with its reason,
+and are not part of the release smoke by hand unless the maintainer takes one up. The earlier estimate of 25 minutes for the whole subset by hand, and the 10
 minutes for TS-0018, no longer apply; the first release round with the automated run replaces them
 with the measured time of the hand part.
 
