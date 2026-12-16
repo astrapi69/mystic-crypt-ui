@@ -9,10 +9,10 @@
       (make sign-plugin-zips), on the machine that holds the subkey; the key is the one in the GnuPG home gpg uses
   plugin-zip-signatures.py check [--pins <file>] [--key-file <file>] <zip>...
       fails unless every zip has a .asc that is a good signature by exactly that subkey of the release key, checked
-      with scripts/release-signature.py; names every zip that fails, not only the first. The public key comes from
+      with release-signature.py (beside this script); names every zip that fails, not only the first. The public key comes from
       the key file, or else from keys.openpgp.org
 
-The two fingerprints are read from scripts/verify-installer.sh (release_key and plugin_subkey), the one place they are
+The two fingerprints are read from verify-installer.sh (beside this script) (release_key and plugin_subkey), the one place they are
 pinned, or from the file --pins names, which the tests use with throwaway keys. While plugin_subkey is the all-zero
 placeholder, everything but a call without zips refuses (fail closed).
 
