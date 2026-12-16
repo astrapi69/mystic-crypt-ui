@@ -123,9 +123,16 @@ Prompt triggers: "release new version", "new release".
      no result, is red. N, M and S differ from Linux's and between the two: a test whose annotation
      or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
      display (`@NeedsADisplay`) among them. The selected end-to-end tests the workflow starts after
-     the suite have no display there yet, so their step fails, is reported and is not counted: by
-     the same decision they are no part of the gate until the own-display plugin gives these runners
-     a display, and on Linux the same tests count in the e2e.yml run above.
+     the suite COUNT (the maintainer's decision of 2026-12-11, "Go für 1.1, dann zählen"): since
+     own-display 1.1 they run on the runner's display, which the step names with
+     `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`. Green therefore also needs, in each job summary,
+     `e2eTest: N classes, M tests, 0 failures, 0 errors, S skipped` and
+     `e2eLockTest: N classes, M tests, 0 failures, 0 errors, S skipped`, and the step's conclusion
+     success; a red end-to-end step, or one that wrote no result, is red (measured 2026-12-15 on both
+     runners, run 49594010503 on `e9821a5a`: 1 class, 1 test and 2 classes, 10 tests, 0 skipped). The
+     step checks that each suite wrote a result, not how many tests ran, so a selection that shrinks
+     still reads green. On Linux the same tests count in
+     the e2e.yml run above.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names
      that commit. Building beforehand from the release branch ties the release to a commit the tag
