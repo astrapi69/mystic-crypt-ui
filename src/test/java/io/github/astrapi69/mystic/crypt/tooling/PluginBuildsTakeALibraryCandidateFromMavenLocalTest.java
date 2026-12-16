@@ -131,6 +131,9 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 		assertFalse(run.output().contains(RESOLVED), run.output());
 		assertTrue(run.output().contains("Dependency verification failed"),
 			"the failure is the verification's: " + run.output());
+		assertTrue(run.output().contains("mystic-crypt-0.0.1-candidate508"),
+			"the verification refused the candidate, not something else the build resolves: "
+				+ run.output());
 	}
 
 	@Test
