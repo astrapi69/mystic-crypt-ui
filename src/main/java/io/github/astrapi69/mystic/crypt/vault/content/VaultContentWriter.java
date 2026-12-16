@@ -62,14 +62,18 @@ public final class VaultContentWriter
 	 *            the ceilings the reader proof uses
 	 * @return the canonical UTF-8 bytes
 	 * @throws JsonFormatException
-	 *             if the model cannot be written, or the reader would refuse the result
+	 *             if the model cannot be written, the reader would refuse the result, or the bytes
+	 *             are above {@code maxDocumentBytes}
 	 */
 	public static byte[] toCanonicalUtf8(final VaultDocument document,
 		final VaultContentLimits limits)
 	{
 		JsonValue tree = toJson(document);
 		VaultContentReader.read(tree, limits, ContentMinorVersion.SAME_OR_OLDER);
-		return CanonicalJsonWriter.writeUtf8(tree);
+		byte[] canonical = CanonicalJsonWriter.writeUtf8(tree);
+		VaultContentLimits.checkCount(canonical.length, limits.maxDocumentBytes(),
+			"maxDocumentBytes", "the JSON document");
+		return canonical;
 	}
 
 	/**
