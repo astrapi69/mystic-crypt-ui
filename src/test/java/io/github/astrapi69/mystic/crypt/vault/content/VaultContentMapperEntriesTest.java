@@ -378,7 +378,7 @@ class VaultContentMapperEntriesTest
 	void toDocument_attachment_isIndexedAndItsBytesAreKept()
 	{
 		byte[] hello = "hello".getBytes(StandardCharsets.UTF_8);
-		FileContentInfo file = new FileContentInfo("note.txt", hello);
+		FileContentInfo file = LegacyModels.file("note.txt", hello);
 		file.setChecksum("5d41402abc4b2a76b9719d911017c592");
 		file.setPath("/home/someone/note.txt");
 		MysticCryptEntryModelBean bean = entry(1, "t").toBuilder()
@@ -402,13 +402,13 @@ class VaultContentMapperEntriesTest
 	@DisplayName("attachments are never shared: each one has its own blob, offsets follow the container's layout")
 	void toDocument_severalAttachments_haveOwnBlobsAndLayoutOffsets()
 	{
-		FileContentInfo first = new FileContentInfo("a", "hello".getBytes(StandardCharsets.UTF_8));
-		FileContentInfo same = new FileContentInfo("b", "hello".getBytes(StandardCharsets.UTF_8));
-		FileContentInfo empty = new FileContentInfo("c", null);
+		FileContentInfo first = LegacyModels.file("a", "hello".getBytes(StandardCharsets.UTF_8));
+		FileContentInfo same = LegacyModels.file("b", "hello".getBytes(StandardCharsets.UTF_8));
+		FileContentInfo empty = LegacyModels.file("c", null);
 		MysticCryptEntryModelBean bean = entry(1, "t").toBuilder()
 			.resources(new ArrayList<>(List.of(first, same, empty)))
 			.history(List.of(entry(1, "v").toBuilder()
-				.resources(new ArrayList<>(List.of(new FileContentInfo("d", new byte[] { 1, 2 }))))
+				.resources(new ArrayList<>(List.of(LegacyModels.file("d", new byte[] { 1, 2 }))))
 				.build()))
 			.build();
 
@@ -433,9 +433,9 @@ class VaultContentMapperEntriesTest
 	void toDocument_entryWithEverything_passesTheWriterAndTheReader()
 	{
 		MysticCryptEntryModelBean bean = entry(1, "t").toBuilder()
-			.resources(new ArrayList<>(List.of(new FileContentInfo("a", new byte[] { 1 }))))
+			.resources(new ArrayList<>(List.of(LegacyModels.file("a", new byte[] { 1 }))))
 			.history(List.of(entry(1, "v").toBuilder()
-				.resources(new ArrayList<>(List.of(new FileContentInfo("b", new byte[] { 2 }))))
+				.resources(new ArrayList<>(List.of(LegacyModels.file("b", new byte[] { 2 }))))
 				.build()))
 			.build();
 

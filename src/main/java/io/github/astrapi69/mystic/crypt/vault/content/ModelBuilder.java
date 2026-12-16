@@ -217,7 +217,8 @@ final class ModelBuilder
 				throw new VaultMappingException("the attachment " + attachmentId
 					+ " has no index element or no bytes; the document cannot be mapped");
 			}
-			resources.add(new FileContentInfo(info.name(), bytes.clone()));
+			resources
+				.add(FileContentInfo.builder().name(info.name()).content(bytes.clone()).build());
 		}
 		return resources;
 	}

@@ -55,7 +55,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.collection.pair.KeyValuePair;
-import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -340,7 +339,7 @@ class VaultContentMapperToModelTest
 	{
 		byte[] bytes = "hello".getBytes(StandardCharsets.UTF_8);
 		MysticCryptEntryModelBean bean = entry(1, "t").toBuilder()
-			.resources(new ArrayList<>(List.of(new FileContentInfo("note.txt", bytes)))).build();
+			.resources(new ArrayList<>(List.of(LegacyModels.file("note.txt", bytes)))).build();
 		ApplicationModelBean legacy = rootAndMykeys(List.of(bean), List.of());
 
 		MappedDocument first = VaultContentMapper.toDocument(legacy, context());

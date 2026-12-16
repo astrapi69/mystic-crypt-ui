@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
+import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -57,6 +58,14 @@ final class LegacyModels
 	{
 		AtomicLong counter = new AtomicLong();
 		return new MappingContext(MIGRATION, () -> new UUID(7L, counter.incrementAndGet()));
+	}
+
+	/**
+	 * A file of an entry with its name and bytes; the first constructor argument is the checksum.
+	 */
+	static FileContentInfo file(final String name, final byte[] bytes)
+	{
+		return FileContentInfo.builder().name(name).content(bytes).build();
 	}
 
 	/** The id of the entry with the number n. */
