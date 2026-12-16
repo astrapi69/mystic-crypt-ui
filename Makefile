@@ -411,7 +411,7 @@ SBOM_INIT := $(CURDIR)/gradle/sbom.init.gradle
 SBOM_PLUGINS := lethenon-plugin wifi-qr-plugin
 SBOM_VERSION := $(shell sed -n 's/^projectVersion=//p' gradle.properties)
 SBOM_FILE := build/distributions/mystic-crypt-ui-$(SBOM_VERSION)-sbom.cdx.json
-SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip' src/main/izpack/install.xml)
+SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip"' src/main/izpack/install.xml | tr -d '"')
 sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
 sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
 	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }

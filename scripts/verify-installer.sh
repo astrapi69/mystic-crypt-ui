@@ -148,7 +148,7 @@ fi
 
 # the menu designer is development tooling, built but not shipped (architecture.md)
 makefile_plugins="$(sed -n 's/^plugins: //p' Makefile | tr ' ' '\n' | sed -n 's/^plugin-\(.*\)$/\1-plugin/p' | grep -vx 'menu-designer-plugin' | sort)"
-install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort -u)"
+install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip"' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort)"
 if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$out/plugins.txt" | sort)"; then
   if [ "$install_plugins" = "$makefile_plugins" ] && [ "$packed" = "$install_plugins" ]; then
     ok plugins "$(printf '%s\n' "$packed" | wc -l) in the pack, the ones install.xml and the Makefile name"
