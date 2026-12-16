@@ -34,6 +34,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.bouncycastle.bcpg.PublicKeyPacket;
 import org.bouncycastle.openpgp.PGPException;
@@ -147,6 +148,31 @@ public final class DevelopmentPluginSigner
 	{
 		List<OpenPGPComponentKey> signingKeys = key.getSigningKeys();
 		return signingKeys.get(signingKeys.size() - 1);
+	}
+
+	/**
+	 * Signs every plugin zip of the plugins directory with a new key and trusts that key in the
+	 * directory that holds the plugins directory, the way the host reads it: the helper of the
+	 * tests that put plugin zips on disk themselves
+	 *
+	 * @param pluginsDirectory
+	 *            the plugins directory, whose parent is the configuration directory
+	 * @throws IOException
+	 *             if a zip cannot be signed or the trust file cannot be written
+	 */
+	public static void signAndTrustAllIn(final Path pluginsDirectory) throws IOException
+	{
+		DevelopmentPluginSigner signer = withNewKey();
+		try (Stream<Path> files = Files.list(pluginsDirectory))
+		{
+			for (Path zip : files.filter(file -> file.getFileName().toString().endsWith(".zip"))
+				.toList())
+			{
+				signer.sign(zip);
+			}
+		}
+		DevelopmentTrustFile.write(pluginsDirectory.toAbsolutePath().getParent(),
+			List.of(signer.trustedKey()));
 	}
 
 	/**

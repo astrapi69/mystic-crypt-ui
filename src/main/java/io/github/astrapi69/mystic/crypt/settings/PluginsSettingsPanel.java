@@ -45,7 +45,9 @@ import org.pf4j.PluginWrapper;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.InvalidPluginZipException;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipInstallation;
+import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 
 /**
  * The "Plugins" tab of the settings dialog: lists the installed pf4j plugins with their id, version
@@ -69,7 +71,7 @@ public class PluginsSettingsPanel extends JPanel
 		this.pluginManager = pluginManager;
 		this.onPluginsChanged = onPluginsChanged;
 
-		this.tableModel = new PluginTableModel(pluginManager.getPlugins());
+		this.tableModel = new PluginTableModel(pluginManager.getPlugins(), reportOf(pluginManager));
 		this.pluginTable = new JTable(tableModel);
 		this.pluginTable.setName("tblPlugins");
 		this.pluginTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -288,62 +290,174 @@ public class PluginsSettingsPanel extends JPanel
 	/** Re-reads the plugin list from the plugin manager into the table */
 	public void refresh()
 	{
-		tableModel.setPlugins(pluginManager.getPlugins());
+		tableModel.setPlugins(pluginManager.getPlugins(), reportOf(pluginManager));
 	}
 
-	/** The table model over the plugin manager's plugins */
+	/**
+	 * What the check at the start made of the plugins directory, for a manager that made one;
+	 * another manager has no report, and its plugins show no trust
+	 */
+	private static PluginStartReport reportOf(final PluginManager pluginManager)
+	{
+		return pluginManager instanceof VerifiedPluginManager verified
+			? verified.report()
+			: PluginStartReport.NOT_CHECKED;
+	}
+
+	/**
+	 * The table model over the plugin manager's plugins, followed by what the check at the start
+	 * did not load: a zip that did not pass and a directory no verified zip stands beside, each
+	 * with its reason (#1093)
+	 */
 	static final class PluginTableModel extends AbstractTableModel
 	{
 		private static final long serialVersionUID = 1L;
 		private static final String[] COLUMNS = { "Plugin", "Version", "State" };
+		private static final int TRUST_COLUMN = 3;
 
 		private transient List<PluginWrapper> plugins;
+		private transient PluginStartReport report;
 
 		PluginTableModel(List<PluginWrapper> plugins)
 		{
+			this(plugins, PluginStartReport.NOT_CHECKED);
+		}
+
+		PluginTableModel(List<PluginWrapper> plugins, PluginStartReport report)
+		{
 			this.plugins = plugins;
+			this.report = report;
+		}
+
+		void setPlugins(List<PluginWrapper> plugins, PluginStartReport report)
+		{
+			this.plugins = plugins;
+			this.report = report;
+			fireTableDataChanged();
 		}
 
 		void setPlugins(List<PluginWrapper> plugins)
 		{
-			this.plugins = plugins;
-			fireTableDataChanged();
+			setPlugins(plugins, report);
 		}
 
+		/** The plugin of a row, null for a row that names what was not loaded */
 		PluginWrapper getPluginAt(int row)
 		{
-			return plugins.get(row);
+			return row < plugins.size() ? plugins.get(row) : null;
 		}
 
 		@Override
 		public int getRowCount()
 		{
-			return plugins.size();
+			return plugins.size() + report.notLoaded().size() + report.refusedDirectories().size();
 		}
 
 		@Override
 		public int getColumnCount()
 		{
-			return COLUMNS.length;
+			return COLUMNS.length + 1;
 		}
 
 		@Override
 		public String getColumnName(int column)
 		{
-			return COLUMNS[column];
+			return column == TRUST_COLUMN
+				? Messages.getString("settings.plugins.column.trust", "Trust")
+				: COLUMNS[column];
 		}
 
 		@Override
 		public Object getValueAt(int rowIndex, int columnIndex)
 		{
-			PluginWrapper wrapper = plugins.get(rowIndex);
+			if (rowIndex < plugins.size())
+			{
+				return loadedPluginValue(plugins.get(rowIndex), columnIndex);
+			}
+			int notLoadedIndex = rowIndex - plugins.size();
+			List<PluginStartReport.ZipStatus> notLoaded = report.notLoaded();
+			if (notLoadedIndex < notLoaded.size())
+			{
+				return notLoadedZipValue(notLoaded.get(notLoadedIndex), columnIndex);
+			}
+			return refusedDirectoryValue(
+				report.refusedDirectories().get(notLoadedIndex - notLoaded.size()), columnIndex);
+		}
+
+		private Object loadedPluginValue(PluginWrapper wrapper, int columnIndex)
+		{
 			PluginState state = wrapper.getPluginState();
 			return switch (columnIndex)
 			{
 				case 0 -> wrapper.getPluginId();
 				case 1 -> wrapper.getDescriptor().getVersion();
 				case 2 -> state == null ? "" : state.toString();
+				case TRUST_COLUMN -> trustOf(wrapper);
 				default -> "";
+			};
+		}
+
+		private String trustOf(PluginWrapper wrapper)
+		{
+			return report.statusOfDirectory(wrapper.getPluginPath())
+				.map(status -> status.standing() == PluginStartReport.Standing.INSTALLED_BY_USER
+					? Messages.getString("settings.plugins.trust.installed.by.user",
+						"unsigned, installed by you")
+					: Messages.getString("settings.plugins.trust.signed", "signed"))
+				.orElse("");
+		}
+
+		private static Object notLoadedZipValue(PluginStartReport.ZipStatus status, int columnIndex)
+		{
+			String name = status.zip().getFileName().toString();
+			return switch (columnIndex)
+			{
+				case 0 -> name;
+				case 2 -> Messages.getString("settings.plugins.state.not.loaded", "not loaded");
+				case TRUST_COLUMN -> reasonText(status.reason());
+				default -> "";
+			};
+		}
+
+		private static Object refusedDirectoryValue(Path directory, int columnIndex)
+		{
+			return switch (columnIndex)
+			{
+				case 0 -> directory.getFileName().toString();
+				case 2 -> Messages.getString("settings.plugins.state.not.loaded", "not loaded");
+				case TRUST_COLUMN -> Messages.getString("settings.plugins.refused.directory",
+					"folder without a verified zip");
+				default -> "";
+			};
+		}
+
+		/** The localized reason a zip is not loaded, found by the reason's name */
+		static String reasonText(PluginStartReport.Reason reason)
+		{
+			return switch (reason)
+			{
+				case NO_SIGNATURE_FILE -> Messages.getString(
+					"settings.plugins.refused.no.signature.file",
+					"no signature file beside the zip");
+				case SIGNATURE_NOT_VALID -> Messages.getString(
+					"settings.plugins.refused.signature.not.valid",
+					"the signature does not fit this zip or is by a key that is not trusted");
+				case SIGNING_KEY_NOT_PINNED -> Messages.getString(
+					"settings.plugins.refused.signing.key.not.pinned",
+					"signed by a key that is not the plugin signing key");
+				case CANNOT_BE_CHECKED -> Messages.getString(
+					"settings.plugins.refused.cannot.be.checked",
+					"could not be checked: no trusted key, or an unreadable signature");
+				case UNREADABLE -> Messages.getString("settings.plugins.refused.unreadable",
+					"could not be read");
+				case NOT_UNPACKED -> Messages.getString("settings.plugins.refused.not.unpacked",
+					"could not be unpacked");
+				case UNSAFE_DIRECTORY -> Messages.getString(
+					"settings.plugins.refused.unsafe.directory",
+					"its folder is or holds a link, so it was changed after it was unpacked");
+				case NAME_CLASH -> Messages.getString("settings.plugins.refused.name.clash",
+					"its name collides with that of another plugin zip");
+				case NONE -> "";
 			};
 		}
 	}

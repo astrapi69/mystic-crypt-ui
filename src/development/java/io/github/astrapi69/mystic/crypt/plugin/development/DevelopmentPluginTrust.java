@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.development;
 
 import java.nio.file.Path;
 
+import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
 import io.github.astrapi69.mystic.crypt.plugin.PluginTrustContribution;
 import io.github.astrapi69.mystic.crypt.plugin.PluginTrustSet;
 
@@ -44,11 +45,7 @@ public final class DevelopmentPluginTrust implements PluginTrustContribution
 	@Override
 	public PluginTrustSet trustFor(final Path pluginsDirectory)
 	{
-		Path configurationDirectory = pluginsDirectory.toAbsolutePath().getParent();
-		if (configurationDirectory == null)
-		{
-			return PluginTrustSet.EMPTY;
-		}
-		return new PluginTrustSet(DevelopmentTrustFile.read(configurationDirectory));
+		return new PluginTrustSet(
+			DevelopmentTrustFile.read(PluginTrust.configurationDirectoryOf(pluginsDirectory)));
 	}
 }

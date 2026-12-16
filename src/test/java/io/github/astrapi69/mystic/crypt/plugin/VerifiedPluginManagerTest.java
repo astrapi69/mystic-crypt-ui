@@ -1,0 +1,108 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2015 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.plugin;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.pf4j.PluginWrapper;
+
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+
+/**
+ * The plugin manager of the application with the real pf4j (#1093): it loads what the check found
+ * loadable and nothing else, and a manager nobody checked loads nothing
+ */
+class VerifiedPluginManagerTest
+{
+
+	@TempDir
+	Path configuration;
+
+	@Test
+	@DisplayName("after the check the manager loads the signed zip's plugin and not the unsigned zip's")
+	void loadPlugins_afterTheCheck_loadsOnlyWhatPassed() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipOf(plugins, "signed-plugin", "a"));
+		PluginZipFixtures.zipOf(plugins, "unsigned-plugin", "b");
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		assertEquals(List.of("signed-plugin"),
+			manager.getPlugins().stream().map(PluginWrapper::getPluginId).toList());
+		assertTrue(manager.report()
+			.statusOfDirectory(manager.getPlugin("signed-plugin").getPluginPath()).isPresent());
+		assertTrue(Files.notExists(plugins.resolve("unsigned-plugin-1.0.0")),
+			"pf4j's own unpacking of every zip is not in this manager's repository");
+	}
+
+	@Test
+	@DisplayName("a manager whose check never ran loads nothing, though a signed zip and a directory lie there")
+	void loadPlugins_withoutTheCheck_loadsNothing() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipOf(plugins, "signed-plugin", "a"));
+		PluginStartCheck.run(plugins, PluginTrustSet.of(signer.trustedKey()),
+			PluginZipConsent.in(configuration));
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+
+		manager.loadPlugins();
+
+		assertEquals(List.of(), manager.getPlugins());
+	}
+
+	@Test
+	@DisplayName("a loose directory with a plugin in it is not loaded, nor is a jar")
+	void loadPlugins_looseDirectoryAndJar_areNotLoaded() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		Path loose = Files.createDirectories(plugins.resolve("loose-plugin-1.0.0"));
+		Files.writeString(loose.resolve("plugin.properties"),
+			"plugin.id=loose-plugin\nplugin.version=1.0.0\n");
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(DevelopmentPluginSigner.withNewKey().trustedKey()),
+			PluginZipConsent.in(configuration));
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		assertEquals(List.of(), manager.getPlugins());
+		assertEquals(List.of(loose), manager.report().refusedDirectories());
+	}
+}

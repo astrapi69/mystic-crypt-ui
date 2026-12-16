@@ -68,6 +68,7 @@ import io.github.astrapi69.mystic.crypt.StartMysticCryptApplication;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.ArgSpec;
 import picocli.CommandLine.Model.OptionSpec;
@@ -156,6 +157,7 @@ class CommandLineStandardErrorTest
 		{
 			Files.copy(zip, pluginsDirectory.resolve(zip.getFileName()));
 		}
+		DevelopmentPluginSigner.signAndTrustAllIn(pluginsDirectory);
 		Files.writeString(inputs.resolve("plain.txt"), "a file to work on\n");
 		writeRsaPrivateKeyAsDer();
 		Path gnupgHome = Files.createDirectories(inputs.resolve("gnupg"));
@@ -282,7 +284,9 @@ class CommandLineStandardErrorTest
 	@Test
 	void aPluginsWarningStillShows(@TempDir Path home, @TempDir Path out) throws Exception
 	{
-		installTheWarningPlugin(Files.createDirectories(home.resolve(PLUGINS_UNDER_HOME)));
+		Path pluginsDirectory = Files.createDirectories(home.resolve(PLUGINS_UNDER_HOME));
+		installTheWarningPlugin(pluginsDirectory);
+		DevelopmentPluginSigner.signAndTrustAllIn(pluginsDirectory);
 
 		Run run = cli(home, false, call("kem", "", "kem"), out);
 
