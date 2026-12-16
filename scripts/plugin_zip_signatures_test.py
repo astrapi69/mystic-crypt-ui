@@ -22,6 +22,7 @@ SCRIPTS = Path(__file__).resolve().parent
 SCRIPT = SCRIPTS / "plugin-zip-signatures.py"
 MAKEFILE = SCRIPTS.parent / "Makefile"
 PLACEHOLDER = "0" * 40
+INSTALL_XML = "<installation>\n{entries}</installation>\n"
 
 
 def gpg(home, *arguments):
@@ -55,6 +56,14 @@ class PluginZipSignaturesTest(unittest.TestCase):
         cls.pins.write_text(f'release_key="{cls.primary}"\nplugin_subkey="{cls.plugin_subkey}"\n')
         cls.placeholder_pins = cls.directory / "placeholder-pins.sh"
         cls.placeholder_pins.write_text(f'release_key="{cls.primary}"\nplugin_subkey="{PLACEHOLDER}"\n')
+        cls.install_xml = cls.directory / "install.xml"
+        cls.install_xml.write_text(INSTALL_XML.format(entries=cls.entries("a", "b", "c")))
+
+    @staticmethod
+    def entries(*names):
+        return "".join(f'<singlefile src="../plugins/{name}-plugin/build/plugin-dist/{name}-plugin-1.0.0.zip" '
+                       f'target="x" />\n<singlefile src="../plugins/{name}-plugin/build/plugin-dist/'
+                       f'{name}-plugin-1.0.0.zip.asc" target="x.asc" />\n' for name in names)
 
     @classmethod
     def tearDownClass(cls):
@@ -74,11 +83,12 @@ class PluginZipSignaturesTest(unittest.TestCase):
                               env={**os.environ, "GNUPGHOME": str(self.home)})
 
     def sign(self, *zips, pins=None):
-        return self.script("sign", "--pins", str(pins or self.pins), *map(str, zips or self.zips))
+        return self.script("sign", "--pins", str(pins or self.pins), "--install-xml", str(self.install_xml),
+                           *map(str, zips or self.zips))
 
     def check(self, *zips, pins=None):
         return self.script("check", "--pins", str(pins or self.pins), "--key-file", str(self.key_file),
-                           *map(str, zips or self.zips))
+                           "--install-xml", str(self.install_xml), *map(str, zips or self.zips))
 
     def sign_by(self, zipped, key):
         gpg(self.home, "--yes", "--armor", "--detach-sign", "--local-user", key + "!", "--output", str(zipped) + ".asc",
@@ -110,6 +120,28 @@ class PluginZipSignaturesTest(unittest.TestCase):
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("missing-plugin-1.0.0.zip", run.stderr)
+
+    def test_sign_isRefused_whenInstallXmlNamesAZipTheCallDoesNotList(self):
+        self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c", "d-SNAPSHOT")))
+        try:
+            run = self.sign()
+        finally:
+            self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("install.xml names 4 plugin zips", run.stderr)
+        self.assertEqual([], [path for path in self.work.iterdir() if path.name.endswith(".asc")])
+
+    def test_check_isRefused_whenInstallXmlNamesAZipTheCallDoesNotList(self):
+        self.sign()
+        self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c", "d-SNAPSHOT")))
+        try:
+            run = self.check()
+        finally:
+            self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("install.xml names 4 plugin zips", run.stderr)
 
     def test_pins_areRefused_inTheRepositorysOwnScript_untilTheSubkeyIsSet(self):
         run = self.script("pins")

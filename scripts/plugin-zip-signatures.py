@@ -26,8 +26,10 @@ import sys
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 PINS = os.path.join(SCRIPTS, "verify-installer.sh")
 PLACEHOLDER = "0" * 40
-USAGE = ("usage: plugin-zip-signatures.py pins [--pins <file>] | sign [--pins <file>] <zip>... "
-         "| check [--pins <file>] [--key-file <file>] <zip>...")
+INSTALL_XML = os.path.join(os.path.dirname(SCRIPTS), "src", "main", "izpack", "install.xml")
+ZIP_ENTRY = re.compile(r'<singlefile\s+src="[^"]*\.zip"')
+USAGE = ("usage: plugin-zip-signatures.py pins [--pins <file>] | sign [--pins <file>] [--install-xml <file>] <zip>... "
+         "| check [--pins <file>] [--key-file <file>] [--install-xml <file>] <zip>...")
 
 
 def pinned(text, name):
@@ -50,6 +52,19 @@ def pins_of(path):
         sys.exit(f"plugin-zip-signatures: the plugin signing subkey is not set in {path}: make it, publish it and "
                  "write its fingerprint there first")
     return release, subkey
+
+
+def every_zip_is_listed(install_xml, zips):
+    """Exits unless the installer definition names exactly as many plugin zips as the call lists. The list comes from a
+    pattern over the zip names, so an entry of another name shape would otherwise be neither signed nor checked"""
+    try:
+        with open(install_xml, encoding="utf-8") as source:
+            named = len(ZIP_ENTRY.findall(source.read()))
+    except OSError as error:
+        sys.exit(f"plugin-zip-signatures: the installer definition cannot be read: {error}")
+    if named != len(zips):
+        sys.exit(f"plugin-zip-signatures: install.xml names {named} plugin zips, but {len(zips)} were listed to "
+                 "sign or check: an entry whose name the list's pattern does not match would ship unchecked")
 
 
 def options_of(arguments, allowed):
@@ -102,7 +117,8 @@ def main(arguments):
     if not arguments or arguments[0] not in ("pins", "sign", "check"):
         sys.exit(USAGE)
     command = arguments[0]
-    options, zips = options_of(arguments[1:], ("--pins", "--key-file") if command == "check" else ("--pins",))
+    options, zips = options_of(arguments[1:], ("--pins", "--key-file", "--install-xml") if command == "check"
+                            else ("--pins", "--install-xml"))
     release, subkey = pins_of(options.get("--pins", PINS))
     if command == "pins":
         if zips:
@@ -111,6 +127,7 @@ def main(arguments):
         return
     if not zips:
         sys.exit("plugin-zip-signatures: no plugin zip given, so there is nothing to " + command)
+    every_zip_is_listed(options.get("--install-xml", INSTALL_XML), zips)
     if command == "sign":
         sign(subkey, zips)
     else:

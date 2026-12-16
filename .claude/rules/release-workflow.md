@@ -139,22 +139,30 @@ Prompt triggers: "release new version", "new release".
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **the maintainer signs the plugin zips before the installer is built**, with the plugin signing
-     subkey (#1093); only he does, no agent touches the key. In the clean worktree of the next bullet,
-     on the signing machine, from a normal terminal:
+     subkey (#1093); only he does, no agent touches the key. In the clean worktree of the next bullet, on
+     the gated commit, on the signing machine, from a normal terminal:
      `make without-slot TARGET=sign-plugin-zips PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`.
-     It builds the shipped plugin zips (the ones `install.xml` names) without the tests the gate ran
-     there, and writes a `<zip>.asc` beside each with
+     It builds every internal plugin (`make plugins`, the menu designer too, which the installer does not
+     ship) without the tests the gate ran there, and writes a `<zip>.asc`, an existing one overwritten,
+     beside each zip `install.xml` names with
      `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`, the fingerprint being
      `plugin_subkey` in `scripts/verify-installer.sh`, the one place it is pinned (never retyped);
      the `!` makes gpg sign with exactly that subkey, as for the installer below. While `plugin_subkey`
      is the all-zero placeholder, which it is until that subkey exists and its fingerprint is
-     written there, the target refuses before it builds anything. `make izpack-installer` and
+     written there, the target refuses before it builds anything. The plugin subkey has to be on
+     keys.openpgp.org, on the release key, before the installer is packed: the check below fetches the key
+     from there, and verify-installer always does (it has no `KEY_FILE`). `make izpack-installer` and
      `make izpack-installer-signed` then build no plugin zip: they pack the signed ones as they are, and
      stop first (`make check-plugin-zip-signatures`) unless every shipped zip has a `.asc` that is a good
      signature by exactly that subkey of the release key, as `scripts/release-signature.py --subkey`
-     checks it with the key from keys.openpgp.org (`KEY_FILE=<public key>` names a file instead). A plugin
+     checks it with the key from keys.openpgp.org (`KEY_FILE=<public key>` names a file instead, for the
+     packing check offline only). The list of zips is a pattern over the names in `install.xml`, so
+     both targets also refuse when `install.xml` names a plugin zip the list does not match. A plugin
      zip built again after it was signed is signed again, since the signature covers its bytes; the
-     check, not the build, catches a zip that changed. verify-installer checks the same on the zips
+     check, not the build, catches a zip that changed. From `sign-plugin-zips` to the draft release no
+     other target that builds plugins runs in that worktree (`plugins`, `plugins-install`, `build-full`,
+     `test-e2e`, `bump-check`, `build-with-plugins`, `run`, `run-isolated`): each would rebuild the
+     zips under their signatures, and the packing would then refuse. verify-installer checks the same on the zips
      inside the installer ("plugin signatures"), together with "release version" and "development code".
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
      `git rev-parse HEAD` is the `headSha` of the four gate runs above (gradle.yml, e2e.yml, reproducible-build.yml and host-platforms.yml; the smoke run of the draft follows and checks the same commit), without the tests the gate ran
@@ -263,7 +271,9 @@ Prompt triggers: "release new version", "new release".
      its summary equal to the local installer's. A red smoke run is a gate run (Troubleshooting). A rebuilt
      installer needs all six files replaced with `gh release upload RELEASE-X.Y.Z --clobber`, since
      `make izpack-installer` also writes a new SBOM, which is signed again, as are the installer's checksums
-     and signature; then verify-installer, the smoke and the hand look run again on the new files. The summary and the run id go with the release's evidence.
+     and signature; then verify-installer, the smoke and the hand look run again on the new files. A rebuilt
+     installer packs the same signed plugin zips; a plugin zip that was rebuilt needs `sign-plugin-zips`
+     again, then a new installer, checksums, signatures and SBOM. The summary and the run id go with the release's evidence.
    - **a hotfix of a release without this workflow** (8.18 and earlier: `git ls-tree -r RELEASE-8.18 --
      .github/workflows/release-smoke.yml gradle/release-smoke.gradle` lists neither, measured 2026-12-16)
      has no automated smoke, since a hotfix branch runs the workflow files of the release it was cut from.

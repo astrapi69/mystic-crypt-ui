@@ -850,7 +850,8 @@ The `../` in `src` is relative to the izpack base directory, which is the build 
 (`baseDir = file("$buildDirectory")` in `gradle/izpack.gradle`), so it points back at the repository
 root. The zips must exist, signed, before izpack runs: `make plugins` builds them and
 `make sign-plugin-zips` signs them, and `make izpack-installer` checks the signatures and builds
-no zip; a missing file or signature fails the installer build.
+no zip. A missing zip or `.asc` makes `check-plugin-zip-signatures` refuse before Gradle runs; a
+missing `.asc` entry in `install.xml` is caught only by `verify-installer`.
 
 The release checklist requires that the plugin set in `install.xml` matches the Makefile `plugins:`
 list, so these two are edited together.
