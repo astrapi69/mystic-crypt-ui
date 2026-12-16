@@ -40,6 +40,15 @@ whitespace around a pattern is not part of it.
   id, or to link its repository's list of advisories (https://github.com/OWNER/REPO/security/advisories,
   which carries no id, unlike the advisory's own page), and that one of the family's own that is not
   published is neither named nor hinted at.
+- An id named by the full advisory URL, https://github.com/OWNER/REPO/security/advisories/ID, is asked of
+  that one repository only (repos/OWNER/REPO/security-advisories/ID), since the URL names the one
+  repository that can know the advisory: it passes when the answer's state is published or withdrawn,
+  a third party's included (issue #1304). Nothing else is asked for it, and it is refused for a 404, a
+  draft or any other state, a failed call, and a URL that is not exactly that shape with an owner and a
+  repository name as GitHub allows them (http, an extra path segment, a name with other characters, a
+  repository of . or ..); such a malformed URL is not asked at all, and its id is not asked bare either.
+  Only the state is read, never the advisory's content. A bare id keeps the endpoints above. An id named
+  bare and as a URL, or by the URLs of two repositories, passes only when every one of them passes.
 - An id that is not published passes where the text goes to a private repository, and only there (the
   maintainer's decision of 2026-12-07): for a push the repository of the remote URL, for a call the
   repository it names itself (gh --repo, a repos/OWNER/REPO endpoint of gh api, the owner and repo of
@@ -91,7 +100,16 @@ BLOCK = 2
 
 ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
 ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed"}
-HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
+# an advisory's own page, read loosely so that a malformed one is found and refused rather than missed
+ADVISORY_URL = re.compile(r"\b(?P<scheme>https?)://github\.com/(?P<path>\S*?)/security/advisories/"
+                          r"(?P<id>GHSA(?:-[0-9a-z]{4}){3})\b", re.IGNORECASE)
+# the names GitHub allows: an owner of 1 to 39 letters, digits and inner hyphens, a repository of 1 to 100
+# letters, digits, hyphens, underscores and dots
+REPOSITORY_PATH = re.compile(r"(?P<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)/"
+                             r"(?P<name>[A-Za-z0-9._-]{1,100})")
+MALFORMED_URL = ("named by a malformed advisory URL: it must be https://github.com/OWNER/REPO/security/advisories/ID "
+                 "with an owner and a repository name as GitHub allows them")
+HTTP_STATUS =re.compile(r"\(HTTP (\d{3})\)")
 GH_LOGGED_OUT = 4
 GH_TIMEOUT = 20
 GITHUB = "github.com"
@@ -233,18 +251,20 @@ def state_refusal(advisory, global_database):
 
 
 class Advisories:
-    """Why each advisory id may not be published, None where it may, asked of gh once per id and run"""
+    """Why each advisory id may not be published, None where it may, asked of gh once per id and run, and
+    once per repository for an id named by an advisory URL"""
 
     def __init__(self):
         self.refusals = {}
 
     def __len__(self):
-        return len(self.refusals)
+        return len({advisory_id for _, advisory_id in self.refusals})
 
-    def refusal(self, advisory_id):
-        key = canonical(advisory_id)
+    def refusal(self, advisory_id, repository=None):
+        """repository is the owner/name of the advisory URL that names the id, None for a bare id"""
+        key = (repository.lower() if repository else None, canonical(advisory_id))
         if key not in self.refusals:
-            self.refusals[key] = asked(key)
+            self.refusals[key] = asked(key[1]) if repository is None else asked_in(repository, key[1])
         return self.refusals[key]
 
 
@@ -273,6 +293,51 @@ def asked(advisory_id):
             "the global database does not hold is unknown here too: name it without its id, or link the list "
             "https://github.com/OWNER/REPO/security/advisories rather than the advisory's own page, whose address "
             "carries the id; one of the family's own that is not published is neither named nor hinted at")
+
+
+def asked_in(repository, advisory_id):
+    """Why an advisory named by the URL of its repository cannot pass, None where it may. Only that repository
+    is asked, since the URL names the one repository that can know the advisory, and nothing else rescues an
+    id it does not know: a 404, an error and a state other than published or withdrawn all refuse"""
+    try:
+        advisory = gh_get(f"repos/{repository}/security-advisories/{advisory_id}")
+    except Unanswered as unanswered:
+        return f"cannot be asked: {unanswered}"
+    if advisory is None:
+        return "unknown to the repository its URL names"
+    return state_refusal(advisory, False)
+
+
+def advisory_references(text):
+    """(references, malformed) of a text: references are (owner/name or None, canonical id) of every advisory
+    id in it, None for a bare id; malformed counts the advisory URLs that name no valid repository. An id
+    inside a URL is read from the URL only, so a malformed URL is refused and not rescued by asking for its
+    id bare, while an id that also stands bare elsewhere in the text is a reference of its own"""
+    references = {}
+    malformed = 0
+    inside = []
+    for match in ADVISORY_URL.finditer(text):
+        inside.append(match.span("id"))
+        repository = advisory_url_repository(match)
+        if repository is None:
+            malformed += 1
+        else:
+            references[(repository, canonical(match.group("id")))] = None
+    for match in ADVISORY_ID.finditer(text):
+        if match.span() not in inside:
+            references[(None, canonical(match.group()))] = None
+    return list(references), malformed
+
+
+def advisory_url_repository(match):
+    """owner/name of the repository a matched advisory URL names, None where the URL is not exactly
+    https://github.com/OWNER/REPO/security/advisories/ID with names GitHub allows"""
+    if match.group("scheme").lower() != "https":
+        return None
+    path = REPOSITORY_PATH.fullmatch(match.group("path"))
+    if path is None or path.group("name") in (".", ".."):
+        return None
+    return f"{path.group('owner')}/{path.group('name')}"
 
 
 def named_repository(spec):
@@ -355,8 +420,11 @@ class Checker:
     def line(self, where, number, text):
         findings = [f"{where} line {number}: pattern on line {list_line} of the list"
                     for list_line, pattern in self.patterns if pattern.search(text)]
-        for advisory_id in dict.fromkeys(canonical(found) for found in ADVISORY_ID.findall(text)):
-            reason = self.advisories.refusal(advisory_id)
+        references, malformed = advisory_references(text)
+        if malformed:
+            findings.append(f"{where} line {number}: an advisory id, {MALFORMED_URL}")
+        for repository, advisory_id in references:
+            reason = self.advisories.refusal(advisory_id, repository)
             if reason:
                 reason = self.unpublished(advisory_id, reason)
             if reason:
