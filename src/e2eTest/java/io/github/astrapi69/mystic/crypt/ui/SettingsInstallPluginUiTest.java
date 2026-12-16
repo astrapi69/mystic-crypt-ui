@@ -28,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.JFileChooser;
@@ -59,6 +61,11 @@ class SettingsInstallPluginUiTest extends AbstractUiTest
 	{
 		TestPrerequisites.requireBuiltPluginZip(OBFUSCATION_ZIP);
 
+		Path chosenZip = Files.createDirectories(tempHome.toPath().resolve("chosen"))
+			.resolve(OBFUSCATION_ZIP.getFileName());
+		Files.copy(OBFUSCATION_ZIP, chosenZip);
+		signWithTheThrowawayKey(chosenZip);
+
 		File databaseFile = new File(tempHome, "settings-install-database.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 
@@ -79,7 +86,7 @@ class SettingsInstallPluginUiTest extends AbstractUiTest
 		SwingUtilities.invokeLater(() -> settings.button("btnInstallPlugin").target().doClick());
 		JFileChooser fileChooser = JFileChooserFinder.findFileChooser()
 			.withTimeout(10, TimeUnit.SECONDS).using(robot).target();
-		File zip = OBFUSCATION_ZIP.toFile().getAbsoluteFile();
+		File zip = chosenZip.toFile().getAbsoluteFile();
 		SwingUtilities.invokeLater(() -> {
 			fileChooser.setSelectedFile(zip);
 			fileChooser.approveSelection();

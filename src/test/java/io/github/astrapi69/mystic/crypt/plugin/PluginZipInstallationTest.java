@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.pf4j.DefaultPluginManager;
 
@@ -146,6 +148,39 @@ class PluginZipInstallationTest
 
 		assertEquals(PluginZipInstallation.Kind.NEW_PLUGIN, PluginZipInstallation
 			.decide(pluginManager, zip, pluginsRoot.resolve(zip.getFileName())).kind());
+	}
+
+	@ParameterizedTest(name = "a zip of version {0} over the loaded 1.0.0 is a downgrade: {1}")
+	@CsvSource({ "0.9.9, true", "0.0.1, true", "1.0.0, false", "1.0.1, false", "2.0.0, false" })
+	@DisplayName("only a zip whose version is lower than the loaded plugin's is a downgrade")
+	void isDowngrade_comparesTheVersionOfTheZipWithTheLoadedOne(final String version,
+		final boolean downgrade) throws Exception
+	{
+		Path zip = writeZip(chosen.resolve(INSTALLED), "demo-plugin", version);
+		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager, zip,
+			pluginsRoot.resolve(INSTALLED));
+
+		assertEquals(downgrade, PluginZipInstallation.isDowngrade(pluginManager, decision, zip));
+	}
+
+	@Test
+	@DisplayName("the zip of a plugin that is not loaded is never a downgrade, whatever its version")
+	void isDowngrade_newPlugin_isNeverOne() throws Exception
+	{
+		Path zip = writeZip(chosen.resolve("new-plugin-0.0.1.zip"), "new-plugin", "0.0.1");
+		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager, zip,
+			pluginsRoot.resolve(zip.getFileName()));
+
+		assertFalse(PluginZipInstallation.isDowngrade(pluginManager, decision, zip));
+	}
+
+	@Test
+	@DisplayName("the version of a plugin zip is the one its descriptor names")
+	void pluginVersionOf_isTheDescriptorsVersion() throws Exception
+	{
+		Path zip = writeZip(chosen.resolve("v-plugin-1.2.3.zip"), "v-plugin", "1.2.3");
+
+		assertEquals("1.2.3", PluginArchives.pluginVersionOf(zip));
 	}
 
 	static Path writeZip(final Path zip, final String pluginId, final String version)

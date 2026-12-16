@@ -68,6 +68,23 @@ class PluginsSettingsPanelTrustTest
 	}
 
 	@Test
+	@DisplayName("the detail of a refusal is in the row, after the reason, so a failed signature says why")
+	void notLoadedZip_showsTheDetailOfTheRefusalAfterTheReason()
+	{
+		PluginStartReport report = new PluginStartReport(
+			List.of(new ZipStatus(ZIP, Standing.NOT_LOADED, Reason.SIGNATURE_NOT_VALID,
+				"the signature was made by key 0A1B, which is not pinned", "", "")),
+			List.of(), List.of());
+
+		PluginTableModel model = new PluginTableModel(List.of(), report);
+
+		assertEquals(
+			"the signature does not fit this zip or is by a key that is not trusted"
+				+ " (the signature was made by key 0A1B, which is not pinned)",
+			model.getValueAt(0, 3));
+	}
+
+	@Test
 	@DisplayName("a directory without a verified zip is a row of its own")
 	void refusedDirectory_isARow()
 	{

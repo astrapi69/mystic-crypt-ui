@@ -298,4 +298,33 @@ class PluginZipConsentTest
 	{
 		return String.format("%064x", number);
 	}
+
+	@Test
+	@DisplayName("withdraw takes back one acceptance and leaves the others")
+	void withdraw_removesOnlyThatEntry() throws Exception
+	{
+		PluginZipConsent consent = PluginZipConsent.in(directory);
+		String kept = "a".repeat(64);
+		String taken = "b".repeat(64);
+		consent.accept(kept);
+		consent.accept(taken);
+
+		consent.withdraw(taken);
+
+		assertTrue(consent.isAccepted(kept));
+		assertFalse(consent.isAccepted(taken));
+	}
+
+	@Test
+	@DisplayName("withdrawing what was never accepted changes nothing")
+	void withdraw_unknownEntry_changesNothing() throws Exception
+	{
+		PluginZipConsent consent = PluginZipConsent.in(directory);
+		String kept = "a".repeat(64);
+		consent.accept(kept);
+
+		consent.withdraw("c".repeat(64));
+
+		assertTrue(consent.isAccepted(kept));
+	}
 }

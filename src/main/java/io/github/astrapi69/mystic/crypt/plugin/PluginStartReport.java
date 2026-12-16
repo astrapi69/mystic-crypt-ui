@@ -25,6 +25,8 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -187,5 +189,46 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	public List<ZipStatus> notLoaded()
 	{
 		return zips.stream().filter(status -> !status.loaded()).toList();
+	}
+
+	/**
+	 * Whether the plugin manager may load from the directory
+	 *
+	 * @param directory
+	 *            a plugin directory
+	 * @return true when the directory is one of the {@link #loadableDirectories()}
+	 */
+	public boolean isLoadable(final Path directory)
+	{
+		Path wanted = directory.toAbsolutePath().normalize();
+		return loadableDirectories.stream()
+			.anyMatch(loadable -> loadable.toAbsolutePath().normalize().equals(wanted));
+	}
+
+	/**
+	 * This report with the status of one zip put in the place of the status of the same zip, or
+	 * added: what an install made of the zip it was handed
+	 *
+	 * @param status
+	 *            the status of the zip
+	 * @return the new report
+	 */
+	public PluginStartReport with(final ZipStatus status)
+	{
+		Path zip = status.zip().toAbsolutePath().normalize();
+		Path directory = PluginArchives.directoryOf(zip);
+		List<ZipStatus> statuses = new ArrayList<>(zips.stream()
+			.filter(other -> !other.zip().toAbsolutePath().normalize().equals(zip)).toList());
+		statuses.add(status);
+		statuses.sort(Comparator.comparing(ZipStatus::zip));
+		List<Path> loadable = new ArrayList<>(loadableDirectories.stream()
+			.filter(other -> !other.toAbsolutePath().normalize().equals(directory)).toList());
+		if (status.loaded())
+		{
+			loadable.add(PluginArchives.directoryOf(status.zip()));
+		}
+		List<Path> refused = refusedDirectories.stream()
+			.filter(other -> !other.toAbsolutePath().normalize().equals(directory)).toList();
+		return new PluginStartReport(statuses, loadable, refused);
 	}
 }
