@@ -215,7 +215,7 @@ Prompt triggers: "release new version", "new release".
    - **the automated release smoke runs against that draft**, in GitHub Actions (AG-021):
      `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, `<ref>` the
      branch of the gate runs, `<headSha>` the full commit of the gate runs, which is the commit to be tagged;
-     the run fails when its checkout is another commit. Its job `fetch` (the only one with `contents: write`,
+     the input `commit` is required, and the run fails when its checkout is another commit. Its job `fetch` (the only one with `contents: write`,
      which reading a draft needs, and with no project code in it) downloads the installer, `.sha256`,
      `.sha512` and `.asc` of the draft, passes `sha256sum -c` and `sha512sum -c` and hands them on as an
      artifact kept one day; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey

@@ -30,10 +30,9 @@ on:
         required: false
         default: ''
       commit:
-        description: 'The full 40-character commit the gate runs built and that will be tagged; the harness is checked out from --ref and has to be that commit. Empty: not checked'
+        description: 'The full 40-character commit the gate runs built and that will be tagged; the harness is checked out from --ref and has to be that commit'
         type: string
-        required: false
-        default: ''
+        required: true
 
 permissions:
   contents: read
@@ -76,11 +75,11 @@ jobs:
               exit 1
             fi
           fi
-          if [ -n "$COMMIT" ] && ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo "'$COMMIT' is not a full 40-character commit"
             exit 1
           fi
-          echo "inputs ok: tag $TAG, previous '${PREVIOUS_INPUT:-none}', commit '${COMMIT:-none}'"
+          echo "inputs ok: tag $TAG, previous '${PREVIOUS_INPUT:-none}', commit '$COMMIT'"
       - name: Read the tag and what the release holds
         id: release
         env:
@@ -163,9 +162,7 @@ jobs:
           set -euo pipefail
           built="$(git rev-parse HEAD)"
           echo "the harness was built from $built" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ -z "$COMMIT" ]; then
-            echo "no commit to be tagged was given: the harness commit is not compared" | tee -a "$GITHUB_STEP_SUMMARY"
-          elif ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo "'$COMMIT' is not a full 40-character commit"
             exit 1
           elif [ "$COMMIT" != "$built" ]; then
