@@ -281,6 +281,27 @@ final class ObjectView
 		return array.elements();
 	}
 
+	/**
+	 * Refuses the named members: they are known members of another kind of object, so they are no
+	 * unknown members that decision 14 would keep.
+	 *
+	 * @param what
+	 *            what this object is, for the message
+	 * @param names
+	 *            the members it must not hold
+	 */
+	void refuseMembers(final String what, final String... names)
+	{
+		for (String name : names)
+		{
+			if (members.containsKey(name))
+			{
+				throw new JsonFormatException("the member " + pathOf(name) + " is not allowed in "
+					+ what + " (docs/vault-content-9.0.md, 2.4)");
+			}
+		}
+	}
+
 	JsonValue.JsonObject extensions()
 	{
 		JsonValue value = member("extensions");
@@ -303,11 +324,18 @@ final class ObjectView
 		{
 			if (!known.contains(member.getKey()))
 			{
+				checkKey(member.getKey(), path);
 				checkStrings(member.getValue(), pathOf(member.getKey()));
 				rest.put(member.getKey(), member.getValue());
 			}
 		}
 		return rest;
+	}
+
+	private void checkKey(final String key, final String where)
+	{
+		VaultContentLimits.checkCount(key.length(), limits.maxStringLength(), "maxStringLength",
+			where + "." + key);
 	}
 
 	private void checkStrings(final JsonValue value, final String where)
@@ -327,6 +355,7 @@ final class ObjectView
 			{
 				for (Map.Entry<String, JsonValue> member : object.members().entrySet())
 				{
+					checkKey(member.getKey(), where);
 					checkStrings(member.getValue(), where + "." + member.getKey());
 				}
 			}

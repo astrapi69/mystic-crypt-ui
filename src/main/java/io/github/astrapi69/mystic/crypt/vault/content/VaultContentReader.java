@@ -46,15 +46,10 @@ import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
  * <p>
  * Order of checks (2.7): the document's byte count before it is decoded
  * ({@link #readUtf8(byte[], VaultContentLimits, ContentMinorVersion)}), the string and count limits
- * while a member is read, then the structural rules.
- *
- * <p>
- * TODO(clarify): 2.7 asks for the string limit to be checked when a member is read, while the tree
- * is built. {@link StrictJsonReader} builds the whole tree before this class sees it and has no
- * hook, so the string limit is checked on the finished tree, member by member, before any rule.
- * Assumption: the document's byte limit, which runs before the decoding, bounds what the reader
- * allocates; a limit inside the JSON layer is a change of the merged slice 1 and left to the
- * container slice.
+ * while the tree is built ({@link ContentParseLimits}, through the hook of
+ * {@link StrictJsonReader}), the same limits again member by member on a tree that was not built by
+ * this reader ({@link #read(JsonValue, VaultContentLimits, ContentMinorVersion)}), then the
+ * structural rules.
  */
 public final class VaultContentReader
 {
@@ -81,7 +76,8 @@ public final class VaultContentReader
 	{
 		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
 			"the JSON document");
-		return read(StrictJsonReader.parseUtf8(utf8), limits, minor);
+		return read(StrictJsonReader.parseUtf8(utf8, new ContentParseLimits(limits)), limits,
+			minor);
 	}
 
 	/**
@@ -168,6 +164,7 @@ public final class VaultContentReader
 		for (ObjectView version : view.optionalObjects("history", limits.maxHistoryVersions(),
 			"maxHistoryVersions"))
 		{
+			version.refuseMembers("a history version", "id", "groupId", "lastMoveTime", "history");
 			history.add(readContent(version, limits));
 		}
 		EntryContent content = readContent(view, limits);

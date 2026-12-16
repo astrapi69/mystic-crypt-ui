@@ -62,26 +62,26 @@ class VaultContentLimitsTest
 
 	private static final VaultContentLimits DEFAULTS = VaultContentLimits.STARTING_VALUES;
 
-	private static byte[] bytesOf(final VaultDocument document)
+	static byte[] bytesOf(final VaultDocument document)
 	{
 		return CanonicalJsonWriter.writeUtf8(VaultContentWriter.toJson(document));
 	}
 
-	private static VaultDocument withGroups(final int count)
+	static VaultDocument withGroups(final int count)
 	{
 		List<VaultGroup> groups = new ArrayList<>(List.of(rootGroup()));
 		IntStream.range(0, count - 1).forEach(index -> groups.add(childGroup(1000 + index)));
 		return minimal().toBuilder().groups(groups).build();
 	}
 
-	private static VaultDocument withEntries(final int count)
+	static VaultDocument withEntries(final int count)
 	{
 		List<VaultEntry> entries = IntStream.range(0, count)
 			.mapToObj(index -> entry(1000 + index, content("entry " + index))).toList();
 		return minimal().toBuilder().entries(entries).build();
 	}
 
-	private static VaultDocument withTombstones(final int count)
+	static VaultDocument withTombstones(final int count)
 	{
 		List<Tombstone> tombstones = IntStream.range(0, count)
 			.mapToObj(index -> Tombstone.builder().objectType(Tombstone.ENTRY)
@@ -90,7 +90,7 @@ class VaultContentLimitsTest
 		return minimal().toBuilder().tombstones(tombstones).build();
 	}
 
-	private static VaultDocument withHistory(final int count)
+	static VaultDocument withHistory(final int count)
 	{
 		List<EntryContent> versions = IntStream.range(0, count)
 			.mapToObj(index -> content("version " + index)).toList();
@@ -99,14 +99,14 @@ class VaultContentLimitsTest
 			.build();
 	}
 
-	private static VaultDocument withCustomFields(final int count)
+	static VaultDocument withCustomFields(final int count)
 	{
 		List<CustomField> fields = IntStream.range(0, count)
 			.mapToObj(index -> CustomField.builder().name("name").value("value").build()).toList();
 		return withEntry(content("fields").toBuilder().customFields(fields).build());
 	}
 
-	private static VaultDocument withAttachmentIds(final int count)
+	static VaultDocument withAttachmentIds(final int count)
 	{
 		AttachmentInfo[] attachments = IntStream.range(0, count)
 			.mapToObj(index -> attachment(2000 + index, 1, 9L * index))
@@ -114,7 +114,7 @@ class VaultContentLimitsTest
 		return withAttachments(attachments);
 	}
 
-	private static VaultDocument withApprovedPlugins(final int count)
+	static VaultDocument withApprovedPlugins(final int count)
 	{
 		List<ApprovedPlugin> plugins = IntStream.range(0, count).mapToObj(index -> ApprovedPlugin
 			.builder().pluginId("plugin").version("v" + index).zipSha256("0".repeat(64)).build())
@@ -122,7 +122,7 @@ class VaultContentLimitsTest
 		return minimal().toBuilder().approvedPlugins(plugins).build();
 	}
 
-	private static VaultContentLimits limits(
+	static VaultContentLimits limits(
 		final java.util.function.UnaryOperator<VaultContentLimits.VaultContentLimitsBuilder> change)
 	{
 		return change.apply(DEFAULTS.toBuilder()).build();
