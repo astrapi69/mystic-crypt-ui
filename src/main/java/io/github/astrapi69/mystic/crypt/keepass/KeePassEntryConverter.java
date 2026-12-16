@@ -312,9 +312,13 @@ public final class KeePassEntryConverter
 
 	private static OffsetDateTime expiryTimeOf(final MysticCryptEntryModelBean bean)
 	{
-		if (bean.getPreciseExpiryTime() != null)
+		OffsetDateTime preciseExpiryTime = bean.getPreciseExpiryTime();
+		if (preciseExpiryTime != null && (bean.getExpires() == null || preciseExpiryTime
+			.withOffsetSameInstant(ZoneOffset.UTC).toLocalDate().equals(bean.getExpires())))
 		{
-			return bean.getPreciseExpiryTime();
+			// the exact instant counts only while its day is the day the entry shows: the editor
+			// writes the day alone, so a changed day must win over the imported instant
+			return preciseExpiryTime;
 		}
 		if (bean.getExpires() != null)
 		{

@@ -32,6 +32,11 @@ import io.github.astrapi69.mystic.crypt.panel.signin.SignInType;
 
 public final class ApplicationXmlFileFactory
 {
+
+	/** What a write refuses with when a vault names neither a password nor a key file */
+	static final String UNKNOWN_SIGN_IN_VARIANT = "The sign-in variant of this vault is unknown "
+		+ "(neither a password nor a key file is set), so nothing was written.";
+
 	public static File newApplicationFileWithPrivateKey(MasterPwFileModelBean modelObject)
 	{
 		ApplicationModelBean applicationModelBean = ApplicationModelBean.builder().build();
@@ -60,8 +65,9 @@ public final class ApplicationXmlFileFactory
 	 *
 	 * @param modelObject
 	 *            the new database's file and master key
-	 * @return the written file, or null when the settings choose no master key, so nothing was
-	 *         written
+	 * @return the written file
+	 * @throws IllegalStateException
+	 *             when the settings choose no master key; nothing was written
 	 */
 	public static File newApplicationFile(final MasterPwFileModelBean modelObject)
 	{
@@ -78,7 +84,7 @@ public final class ApplicationXmlFileFactory
 		{
 			return newApplicationFileWithPassword(modelObject);
 		}
-		return null;
+		throw new IllegalStateException(UNKNOWN_SIGN_IN_VARIANT);
 	}
 
 }

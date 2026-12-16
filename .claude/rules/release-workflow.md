@@ -144,20 +144,31 @@ Prompt triggers: "release new version", "new release".
      one, a component that names no SHA-256 and a module described with two different hashes make it refuse.
    - **the maintainer signs the installer after the checksums are written**, with the release key
      (#1108); only he does, no agent touches the key:
-     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
-     writes the `.asc` next to it. The fingerprint is the primary key's, written without `!`: gpg then
-     signs with its signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97 10E2 BD8D`, the primary
-     key staying offline, and after a renewal of the subkey with the new one; with `!` gpg would
-     ask for the offline primary key and refuse (measured on a key of the same shape, 2026-12-05).
-     verify-installer accepts a good signature by the primary key or any of its subkeys. At once
+     `gpg --armor --detach-sign --local-user '6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D!' build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     writes the `.asc` next to it, on the signing machine, which holds the release key's secret subkeys
+     and only a stub of its primary key `5B2F A6B1 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75`. The
+     fingerprint is the release signing subkey's, followed by `!`, which makes gpg sign with exactly that
+     subkey (GnuPG manual, "How to specify a user ID"). Without `!` gpg chooses the key itself: given the
+     primary key's fingerprint, it signs with the newest signing subkey whose secret part it holds and
+     which is neither expired nor revoked, and once the plugin signing subkey (#1093) is in that keyring,
+     that is the plugin subkey. The primary key's fingerprint with `!` is refused there for want of the
+     secret primary key; on a machine that holds it, gpg signs with the primary key itself, which is why
+     the release is signed only on the signing machine. `ReleaseSigningCommandTest` in
+     `scripts/release_signature_test.py` measures the three commands on a throwaway key of this shape,
+     with GnuPG 2.4.8 (run 49576714692, 2026-12-15). Extending the subkey's expiry keeps its
+     fingerprint; a new release subkey changes it in the same change that publishes that subkey, in the
+     two signing commands and the expected `Subkey fingerprint` here and in `release_subkey` of
+     `scripts/verify-installer.sh`. At once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
      prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
      8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
-     7C97 10E2 BD8D`; anything else stops the release. Any later build of the installer writes a new
+     7C97 10E2 BD8D`; anything else stops the release. verify-installer checks the same: it accepts only
+     a good signature by this subkey and refuses one by the primary key or by any other subkey, the plugin
+     subkey included (`--subkey` of `scripts/release-signature.py`). Any later build of the installer writes a new
      file (next point): it needs a new signature, and verify-installer fails until it has one.
    - **the maintainer signs the SBOM after the installer**, with the same key and the same command
      shape (#1110); only he does, no agent touches the key:
-     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
+     `gpg --armor --detach-sign --local-user '6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D!' build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
      writes `mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc` next to it, and at once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
      prints the same `Good signature from`, `Primary key fingerprint` and `Subkey fingerprint` as for the
@@ -166,9 +177,9 @@ Prompt triggers: "release new version", "new release".
      or `make sbom`, and the signature of an earlier file is none for the new one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
-     signature by the release key. The SBOM beside it has no checksum files: its `.asc` is the only thing
+     signature by the release signing subkey. The SBOM beside it has no checksum files: its `.asc` is the only thing
      that protects it (#1110). verify-installer checks that the file is there, that its `.asc` is a good
-     signature by the release key, that its main component is `mystic-crypt-ui` of the version being
+     signature by the release signing subkey, that its main component is `mystic-crypt-ui` of the version being
      checked, and that it names exactly the modules (group, artifact, version) the application jar lists
      in its `runtime-versions.txt`, the jars of the plugin zips in the installer (by file name and
      SHA-256) and those plugins, no more and no fewer. What it does not check: the application jar is one
