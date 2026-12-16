@@ -272,6 +272,7 @@ jobs:
       - name: Say what was measured
         # fails closed: a smoke that ran no test is not green
         run: |
+          set -euo pipefail
           python3 -I - build/test-results/releaseSmokeTest <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import glob, sys
           import xml.etree.ElementTree as ET
