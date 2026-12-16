@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -133,6 +134,33 @@ class XServerSceneUiTest
 				"read 3 times, a window vanished while it was listed\nexit code 1: " + badWindow),
 			Arguments.of("another error is not read again", 9, 2, noClientList, 1,
 				"exit code 2: " + noClientList));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("pointerLocations")
+	@DisplayName("the window under the pointer is the decimal id of xdotool's WINDOW line, and nothing without one")
+	void theWindowUnderThePointer_isTheWindowLine(final String answer, final String location,
+		final Optional<String> expectedWindow)
+	{
+		assertEquals(expectedWindow, XServerScene.windowIn(location));
+	}
+
+	private static Stream<Arguments> pointerLocations()
+	{
+		return Stream.of(
+			Arguments.of("an answer of one read", "X=884\nY=431\nSCREEN=0\nWINDOW=2254239",
+				Optional.of("2254239")),
+			Arguments.of("an answer read again while a window vanished",
+				"read 2 times, a window vanished while it was listed\nX=884\nY=431\nSCREEN=0\nWINDOW=1308",
+				Optional.of("1308")),
+			Arguments.of("a WINDOW line without an id", "X=884\nY=431\nSCREEN=0\nWINDOW=",
+				Optional.empty()),
+			Arguments.of("an error of the X server",
+				"exit code 1: X Error of failed request:  BadWindow (invalid Window parameter)",
+				Optional.empty()),
+			Arguments.of("xdotool is not installed",
+				"could not run: Cannot run program \"xdotool\": error=2, No such file or directory",
+				Optional.empty()));
 	}
 
 	@Test
