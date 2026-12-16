@@ -134,6 +134,9 @@ jobs:
           path: candidate
           if-no-files-found: error
           retention-days: 1
+          # a re-run of the whole run uploads the name again: v4 and later fail on an existing name unless this
+          # is true (the action.yml of the pinned commit cf430e03, input `overwrite`)
+          overwrite: true
 
   smoke:
     needs: fetch

@@ -330,6 +330,12 @@ carries is no such case). A failed test, an artifact that differs, any other red
 red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
 draft, the tag stays (RL-056) and the maintainer decides what ships.
 The `release-smoke.yml` run of step 5 is a gate run: the one re-run for the three reasons applies to it as
-to every gate run, with its reason and both attempts in the release's evidence. A red smoke run of another
+to every gate run, with its reason and both attempts in the release's evidence. It is re-run as a whole,
+`gh run rerun <run-id>`, never with `--failed`: `cleanup` has deleted the artifact in the first attempt, so
+a re-run of only `smoke` finds nothing to download, and the upload of the artifact overwrites a name left
+by an attempt (`overwrite: true`, an input of actions/upload-artifact, in the `action.yml` of the pinned
+commit `cf430e03`). If only `cleanup` failed, the artifact is still there and expires after one day: delete
+it by hand with the call the job makes (`gh api -X DELETE repos/astrapi69/mystic-crypt-ui/actions/artifacts/<id>`,
+the id from `gh api repos/astrapi69/mystic-crypt-ui/actions/runs/<run-id>/artifacts`), or re-run the whole run. A red smoke run of another
 cause stops the release before the tag: the draft of step 5 stays a draft and the fix goes in its own
 commit, then the release restarts.
