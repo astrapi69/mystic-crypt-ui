@@ -49,6 +49,11 @@ whitespace around a pattern is not part of it.
   repository of . or ..); such a malformed URL is not asked at all, and its id is not asked bare either.
   Only the state is read, never the advisory's content. A bare id keeps the endpoints above. An id named
   bare and as a URL, or by the URLs of two repositories, passes only when every one of them passes.
+- An id written with a percent escape (a hyphen of the id written as a percent escape), bare or inside a URL, in any case, is refused with a
+  static message and asked of nobody: the patterns above do not see it, and decoding first would only
+  add a path to get wrong. An answer whose state is no text, a gh that cannot be started and a document
+  nested too deep are not answers either; and any exception the check does not expect ends in exit 2,
+  which blocks a tool call, with a message that names its type only, since exit 1 would not block.
 - An id that is not published passes where the text goes to a private repository, and only there (the
   maintainer's decision of 2026-12-07): for a push the repository of the remote URL, for a call the
   repository it names itself (gh --repo, a repos/OWNER/REPO endpoint of gh api, the owner and repo of
@@ -100,16 +105,23 @@ BLOCK = 2
 
 ADVISORY_ID = re.compile(r"\bGHSA(?:-[0-9a-z]{4}){3}\b", re.IGNORECASE)
 ADVISORY_STATES = {"draft": "a draft", "triage": "in triage", "closed": "closed"}
+# longer than an owner of 39, a slash and a repository of 100 with room to spare, so that a line of repeated
+# URL starts is read in linear time
+MAX_URL_PATH = 300
 # an advisory's own page, read loosely so that a malformed one is found and refused rather than missed
-ADVISORY_URL = re.compile(r"\b(?P<scheme>https?)://github\.com/(?P<path>\S*?)/security/advisories/"
-                          r"(?P<id>GHSA(?:-[0-9a-z]{4}){3})\b", re.IGNORECASE)
+ADVISORY_URL = re.compile(r"\b(?P<scheme>https?)://github\.com/(?P<path>\S{0,%d}?)/security/advisories/"
+                          r"(?P<id>GHSA(?:-[0-9a-z]{4}){3})\b" % MAX_URL_PATH, re.IGNORECASE)
+# an id with a percent escape in it (a hyphen of the id written as a percent escape), which neither pattern above sees: at most 14 characters of an
+# id's 15 after GHSA come before the escape, so a valid id followed by an escape (GHSA-...%20) is not this
+ENCODED_ID = re.compile(r"\bGHSA[-0-9a-z]{0,14}%[0-9a-f]{2}", re.IGNORECASE)
+ENCODED_ID_REFUSAL = "written with a percent escape: write the id plainly, or leave it out"
 # the names GitHub allows: an owner of 1 to 39 letters, digits and inner hyphens, a repository of 1 to 100
 # letters, digits, hyphens, underscores and dots
 REPOSITORY_PATH = re.compile(r"(?P<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)/"
                              r"(?P<name>[A-Za-z0-9._-]{1,100})")
 MALFORMED_URL = ("named by a malformed advisory URL: it must be https://github.com/OWNER/REPO/security/advisories/ID "
                  "with an owner and a repository name as GitHub allows them")
-HTTP_STATUS =re.compile(r"\(HTTP (\d{3})\)")
+HTTP_STATUS = re.compile(r"\(HTTP (\d{3})\)")
 GH_LOGGED_OUT = 4
 GH_TIMEOUT = 20
 GITHUB = "github.com"
@@ -211,12 +223,14 @@ def gh_get(endpoint):
         result = subprocess.run(["gh", "api", endpoint], capture_output=True, text=True, timeout=GH_TIMEOUT)
     except FileNotFoundError:
         raise Unanswered("gh is not installed", final=True)
+    except OSError:
+        raise Unanswered("gh could not be started", final=True)
     except subprocess.TimeoutExpired:
         raise Unanswered(f"GitHub did not answer within {GH_TIMEOUT} seconds", final=True)
     if result.returncode == 0:
         try:
             advisory = json.loads(result.stdout)
-        except ValueError:
+        except (ValueError, RecursionError):
             advisory = None
         if not isinstance(advisory, dict):
             raise Unanswered("gh answered with something that is no JSON object")
@@ -245,6 +259,8 @@ def state_refusal(advisory, global_database):
     if global_database:
         return None
     state = advisory.get("state")
+    if not isinstance(state, str):
+        return "cannot be asked: GitHub answered a state that is no text"
     if state in PUBLIC_STATES:
         return None
     return ADVISORY_STATES.get(state, f"in the state {state}")
@@ -309,24 +325,28 @@ def asked_in(repository, advisory_id):
 
 
 def advisory_references(text):
-    """(references, malformed) of a text: references are (owner/name or None, canonical id) of every advisory
-    id in it, None for a bare id; malformed counts the advisory URLs that name no valid repository. An id
-    inside a URL is read from the URL only, so a malformed URL is refused and not rescued by asking for its
-    id bare, while an id that also stands bare elsewhere in the text is a reference of its own"""
+    """(references, refusals) of a text: references are (owner/name or None, canonical id) of every advisory
+    id in it, None for a bare id; refusals are the static reasons a text cannot pass whatever GitHub says: an
+    advisory URL that names no valid repository, and an id written with a percent escape. An id inside a URL
+    is read from the URL only, so a malformed URL is refused and not rescued by asking for its id bare, while
+    an id that also stands bare elsewhere in the text is a reference of its own"""
     references = {}
-    malformed = 0
+    refusals = []
+    if ENCODED_ID.search(text):
+        refusals.append(ENCODED_ID_REFUSAL)
     inside = []
     for match in ADVISORY_URL.finditer(text):
         inside.append(match.span("id"))
         repository = advisory_url_repository(match)
         if repository is None:
-            malformed += 1
+            if MALFORMED_URL not in refusals:
+                refusals.append(MALFORMED_URL)
         else:
             references[(repository, canonical(match.group("id")))] = None
     for match in ADVISORY_ID.finditer(text):
         if match.span() not in inside:
             references[(None, canonical(match.group()))] = None
-    return list(references), malformed
+    return list(references), refusals
 
 
 def advisory_url_repository(match):
@@ -420,9 +440,9 @@ class Checker:
     def line(self, where, number, text):
         findings = [f"{where} line {number}: pattern on line {list_line} of the list"
                     for list_line, pattern in self.patterns if pattern.search(text)]
-        references, malformed = advisory_references(text)
-        if malformed:
-            findings.append(f"{where} line {number}: an advisory id, {MALFORMED_URL}")
+        references, refusals = advisory_references(text)
+        for refusal in refusals:
+            findings.append(f"{where} line {number}: an advisory id, {refusal}")
         for repository, advisory_id in references:
             reason = self.advisories.refusal(advisory_id, repository)
             if reason:
@@ -896,6 +916,17 @@ USAGE = "usage: private_references.py --push [<remote> <url>] | --file <path>...
 
 
 def main(argv, stdin, out, err, environ):
+    try:
+        return run(argv, stdin, out, err, environ)
+    except Exception as unexpected:
+        # exit 1, which an uncaught exception ends in, does not block a tool call; only 2 does. The message is
+        # static but for the type: the text of the exception can carry what was being checked
+        print(f"{NAME}: call blocked, the check failed unexpectedly ({type(unexpected).__name__}), so what it "
+              f"would publish cannot be checked", file=err)
+        return BLOCK
+
+
+def run(argv, stdin, out, err, environ):
     mode = argv[1] if len(argv) > 1 else None
     if mode == "--push":
         return check_push(argv[2:], stdin, err, environ)

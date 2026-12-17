@@ -65,7 +65,9 @@ published or withdrawn, a third party's advisory included. A 404, a draft or oth
 a URL that is not exactly that shape (`http`, an extra path segment, an owner or repository name with
 characters GitHub does not allow, `.` or `..` as the repository) are refused, and a malformed URL is not
 asked at all. Only the state is read, never the content. An id named bare and as a URL passes only when
-both do, since the bare one is checked against the endpoints above. Two places run the check:
+both do, since the bare one is checked against the endpoints above. An id written with a percent escape
+(the id with a hyphen written as a percent escape), bare or in a URL, is refused and asked of nobody, and an unexpected exception of the check
+ends in exit 2, which is what blocks a tool call. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.

@@ -18,6 +18,7 @@ it answers as without a connection, so a test that asks GitHub unexpectedly fail
 Run: python3 scripts/private_references_test.py
 """
 
+import io
 import json
 import os
 import re
@@ -48,6 +49,8 @@ REPOSITORY_LINE, HOME_LINE, RULE_LINE = 2, 3, 4
 # made up too: the shape of a GitHub advisory id, naming no advisory. Built at run time, so that this
 # file carries no advisory id: the check refuses a pushed line with an id GitHub does not know
 ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
+# the hyphen as a percent escape, built so that this file holds no such text (the check refuses one)
+ESCAPED_HYPHEN = "%" + "2D"
 # the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, these four
 # outside the five the check first asked (gh api repos/astrapi69/<name>/security-advisories for every public
 # repository)
@@ -750,6 +753,169 @@ class AdvisoryTest(Sandbox):
         self.assertIn("an advisory id, a draft", result.stderr)
         self.assertEqual([f"api {third_party_advisory(THIRD_PARTY)}", f"api {third_party_advisory(other)}"],
                          self.gh_calls())
+
+    def script_module(self):
+        """The script itself, imported, for what a run of the command line cannot show"""
+        import importlib
+        sys.path.insert(0, str(SCRIPT.parent))
+        try:
+            return importlib.import_module("private_references")
+        finally:
+            sys.path.remove(str(SCRIPT.parent))
+
+    def environment_with_gh(self, script):
+        """The environment whose gh is this script, a Python program written to a directory of its own"""
+        directory = self.directory / "other-gh"
+        directory.mkdir(exist_ok=True)
+        gh = directory / "gh"
+        gh.write_text(f"#!{sys.executable}\n{script}", encoding="utf-8")
+        gh.chmod(0o755)
+        environment = self.named()
+        environment["PATH"] = str(directory)
+        return environment
+
+    def bare_calls(self):
+        return [f"api {global_advisory()}"] + [f"api {repository_advisory(name)}" for name in FAMILY]
+
+    def test_an_id_with_a_percent_escape_is_refused_and_asks_github_nothing(self):
+        """An id with an escaped hyphen is no id to the patterns, so it went unseen: a text could name an advisory in that
+        form, bare or inside a URL, in any case"""
+        everywhere = {"found": {global_advisory(): {"published_at": "2026-11-01T00:00:00Z"},
+                                third_party_advisory(THIRD_PARTY): {"state": "published"},
+                                repository_advisory("mystic-crypt"): {"state": "published"}}}
+        rest = ADVISORY[len("GHSA-"):]
+        group = rest.split("-")
+        for case, text in {
+                "bare, the first hyphen escaped": f"GHSA{ESCAPED_HYPHEN}{rest}",
+                "bare, in lower case": f"ghsa{ESCAPED_HYPHEN.lower()}{rest}",
+                "bare, a later hyphen escaped": f"GHSA-{group[0]}{ESCAPED_HYPHEN}{group[1]}-{group[2]}",
+                "bare, a letter escaped": f"GHSA-{group[0]}-{group[1]}-23%34{group[2][-1]}",
+                "inside an advisory URL": f"https://github.com/someone/some-action/security/advisories/GHSA{ESCAPED_HYPHEN}{rest}",
+                "inside an advisory URL, in lower case":
+                    f"https://github.com/someone/some-action/security/advisories/ghsa{ESCAPED_HYPHEN.lower()}{rest}",
+        }.items():
+            with self.subTest(case):
+                self.answer(everywhere)
+                result = self.check_body(f"see {text}")
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn(f"{self.body} line 3: an advisory id, written with a percent escape", result.stderr)
+                self.assertNotIn(rest.lower(), result.stderr.lower())
+                self.assertEqual([], self.gh_calls())
+
+    def test_an_id_followed_by_a_percent_escape_is_still_an_id_and_passes_when_published(self):
+        self.answer({"found": PUBLISHED["published in the global advisory database"]})
+        result = self.check_body(f"see {ADVISORY}%20and more")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("1 advisory id named and published", result.stderr)
+
+    def test_an_answer_whose_state_is_no_text_is_refused_without_a_traceback(self):
+        for case, answers in {
+                "a list as the URL's state": {third_party_advisory(THIRD_PARTY): {"state": ["published"]}},
+                "a dict as the URL's state": {third_party_advisory(THIRD_PARTY): {"state": {"a": 1}}},
+                "a list as a family repository's state": {repository_advisory("mystic-crypt-ui"): {"state": ["x"]}},
+        }.items():
+            with self.subTest(case):
+                self.answer({"found": answers})
+                text = advisory_url(THIRD_PARTY) if "URL" in case else ADVISORY
+                result = self.check_body(f"see {text}")
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("an advisory id, cannot be asked", result.stderr)
+
+    def test_a_gh_that_cannot_be_started_or_answers_too_deep_a_document_is_refused_without_a_traceback(self):
+        not_executable = self.directory / "not-executable"
+        not_executable.mkdir()
+        (not_executable / "gh").write_text("#!/bin/sh\n", encoding="utf-8")
+        (not_executable / "gh").chmod(0o644)
+        denied = self.named()
+        denied["PATH"] = str(not_executable)
+        too_deep = self.environment_with_gh("import sys\nsys.stdout.write('[' * 200000)\n")
+        for case, environment in (("a gh that may not be run", denied), ("a document nested too deep", too_deep)):
+            with self.subTest(case):
+                result = self.check(["--file", str(self.write("body.md", f"see {advisory_url(THIRD_PARTY)}\n"))],
+                                    environment=environment)
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertIn("an advisory id, cannot be asked", result.stderr)
+
+    def test_an_unexpected_exception_blocks_with_a_static_message(self):
+        """Exit 2 is the code that blocks a tool call; the uncaught exception's exit 1 does not"""
+        from unittest import mock
+        module = self.script_module()
+        for mode in ("--tool-call", "--push", "--file"):
+            with self.subTest(mode):
+                out, err = io.StringIO(), io.StringIO()
+                target = {"--tool-call": "check_tool_call", "--push": "check_push", "--file": "check_files"}[mode]
+                with mock.patch.object(module, target, side_effect=RuntimeError(f"boom {ADVISORY}")):
+                    try:
+                        code = module.main(["private_references.py", mode], io.StringIO(""), out, err, {})
+                    except RuntimeError:
+                        self.fail("the exception escaped main")
+                self.assertEqual(module.BLOCK, code)
+                self.assertIn("failed unexpectedly", err.getvalue())
+                self.assertNotIn("boom", err.getvalue())
+                self.assertNotIn(ADVISORY, err.getvalue())
+
+    def test_a_long_line_of_repeated_url_starts_is_read_in_linear_time(self):
+        """The loose URL pattern scanned to the end of the line from every start, so 8000 starts took 4.9 s
+        and 16000 about 20 s (measured on the first version); the bound is generous, the old cost 10 times it"""
+        import time
+        module = self.script_module()
+        text = "https://github.com/" * 16000
+        started = time.monotonic()
+        references, refusals = module.advisory_references(text)
+        elapsed = time.monotonic() - started
+        self.assertEqual(([], []), (references, refusals))
+        self.assertLess(elapsed, 2.0)
+
+    def test_the_shapes_of_a_url_around_the_edges(self):
+        third_party_published = self.third_party_advisory("published")
+        url = advisory_url(THIRD_PARTY)
+        long_owner, long_name = "o" * 39, "r" * 100
+        for case, (text, found, code, calls) in {
+                "a mixed-case scheme, host and path": (
+                    f"HTTPS://GitHub.COM/Some/Repo/Security/Advisories/{ADVISORY}",
+                    {third_party_advisory("Some/Repo"): {"state": "published"}}, 0,
+                    [f"api {third_party_advisory('Some/Repo')}"]),
+                "www.github.com is another host": (
+                    f"https://www.github.com/{THIRD_PARTY}/security/advisories/{ADVISORY}",
+                    third_party_published, 1, self.bare_calls()),
+                "the api's advisory endpoint of a repository": (
+                    f"https://api.github.com/repos/{THIRD_PARTY}/security-advisories/{ADVISORY}",
+                    third_party_published, 1, self.bare_calls()),
+                "the global advisory page": (
+                    f"https://github.com/advisories/{ADVISORY}", third_party_published, 1, self.bare_calls()),
+                "a URL split across two lines": (
+                    f"https://github.com/{THIRD_PARTY}/security/advisories/\n{ADVISORY}",
+                    third_party_published, 1, self.bare_calls()),
+                "the same repository in two casings": (
+                    f"{url} and {advisory_url('Someone/Some-Action')}", third_party_published, 0,
+                    [f"api {third_party_advisory(THIRD_PARTY)}"]),
+                "an owner of 39 characters and a repository of 100": (
+                    advisory_url(f"{long_owner}/{long_name}"),
+                    {third_party_advisory(f"{long_owner}/{long_name}"): {"state": "published"}}, 0,
+                    [f"api {third_party_advisory(f'{long_owner}/{long_name}')}"]),
+        }.items():
+            with self.subTest(case):
+                self.answer({"found": found})
+                result = self.check_body(f"see {text}")
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertEqual(calls, self.gh_calls())
+        for case, wrapped in {
+                "in parentheses with a full stop": f"({url}).",
+                "as a markdown link": f"[the advisory]({url})",
+                "in angle brackets": f"<{url}>",
+                "in bold": f"**{url}**",
+                "in backticks": f"`{url}`",
+                "in quotes": f"\"{url}\"",
+                "with a comma": f"{url}, and so on",
+                "with a full stop": f"{url}.",
+        }.items():
+            with self.subTest(case):
+                self.answer({"found": third_party_published})
+                result = self.check_body(f"see {wrapped}")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual([f"api {third_party_advisory(THIRD_PARTY)}"], self.gh_calls())
 
     def test_each_id_is_asked_once_per_run(self):
         self.answer({"found": PUBLISHED["published in the global advisory database"]})
