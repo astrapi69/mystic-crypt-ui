@@ -36,6 +36,9 @@ import java.io.Console;
 public final class VaultLimitsMain
 {
 
+	/** The text asked for is handed over as an argument, never as the format. */
+	private static final String ASK_FORMAT = "%s";
+
 	private VaultLimitsMain()
 	{
 	}
@@ -67,6 +70,6 @@ public final class VaultLimitsMain
 		{
 			return null;
 		}
-		return text -> console.readPassword("%s", text);
+		return text -> console.readPassword(ASK_FORMAT, text);
 	}
 }
