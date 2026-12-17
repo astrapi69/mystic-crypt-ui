@@ -40,6 +40,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
@@ -496,6 +497,27 @@ class SecretScannerTest
 					.scan(document.getBytes(StandardCharsets.UTF_8), shape -> false, NO_OBSERVER)
 					.redacted()));
 			assertTrue(result.redacted().length > 0);
+		}
+	}
+
+	@ParameterizedTest(name = "{0} levels, refused: {1}")
+	@DisplayName("the nesting is limited to the depth of the strict reader, to the level")
+	@CsvSource({ "255,false", "256,true" })
+	void scan_nesting_isLimitedLikeTheStrictReader(final int levels, final boolean refused)
+	{
+		byte[] document = ("[".repeat(levels) + "]".repeat(levels))
+			.getBytes(StandardCharsets.UTF_8);
+
+		if (refused)
+		{
+			JsonFormatException refusal = assertThrows(JsonFormatException.class,
+				() -> scan(document));
+			assertTrue(refusal.getMessage().contains("deeper than " + StrictJsonReader.MAX_NESTING),
+				refusal.getMessage());
+		}
+		else
+		{
+			assertEquals(new String(document, StandardCharsets.UTF_8), redacted(scan(document)));
 		}
 	}
 }

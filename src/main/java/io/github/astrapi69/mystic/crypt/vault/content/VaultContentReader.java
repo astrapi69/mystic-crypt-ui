@@ -97,8 +97,6 @@ public final class VaultContentReader
 	public static VaultDocument readUtf8(final byte[] utf8, final VaultContentLimits limits,
 		final ContentMinorVersion minor)
 	{
-		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
-			"the JSON document");
 		return readUtf8(utf8, limits, minor, array -> {
 		});
 	}
