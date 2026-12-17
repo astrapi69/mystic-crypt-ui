@@ -53,9 +53,10 @@ import java.util.function.Predicate;
  * <p>
  * The observer is told every key and array element (so a limit holds before the strict reader sees
  * the document) and the length of each secret string after it is counted and before its characters
- * are decoded. The paths it gets are for messages: a key longer than {@value #SHOWN_KEY_LENGTH}
- * characters is shortened and the characters {@code . [ ] \\} of a key are escaped, so a path
- * cannot be forged by a key and its size does not grow with the length of the keys above it.
+ * are decoded. The paths it gets are for messages: a key longer than 64 characters is shortened and
+ * the characters {@code . [ ] \\} of a key are escaped (the rule {@code StrictJsonReader} shares),
+ * so a path cannot be forged by a key and its size does not grow with the length of the keys above
+ * it.
  */
 public final class SecretScanner
 {
@@ -99,8 +100,6 @@ public final class SecretScanner
 	}
 
 	private static final int BYTE_ORDER_MARK_LENGTH = 3;
-
-	private static final int SHOWN_KEY_LENGTH = 64;
 
 	private final byte[] input;
 
@@ -484,7 +483,7 @@ public final class SecretScanner
 		{
 			if (segment instanceof String key)
 			{
-				text.append('.').append(shorten ? shown(key) : escaped(key));
+				text.append('.').append(shorten ? PathKeys.shown(key) : PathKeys.escaped(key));
 			}
 			else if (shape)
 			{
@@ -494,30 +493,6 @@ public final class SecretScanner
 			{
 				text.append('[').append(segment).append(']');
 			}
-		}
-		return text.toString();
-	}
-
-	private static String shown(final String key)
-	{
-		if (key.length() > SHOWN_KEY_LENGTH)
-		{
-			return escaped(key.substring(0, SHOWN_KEY_LENGTH / 2)) + "..." + key.length();
-		}
-		return escaped(key);
-	}
-
-	private static String escaped(final String key)
-	{
-		StringBuilder text = new StringBuilder(key.length());
-		for (int index = 0; index < key.length(); index++)
-		{
-			char unit = key.charAt(index);
-			if (unit == '.' || unit == '[' || unit == ']' || unit == '\\')
-			{
-				text.append('\\');
-			}
-			text.append(unit);
 		}
 		return text.toString();
 	}
