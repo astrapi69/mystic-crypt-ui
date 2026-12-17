@@ -40,6 +40,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.mystic.crypt.installerscreens.agent.ScreenLanguage;
+
 /**
  * Starts an installer in its graphical mode in a throwaway home, lets the screenshot agent walk it
  * through every page it shows on Linux and takes a picture of each one, so the installer can be
@@ -64,10 +66,12 @@ class InstallerScreenshotTest
 		Path installXml = Path.of(required("mystic.crypt.ui.installer.screens.install.xml"));
 		Path agent = Path.of(required("mystic.crypt.ui.installer.screens.agent"));
 		Path out = Path.of(required("mystic.crypt.ui.installer.screens.out"));
-		List<String> expected = InstallerPages.expectedFileNames(installXml);
+		ScreenLanguage language = ScreenLanguage
+			.of(System.getProperty("mystic.crypt.ui.installer.screens.language", "eng").strip());
+		List<String> expected = InstallerPages.expectedFileNames(installXml, language);
 		prepare(out, expected);
 		Path log = home.resolve("installer.log");
-		Process installerProcess = start(installer, agent, out, log);
+		Process installerProcess = start(installer, agent, out, log, language);
 		try
 		{
 			boolean ended = installerProcess.waitFor(INSTALLER_MINUTES, TimeUnit.MINUTES);
@@ -100,16 +104,16 @@ class InstallerScreenshotTest
 		}
 	}
 
-	private Process start(final Path installer, final Path agent, final Path out, final Path log)
-		throws IOException
+	private Process start(final Path installer, final Path agent, final Path out, final Path log,
+		final ScreenLanguage language) throws IOException
 	{
 		Path temporary = Files.createDirectories(home.resolve("tmp"));
 		Path target = home.resolve("app/mystic-crypt-ui");
 		return new ProcessBuilder(javaOfThisJvm(), "-Duser.home=" + home,
 			"-Djava.io.tmpdir=" + temporary, "-Dinstaller.screens.plan=" + out.resolve("plan.txt"),
 			"-Dinstaller.screens.out=" + out, "-Dinstaller.screens.target=" + target,
-			"-javaagent:" + agent, "-jar", installer.toString()).redirectErrorStream(true)
-				.redirectOutput(log.toFile()).start();
+			"-Dinstaller.screens.language=" + language.iso3(), "-javaagent:" + agent, "-jar",
+			installer.toString()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
 	}
 
 	private static void prepare(final Path out, final List<String> expected) throws IOException

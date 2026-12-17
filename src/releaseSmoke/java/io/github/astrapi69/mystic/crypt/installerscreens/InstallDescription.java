@@ -27,8 +27,10 @@ package io.github.astrapi69.mystic.crypt.installerscreens;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -48,11 +50,14 @@ final class InstallDescription
 {
 
 	private final int languagePackCount;
+	private final Set<String> languagePackCodes;
 	private final List<Panel> panels;
 
-	private InstallDescription(final int languagePackCount, final List<Panel> panels)
+	private InstallDescription(final int languagePackCount, final Set<String> languagePackCodes,
+		final List<Panel> panels)
 	{
 		this.languagePackCount = languagePackCount;
+		this.languagePackCodes = languagePackCodes;
 		this.panels = panels;
 	}
 
@@ -113,7 +118,13 @@ final class InstallDescription
 	static InstallDescription read(final Path installXml) throws IOException
 	{
 		Document document = parse(installXml);
-		int languagePacks = document.getElementsByTagName("langpack").getLength();
+		NodeList languagePackElements = document.getElementsByTagName("langpack");
+		int languagePacks = languagePackElements.getLength();
+		Set<String> languagePackCodes = new HashSet<>();
+		for (int index = 0; index < languagePacks; index++)
+		{
+			languagePackCodes.add(((Element)languagePackElements.item(index)).getAttribute("iso3"));
+		}
 		List<Panel> panels = new ArrayList<>();
 		NodeList panelsElements = document.getElementsByTagName("panels");
 		if (panelsElements.getLength() != 1)
@@ -129,7 +140,7 @@ final class InstallDescription
 		{
 			throw new IOException(installXml + " declares no panel");
 		}
-		return new InstallDescription(languagePacks, panels);
+		return new InstallDescription(languagePacks, languagePackCodes, panels);
 	}
 
 	private static Panel readPanel(final Path installXml, final Element panel) throws IOException
@@ -191,6 +202,18 @@ final class InstallDescription
 	int languagePackCount()
 	{
 		return languagePackCount;
+	}
+
+	/**
+	 * Whether {@code install.xml} has a language pack of the language
+	 *
+	 * @param iso3
+	 *            the language's iso3 code, as the {@code iso3} attribute of {@code langpack}
+	 * @return true if there is one
+	 */
+	boolean hasLanguagePack(final String iso3)
+	{
+		return languagePackCodes.contains(iso3);
 	}
 
 	/**

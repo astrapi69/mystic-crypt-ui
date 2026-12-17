@@ -10,6 +10,8 @@
 // Being a Test task, it gets its own Xvfb with a window manager from the own-display plugin, like every test task
 // (lessons-learned.md). Started with the installer to photograph, which the workflow builds or fetches:
 //   ./gradlew installerScreenshotTest --rerun -PinstallerScreenshotsInstaller=<path of the installer jar>
+// With -PinstallerScreenshotsLanguage=deu the agent selects German in the language dialog and every page is checked
+// against IzPack's German texts; the files are then named deu-NN-<page>.png. The default is eng, the preselected one.
 // The pictures and the report are written to build/installer-screenshots/.
 def installerScreenshotAgentJar = tasks.register('installerScreenshotAgentJar', Jar) {
     description = 'The java agent of the installer screenshots: its classes and a manifest naming its premain'
@@ -35,10 +37,12 @@ tasks.register('installerScreenshotTest', Test) {
         failOnNoMatchingTests = true
     }
     def installer = providers.gradleProperty('installerScreenshotsInstaller').getOrElse('')
+    def language = providers.gradleProperty('installerScreenshotsLanguage').getOrElse('eng')
     def installXml = layout.projectDirectory.file('src/main/izpack/install.xml')
     def screenshots = layout.buildDirectory.dir('installer-screenshots')
     dependsOn installerScreenshotAgentJar
     inputs.property('installerScreenshotsInstaller', installer)
+    inputs.property('installerScreenshotsLanguage', language)
     inputs.file(installXml).withPropertyName('installXml').withPathSensitivity(PathSensitivity.NONE)
     if (installer) {
         inputs.file(installer).withPropertyName('installer').withPathSensitivity(PathSensitivity.NONE)
@@ -48,8 +52,12 @@ tasks.register('installerScreenshotTest', Test) {
     systemProperty 'mystic.crypt.ui.installer.screens.install.xml', installXml.asFile.absolutePath
     systemProperty 'mystic.crypt.ui.installer.screens.agent',
         layout.buildDirectory.file('installer-screenshot-agent/installer-screenshot-agent.jar').get().asFile.absolutePath
+    systemProperty 'mystic.crypt.ui.installer.screens.language', language
     systemProperty 'mystic.crypt.ui.installer.screens.out', screenshots.get().asFile.absolutePath
     doFirst {
+        if (!['eng', 'deu'].contains(language)) {
+            throw new GradleException("installerScreenshotTest: the language is '${language}', it is eng or deu")
+        }
         if (!installer) {
             throw new GradleException('installerScreenshotTest needs the installer to photograph: ' +
                 '-PinstallerScreenshotsInstaller=<path of the installer jar>')
