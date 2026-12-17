@@ -400,9 +400,10 @@ izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable j
 	JAVA_HOME=$(JAVA_HOME) ./gradlew checksumInstaller $(GRADLE_FLAGS)
 	$(MAKE) sbom GRADLE_FLAGS="$(GRADLE_FLAGS)"
 
-# The SBOM of a release (#1110): the CycloneDX Gradle plugin, applied through gradle/sbom.init.gradle so that no
-# build file carries it and nothing of it reaches the installer, writes one document for the host (runtimeClasspath)
-# and one for each plugin build that bundles jars (the configuration `bundled`); scripts/sbom.py joins them into
+# The SBOM of a release (#1110): the CycloneDX Gradle plugin writes one document for the host (runtimeClasspath), which
+# its build applies through the version catalog (gradle/sbom.gradle), and one for each plugin build that bundles jars (the
+# configuration `bundled`), to which gradle/sbom.init.gradle applies it from outside, so that no plugin build file carries
+# it and nothing of it reaches a plugin zip; scripts/sbom.py joins them into
 # build/distributions/mystic-crypt-ui-<version>-sbom.cdx.json, keeping from a plugin's document only what its zip
 # carries. The zips are the ones install.xml names, so the plugins have to be built (make plugins) and the runnable
 # jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
@@ -415,7 +416,7 @@ SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dis
 sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
 sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
 	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }
-	JAVA_HOME=$(JAVA_HOME) ./gradlew -I $(SBOM_INIT) cyclonedxDirectBom $(GRADLE_FLAGS)
+	JAVA_HOME=$(JAVA_HOME) ./gradlew cyclonedxDirectBom $(GRADLE_FLAGS)
 	for plugin in $(SBOM_PLUGINS); do \
 		JAVA_HOME=$(JAVA_HOME) ./gradlew $(PLUGIN_DAEMON) -I $(SBOM_INIT) -p plugins/$$plugin cyclonedxDirectBom $(GRADLE_FLAGS) || exit 1; \
 	done

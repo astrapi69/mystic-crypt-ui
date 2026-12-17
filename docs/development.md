@@ -58,7 +58,16 @@ test builds it at run time, and a text describes its shape instead. A third part
 database does not hold is an unknown id too, even when its repository published it: a text names it without
 its id, or links the list `https://github.com/OWNER/REPO/security/advisories`, not the advisory's own page,
 whose address carries the id. One of the family's own advisories that is not published is neither named nor
-hinted at. Two places run the check:
+hinted at. The exception is the advisory's own URL with its repository,
+`https://github.com/OWNER/REPO/security/advisories/GHSA-...` (#1304): the check asks exactly that repository
+(`repos/OWNER/REPO/security-advisories/GHSA-...`), nothing else, and lets the id pass when its state is
+published or withdrawn, a third party's advisory included. A 404, a draft or other state, a failed call and
+a URL that is not exactly that shape (`http`, an extra path segment, an owner or repository name with
+characters GitHub does not allow, `.` or `..` as the repository) are refused, and a malformed URL is not
+asked at all. Only the state is read, never the content. An id named bare and as a URL passes only when
+both do, since the bare one is checked against the endpoints above. An id written with a percent escape
+(the id with a hyphen written as a percent escape), bare or in a URL, is refused and asked of nobody, and an unexpected exception of the check
+ends in exit 2, which is what blocks a tool call. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -210,7 +219,7 @@ and such a run uploads no artifact; the job summary names the case.
 
 `gradle/verification-metadata.xml` names how every artifact the host build downloads is verified: the libraries with
 their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the POMs
-`runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`. An artifact
+the CycloneDX plugin reads the licences from and the dependency graph plugin of `dependency-submission.yml`. An artifact
 its publisher signed is verified by its signature: the file trusts the publisher's key for the group, or for the one
 module or version, the key signed, and `gradle/verification-keyring.keys` holds the public keys. Every other artifact is
 verified by its SHA-256, one its publisher did not sign with the reason "Artifact is not signed". Gradle checks every
@@ -258,11 +267,12 @@ A pull request that changes what the build downloads writes the file again: a ve
 `gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose
 `setup-gradle` chooses the version of the dependency graph plugin. Until it does, the required check `build` fails
 at the first artifact the file does not know and names it. A task that downloads only when it runs, as
-`spotlessCheck` and `runtimeLicences` do, is named in the workflow's invocation, because the file is written from
+`spotlessCheck` and `cyclonedxDirectBom` do, is named in the workflow's invocation, because the file is written from
 what that invocation resolves; a new task of that kind is added there. The SBOM task of a release,
-`cyclonedxDirectBom`, is one: the host's and the files of the two plugin builds that bundle jars (`lethenon-plugin`,
-`wifi-qr-plugin`) are written with `-I gradle/sbom.init.gradle`, which applies the CycloneDX Gradle plugin, so
-they hold the plugin, what it needs and the POMs it reads the licences from, and no other build's file does.
+`cyclonedxDirectBom`, is one, and it runs in the host's build and in the two plugin builds that bundle jars
+(`lethenon-plugin`, `wifi-qr-plugin`), whose files are written with `-I gradle/sbom.init.gradle`, which applies the
+CycloneDX Gradle plugin to them: these files hold the plugin, what it needs and the POMs it reads the licences from,
+and no other plugin build's file does.
 
 A verified build needs the POM and module files themselves, where a build without the file is content with what
 Gradle remembers of them. A job whose restored Gradle cache no longer holds them downloads them again, so a
@@ -285,9 +295,14 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
 
 1. The CycloneDX Gradle plugin 3.6.1 (`org.cyclonedx.bom`) writes the host's document over `runtimeClasspath`, the
    modules the runnable jar is packed from, and one for each plugin build with a `bundled` configuration,
-   `lethenon-plugin` and `wifi-qr-plugin`. It is applied from outside by `gradle/sbom.init.gradle`
-   (`./gradlew -I gradle/sbom.init.gradle cyclonedxDirectBom`), so it is no dependency of any build file and nothing of
-   it reaches the installer or a plugin zip.
+   `lethenon-plugin` and `wifi-qr-plugin`. The host build applies it through the version catalog and configures the
+   task in `gradle/sbom.gradle` (`./gradlew cyclonedxDirectBom`), because its `test` task depends on the task:
+   `ShippedLicencesTest` reads the licences of every shipped module from this document and fails on a module
+   without one or one that is copyleft only (it replaced the build's own `runtimeLicences` task, which read the
+   POMs itself and could not run with the configuration cache). The plugin builds get it from outside, from
+   `gradle/sbom.init.gradle` with the same settings (`./gradlew -I $PWD/gradle/sbom.init.gradle -p plugins/<name>
+   cyclonedxDirectBom`), so it is no dependency of their build files; the plugin is a build tool of the host and
+   nothing of it reaches the installer or a plugin zip.
 2. `scripts/sbom.py join` makes one document of them. `bundled` resolves transitively and names more than a zip
    carries, in other versions too (Bouncy Castle 1.86 where the installer ships 1.87), so of a plugin's document it
    keeps only the components whose jar the zip holds: a jar `<name>-<version>.jar` (or with a classifier) is the one of
