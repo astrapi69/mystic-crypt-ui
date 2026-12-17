@@ -367,19 +367,34 @@ io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | wipeTree | VoidMethod
 # io.github.astrapi69.mystic.crypt.vault.container.ContainerFormatException
 io.github.astrapi69.mystic.crypt.vault.container.ContainerFormatException | verdict | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerFormatException::verdict
 # io.github.astrapi69.mystic.crypt.vault.container.ContainerLayout
+io.github.astrapi69.mystic.crypt.vault.container.ContainerLayout | digestMatches | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/container/ContainerLayout::digestMatches
+io.github.astrapi69.mystic.crypt.vault.container.ContainerLayout | digestMatches | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/container/ContainerLayout::digestMatches
+io.github.astrapi69.mystic.crypt.vault.container.ContainerLayout | digestMatches | VoidMethodCallMutator | removed call to java/security/MessageDigest::update
 io.github.astrapi69.mystic.crypt.vault.container.ContainerLayout | sha256 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerLayout::sha256
 # io.github.astrapi69.mystic.crypt.vault.container.ContainerReader
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced integer subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | VoidMethodCallMutator | removed call to java/security/MessageDigest::update
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | MathMutator | Replaced integer subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkIndex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | MathMutator | Replaced bitwise AND with OR
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | MathMutator | Replaced bitwise AND with OR
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | MathMutator | Replaced bitwise AND with OR
@@ -390,6 +405,7 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonByte
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonBytes | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonLength | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonLength | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonLength | MathMutator | Replaced integer subtraction with addition
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkJsonLength | NegateConditionalsMutator | negated conditional
@@ -402,6 +418,18 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | M
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/container/ContainerReader$Hooks::blob
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | countMismatch | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::countMismatch
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | MathMutator | Replaced long subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | MathMutator | Replaced long subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | MathMutator | Replaced long subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | PrimitiveReturnsMutator | replaced long return with 0 for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::prefixAt
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | read | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | read | MathMutator | Replaced integer addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | read | NegateConditionalsMutator | negated conditional
@@ -419,27 +447,12 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readDocument 
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readDocument | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::readHeader
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::walkArea
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced integer subtraction with addition
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long addition with subtraction
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long addition with subtraction
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long addition with subtraction
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long subtraction with addition
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long subtraction with addition
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | MathMutator | Replaced long subtraction with addition
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | walkArea | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | assemble | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | assemble | MathMutator | Replaced long addition with subtraction
@@ -456,12 +469,16 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | checkBlobs | 
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | checkBlobs | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | checkBlobs | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | checkBlobs | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | takeBlobs | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/container/ContainerWriter::takeBlobs
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerWriter::write
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerWriter::write
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerWriter::write
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/container/ContainerWriter::checkBlobs
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | write | VoidMethodCallMutator | removed call to java/util/function/Consumer::accept
+# io.github.astrapi69.mystic.crypt.vault.container.ReadContainer
+io.github.astrapi69.mystic.crypt.vault.container.ReadContainer | wipe | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultDocument::wipe
+io.github.astrapi69.mystic.crypt.vault.container.ReadContainer | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | decodeAll | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/container/Utf8Validator::decodeAll
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | decodeAll | NegateConditionalsMutator | negated conditional
@@ -469,6 +486,7 @@ io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | decodeAll | Neg
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | decodeAll | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | isValid | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/container/Utf8Validator::isValid
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | isValid | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/container/Utf8Validator::isValid
+io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | isValid | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 io.github.astrapi69.mystic.crypt.vault.container.Utf8Validator | isValid | VoidMethodCallMutator | removed call to java/util/function/Consumer::accept
 # io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::add
