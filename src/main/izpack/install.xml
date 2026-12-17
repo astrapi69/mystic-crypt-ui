@@ -26,6 +26,7 @@
 
 	<locale>
 		<langpack iso3="eng" />
+		<langpack iso3="deu" />
 	</locale>
 
 	<guiprefs width="800" height="600" resizable="yes">
@@ -44,6 +45,8 @@
 
 	<resources>
 		<res src="../src/main/izpack/installation.html" id="HTMLInfoPanel.info" />
+		<!-- IzPack looks for HTMLInfoPanel.info_<iso3 of the chosen language> first -->
+		<res src="../src/main/izpack/installation_de.html" id="HTMLInfoPanel.info_deu" />
 		<res src="../LICENSE" id="LicencePanel.licence" />
 		<res src="resources/main/img/app-icon/mystic-crypt-ui-256.png" id="installer.langsel.img" />
 	</resources>

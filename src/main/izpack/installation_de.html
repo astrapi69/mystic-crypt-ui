@@ -1,0 +1,50 @@
+<html>
+<head>
+<title>mystic-crypt-ui installieren</title>
+</head>
+<body>
+
+<h2>Voraussetzung</h2>
+<p><b>Java 25 oder neuer.</b> Der Installer prüft die Java-Version, auf der er läuft, und macht mit einer älteren nicht weiter.</p>
+
+<h2>Was installiert wird, und wohin</h2>
+<ul>
+<li>Im Installationsverzeichnis, das auf einer späteren Seite gewählt wird (unter Linux schlägt der Installer
+<code>app/mystic-crypt-ui</code> im Home-Verzeichnis vor): die Anwendung <code>mystic-crypt-ui.jar</code>,
+die Startskripte <code>start.sh</code> und <code>start.bat</code>, ihr Symbol, diese Seite als
+<code>installation.html</code>, <code>CHANGELOG.md</code>, <code>LICENSE</code> und ein Deinstallationsprogramm in
+<code>Uninstaller</code>.</li>
+<li>Ein Desktop-Eintrag, <code>~/.local/share/applications/mystic-crypt-ui.desktop</code>, über den die
+Anwendung unter Linux im Menü des Desktops erscheint.</li>
+<li>Optional, standardmäßig gewählt: das Kommandozeilenwerkzeug, <code>mystic-crypt</code> und
+<code>mystic-crypt.bat</code> im Installationsverzeichnis.</li>
+<li>Optional, standardmäßig gewählt: die internen Plugins, als Zip-Dateien in
+<code>~/.config/mystic-crypt-ui/plugins</code>. Sie ergänzen die Werkzeuge im Plugins-Menü: Verschleierung,
+Prüfsummen, DER-zu-PEM-Umwandlung, eine Konsole, Schlüsselerzeugung, Zertifikate, Passwort-Hashing, eine
+Demo zur Schlüsselkapselung, Post-Quanten-Signaturen, Schlüsselspeicher-Verwaltung, Dateiverschlüsselung,
+Geheimnisteilung, die Lethenon-Kette, der Status des Release-Schlüssels und der WLAN-QR-Code. Die Lizenzen der
+Bibliotheken, die das Lethenon-Plugin mitbringt, kommen nach <code>legal/lethenon-plugin</code> im
+Installationsverzeichnis.</li>
+</ul>
+
+<h2>Eine frühere Version aktualisieren</h2>
+<ul>
+<li>Sichern Sie vor der Aktualisierung Ihre Tresordateien. Der Installer rührt sie nicht an: Er schreibt nur
+die oben aufgeführten Dateien.</li>
+<li>Die Versionshinweise sagen, wann sich das Tresorformat ändert und welche früheren Versionen lesen, was diese
+schreibt.</li>
+<li>Die Plugin-Zips dieser Version werden nach <code>~/.config/mystic-crypt-ui/plugins</code> geschrieben;
+Zip-Dateien, die Sie selbst dort abgelegt haben, bleiben.</li>
+</ul>
+
+<h2>Wo es mehr zu lesen gibt</h2>
+<ul>
+<li><code>CHANGELOG.md</code> im Installationsverzeichnis und die Versionshinweise (englisch):
+https://github.com/astrapi69/mystic-crypt-ui/releases</li>
+<li>Die README des Projekts (englisch): https://github.com/astrapi69/mystic-crypt-ui</li>
+<li>Eine Sicherheitslücke melden Sie gemäß <code>SECURITY.md</code>:
+https://github.com/astrapi69/mystic-crypt-ui/security/policy</li>
+</ul>
+
+</body>
+</html>
