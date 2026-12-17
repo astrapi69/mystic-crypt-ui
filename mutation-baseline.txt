@@ -376,7 +376,9 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | C
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced integer subtraction with addition
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkArea | PrimitiveReturnsMutator | replaced long return with 0 for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::checkArea
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | checkDigests | MathMutator | Replaced long addition with subtraction
