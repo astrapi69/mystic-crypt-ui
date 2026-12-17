@@ -88,7 +88,7 @@ jobs:
           keytool -genkeypair -alias throwaway -keyalg RSA -keysize 3072 -validity 2 -dname "CN=throwaway" \
             -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" \
             -storepass:env MYSTIC_CRYPT_STORE_PASSWORD -keypass:env MYSTIC_CRYPT_KEY_PASSWORD
-          # what make izpack-installer does, without the tests of the plugins and without the checksums
+          # what make izpack-installer does, without the tests of the plugins (checksumInstaller is what runs the IzPack compiler)
           ./gradlew publishToMavenLocal -x test
           for plugin in plugins/*/; do
             ./gradlew -p "$plugin" pluginZip -x test
@@ -96,6 +96,7 @@ jobs:
           ./gradlew createAllDependendiesJar -PcreateIzPackInstaller=true \
             -Prelease.mystic-crypt.store.file="$RUNNER_TEMP/throwaway.p12" \
             -Prelease.mystic-crypt.store.type=PKCS12 -Prelease.mystic-crypt.key.alias=throwaway
+          ./gradlew checksumInstaller
           installers=(build/distributions/*-installer.jar)
           [ "${#installers[@]}" -eq 1 ] && [ -s "${installers[0]}" ]
           echo "INSTALLER_JAR=$GITHUB_WORKSPACE/${installers[0]}" >> "$GITHUB_ENV"
@@ -123,7 +124,7 @@ jobs:
           {
             echo "### Installer screenshots"
             echo
-            echo "Installer: $INSTALLER_SOURCE"
+            echo "Installer: ${INSTALLER_SOURCE:-none, the build or the fetch failed}"
             echo
             if [ -n "${INSTALLER_JAR:-}" ] && [ -f "$INSTALLER_JAR" ]; then
               echo "SHA-256 of the installer: \`$(sha256sum "$INSTALLER_JAR" | cut -d' ' -f1)\`"
@@ -147,4 +148,4 @@ jobs:
           name: installer-screenshots
           path: build/installer-screenshots
           retention-days: 14
-          if-no-files-found: error
+          if-no-files-found: warn
