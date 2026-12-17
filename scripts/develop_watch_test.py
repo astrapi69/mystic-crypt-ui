@@ -273,6 +273,46 @@ class WatchTest(unittest.TestCase):
         self.assertEqual([], self.writes())
         self.assertIn("run 10 on", result.stdout)
 
+    def test_a_green_run_closes_the_issue_even_while_a_newer_run_on_develop_has_not_completed(self):
+        still_red = run(619, "failure")
+        cases = {"a newer run in its second attempt": run(619, None, status="in_progress", attempt=2),
+                 "a newer run that is queued": run(619, None, status="queued"),
+                 "a newer run waiting for an approval": run(619, None, status="waiting")}
+        for name, unfinished in cases.items():
+            with self.subTest(name):
+                self.calls.unlink(missing_ok=True)
+                green = run(618, "success")
+                self.answer(green, newer=[unfinished], issues=[issue(12, body=f"run | {still_red['html_url']}")])
+                result = self.watch(green)
+                self.assert_ok(result)
+                self.assertEqual(["POST", "PATCH"], [call["method"] for call in self.writes()])
+                self.assertIn(f"run 618 on {green['head_sha'][:7]} (push): success; closed #12", result.stdout)
+
+    def test_an_unfinished_run_that_is_older_or_not_counted_holds_back_no_green_run(self):
+        cases = {"an older run still running": (run(619, "success"), run(618, None, status="in_progress")),
+                 "a newer run of a pull request": (
+                     run(618, "success"), run(619, None, status="in_progress", event="pull_request")),
+                 "a newer run dispatched by hand": (
+                     run(618, "success"), run(619, None, status="in_progress", event="workflow_dispatch")),
+                 "a newer run of a fork": (run(618, "success"), run(619, None, status="in_progress", repository=FORK))}
+        for name, (green, unfinished) in cases.items():
+            with self.subTest(name):
+                self.calls.unlink(missing_ok=True)
+                self.answer(green, newer=[unfinished], issues=[issue(12)])
+                result = self.watch(green)
+                self.assert_ok(result)
+                self.assertEqual(["POST", "PATCH"], [call["method"] for call in self.writes()])
+                self.assertIn(f"run {green['run_number']} on {green['head_sha'][:7]} (push): success; closed #12",
+                              result.stdout)
+
+    def test_a_red_run_reports_at_once_while_a_newer_run_has_not_completed(self):
+        red = run(618, "failure")
+        self.answer(red, newer=[run(619, None, status="in_progress")], jobs=[job("e2e", "failure")])
+        result = self.watch(red)
+        self.assert_ok(result)
+        self.assertIn(red["html_url"], self.write("POST", f"repos/{REPOSITORY}/issues")["body"])
+        self.assertIn(f"run 618 on {red['head_sha'][:7]} (push): failure; opened", result.stdout)
+
     def test_a_scheduled_run_counts_like_a_push(self):
         red = run(528, "failure", event="schedule")
         self.answer(red, jobs=[job("e2e", "failure")])
