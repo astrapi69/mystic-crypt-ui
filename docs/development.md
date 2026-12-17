@@ -398,8 +398,8 @@ automated installer, which runs `ShortcutPanelAutomationHelper.runAutomated`; `-
 uses, creates no shortcut). The record names the panels by the ids `target`, `install` and `shortcuts` that
 `install.xml` gives them, since IzPack matches the record's `id` attribute, and a test keeps those ids. The job then
 fails unless the start menu entry of the application, the uninstaller entry, the desktop shortcut, `start.bat` and the
-`.ico` are there, and unless each shortcut, read with `WScript.Shell`, points at the installed `start.bat` (the
-uninstaller entry at `Uninstaller\uninstaller.jar`) and the `.ico`. The job summary lists what it found. Without
+`.ico` are there, and unless each shortcut, read with `WScript.Shell`, points at the installed `start.bat` and the
+`.ico` (the uninstaller entry at the installing JVM's `javaw.exe`, with the arguments naming `Uninstaller\uninstaller.jar`). The job summary lists what it found. Without
 `windows` nothing of this runs. What it cannot show: the look of the ShortcutPanel page, which is not a page of the
 unattended run, and whether the console of `start.bat` stays in front.
 

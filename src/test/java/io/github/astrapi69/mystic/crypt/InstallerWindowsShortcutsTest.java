@@ -208,6 +208,26 @@ class InstallerWindowsShortcutsTest
 	}
 
 	@Test
+	@DisplayName("the uninstaller shortcut runs the uninstaller jar with the installing Java")
+	void uninstallerShortcut_runsTheJarWithJavaw() throws Exception
+	{
+		Element uninstaller = null;
+		for (Element shortcut : descendants(specXml().getDocumentElement(), "shortcut"))
+		{
+			if (shortcut.getAttribute("commandLine").contains("uninstaller.jar"))
+			{
+				uninstaller = shortcut;
+			}
+		}
+		assertNotNull(uninstaller, "a shortcut runs the uninstaller jar");
+		assertEquals("$JAVA_HOME\\bin\\javaw.exe", uninstaller.getAttribute("target"),
+			"the jar does not exist when the shortcuts are made, so it is an argument, not the target");
+		assertTrue(
+			uninstaller.getAttribute("commandLine").contains("Uninstaller\\uninstaller.jar"));
+		assertFalse(yes(uninstaller, "desktop"), "the uninstaller has no desktop shortcut");
+	}
+
+	@Test
 	@DisplayName("the natives the shortcut code loads on Windows are in the installer")
 	void shellLinkNatives_areNamed_forWindows() throws Exception
 	{

@@ -244,7 +244,7 @@ jobs:
             @{ Label = 'start menu entry'; Path = (Join-Path $group 'mystic-crypt-ui.lnk'); Target = $startBat; Icon = $icon },
             @{ Label = 'desktop shortcut'; Path = (Join-Path $desktop 'mystic-crypt-ui.lnk'); Target = $startBat; Icon = $icon },
             @{ Label = 'uninstaller entry'; Path = (Join-Path $group 'Uninstall mystic-crypt-ui.lnk');
-               Target = (Join-Path $target 'Uninstaller\uninstaller.jar'); Icon = $null }
+               Target = (Join-Path $env:JAVA_HOME 'bin\javaw.exe'); Icon = $null; Arguments = 'Uninstaller\uninstaller.jar' }
           )
           $problems = New-Object System.Collections.Generic.List[string]
           $lines = New-Object System.Collections.Generic.List[string]
@@ -261,9 +261,10 @@ jobs:
               continue
             }
             $link = $shell.CreateShortcut($entry.Path)
-            $found = "target ``$($link.TargetPath)``, icon ``$($link.IconLocation)``, working directory ``$($link.WorkingDirectory)``, window style $($link.WindowStyle)"
+            $found = "target ``$($link.TargetPath)``, icon ``$($link.IconLocation)``, working directory ``$($link.WorkingDirectory)``, arguments ``$($link.Arguments)``, window style $($link.WindowStyle)"
             $lines.Add("| $($entry.Label) | $($entry.Path) | $found |")
             if (-not (Same $link.TargetPath $entry.Target)) { $problems.Add("$($entry.Label) targets '$($link.TargetPath)', expected '$($entry.Target)'") }
+            if ($entry.Arguments -and -not $link.Arguments.Contains($entry.Arguments)) { $problems.Add("$($entry.Label) has the arguments '$($link.Arguments)', expected them to name $($entry.Arguments)") }
             if ($entry.Icon) {
               $iconPath = ($link.IconLocation -split ',')[0]
               if (-not (Same $iconPath $entry.Icon)) { $problems.Add("$($entry.Label) has the icon '$($link.IconLocation)', expected '$($entry.Icon)'") }
