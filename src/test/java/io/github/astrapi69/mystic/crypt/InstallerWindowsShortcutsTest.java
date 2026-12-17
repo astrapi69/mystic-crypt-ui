@@ -33,7 +33,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -90,6 +92,24 @@ class InstallerWindowsShortcutsTest
 		assertEquals(1, osConstraints.size(), "the ShortcutPanel carries one os constraint");
 		assertEquals("windows", osConstraints.get(0).getAttribute("family"),
 			"the ShortcutPanel is built on Windows only");
+	}
+
+	@Test
+	@DisplayName("the panels the automated installation record names carry the ids it uses")
+	void automatedRecordPanels_carryTheirIds() throws Exception
+	{
+		Map<String, String> idsByClass = new HashMap<>();
+		for (Element panel : children(onlyElement(installXml(), "panels"), "panel"))
+		{
+			idsByClass.put(panel.getAttribute("classname"), panel.getAttribute("id"));
+		}
+
+		assertEquals("target", idsByClass.get("TargetPanel"),
+			"installer-screenshots.yml names the target panel by this id");
+		assertEquals("install", idsByClass.get("InstallPanel"),
+			"installer-screenshots.yml names the install panel by this id");
+		assertEquals("shortcuts", idsByClass.get("ShortcutPanel"),
+			"installer-screenshots.yml names the shortcut panel by this id");
 	}
 
 	@Test

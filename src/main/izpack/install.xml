@@ -59,16 +59,16 @@
 		<panel classname="HelloPanel"/>
 		<panel classname="HTMLInfoPanel"/>
 		<panel classname="LicencePanel"/>
-		<panel classname="TargetPanel"/>
+		<panel classname="TargetPanel" id="target"/>
 		<panel classname="PacksPanel"/>
-		<panel classname="InstallPanel"/>
+		<panel classname="InstallPanel" id="install"/>
 		<!--
 			The start menu entry and the optional desktop shortcut, made once the files are installed. Built
 			on Windows only: there it is the ShortcutPanel with Win_shortcutSpec.xml, elsewhere the panel
 			does not exist (IzPack PanelsProvider drops a panel whose os does not match), and the desktop
 			entry of the executables pack stays the only one on Linux.
 		-->
-		<panel classname="ShortcutPanel">
+		<panel classname="ShortcutPanel" id="shortcuts">
 			<os family="windows" />
 		</panel>
 		<panel classname="SimpleFinishPanel"/>

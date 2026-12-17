@@ -381,6 +381,28 @@ element) are not in the list and cannot be captured on Linux; a panel with a `co
 start, since its outcome on Linux is not decided here. The pure parts, the reading of `install.xml` and the checks
 of the pictures, have unit tests in `src/test/java/.../installerscreens/`.
 
+### The Windows shortcuts
+
+The ShortcutPanel only exists on Windows, so no Linux page shows it. To see that the Windows installer makes its
+shortcuts, start the same workflow with the input `windows`:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build -f windows=true
+```
+
+The Linux job then hands the installer it built (or fetched) to the job `windows shortcuts` as the artifact
+`installer-for-windows`, kept one day. That job runs on `windows-latest` with the JDK of `.sdkmanrc` and installs
+unattended into a directory under the runner's temporary space: `java -jar <installer> <record>`, the record being an
+`auto-install.xml` the step writes for the run (IzPack 5.2.7 `Installer.start`: a bare file argument selects the
+automated installer, which runs `ShortcutPanelAutomationHelper.runAutomated`; `-options`, which the release smoke
+uses, creates no shortcut). The record names the panels by the ids `target`, `install` and `shortcuts` that
+`install.xml` gives them, since IzPack matches the record's `id` attribute, and a test keeps those ids. The job then
+fails unless the start menu entry of the application, the uninstaller entry, the desktop shortcut, `start.bat` and the
+`.ico` are there, and unless each shortcut, read with `WScript.Shell`, points at the installed `start.bat` (the
+uninstaller entry at `Uninstaller\uninstaller.jar`) and the `.ico`. The job summary lists what it found. Without
+`windows` nothing of this runs. What it cannot show: the look of the ShortcutPanel page, which is not a page of the
+unattended run, and whether the console of `start.bat` stays in front.
+
 ## The SBOM of a release
 
 Every release carries `mystic-crypt-ui-<version>-sbom.cdx.json`, one CycloneDX document of what its installer ships
