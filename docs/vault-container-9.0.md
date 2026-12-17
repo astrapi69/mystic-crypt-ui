@@ -87,13 +87,17 @@ layout, so the layout walker of the tests does not decide it and no vector names
 
 The reader's order is the table's, with the limit of the content specification, 2.7, placed where it can hold: the
 byte limit of the JSON (`maxDocumentBytes`) comes right after `JSON_PAST_THE_END`, before the JSON is decoded in any
-form, and so before the UTF-8 check, which decodes. After `JSON_NOT_UTF8` the blob area is walked over its length
-prefixes alone, no attachment byte is read; then the content layer reads the JSON and refuses a `length` above
+form, and so before the UTF-8 check, which decodes. Its refusal is `CONTENT_REFUSED`, which is no row, so it shadows
+the rows `JSON_WITH_BOM` and `JSON_NOT_UTF8` (and every row after them): a JSON over the limit that also starts with a
+byte order mark is refused as over the limit. After `JSON_NOT_UTF8` the blob area is walked over its length
+prefixes alone, no attachment byte is read and nothing is allocated that grows with the area; then the content layer reads the JSON and refuses a `length` above
 `maxAttachmentBytes` or a sum above `maxTotalAttachmentBytes` from the index; only then are the index and the area
-compared (`INDEX_MISMATCH`), each blob hashed in place (`CHECKSUM_MISMATCH`), and the blobs copied.
+compared in a second walk, position by position (`INDEX_MISMATCH`; an area that ends before the index does, or goes on
+after it, is one too), each blob hashed in place (`CHECKSUM_MISMATCH`), and the blobs copied.
 
 A newer minor of the same major is accepted read-only (decision record, section 5): the reader reads what it
-knows and refuses every write.
+knows and reports the container read-only, and the save path must refuse every write of it. `ContainerWriter` always
+writes minor 0 and does not check the flag; nothing enforces the refusal until a save path is wired to it.
 
 ## The test vectors
 

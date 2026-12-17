@@ -2,7 +2,7 @@
 
 Status: **decided by the maintainer on 2026-12-15; the model, the reader, the writer, the mapper and the container's reader and writer are built, not yet wired into the application** (#865, "9.0 format: the model, the mapper and the container"). This
 document specifies the JSON document that sits inside [the 9.0 container](vault-container-9.0.md), field by field, so
-that #865 can start once the model is specified. It builds nothing. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
+that #865 can start once the model is specified. It specifies and builds nothing itself; the status line says what has been built from it. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
 decides, this document follows it and says so; where the record is silent, the maintainer's decisions of 2026-12-15 are in
 [Decisions of the maintainer](#decisions-of-the-maintainer), numbered 1 to 22, and the tables and the example follow them.
 
@@ -206,8 +206,10 @@ vaults (record 6, record 8) and mint different ids and times; nothing in this do
 The JSON layer has none (section 1); a vault file whose key an attacker holds, such as a shared or imported one, could make
 the reader allocate without bound before any rule above runs. The record says only that attachments are held in memory with
 a size limit "whose number is set at implementation time" (record 1). Decision 19 holds the starting values, which are fixed only after a measurement. The **order of
-checks** is fixed here: first the container's own size checks (`JSON_PAST_THE_END`, `TRUNCATED_ATTACHMENT`), then the
-limit on the JSON byte count **before** the JSON is decoded, then the limits on string length and member counts **while**
+checks** is fixed here: first the container's check that the JSON lies inside it (`JSON_PAST_THE_END`), then the
+limit on the JSON byte count **before** anything of the JSON is decoded, in any form: it therefore stands before the
+container's byte order mark and UTF-8 checks, since the UTF-8 check decodes, and before the walk of the blob area
+(`TRUNCATED_ATTACHMENT`), whose rows follow in the order of [the container table](vault-container-9.0.md); then the limits on string length and member counts **while**
 the tree is built (a limit is checked when a member is read, not after the document is complete), then the structural rules
 of 2.5. A refusal names the limit and the value. A `length` above the attachment limit is refused from the index, before a
 single blob byte is read.
@@ -230,12 +232,13 @@ root and on a group. The ids and the password are made up. The text below is the
 emit it: one line, no whitespace, keys in RFC 8785 order (UTF-16 code unit order, so `lastMoveTime` comes after
 `lastModificationTime` because `d` < `v`), strings escaped as RFC 8785 section 3.2.2.2 says (`\n`, `\"`, `\t`).
 
-**This example was not produced by the 9.0 writer or by any code of this repository, since none exists yet.** It was
+**This example was not produced by the 9.0 writer or by any code of this repository; it was written before that code existed.** It was
 composed as a data structure outside the repository and serialized with Python's `json.dumps(sort_keys=True,
 separators=(",",":"), ensure_ascii=False)`, whose key order (code point) and escapes agree with RFC 8785 for this
 all-ASCII content; the attachment's `sha256` is that of the five bytes `hello`. Measured on 2026-12-15: 2669 bytes
 of UTF-8; SHA-256 of the whole document `04e3423c7aa183cd08f8e1ca95054b5913feed99adeb61fa5570affd153c040f`. The
-first test of #865 should read this text, write it back and compare byte for byte; if `CanonicalJsonWriter` and this
+tests that read this text, write it back and compare byte for byte are `VaultContentRoundTripTest` (the content layer
+alone) and `ContainerRoundTripTest.canonicalExample_insideAContainer_roundTrips` (inside a container); if `CanonicalJsonWriter` and this
 text disagree, one of the two is wrong and the disagreement is the finding.
 
 The blob area that goes with it holds one attachment, the 5 bytes `68 65 6c 6c 6f`, at offset 0.
