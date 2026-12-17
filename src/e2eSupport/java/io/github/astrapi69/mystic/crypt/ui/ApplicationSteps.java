@@ -571,8 +571,8 @@ final class ApplicationSteps
 	}
 
 	/**
-	 * The icon index a KeePass export writes for the named node, null if it writes no icon: the
-	 * node goes through the same converter the export uses
+	 * The icon index a KeePass export writes for the named node (0, KeePass's default, when no
+	 * choice is stored): the node goes through the same converter the export uses
 	 */
 	Integer exportedKeePassIconIndexOfNode(String nodeName)
 	{

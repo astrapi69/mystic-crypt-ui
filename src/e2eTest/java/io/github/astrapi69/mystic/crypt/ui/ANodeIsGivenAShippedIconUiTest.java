@@ -95,7 +95,8 @@ class ANodeIsGivenAShippedIconUiTest extends AbstractUiTest
 		assertFalse(cleared.isWithText());
 		assertFalse(
 			cleared.getProperties().containsKey(KeePassTreeConverter.KEEPASS_ICON_INDEX_PROPERTY));
-		assertNull(reopened.exportedKeePassIconIndexOfNode(NODE));
+		assertEquals(0, reopened.exportedKeePassIconIndexOfNode(NODE),
+			"a node without a stored choice reaches KeePass with its default icon, index 0");
 	}
 
 	@Test
