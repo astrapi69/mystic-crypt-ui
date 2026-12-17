@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Namen und Beschreibungen der Pakete aus install.xml, deutsch. Der Schlüssel eines Namens ist das
+     Attribut id des Pakets, der einer Beschreibung "<id>.description". -->
+<izpack:langpack version="5.0"
+				 xmlns:izpack="http://izpack.org/schema/langpack"
+				 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+				 xsi:schemaLocation="http://izpack.org/schema/langpack http://izpack.org/schema/5.0/izpack-langpack-5.0.xsd">
+	<str id="executables" txt="Anwendung"/>
+	<str id="executables.description" txt="Die Anwendung mit ihren Startskripten, dem Symbol und den Lizenztexten"/>
+	<str id="commandline" txt="Kommandozeile"/>
+	<str id="commandline.description" txt="Kommandozeilenwerkzeug (das Konsolenprogramm 'mystic-crypt')"/>
+	<str id="plugins" txt="Plugins"/>
+	<str id="plugins.description" txt="Die internen Plugins: Verschleierung, Prüfsummen, DER-zu-PEM-Umwandlung, Konsole, Schlüsselerzeugung, Zertifikate, Passwort-Hashing, Demo zur Schlüsselkapselung, Post-Quanten-Signaturen, Schlüsselspeicher-Verwaltung, Dateiverschlüsselung, Geheimnisteilung, die Lethenon-Kette, der Status des Release-Schlüssels und der WLAN-QR-Code"/>
+</izpack:langpack>
