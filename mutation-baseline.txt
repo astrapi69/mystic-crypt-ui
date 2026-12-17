@@ -658,6 +658,8 @@ io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateCondi
 # io.github.astrapi69.mystic.crypt.vault.content.MappedDocument
 io.github.astrapi69.mystic.crypt.vault.content.MappedDocument | wipe | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultDocument::wipe
 io.github.astrapi69.mystic.crypt.vault.content.MappedDocument | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+# io.github.astrapi69.mystic.crypt.vault.content.MappingContext
+io.github.astrapi69.mystic.crypt.vault.content.MappingContext | now | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/MappingContext::now
 # io.github.astrapi69.mystic.crypt.vault.content.MappingReport
 io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
