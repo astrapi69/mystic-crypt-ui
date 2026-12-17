@@ -5,13 +5,15 @@
 # develop from 13:14 to 15:29 UTC on 2026-12-11, through two further merges, and were noticed only because a pull
 # request's own run failed the same way.
 #
-# When one of them finishes on develop, scripts/develop_watch.py reads that workflow's newest completed push or
-# scheduled run there: red opens the issue "develop is red: <workflow>" (label develop-red) or adds the run to it,
-# green closes it once no newer run of the workflow there is still running, a second attempt included (#1387). The
-# issue names the run, the commit and the jobs that did not pass, nothing from a log. A run started by hand is not
-# read, and neither is a run of a pull request or of a fork, whatever its branch is called.
-# Started by hand with a run id, the watch reports that run itself, and what it writes says it was replayed.
-# A watch that cannot ask GitHub or cannot write ends red, never green.
+# When one of them finishes on develop, the develop watch of astrapi69/astrapi69 (its directory develop-watch/,
+# which mystic-crypt and lethenon call as well) reads that workflow's newest completed push or scheduled run there:
+# red opens the issue "develop is red: <workflow>" (label develop-red) or adds the run to it, green closes it once no
+# newer run of the workflow there is still running, a second attempt included (#1387). The issue names the run, the
+# commit and the jobs that did not pass, nothing from a log. A run started by hand is not read, and neither is a run
+# of a pull request or of a fork, whatever its branch is called. Started by hand with a run id, the watch reports
+# that run itself, and what it writes says it was replayed. A watch that cannot ask GitHub or cannot write ends red,
+# never green. The pinned commit of the action is raised by hand, in a pull request of this repository, when the
+# watch changes there.
 #
 # A workflow that runs on develop and is missing from the list is not watched: whoever adds or renames one adds it
 # here in the same change. Not watched on purpose: the pull request checks (Closing references, Release freeze),
@@ -37,10 +39,7 @@ on:
         description: 'A completed push or scheduled run on develop of this repository, reported as it is (replayed)'
         required: true
 
-permissions:
-  contents: read
-  actions: read
-  issues: write
+permissions: {}
 
 concurrency:
   # one report per workflow at a time; a newer pending one replaces an older pending one, which loses nothing,
@@ -57,20 +56,12 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
+    permissions:
+      actions: read
+      issues: write
     steps:
-      - name: Checkout the script
-        # the watch's own script only, never the code of the run it reports
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts/develop_watch.py
-          sparse-checkout-cone-mode: false
       - name: Report the state of the workflow on develop
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id || inputs.run-id }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = workflow_dispatch ]; then replay=--replay; else replay=; fi
-          python3 -I scripts/develop_watch.py "$REPOSITORY" "$RUN_ID" $replay
+        uses: astrapi69/astrapi69/develop-watch@e86e63ab2276dca7e0c2973b406d884014b572c6 # astrapi69/astrapi69#83
+        with:
+          run-id: ${{ github.event.workflow_run.id || inputs.run-id }}
+          replay: ${{ github.event_name == 'workflow_dispatch' }}
