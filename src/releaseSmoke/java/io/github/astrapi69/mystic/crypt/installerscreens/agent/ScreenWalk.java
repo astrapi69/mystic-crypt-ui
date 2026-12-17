@@ -208,6 +208,11 @@ final class ScreenWalk
 		{
 			return Boolean.TRUE;
 		}
+		return nextEnabled(frame);
+	}
+
+	private Boolean nextEnabled(final Frame frame) throws Exception
+	{
 		AbstractButton next = button(frame, "nextButton");
 		return onEdt(next::isEnabled) ? Boolean.TRUE : null;
 	}
@@ -217,10 +222,7 @@ final class ScreenWalk
 		if (LICENCE_PANEL.equals(page))
 		{
 			click(frame, "LicenceYesRadio");
-			await("the licence to be accepted", PAGE_SECONDS,
-				() -> onEdtQuietly(() -> button(frame, "nextButton").isEnabled())
-					? Boolean.TRUE
-					: null);
+			await("the licence to be accepted", PAGE_SECONDS, () -> nextEnabled(frame));
 		}
 		if (TARGET_PANEL.equals(page))
 		{
@@ -379,18 +381,6 @@ final class ScreenWalk
 		List<T> holder = new ArrayList<>(1);
 		SwingUtilities.invokeAndWait(() -> holder.add(supplier.get()));
 		return holder.get(0);
-	}
-
-	private boolean onEdtQuietly(final Supplier<Boolean> supplier)
-	{
-		try
-		{
-			return onEdt(supplier);
-		}
-		catch (InterruptedException | InvocationTargetException e)
-		{
-			return false;
-		}
 	}
 
 	private <T> T await(final String what, final long seconds, final Poll<T> poll) throws Exception
