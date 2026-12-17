@@ -12,3 +12,4 @@ gradle/release-smoke.gradle
 gradle/version-catalog-update.gradle
 gradle/dependency-analysis.gradle
 gradle/sbom.gradle
+gradle/installer-screenshots.gradle

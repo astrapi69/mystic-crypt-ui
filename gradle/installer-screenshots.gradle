@@ -1,0 +1,65 @@
+// The installer screenshots: a screenshot of every page the IzPack installer shows on Linux, taken in a run started by
+// hand (.github/workflows/installer-screenshots.yml), so the installer can be compared before and after a change to
+// it. The installer is started in its graphical mode in a throwaway home, with a java agent in its own JVM that walks
+// the pages and photographs each with java.awt.Robot; the test starts it, reads what the agent reported and checks
+// the pictures. It needs no library of the agent's: AWT and Swing are in the JDK.
+//
+// The pages come from src/main/izpack/install.xml (InstallerPages), so a change to the installer changes what the
+// run expects and the harness stays as it is. Pages that only Windows shows (a shortcut panel) are not captured.
+//
+// Being a Test task, it gets its own Xvfb with a window manager from the own-display plugin, like every test task
+// (lessons-learned.md). Started with the installer to photograph, which the workflow builds or fetches:
+//   ./gradlew installerScreenshotTest --rerun -PinstallerScreenshotsInstaller=<path of the installer jar>
+// The pictures and the report are written to build/installer-screenshots/.
+def installerScreenshotAgentJar = tasks.register('installerScreenshotAgentJar', Jar) {
+    description = 'The java agent of the installer screenshots: its classes and a manifest naming its premain'
+    archiveFileName = 'installer-screenshot-agent.jar'
+    destinationDirectory = layout.buildDirectory.dir('installer-screenshot-agent')
+    from(sourceSets.releaseSmoke.output) {
+        include 'io/github/astrapi69/mystic/crypt/installerscreens/agent/**'
+    }
+    manifest {
+        attributes('Premain-Class': 'io.github.astrapi69.mystic.crypt.installerscreens.agent.ScreenshotAgent')
+    }
+}
+
+tasks.register('installerScreenshotTest', Test) {
+    description = 'Starts an installer in its graphical mode and takes a screenshot of every page it shows on Linux. ' +
+        'Needs -PinstallerScreenshotsInstaller=<path of the installer jar>'
+    group = 'verification'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.releaseSmoke.output.classesDirs
+    classpath = sourceSets.releaseSmoke.runtimeClasspath
+    filter {
+        includeTestsMatching 'io.github.astrapi69.mystic.crypt.installerscreens.InstallerScreenshotTest'
+        failOnNoMatchingTests = true
+    }
+    def installer = providers.gradleProperty('installerScreenshotsInstaller').getOrElse('')
+    def installXml = layout.projectDirectory.file('src/main/izpack/install.xml')
+    def screenshots = layout.buildDirectory.dir('installer-screenshots')
+    dependsOn installerScreenshotAgentJar
+    inputs.property('installerScreenshotsInstaller', installer)
+    inputs.file(installXml).withPropertyName('installXml').withPathSensitivity(PathSensitivity.NONE)
+    if (installer) {
+        inputs.file(installer).withPropertyName('installer').withPathSensitivity(PathSensitivity.NONE)
+    }
+    outputs.dir(screenshots).withPropertyName('screenshots')
+    systemProperty 'mystic.crypt.ui.installer.screens.installer', installer
+    systemProperty 'mystic.crypt.ui.installer.screens.install.xml', installXml.asFile.absolutePath
+    systemProperty 'mystic.crypt.ui.installer.screens.agent',
+        layout.buildDirectory.file('installer-screenshot-agent/installer-screenshot-agent.jar').get().asFile.absolutePath
+    systemProperty 'mystic.crypt.ui.installer.screens.out', screenshots.get().asFile.absolutePath
+    doFirst {
+        if (!installer) {
+            throw new GradleException('installerScreenshotTest needs the installer to photograph: ' +
+                '-PinstallerScreenshotsInstaller=<path of the installer jar>')
+        }
+        if (!file(installer).isFile()) {
+            throw new GradleException("installerScreenshotTest: the installer ${installer} is not a file")
+        }
+    }
+    // an install of some minutes and ten pages with a pause each; the test's own limit ends well before
+    timeout = java.time.Duration.ofMinutes(40)
+    testLogging { events 'started', 'failed' }
+    doLast { logger.lifecycle('installerScreenshotTest: executed in this build') }
+}
