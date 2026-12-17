@@ -24,6 +24,9 @@
  */
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,13 +34,23 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
+import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
+import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
+import io.github.astrapi69.file.create.model.FileInfo;
+import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 
 /**
  * A database that needs its key file, opened with the master password alone, through the sign-in's
@@ -49,9 +62,14 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 class KeyFileDatabaseOpenedWithThePasswordAloneTest
 {
 
-	private static final String MESSAGE_FOR_A_WRONG_MASTER = "Wrong master password.";
+	private static final String NEEDS_ITS_KEY_FILE = "This database is protected with a key file. Choose its key file as well.";
 
-	@ParameterizedTest(name = "{0}, opened with a password alone: refused with the unlock prompt's words")
+	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+
+	/** The first four bytes of a Java serialization stream */
+	private static final byte[] STREAM_HEADER = { (byte)0xAC, (byte)0xED, 0x00, 0x05 };
+
+	@ParameterizedTest(name = "{0}, opened with a password alone: refused as protected with a key file")
 	@ValueSource(strings = { "7.2-key-file", "7.2-password-and-key-file", "7.3-key-file",
 			"7.3-password-and-key-file", "8-key-file", "8-password-and-key-file", "8.1.1-key-file",
 			"8.1.1-password-and-key-file" })
@@ -60,27 +78,111 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 		@TempDir final File directory) throws IOException
 	{
 		File vault = copyOf(fixture, directory);
+		byte[] before = Files.readAllBytes(vault.toPath());
 
 		SignInRefusedException refused = SampleVaults.refusalOf(vault,
 			TestPasswords.throwaway().toCharArray());
 
-		assertNotNull(refused.getCause());
-		assertTrue(refused.getMessage().endsWith("<p>" + MESSAGE_FOR_A_WRONG_MASTER),
-			refused.getMessage());
-		assertTrue(hasInItsChain(refused, VaultNotDecryptedException.class),
-			"the password did not decrypt the database: " + refused.getCause());
+		assertRefusedAsNeedingItsKeyFile(refused);
+		assertArrayEquals(before, Files.readAllBytes(vault.toPath()), "the file is unchanged");
 	}
 
-	private static boolean hasInItsChain(final Throwable failure, final Class<?> type)
+	@ParameterizedTest(name = "a vault of today's writer, {0}: refused as protected with a key file")
+	@ValueSource(strings = { "with a password and a key file", "with a key file alone" })
+	@DisplayName("a key-file vault of today's writer starts with a serialization header and is refused the same way")
+	void aKeyFileVaultOfTodaysWriter_openedWithThePasswordAlone_isRefused(final String kind,
+		@TempDir final File directory) throws Exception
 	{
-		for (Throwable cause = failure; cause != null; cause = cause.getCause())
+		File keyFile = new File(directory, "key.pem");
+		PrivateKeyWriter.writeInPemFormat(
+			KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA, 2048).getPrivate(), keyFile);
+		File vault = new File(directory, "today.mcrdb");
+		char[] password = TestPasswords.throwaway().toCharArray();
+		savedWithTodaysWriter(vault, keyFile, password, kind.contains("password"));
+		byte[] before = Files.readAllBytes(vault.toPath());
+
+		assertArrayEquals(STREAM_HEADER, Arrays.copyOf(before, STREAM_HEADER.length),
+			"the first bytes of today's key-file vault");
+		SignInRefusedException refused = SampleVaults.refusalOf(vault, password);
+
+		assertRefusedAsNeedingItsKeyFile(refused);
+		assertArrayEquals(before, Files.readAllBytes(vault.toPath()), "the file is unchanged");
+	}
+
+	@Test
+	@DisplayName("a file that starts with a serialization header and is no vault gets the same text, which is accepted")
+	void aFileWithTheStreamHeaderThatIsNoVault_isRefusedAsNeedingItsKeyFile(
+		@TempDir final File directory) throws IOException
+	{
+		byte[] bytes = new byte[37];
+		System.arraycopy(STREAM_HEADER, 0, bytes, 0, STREAM_HEADER.length);
+		File file = new File(directory, "no-vault.mcrdb");
+		Files.write(file.toPath(), bytes);
+
+		SignInRefusedException refused = SampleVaults.refusalOf(file,
+			TestPasswords.throwaway().toCharArray());
+
+		assertRefusedAsNeedingItsKeyFile(refused);
+		assertArrayEquals(bytes, Files.readAllBytes(file.toPath()), "the file is unchanged");
+	}
+
+	@Test
+	@DisplayName("a file of a block size no password database has, without the header, is still no database")
+	void aFileOfAnotherBlockSizeWithoutTheHeader_isStillNoDatabase(@TempDir final File directory)
+		throws IOException
+	{
+		File file = new File(directory, "text.mcrdb");
+		Files.write(file.toPath(), "thirty-six bytes of plain text here".getBytes());
+
+		SignInRefusedException refused = SampleVaults.refusalOf(file,
+			TestPasswords.throwaway().toCharArray());
+
+		assertTrue(refused.getMessage().endsWith("<p>" + NOT_A_DATABASE), refused.getMessage());
+	}
+
+	@Test
+	@DisplayName("the text is in both bundles, in the German one with real umlauts")
+	void theTextIsInBothBundles()
+	{
+		ResourceBundle english = ResourceBundle.getBundle("ui.messages", Locale.ENGLISH);
+		ResourceBundle german = ResourceBundle.getBundle("ui.messages", Locale.GERMAN);
+
+		assertEquals(NEEDS_ITS_KEY_FILE, english.getString("dialog.vault.needs.key.file.message"));
+		assertEquals(
+			"Diese Datenbank ist mit einer Schlüsseldatei geschützt. Wähle zusätzlich ihre Schlüsseldatei.",
+			german.getString("dialog.vault.needs.key.file.message"));
+		assertEquals("Database not opened", english.getString("dialog.vault.needs.key.file.title"));
+		assertEquals("Datenbank nicht geöffnet",
+			german.getString("dialog.vault.needs.key.file.title"));
+	}
+
+	private static void assertRefusedAsNeedingItsKeyFile(final SignInRefusedException refused)
+	{
+		assertTrue(refused.getCause() instanceof VaultNeedsItsKeyFileException,
+			"a cause of its own, which tells it from a wrong password: " + refused.getCause());
+		assertNotNull(refused.getCause());
+		assertTrue(refused.getMessage().endsWith("<p>" + NEEDS_ITS_KEY_FILE), refused.getMessage());
+		assertFalse(refused.getMessage().contains("Wrong master"), refused.getMessage());
+	}
+
+	private static void savedWithTodaysWriter(final File vault, final File keyFile,
+		final char[] password, final boolean withPassword)
+	{
+		ApplicationModelBean model = SampleVaults.aVaultWith(entry -> {
+		});
+		model.setMasterPwFileModelBean(
+			MasterPwFileModelBean.builder().applicationFileInfo(FileInfo.toFileInfo(vault))
+				.selectedApplicationFilePath(vault.getAbsolutePath())
+				.keyFileInfo(FileInfo.toFileInfo(keyFile)).masterPw(password.clone())
+				.withMasterPw(withPassword).withKeyFile(true).minPasswordLength(6).build());
+		if (withPassword)
 		{
-			if (type.isInstance(cause))
-			{
-				return true;
-			}
+			ApplicationXmlFileStoreWorker.saveToFileWithPasswordAndPrivateKey(model);
 		}
-		return false;
+		else
+		{
+			ApplicationXmlFileStoreWorker.saveToFileWithPrivateKey(model);
+		}
 	}
 
 	private static File copyOf(final String fixture, final File directory) throws IOException

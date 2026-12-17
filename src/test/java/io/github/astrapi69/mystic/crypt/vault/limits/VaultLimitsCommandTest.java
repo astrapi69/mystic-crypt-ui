@@ -368,8 +368,7 @@ class VaultLimitsCommandTest
 		assertEquals(VaultLimitsCommand.FAILED, exit);
 		assertEquals("", text(out));
 		assertTrue(text(err).matches(
-			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"
-				+ "(\\Qthe password did not decrypt it; a vault that needs a key file is opened with KEYFILE=<file>\\E\\R)?"),
+			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"),
 			text(err));
 		assertFalse(text(err).contains(wrong));
 	}
@@ -392,7 +391,7 @@ class VaultLimitsCommandTest
 		assertEquals("", text(out));
 		assertTrue(text(err).matches(
 			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"
-				+ "\\Qthe password did not decrypt it; a vault that needs a key file is opened with KEYFILE=<file>\\E\\R"),
+				+ "\\Qthe vault needs its key file as well; it is opened with KEYFILE=<file>\\E\\R"),
 			text(err));
 		assertFalse(text(err).contains(both));
 	}
