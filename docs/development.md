@@ -385,7 +385,7 @@ With `eng` the preselected English stays, the files are named `NN-<page>.png` an
 every run checks. With `deu` the agent selects `deu` in the language dialog (photographed with German selected), and
 the files are named `deu-NN-<page>.png` in the same order. The run then fails closed unless every page shows German:
 its title among the labels (the titles of IzPack 5.2.7's `langpacks/installer/deu.xml`, kept in `ScreenLanguage`), the
-button text `Weiter` (`Beenden` on the last page), and on the info page a word of `installation_de.html`. A page for
+button text `Weiter` (`Fertig` on the last page), and on the info page a word of `installation_de.html`. A page for
 which no German title is known fails the run too, so a new panel is added to `ScreenLanguage` with its title.
 
 The run fails when a page did not appear, when fewer pages were captured than `install.xml` lists, or when a picture

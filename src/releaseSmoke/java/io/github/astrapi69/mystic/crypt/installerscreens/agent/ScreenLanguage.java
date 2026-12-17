@@ -177,13 +177,13 @@ public final class ScreenLanguage
 	}
 
 	/**
-	 * The text of the Quit button on the last page
+	 * The text of the button that ends the installer on the last page ({@code FinishPanel.done})
 	 *
 	 * @return the German text, null for English, which is not checked
 	 */
 	public String quitButtonText()
 	{
-		return isGerman() ? "Beenden" : null;
+		return isGerman() ? "Fertig" : null;
 	}
 
 	/**

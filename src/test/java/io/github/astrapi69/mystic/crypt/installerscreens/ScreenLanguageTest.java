@@ -116,7 +116,7 @@ class ScreenLanguageTest
 	void germanButtons_areThoseOfThePack()
 	{
 		assertEquals("Weiter", ScreenLanguage.of("deu").nextButtonText());
-		assertEquals("Beenden", ScreenLanguage.of("deu").quitButtonText());
+		assertEquals("Fertig", ScreenLanguage.of("deu").quitButtonText());
 	}
 
 	@Test
