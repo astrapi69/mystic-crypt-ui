@@ -107,6 +107,15 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   `<directory>.files.sha256`), compared without regard to case. Two zips that own one name, as `x.zip` and `x.files.zip` do
   (the records of `x` and the directory of `x.files`), or as `foo.zip` and `foo.ZIP` do, are both not loaded and not unpacked,
   with the reason "its name collides with that of another plugin zip". A zip whose name collides with none loads.
+- The installer (fifth slice, #1093): `src/main/izpack/install.xml` lays down a `<zip>.asc` beside each of the 15 plugin zips, so
+  the installer cannot be built until each zip is signed, and `make verify-installer` gains three checks. "release version"
+  refuses a SNAPSHOT version; "development code" refuses an application jar that holds the development source set of the plugin
+  trust or its service file; "plugin signatures" pairs each plugin zip in the installer with the `.asc` that follows it
+  (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey.
+  That subkey does not exist yet: `plugin_subkey` in `scripts/verify-installer.sh` is an all-zero placeholder, and while it
+  stands the check fails ("the plugin signing subkey is not set"), so a release cannot pass verify-installer before the
+  maintainer has made the subkey and written its fingerprint there. Who signs the plugin zips, and where in the release
+  steps, is the maintainer's to settle; the installer build refuses unsigned zips in the meantime.
 - The directory of the consent record and of the development trust file is one place for the window, the command line and
   the development binding: the parent of the plugins directory made absolute (`PluginTrust.configurationDirectoryOf`), so a
   plugins directory the command line is pointed at by its system property reads both from beside it.

@@ -1,0 +1,38 @@
+import org.cyclonedx.gradle.CyclonedxPlugin
+import org.cyclonedx.model.Component
+import org.gradle.api.file.RegularFile
+
+// The CycloneDX Gradle plugin for the SBOM of a release (#1110), applied to a build from outside, so that no build file
+// carries it and nothing of it reaches the installer or a plugin zip: it is a tool of the release, like gpg is.
+//   ./gradlew -I gradle/sbom.init.gradle cyclonedxDirectBom
+//   ./gradlew -I $PWD/gradle/sbom.init.gradle -p plugins/<name> cyclonedxDirectBom
+// make sbom runs both and scripts/sbom.py joins what they write. With -p the script's path is read from the project
+// directory it names, not from the working directory, so a plugin build is given the absolute path. The plugin and what it brings are held by the
+// verification files of every build it is applied to (docs/development.md, "Dependency verification"), which
+// .github/workflows/verification-metadata.yml writes with this script applied.
+//
+// What goes into the document is the configuration that decides what ships: the plugin builds that bundle jars name it
+// `bundled` (their zips carry what it resolves to, and more, which scripts/sbom.py cuts away), and the host's
+// runtimeClasspath is what the runnable jar is packed from. The XML twin is not written, and an artifact that does not
+// resolve fails the task instead of missing from the document.
+initscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'org.cyclonedx.bom:org.cyclonedx.bom.gradle.plugin:3.6.1'
+    }
+}
+
+rootProject {
+    apply plugin: CyclonedxPlugin
+    afterEvaluate { project ->
+        def shipped = project.configurations.findByName('bundled') != null ? 'bundled' : 'runtimeClasspath'
+        project.tasks.named('cyclonedxDirectBom') { task ->
+            task.includeConfigs = [shipped]
+            task.projectType = Component.Type.APPLICATION
+            task.failOnUnresolvedDependencies = true
+            task.xmlOutput.convention((RegularFile) null)
+        }
+    }
+}

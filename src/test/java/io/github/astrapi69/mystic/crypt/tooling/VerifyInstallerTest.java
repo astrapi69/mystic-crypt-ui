@@ -149,9 +149,42 @@ class VerifyInstallerTest
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
 		assertEquals(
-			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "signature",
-				"class major", "mystic-crypt", "plugins", "jar tests", "start"),
+			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "release version",
+				"signature", "class major", "development code", "mystic-crypt", "plugins",
+				"plugin signatures", "sbom", "sbom openpgp", "jar tests", "start"),
 			reported, run.output());
+	}
+
+	@Test
+	@DisplayName("a version that ends in SNAPSHOT is no release: the check names it and fails")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsTheReleaseVersion_whenTheVersionIsASnapshot() throws Exception
+	{
+		Path installer = installer(List.of(), List.of());
+
+		Run run = run(VERIFY.getPath(), "9.9-SNAPSHOT", "--installer", installer.toString());
+
+		assertNotEquals(0, run.exit(), run.output());
+		assertTrue(run.output().lines().anyMatch(
+			line -> line.startsWith("FAILED release version: ") && line.contains("9.9-SNAPSHOT")),
+			run.output());
+	}
+
+	@Test
+	@DisplayName("while the plugin signing subkey is not set, the plugin signatures cannot be checked and the check fails")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsThePluginSignatures_whileTheSigningSubkeyIsNotSet() throws Exception
+	{
+		Path installer = installer(List.of(),
+			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
+
+		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+
+		assertTrue(
+			run.output().lines()
+				.anyMatch(line -> line
+					.startsWith("FAILED plugin signatures: the plugin signing subkey is not set")),
+			run.output());
 	}
 
 	@ParameterizedTest(name = "an installer without resources/packs/{0} fails the check {1}")
@@ -192,7 +225,8 @@ class VerifyInstallerTest
 
 		assertNotEquals(0, run.exit(), run.output());
 		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
-			"class major", "mystic-crypt", "jar tests", "start"))
+			"class major", "development code", "mystic-crypt", "plugin signatures", "sbom",
+			"sbom openpgp", "jar tests", "start"))
 		{
 			assertTrue(run.output().lines().anyMatch(line -> line.startsWith("FAILED " + check)),
 				check + " is not reported FAILED:\n" + run.output());
@@ -200,6 +234,8 @@ class VerifyInstallerTest
 		String noSignature = "FAILED openpgp: no " + installer.getFileName()
 			+ ".asc next to the installer";
 		assertTrue(run.output().lines().anyMatch(noSignature::equals), run.output());
+		String noSbom = "FAILED sbom: no mystic-crypt-ui-9.9-sbom.cdx.json next to the installer";
+		assertTrue(run.output().lines().anyMatch(noSbom::equals), run.output());
 		assertTrue(run.output().lines().anyMatch(line -> line.startsWith("ok archive")),
 			"the archive opens:\n" + run.output());
 		assertFalse(run.output().contains("ok sha256"), run.output());

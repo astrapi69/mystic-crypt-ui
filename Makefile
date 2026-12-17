@@ -43,7 +43,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -64,11 +64,11 @@ SCRIPT_TESTS ?= yes
 # scripts/gradle_slot_guard_test.py checks this list against what the targets really start.
 GRADLE_TARGETS := all all-dependencies-jar build build-full build-stacktrace build-warning build-with-plugins bump-check bwp \
 	clean clean-build-installer dependencies dependency-analysis dependency-updates gradle-update izpack-installer \
-	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format plugin-certificate \
+	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format plugin-certificate sign-plugin-zips \
 	plugin-checksum plugin-console plugin-conversion plugin-file-crypt plugin-kem-demo plugin-keygen \
 	plugin-keystore plugin-lethenon plugin-menu-designer plugin-obfuscation plugin-password-hash \
 	plugin-pqc-signature plugin-release-key plugin-secret-sharing plugin-wifi-qr plugins plugins-install publish-local \
-	run run-isolated spotless-java spotless-misc tag-release test test-e2e test-e2e-demo test-fast \
+	run run-isolated sbom spotless-java spotless-misc tag-release test test-e2e test-e2e-demo test-fast \
 	verify-installer version-catalog-format version-catalog-update
 SLOT_GOALS := $(filter $(GRADLE_TARGETS),$(MAKECMDGOALS))
 ifneq ($(SLOT_GOALS),)
@@ -321,8 +321,10 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/gradle_slot_guard_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
+	python3 scripts/sbom_test.py
 	python3 scripts/fetch_release_jar_test.py
 	python3 scripts/release_signature_test.py
+	python3 scripts/plugin_zip_signatures_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
 	python3 scripts/develop_watch_test.py
@@ -394,9 +396,46 @@ pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where
 		echo "pinned-jdk: install it with: sdk install java $(notdir $(PINNED_JAVA_HOME))" >&2; exit 1; }
 	@echo "==> the JDK .sdkmanrc names: $(PINNED_JAVA_HOME)"
 
-izpack-installer: pinned-jdk plugins ## [release] plugins, the signed runnable jar with the installer, then its checksums; needs the release keystore
+# The plugin zips the installer packs are the ones `make plugins` built and `make sign-plugin-zips` signed: the installer
+# targets do not build them again, and refuse a zip whose signature is missing or is not a good one by the plugin signing
+# subkey (#1093). The subkey's fingerprint is pinned once, as plugin_subkey in scripts/verify-installer.sh; while it is the
+# all-zero placeholder both targets refuse.
+plugin-subkey-set: ## [release] fails while the plugin signing subkey is not set in scripts/verify-installer.sh
+	python3 -I scripts/plugin-zip-signatures.py pins
+
+sign-plugin-zips: plugin-subkey-set plugins ## [release] builds the plugin zips and signs each with the plugin signing subkey; only the maintainer runs it, on the signing machine
+	python3 -I scripts/plugin-zip-signatures.py sign $(SHIPPED_PLUGIN_ZIPS)
+
+check-plugin-zip-signatures: ## [release] fails unless every shipped plugin zip has a good signature by the plugin signing subkey: [KEY_FILE=<public key>]
+	python3 -I scripts/plugin-zip-signatures.py check $(if $(KEY_FILE),--key-file $(KEY_FILE)) $(SHIPPED_PLUGIN_ZIPS)
+
+izpack-installer: pinned-jdk check-plugin-zip-signatures ## [release] the signed runnable jar with the installer from the signed plugin zips, then its checksums; needs the release keystore
 	JAVA_HOME=$(JAVA_HOME) $(SIGNING) ./gradlew --no-daemon createAllDependendiesJar -PcreateIzPackInstaller=true $(GRADLE_FLAGS)
 	JAVA_HOME=$(JAVA_HOME) ./gradlew checksumInstaller $(GRADLE_FLAGS)
+	$(MAKE) sbom GRADLE_FLAGS="$(GRADLE_FLAGS)"
+
+# The SBOM of a release (#1110): the CycloneDX Gradle plugin, applied through gradle/sbom.init.gradle so that no
+# build file carries it and nothing of it reaches the installer, writes one document for the host (runtimeClasspath)
+# and one for each plugin build that bundles jars (the configuration `bundled`); scripts/sbom.py joins them into
+# build/distributions/mystic-crypt-ui-<version>-sbom.cdx.json, keeping from a plugin's document only what its zip
+# carries. The zips are the ones install.xml names, so the plugins have to be built (make plugins) and the runnable
+# jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
+# is not named here makes the join refuse, since its zip then carries a jar no SBOM accounts for.
+SBOM_INIT := $(CURDIR)/gradle/sbom.init.gradle
+SBOM_PLUGINS := lethenon-plugin wifi-qr-plugin
+SBOM_VERSION := $(shell sed -n 's/^projectVersion=//p' gradle.properties)
+SBOM_FILE := build/distributions/mystic-crypt-ui-$(SBOM_VERSION)-sbom.cdx.json
+SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip"' src/main/izpack/install.xml | tr -d '"')
+sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
+sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
+	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }
+	JAVA_HOME=$(JAVA_HOME) ./gradlew -I $(SBOM_INIT) cyclonedxDirectBom $(GRADLE_FLAGS)
+	for plugin in $(SBOM_PLUGINS); do \
+		JAVA_HOME=$(JAVA_HOME) ./gradlew $(PLUGIN_DAEMON) -I $(SBOM_INIT) -p plugins/$$plugin cyclonedxDirectBom $(GRADLE_FLAGS) || exit 1; \
+	done
+	mkdir -p build/distributions
+	python3 -I scripts/sbom.py join --host build/reports/cyclonedx-direct/bom.json --out $(SBOM_FILE) \
+		$(foreach zip,$(SHIPPED_PLUGIN_ZIPS),$(call sbom_plugin_argument,$(zip)))
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER
@@ -405,7 +444,7 @@ verify-installer: ## [release] checks the installer after its checksums and its 
 	JAVA_HOME=$(JAVA_HOME) scripts/verify-installer.sh $(or $(VERSION),$(shell sed -n 's/^projectVersion=//p' gradle.properties)) \
 		$(if $(PREVIOUS),--previous $(PREVIOUS)) $(if $(INSTALLER),--installer $(INSTALLER))
 
-izpack-installer-signed: pinned-jdk plugins ## [release] plugins, then the installer from the signed jar
+izpack-installer-signed: pinned-jdk check-plugin-zip-signatures ## [release] the installer from the signed jar and the signed plugin zips
 	JAVA_HOME=$(JAVA_HOME) $(SIGNING) ./gradlew --no-daemon createIzPackInstallerFromSignedJar $(GRADLE_FLAGS)
 
 dependencies: ## [quality] gradlew dependencies

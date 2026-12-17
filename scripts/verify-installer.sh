@@ -8,10 +8,12 @@
 #        make verify-installer [PREVIOUS=<version>]
 #
 #   --installer   the installer to check; default build/distributions/mystic-crypt-ui-<version>-installer.jar, with
-#                 its .sha256, .sha512 and .asc next to it
+#                 its .sha256, .sha512 and .asc next to it, and the SBOM mystic-crypt-ui-<version>-sbom.cdx.json with its
+#                 .asc (#1110)
 #
 # The .asc is the maintainer's detached OpenPGP signature of the installer (#1108). It passes when it is good and made
-# by the release key (release_key below), or by one of its subkeys; scripts/release-signature.py
+# by the release key's signing subkey (release_key and release_subkey below); a signature by another subkey of the same
+# key, such as the plugin signing subkey (#1093), or by the primary key itself fails. scripts/release-signature.py
 # checks it with the key fetched from keys.openpgp.org, the way a user checks it.
 #   --previous    a published release whose signer certificate the installer's must equal; its application jar is
 #                 fetched with scripts/fetch-release-jar.sh
@@ -69,14 +71,23 @@ done
 # the release key that docs/decisions/release-key-openpgp-2026-10-29.md names, with the fingerprint lethenon's
 # docs/launch/release-key.md publishes
 release_key="5B2FA6B11E298BC09287F423D8C403518C49CA75"
+# its signing subkey, the one the signing commands of release-workflow.md step 5 name; a new release subkey changes it
+release_subkey="6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D"
 if [ ! -f "$dir/$name.asc" ]; then fail openpgp "no $name.asc next to the installer"
-elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.asc" "$release_key" > "$out/openpgp.txt" 2>&1
+elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.asc" "$release_key" \
+  --subkey "$release_subkey" > "$out/openpgp.txt" 2>&1
 then ok openpgp "$(tail -1 "$out/openpgp.txt")"
 else fail openpgp "$(tail -1 "$out/openpgp.txt")"; fi
 
 if python3 -I "$scripts/installer-pack.py" application-jar "$installer" "$app" "$version" > "$out/application-jar.txt" 2>&1
 then ok "application jar" "$(stat -c %s "$app") bytes, Implementation-Version $version"
 else fail "application jar" "$(tail -1 "$out/application-jar.txt")"; rm -f "$app"; fi
+
+# a release is never a SNAPSHOT: the version names what was packed and signed (#1093)
+case "$version" in
+  *-SNAPSHOT) fail "release version" "$version is a SNAPSHOT, no release" ;;
+  *) ok "release version" "$version" ;;
+esac
 
 needs_app() { [ -f "$app" ] || { fail "$1" "not run, there is no application jar"; return 1; }; }
 
@@ -111,6 +122,13 @@ print(" ".join(f"{major}:{count}" for major, count in sorted(c.items())))' "$app
   esac
 fi
 
+# the development source set of the plugin trust (a build with -Dmystic.crypt.ui.development) never ships (#1093)
+if needs_app "development code"; then
+  if python3 -I "$scripts/installer-pack.py" development-code "$app" > "$out/development-code.txt" 2>&1
+  then ok "development code" "$(tail -1 "$out/development-code.txt")"
+  else fail "development code" "$(tail -1 "$out/development-code.txt")"; fi
+fi
+
 if needs_app mystic-crypt; then
   lib="$(sed -n 's/^mystic-crypt-version *= *"\(.*\)"/\1/p' gradle/libs.versions.toml)"
   url="https://repo1.maven.org/maven2/io/github/astrapi69/mystic-crypt/$lib/mystic-crypt-$lib.jar"
@@ -130,12 +148,53 @@ fi
 
 # the menu designer is development tooling, built but not shipped (architecture.md)
 makefile_plugins="$(sed -n 's/^plugins: //p' Makefile | tr ' ' '\n' | sed -n 's/^plugin-\(.*\)$/\1-plugin/p' | grep -vx 'menu-designer-plugin' | sort)"
-install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort)"
+install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip"' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort)"
 if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$out/plugins.txt" | sort)"; then
   if [ "$install_plugins" = "$makefile_plugins" ] && [ "$packed" = "$install_plugins" ]; then
     ok plugins "$(printf '%s\n' "$packed" | wc -l) in the pack, the ones install.xml and the Makefile name"
   else fail plugins "pack [$(echo $packed)], install.xml [$(echo $install_plugins)], Makefile [$(echo $makefile_plugins)]"; fi
 else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
+
+# Every plugin zip the installer lays down comes with a detached signature by the plugin signing subkey of the release
+# key (#1093). PLUGIN_SUBKEY_PLACEHOLDER stands until the maintainer makes that subkey; while it stands, the check
+# fails, since a release whose plugin zips cannot be verified is not ready.
+plugin_subkey="0000000000000000000000000000000000000000"
+if [ "$plugin_subkey" = "0000000000000000000000000000000000000000" ]; then
+  fail "plugin signatures" "the plugin signing subkey is not set in verify-installer.sh, so no plugin signature can be checked"
+elif pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
+  bad=""; count=0
+  curl -fsSL --retry 3 -o "$out/release-key.asc" "https://keys.openpgp.org/vks/v1/by-fingerprint/$release_key" || true
+  while IFS= read -r signature; do
+    count=$((count + 1))
+    python3 -I "$scripts/release-signature.py" verify "${signature%.asc}" "$signature" "$release_key" \
+      --key-file "$out/release-key.asc" --subkey "$plugin_subkey" > "$out/plugin-signature.txt" 2>&1 \
+      || bad="$bad $(basename "${signature%.asc}"): $(tail -1 "$out/plugin-signature.txt");"
+  done <<< "$pairs"
+  if [ -z "$bad" ]; then ok "plugin signatures" "$count plugin zips, each signed by the plugin signing subkey"
+  else fail "plugin signatures" "$bad"; fi
+else fail "plugin signatures" "$(tail -1 "$out/plugin-signatures.txt")"; fi
+
+# The SBOM of the release (#1110) lies beside the installer, signed by the same key, and names exactly the modules the
+# application jar is packed from, the jars of the plugin zips in the installer and those plugins, no more and no fewer
+check_sbom() {
+  local zip
+  local -a plugin_arguments=()
+  python3 -I "$scripts/installer-pack.py" plugin-zips "$installer" "$out/plugin-zips" > "$out/plugin-zips.txt" 2> "$out/sbom.txt" || return 1
+  while IFS= read -r zip; do plugin_arguments+=(--plugin "$zip"); done < "$out/plugin-zips.txt"
+  python3 -I "$scripts/sbom.py" check "$sbom" --version "$version" --application-jar "$app" "${plugin_arguments[@]}" > "$out/sbom-check.txt" 2>> "$out/sbom.txt"
+}
+sbom="$dir/mystic-crypt-ui-$version-sbom.cdx.json"
+if [ ! -f "$sbom" ]; then fail sbom "no $(basename "$sbom") next to the installer"
+elif needs_app sbom; then
+  if check_sbom; then ok sbom "$(sed -e 's/^ok [^ ]*: //' "$out/sbom-check.txt")"
+  else fail sbom "$(tr '\n' ' ' < "$out/sbom.txt")"; fi
+fi
+if [ ! -f "$sbom" ]; then fail "sbom openpgp" "no $(basename "$sbom") next to the installer"
+elif [ ! -f "$sbom.asc" ]; then fail "sbom openpgp" "no $(basename "$sbom").asc next to the SBOM"
+elif python3 -I "$scripts/release-signature.py" verify "$sbom" "$sbom.asc" "$release_key" \
+  --subkey "$release_subkey" > "$out/sbom-openpgp.txt" 2>&1
+then ok "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"
+else fail "sbom openpgp" "$(tail -1 "$out/sbom-openpgp.txt")"; fi
 
 if needs_app "jar tests"; then
   JAVA_HOME="$JAVA_HOME" ./gradlew test --rerun --tests '*.RuntimeDependenciesTest' --tests '*.SharedLibraryFilesTest' \
