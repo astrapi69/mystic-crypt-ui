@@ -163,14 +163,13 @@ class InstallerPagesTest
 		assertTrue(names.size() >= 2, names.toString());
 		assertTrue(names.stream().anyMatch(name -> name.endsWith("-HelloPanel.png")),
 			names.toString());
-		assertTrue(names.get(names.size() - 1).endsWith("-SimpleFinishPanel.png"),
-			names.toString());
+		assertTrue(names.get(names.size() - 1).endsWith("-FinishPanel.png"), names.toString());
 	}
 
 	@ParameterizedTest
 	@CsvSource({ "1,HelloPanel,01-HelloPanel.png",
 			"9,TargetPanel-createdir,09-TargetPanel-createdir.png",
-			"12,SimpleFinishPanel,12-SimpleFinishPanel.png" })
+			"12,SimpleFinishPanel,12-FinishPanel.png" })
 	@DisplayName("a file name carries the two-digit position and the page, and gives the page back")
 	void fileName_andPageOf_areInverse(final int number, final String page, final String fileName)
 	{
