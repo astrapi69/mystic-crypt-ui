@@ -187,10 +187,10 @@ class KeePassImportRefusalCauseTest
 				"Diese KeePass-Datei verwendet den Verschlüsselungsalgorithmus {0}, den diese Version nicht lesen kann. Es wurde nichts importiert.\n\nMit AES-256 oder ChaCha20 gespeichert, lässt sich die Datei importieren:\nin KeePassXC öffnen, Datenbank > Datenbankeinstellungen... > Sicherheit >\nVerschlüsselungs-Einstellungen wählen, den Verschlüsselungsalgorithmus auf AES-256 oder ChaCha20 stellen,\nmit OK bestätigen, die Datenbank speichern und erneut importieren."),
 			Arguments.of(ELEMENT_KEY,
 				"This KeePass file contains the element {0}, which this version cannot read. Nothing was imported.\n\nThe file may have been written by a newer version of KeePass. Please report the name of the\nelement, so that it can be supported.",
-				"Diese KeePass-Datei enthält das Element {0}, das diese Version nicht lesen kann. Es wurde nichts importiert.\n\nDie Datei wurde möglicherweise von einer neueren KeePass-Version geschrieben. Bitte melden Sie den Namen\ndes Elements, damit es unterstützt werden kann."),
+				"Diese KeePass-Datei enthält das Element {0}, das diese Version nicht lesen kann. Es wurde nichts importiert.\n\nDie Datei wurde möglicherweise von einer neueren KeePass-Version geschrieben. Bitte melde den Namen\ndes Elements, damit es unterstützt werden kann."),
 			Arguments.of("keepass.import.failed.conversion",
 				"The KeePass file was read, but converting its content failed. Nothing was imported.\n\nPlease report this, with the log of the application, so that the cause can be found.",
-				"Die KeePass-Datei wurde gelesen, aber die Umwandlung ihres Inhalts ist fehlgeschlagen. Es wurde nichts importiert.\n\nBitte melden Sie dies mit dem Protokoll der Anwendung, damit die Ursache gefunden werden kann."));
+				"Die KeePass-Datei wurde gelesen, aber die Umwandlung ihres Inhalts ist fehlgeschlagen. Es wurde nichts importiert.\n\nBitte melde dies mit dem Protokoll der Anwendung, damit die Ursache gefunden werden kann."));
 	}
 
 	@ParameterizedTest(name = "{0}")
