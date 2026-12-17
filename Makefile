@@ -50,7 +50,7 @@ SCRIPT_TESTS ?= yes
 	build-stacktrace build-warning bump-check plugin-obfuscation plugin-checksum plugin-conversion \
 	plugin-console plugin-keygen plugin-certificate plugin-password-hash plugin-kem-demo \
 	plugin-menu-designer plugin-pqc-signature plugin-keystore plugin-file-crypt plugin-secret-sharing plugin-lethenon plugin-release-key plugin-wifi-qr plugins plugins-install \
-	install-hooks
+	install-hooks measure-vault-limits
 
 # `make` without a target lists the targets: the first rule used to be install-hooks, so a bare
 # make set core.hooksPath while README.md said it built and started the application (#911)
@@ -319,6 +319,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/start_launcher_test.py
 	python3 scripts/cli_launcher_test.py
 	python3 scripts/gradle_slot_guard_test.py
+	python3 scripts/measure_vault_limits_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
 	python3 scripts/make_ico_test.py
@@ -483,6 +484,16 @@ javadoc: ## [build] gradlew javadoc
 
 license-format: ## [quality] the same as spotless-java: Spotless writes the license headers since #686
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
+
+# the measurement of #1394, for decision 19 of docs/vault-content-9.0.md: the maintainer runs it on his own vault
+# on his own machine, in a terminal, and posts the numbers it prints. It is NOT in GRADLE_TARGETS: the script builds
+# through the slot itself (GRADLE_SLOT_RUNNER, or GRADLE_SLOT for make without-slot) and then starts java in the
+# foreground, with the caller's terminal, which the password prompt needs; a slot script that runs the whole of make
+# would put the output in a log file. The vault and the key file go to the script as exported variables, never into a
+# command line that a shell parses again, and the recipe is silent, so no path is echoed. Nothing is written
+export VAULT KEYFILE XMX
+measure-vault-limits: ## [quality] measures one vault against the limits of decision 19, numbers only: GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>] [XMX=4g]; the password is asked for on the terminal, so do not pipe it; the maintainer runs it (#1394)
+	@JAVA_HOME="$(JAVA_HOME)" ./scripts/measure-vault-limits.sh
 
 spotless-java: ## [quality] formats the Java sources and their license headers, gradlew spotlessJavaApply
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
