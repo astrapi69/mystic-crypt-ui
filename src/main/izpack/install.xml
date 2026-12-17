@@ -29,7 +29,6 @@
 	</locale>
 
 	<guiprefs width="800" height="600" resizable="yes">
-		<splash>images/peas_load.gif</splash>
 		<laf name="kunststoff">
 			<os family="windows" />
 			<os family="unix" />
