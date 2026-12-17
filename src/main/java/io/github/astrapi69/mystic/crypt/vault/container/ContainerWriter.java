@@ -192,20 +192,12 @@ public final class ContainerWriter
 				"the container would hold " + total + " bytes, which a Java array cannot");
 		}
 		ByteBuffer out = ByteBuffer.allocate((int)total);
-		try
+		out.put(ContainerLayout.MAGIC).putShort((short)ContainerLayout.MAJOR)
+			.putShort((short)ContainerLayout.MINOR).putLong(json.length).put(json);
+		for (byte[] blob : given)
 		{
-			out.put(ContainerLayout.MAGIC).putShort((short)ContainerLayout.MAJOR)
-				.putShort((short)ContainerLayout.MINOR).putLong(json.length).put(json);
-			for (byte[] blob : given)
-			{
-				out.putLong(blob.length).put(blob);
-			}
-			return out.array();
+			out.putLong(blob.length).put(blob);
 		}
-		catch (RuntimeException | Error e)
-		{
-			Arrays.fill(out.array(), (byte)0);
-			throw e;
-		}
+		return out.array();
 	}
 }
