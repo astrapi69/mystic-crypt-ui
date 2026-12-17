@@ -100,6 +100,18 @@ class InstallerPackDescriptionTest
 				+ description);
 	}
 
+	@Test
+	@DisplayName("install.xml has no splash element, which IzPack 5.2.7 never reads")
+	void installXml_hasNoSplashElement() throws IOException
+	{
+		String installXml = Files.readString(INSTALL_XML, StandardCharsets.UTF_8);
+
+		assertFalse(installXml.contains("<splash"),
+			"install.xml has a <splash> element: IzPack 5.2.7 accepts it in the schema and ignores "
+				+ "it, and the file it names does not exist. A splash is shown only with the modifier "
+				+ "useSplashScreen=<milliseconds> and the resource Splash.image");
+	}
+
 	private static String pluginPackDescription() throws IOException
 	{
 		Matcher matcher = PLUGINS_PACK
