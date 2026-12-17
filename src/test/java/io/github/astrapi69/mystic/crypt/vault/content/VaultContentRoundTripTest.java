@@ -114,14 +114,14 @@ class VaultContentRoundTripTest
 		assertEquals(3, document.groups().size());
 		assertEquals(2, document.entries().size());
 		VaultEntry bank = document.entries().get(0);
-		assertEquals("Example Bank", bank.content().title());
+		assertArrayEquals("Example Bank".toCharArray(), bank.content().title());
 		assertEquals(66, bank.content().iconIndex());
 		assertEquals(Boolean.TRUE, bank.content().expires());
 		assertEquals(Instant.parse("2027-06-30T00:00:00Z"), bank.content().expiryTime());
 		assertEquals(2, bank.content().customFields().size());
 		assertTrue(bank.content().customFields().get(1).protectedValue());
 		assertEquals(1, bank.history().size());
-		assertEquals("older-placeholder", bank.history().get(0).password());
+		assertArrayEquals("older-placeholder".toCharArray(), bank.history().get(0).password());
 		assertEquals(1, bank.content().attachmentIds().size());
 		assertEquals(1, document.attachments().size());
 		assertEquals(5, document.attachments().get(0).length());

@@ -68,4 +68,17 @@ public interface ParseObserver
 	 *            the index of the element, counted from 0
 	 */
 	void arrayElement(String shape, String path, int index);
+
+	/**
+	 * Called by {@link SecretScanner} with the length of each secret string, counted in UTF-16 code
+	 * units, before its characters are decoded; the text itself is never handed on.
+	 *
+	 * @param path
+	 *            the path of the string
+	 * @param length
+	 *            the length of the decoded text
+	 */
+	default void secretString(final String path, final int length)
+	{
+	}
 }

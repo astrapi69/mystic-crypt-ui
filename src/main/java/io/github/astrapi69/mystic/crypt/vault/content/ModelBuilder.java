@@ -69,6 +69,8 @@ final class ModelBuilder
 
 	private final List<byte[]> cloned = new ArrayList<>();
 
+	private final List<char[]> clonedCharacters = new ArrayList<>();
+
 	ModelBuilder(final VaultDocument document, final Map<String, byte[]> blobs)
 	{
 		this.document = document;
@@ -99,6 +101,10 @@ final class ModelBuilder
 			for (byte[] clone : cloned)
 			{
 				Arrays.fill(clone, (byte)0);
+			}
+			for (char[] clone : clonedCharacters)
+			{
+				Arrays.fill(clone, '\0');
 			}
 			throw e;
 		}
@@ -306,9 +312,15 @@ final class ModelBuilder
 		return time == null ? null : time.atOffset(ZoneOffset.UTC);
 	}
 
-	private static char[] chars(final String text)
+	private char[] chars(final char[] source)
 	{
-		return text == null ? null : text.toCharArray();
+		if (source == null)
+		{
+			return null;
+		}
+		char[] copy = source.clone();
+		clonedCharacters.add(copy);
+		return copy;
 	}
 
 	/**

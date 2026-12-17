@@ -26,11 +26,15 @@ package io.github.astrapi69.mystic.crypt.vault.content;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import io.github.astrapi69.mystic.crypt.keepass.KeePassIcons;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonValue;
+import io.github.astrapi69.mystic.crypt.vault.json.SecretScanner;
 import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 
 /**
@@ -54,12 +58,32 @@ import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 public final class VaultContentReader
 {
 
+	private static final Set<String> SECRET_SHAPES = secretShapes();
+
 	private VaultContentReader()
 	{
 	}
 
+	private static Set<String> secretShapes()
+	{
+		Set<String> shapes = new HashSet<>();
+		for (String owner : new String[] { "$.entries[]", "$.entries[].history[]" })
+		{
+			for (String member : new String[] { "title", "userName", "password", "url", "notes" })
+			{
+				shapes.add(owner + "." + member);
+			}
+		}
+		return Set.copyOf(shapes);
+	}
+
 	/**
-	 * Reads the document from UTF-8 bytes: the byte limit first, then the JSON, then the model.
+	 * Reads the document from UTF-8 bytes: the byte limit first, then the JSON, then the model. The
+	 * five character members of every entry and history version are decoded straight from the bytes
+	 * into {@code char[]} by {@link SecretScanner} and never become a {@link String}; every buffer
+	 * the reader made is overwritten, on failure the characters as well, and the model owns the
+	 * characters on success. The array {@code utf8} stays the caller's, who overwrites it once it
+	 * is read.
 	 *
 	 * @param utf8
 	 *            the bytes of the JSON document
@@ -76,8 +100,24 @@ public final class VaultContentReader
 	{
 		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
 			"the JSON document");
-		return read(StrictJsonReader.parseUtf8(utf8, new ContentParseLimits(limits)), limits,
-			minor);
+		ContentParseLimits observer = new ContentParseLimits(limits);
+		SecretScanner.Result scanned = SecretScanner.scan(utf8, SECRET_SHAPES::contains, observer);
+		boolean taken = false;
+		try
+		{
+			JsonValue root = StrictJsonReader.parseUtf8(scanned.redacted(), observer);
+			VaultDocument document = read(root, limits, minor, scanned.secrets());
+			taken = true;
+			return document;
+		}
+		finally
+		{
+			scanned.wipeRedacted();
+			if (!taken)
+			{
+				scanned.wipeSecrets();
+			}
+		}
 	}
 
 	/**
@@ -96,7 +136,13 @@ public final class VaultContentReader
 	public static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
 		final ContentMinorVersion minor)
 	{
-		ObjectView view = ObjectView.of(root, "$", limits);
+		return read(root, limits, minor, Map.of());
+	}
+
+	private static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
+		final ContentMinorVersion minor, final Map<String, char[]> secrets)
+	{
+		ObjectView view = ObjectView.of(root, "$", limits, secrets);
 		String vaultId = view.requiredUuid("vaultId");
 		Instant lastModificationTime = view.requiredTime("lastModificationTime");
 		List<VaultGroup> groups = new ArrayList<>();
@@ -173,11 +219,11 @@ public final class VaultContentReader
 
 	private static EntryContent readContent(final ObjectView view, final VaultContentLimits limits)
 	{
-		String title = view.optionalString("title");
-		String userName = view.optionalString("userName");
-		String password = view.optionalString("password");
-		String url = view.optionalString("url");
-		String notes = view.optionalString("notes");
+		char[] title = view.optionalSecret("title");
+		char[] userName = view.optionalSecret("userName");
+		char[] password = view.optionalSecret("password");
+		char[] url = view.optionalSecret("url");
+		char[] notes = view.optionalSecret("notes");
 		Integer iconIndex = view.optionalInteger("iconIndex", 0, KeePassIcons.HIGHEST_INDEX);
 		Boolean expires = view.optionalBoolean("expires");
 		Instant expiryTime = view.optionalTime("expiryTime");

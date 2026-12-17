@@ -167,8 +167,9 @@ class VaultContentMapperToModelTest
 	void toModel_entry_becomesABean()
 	{
 		String secret = TestPasswords.throwaway();
-		EntryContent content = EntryContent.builder().title("Bank").userName("holder")
-			.password(secret).url("https://bank.example.org").notes("line one\nline two")
+		EntryContent content = EntryContent.builder().title("Bank".toCharArray())
+			.userName("holder".toCharArray()).password(secret.toCharArray())
+			.url("https://bank.example.org".toCharArray()).notes("line one\nline two".toCharArray())
 			.iconIndex(66).expires(true).expiryTime(Instant.parse("2027-06-30T00:00:00Z"))
 			.creationTime(Instant.parse("2026-03-01T08:15:30.250Z"))
 			.lastAccessTime(Instant.parse("2026-12-14T18:45:10.500Z"))

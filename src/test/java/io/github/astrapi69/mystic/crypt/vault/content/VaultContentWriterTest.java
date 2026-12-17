@@ -75,7 +75,7 @@ class VaultContentWriterTest
 	@DisplayName("an empty string is written, an absent one is not (decision 9)")
 	void toCanonicalUtf8_emptyAndAbsentText_areDistinct()
 	{
-		EntryContent empty = content(null).toBuilder().userName("").build();
+		EntryContent empty = content(null).toBuilder().userName(new char[0]).build();
 
 		String text = written(withEntry(empty));
 

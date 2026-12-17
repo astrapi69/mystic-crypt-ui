@@ -51,4 +51,14 @@ public record VaultEntry(String id, String groupId, Instant lastMoveTime, EntryC
 	public VaultEntry {
 		history = Normalized.list(history);
 	}
+
+	/** Overwrites the character members of the entry and of every history version. */
+	public void wipe()
+	{
+		if (content != null)
+		{
+			content.wipe();
+		}
+		history.forEach(EntryContent::wipe);
+	}
 }
