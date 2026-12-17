@@ -374,6 +374,28 @@ class VaultLimitsCommandTest
 	}
 
 	@Test
+	@DisplayName("a vault that needs a key file, opened with the password alone, is reported by its types and nothing else")
+	void execute_aKeyFileVaultWithThePasswordAlone_namesTheTypesOnly(@TempDir final File directory)
+		throws IOException
+	{
+		String both = TestPasswords.VAULTS_OF_EVERY_VARIANT_FIXTURE;
+		File vault = vaultOf(new Fixture("vault-7.2-password-and-key-file.mcrdb", both, true),
+			directory);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+		int exit = VaultLimitsCommand.execute(new String[] { vault.getPath() },
+			text -> both.toCharArray(), new PrintStream(out), new PrintStream(err));
+
+		assertEquals(VaultLimitsCommand.FAILED, exit);
+		assertEquals("", text(out));
+		assertTrue(text(err).matches(
+			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"),
+			text(err));
+		assertFalse(text(err).contains(both));
+	}
+
+	@Test
 	@DisplayName("execute refuses without a terminal and asks nothing, reads no argument, variable or pipe instead")
 	void execute_withoutATerminal_refusesAndDoesNotOpenTheVault(@TempDir final File directory)
 		throws IOException
