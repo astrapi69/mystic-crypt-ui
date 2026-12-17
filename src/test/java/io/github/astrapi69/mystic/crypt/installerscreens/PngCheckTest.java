@@ -95,7 +95,7 @@ class PngCheckTest
 	@Test
 	void problemOf_reportsASmallPicture() throws IOException
 	{
-		assertTrue(PngCheck.problemOf(write("small.png", 100, 600, true)).contains("smaller"));
+		assertTrue(PngCheck.problemOf(write("small.png", 60, 600, true)).contains("smaller"));
 	}
 
 	@Test

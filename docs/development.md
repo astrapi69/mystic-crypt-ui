@@ -314,7 +314,7 @@ the installer on its last page. The artifact `installer-screenshots` (kept 14 da
 commit or release, the installer's SHA-256 and the pages.
 
 The run fails when a page did not appear, when fewer pages were captured than `install.xml` lists, or when a picture
-is missing, empty, small or blank. Pages that only Windows shows (a shortcut panel limited to Windows with an `os`
+is missing, empty, under 100 pixels on a side or blank. Pages that only Windows shows (a shortcut panel limited to Windows with an `os`
 element) are not in the list and cannot be captured on Linux; a panel with a `condition` makes the run refuse to
 start, since its outcome on Linux is not decided here. The pure parts, the reading of `install.xml` and the checks
 of the pictures, have unit tests in `src/test/java/.../installerscreens/`.

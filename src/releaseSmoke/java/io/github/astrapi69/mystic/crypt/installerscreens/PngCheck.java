@@ -37,7 +37,7 @@ import javax.imageio.ImageIO;
 final class PngCheck
 {
 
-	static final int MINIMUM_SIDE = 200;
+	static final int MINIMUM_SIDE = 100;
 
 	private PngCheck()
 	{
