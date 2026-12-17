@@ -101,6 +101,31 @@ class InstallerPackDescriptionTest
 	}
 
 	@Test
+	@DisplayName("the installer window can be resized")
+	void theInstallerWindow_isResizable() throws IOException
+	{
+		String installXml = Files.readString(INSTALL_XML, StandardCharsets.UTF_8);
+
+		assertTrue(Pattern.compile("<guiprefs[^>]*resizable=\"yes\"").matcher(installXml).find(),
+			"<guiprefs> of install.xml does not say resizable=\"yes\": the 800 x 600 window "
+				+ "cannot be enlarged for the pack list or the information page");
+	}
+
+	@Test
+	@DisplayName("the last panel is the FinishPanel, which offers to save the installation script")
+	void theLastPanel_isTheFinishPanel() throws IOException
+	{
+		String installXml = Files.readString(INSTALL_XML, StandardCharsets.UTF_8);
+
+		assertTrue(installXml.contains("<panel classname=\"FinishPanel\"/>"),
+			"install.xml does not end with the FinishPanel, whose button writes auto-install.xml "
+				+ "(install path and pack choice, no secret)");
+		assertFalse(installXml.contains("SimpleFinishPanel"),
+			"install.xml still uses SimpleFinishPanel, which has no button to save the "
+				+ "installation script");
+	}
+
+	@Test
 	@DisplayName("install.xml has no splash element, which IzPack 5.2.7 never reads")
 	void installXml_hasNoSplashElement() throws IOException
 	{
