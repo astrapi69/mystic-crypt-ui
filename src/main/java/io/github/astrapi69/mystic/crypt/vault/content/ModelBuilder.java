@@ -90,6 +90,15 @@ final class ModelBuilder
 		return cloned;
 	}
 
+	/**
+	 * The character arrays this builder cloned for the beans, which {@link #build} overwrites on a
+	 * failure.
+	 */
+	List<char[]> clonedCharacters()
+	{
+		return clonedCharacters;
+	}
+
 	ApplicationModelBean build(final MasterPwFileModelBean signIn)
 	{
 		try

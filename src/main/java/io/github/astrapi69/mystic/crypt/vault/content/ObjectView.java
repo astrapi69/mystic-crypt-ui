@@ -57,12 +57,12 @@ final class ObjectView
 
 	private final VaultContentLimits limits;
 
-	private final Map<String, char[]> secrets;
+	private final SecretSource secrets;
 
 	private final Set<String> known = new HashSet<>();
 
 	private ObjectView(final Map<String, JsonValue> members, final String path,
-		final VaultContentLimits limits, final Map<String, char[]> secrets)
+		final VaultContentLimits limits, final SecretSource secrets)
 	{
 		this.members = members;
 		this.path = path;
@@ -72,7 +72,7 @@ final class ObjectView
 
 	static ObjectView of(final JsonValue value, final String path, final VaultContentLimits limits)
 	{
-		return of(value, path, limits, Map.of());
+		return of(value, path, limits, SecretSource.none());
 	}
 
 	/**
@@ -82,7 +82,7 @@ final class ObjectView
 	 *            the decoded secret strings by path, which the view hands on without a copy
 	 */
 	static ObjectView of(final JsonValue value, final String path, final VaultContentLimits limits,
-		final Map<String, char[]> secrets)
+		final SecretSource secrets)
 	{
 		if (value instanceof JsonValue.JsonObject object)
 		{
@@ -151,7 +151,7 @@ final class ObjectView
 			return null;
 		}
 		String where = pathOf(name);
-		char[] taken = secrets.get(where);
+		char[] taken = secrets.take(where);
 		if (taken != null)
 		{
 			if (!(value instanceof JsonValue.JsonString))

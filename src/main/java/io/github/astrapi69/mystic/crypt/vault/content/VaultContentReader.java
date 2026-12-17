@@ -28,8 +28,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import io.github.astrapi69.mystic.crypt.keepass.KeePassIcons;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException;
@@ -58,21 +58,20 @@ import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 public final class VaultContentReader
 {
 
-	private static final Set<String> SECRET_SHAPES = secretShapes();
+	private static final Set<List<Object>> SECRET_SHAPES = secretShapes();
 
 	private VaultContentReader()
 	{
 	}
 
-	private static Set<String> secretShapes()
+	private static Set<List<Object>> secretShapes()
 	{
-		Set<String> shapes = new HashSet<>();
-		for (String owner : new String[] { "$.entries[]", "$.entries[].history[]" })
+		Set<List<Object>> shapes = new HashSet<>();
+		for (String member : new String[] { "title", "userName", "password", "url", "notes" })
 		{
-			for (String member : new String[] { "title", "userName", "password", "url", "notes" })
-			{
-				shapes.add(owner + "." + member);
-			}
+			shapes.add(List.of("entries", SecretScanner.ELEMENT, member));
+			shapes.add(List.of("entries", SecretScanner.ELEMENT, "history", SecretScanner.ELEMENT,
+				member));
 		}
 		return Set.copyOf(shapes);
 	}
@@ -100,22 +99,42 @@ public final class VaultContentReader
 	{
 		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
 			"the JSON document");
+		return readUtf8(utf8, limits, minor, array -> {
+		});
+	}
+
+	/**
+	 * Reads like {@link #readUtf8(byte[], VaultContentLimits, ContentMinorVersion)} and tells the
+	 * hook of every array that holds a decoded secret, so that a test can prove that it is
+	 * overwritten, whether the read succeeds or fails.
+	 */
+	static VaultDocument readUtf8(final byte[] utf8, final VaultContentLimits limits,
+		final ContentMinorVersion minor, final Consumer<char[]> decoded)
+	{
+		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
+			"the JSON document");
 		ContentParseLimits observer = new ContentParseLimits(limits);
-		SecretScanner.Result scanned = SecretScanner.scan(utf8, SECRET_SHAPES::contains, observer);
-		boolean taken = false;
+		SecretScanner.Result scanned = SecretScanner.scan(utf8, SECRET_SHAPES::contains, observer,
+			decoded);
+		SecretSource secrets = new SecretSource(scanned.secrets());
+		boolean read = false;
 		try
 		{
 			JsonValue root = StrictJsonReader.parseUtf8(scanned.redacted(), observer);
-			VaultDocument document = read(root, limits, minor, scanned.secrets());
-			taken = true;
+			VaultDocument document = read(root, limits, minor, secrets);
+			read = true;
 			return document;
 		}
 		finally
 		{
 			scanned.wipeRedacted();
-			if (!taken)
+			if (read)
 			{
-				scanned.wipeSecrets();
+				secrets.wipeUntaken();
+			}
+			else
+			{
+				secrets.wipeAll();
 			}
 		}
 	}
@@ -136,11 +155,11 @@ public final class VaultContentReader
 	public static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
 		final ContentMinorVersion minor)
 	{
-		return read(root, limits, minor, Map.of());
+		return read(root, limits, minor, SecretSource.none());
 	}
 
 	private static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
-		final ContentMinorVersion minor, final Map<String, char[]> secrets)
+		final ContentMinorVersion minor, final SecretSource secrets)
 	{
 		ObjectView view = ObjectView.of(root, "$", limits, secrets);
 		String vaultId = view.requiredUuid("vaultId");

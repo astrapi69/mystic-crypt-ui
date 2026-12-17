@@ -71,7 +71,8 @@ public interface ParseObserver
 
 	/**
 	 * Called by {@link SecretScanner} with the length of each secret string, counted in UTF-16 code
-	 * units, before its characters are decoded; the text itself is never handed on.
+	 * units, after the string is counted and before its characters are decoded, so a limit holds
+	 * before the text is in memory; the text itself is never handed on.
 	 *
 	 * @param path
 	 *            the path of the string

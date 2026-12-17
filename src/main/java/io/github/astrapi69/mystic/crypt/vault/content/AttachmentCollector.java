@@ -82,7 +82,6 @@ final class AttachmentCollector
 		return id;
 	}
 
-	/** Overwrites the blobs this collector cloned, for a run that failed. */
 	/**
 	 * Copies characters of the model into an array the mapper owns, kept to be overwritten when the
 	 * run fails.
@@ -102,6 +101,7 @@ final class AttachmentCollector
 		return copy;
 	}
 
+	/** Overwrites the blobs and the characters this collector cloned, for a run that failed. */
 	void wipe()
 	{
 		for (char[] copy : characters)

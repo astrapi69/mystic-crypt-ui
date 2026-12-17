@@ -82,6 +82,21 @@ public record EntryContent(char[] title, char[] userName, char[] password, char[
 	List<String> attachmentIds, JsonValue.JsonObject extensions,
 	Map<String, JsonValue> additionalMembers) {
 
+	/**
+	 * The builder, whose generated {@code toString} would print the characters of the five members;
+	 * this one prints no member.
+	 */
+	public static class EntryContentBuilder
+	{
+
+		/** Names no member, since the characters of five of them are secrets. */
+		@Override
+		public String toString()
+		{
+			return "EntryContent.EntryContentBuilder[members withheld]";
+		}
+	}
+
 	/** Normalizes the collections. */
 	public EntryContent {
 		customFields = Normalized.list(customFields);

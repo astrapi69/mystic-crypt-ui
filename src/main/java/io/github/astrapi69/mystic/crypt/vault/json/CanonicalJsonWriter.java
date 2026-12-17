@@ -175,7 +175,7 @@ public final class CanonicalJsonWriter
 		char[] characters = text.toCharArray();
 		try
 		{
-			appendCharacters(out, characters, path);
+			appendCharacters(out, characters, path, false);
 		}
 		finally
 		{
@@ -191,10 +191,11 @@ public final class CanonicalJsonWriter
 			throw new IllegalArgumentException("the value at " + path
 				+ " is a secret, which is never turned into a String; use writeUtf8");
 		}
-		appendCharacters(out, secret.value(), path);
+		appendCharacters(out, secret.value(), path, true);
 	}
 
-	private static void appendCharacters(final Utf8Sink out, final char[] text, final String path)
+	private static void appendCharacters(final Utf8Sink out, final char[] text, final String path,
+		final boolean secret)
 	{
 		out.octet('"');
 		for (int index = 0; index < text.length; index++)
@@ -207,9 +208,12 @@ public final class CanonicalJsonWriter
 			}
 			else if (Character.isSurrogate(unit))
 			{
-				throw new JsonFormatException("the string at " + path + " holds the lone surrogate "
-					+ String.format("U+%04X", (int)unit) + " at index " + index
-					+ "; RFC 8785 section 3.2.2.2 refuses it");
+				throw secret
+					? new JsonFormatException("the string at " + path
+						+ " holds a lone surrogate; RFC 8785 section 3.2.2.2 refuses it")
+					: new JsonFormatException("the string at " + path + " holds the lone surrogate "
+						+ String.format("U+%04X", (int)unit) + " at index " + index
+						+ "; RFC 8785 section 3.2.2.2 refuses it");
 			}
 			else
 			{

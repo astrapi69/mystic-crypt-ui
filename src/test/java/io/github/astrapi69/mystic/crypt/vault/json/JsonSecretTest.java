@@ -67,8 +67,7 @@ class JsonSecretTest
 	{
 		String text = new JsonValue.JsonSecret("hunter2hunter2".toCharArray()).toString();
 
-		assertFalse(text.contains("hunter"), text);
-		assertTrue(text.contains("14"), text);
+		assertEquals("JsonSecret[14 characters]", text);
 	}
 
 	@Test
@@ -133,8 +132,9 @@ class JsonSecretTest
 		JsonFormatException refusal = assertThrows(JsonFormatException.class,
 			() -> CanonicalJsonWriter.writeUtf8(tree));
 
-		assertTrue(refusal.getMessage().contains("$.k"), refusal.getMessage());
-		assertFalse(refusal.getMessage().contains("SECRET"), refusal.getMessage());
+		assertEquals(
+			"the string at $.k holds a lone surrogate; RFC 8785 section 3.2.2.2 refuses it",
+			refusal.getMessage());
 	}
 
 	@Test

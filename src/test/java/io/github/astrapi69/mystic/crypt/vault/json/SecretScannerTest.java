@@ -49,7 +49,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SecretScannerTest
 {
 
-	private static final Set<String> SHAPES = Set.of("$.entries[].password", "$.entries[].title");
+	private static final Set<List<Object>> SHAPES = Set.of(
+		List.of("entries", SecretScanner.ELEMENT, "password"),
+		List.of("entries", SecretScanner.ELEMENT, "title"));
 
 	private static final ParseObserver NO_OBSERVER = new ParseObserver()
 	{
@@ -233,13 +235,14 @@ class SecretScannerTest
 	}
 
 	@Test
-	@DisplayName("a refusal quotes no character of a secret, whatever it refuses")
+	@DisplayName("a refusal quotes no character of a secret, and says exactly where and why")
 	void scan_refusal_neverQuotesTheSecret()
 	{
 		JsonFormatException refusal = refused(
 			"{\"entries\":[{\"title\":\"SECRETWORD\\ud83d\"}]}".getBytes(StandardCharsets.UTF_8));
 
-		assertFalse(refusal.getMessage().contains("SECRETWORD"), refusal.getMessage());
+		assertEquals("the string at $.entries[0].title holds a lone surrogate; "
+			+ "RFC 8785 section 3.2.2.2 refuses it", refusal.getMessage());
 	}
 
 	@Test
@@ -293,5 +296,206 @@ class SecretScannerTest
 		String document = "[".repeat(255) + "]".repeat(255);
 
 		assertEquals(document, redacted(scan(document)));
+	}
+
+	static Stream<Arguments> forgedPlaces()
+	{
+		return Stream.of(Arguments.of("a dotted key", "{\"entries[].title\":\"payload\"}"),
+			Arguments.of("a key that spells an element marker",
+				"{\"entries[]\":{\"title\":\"payload\"}}"),
+			Arguments.of("a dotted key of an entry",
+				"{\"entries\":[{\"history[].password\":\"payload\"}]}"),
+			Arguments.of("an escaped dotted key", "{\"entries[].ti\\u0074le\":\"payload\"}"),
+			Arguments.of("a backslash key", "{\"entries[]\\\\.title\":\"payload\"}"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("a key cannot pass for another place: nothing is taken and the document is copied as it is")
+	@MethodSource("forgedPlaces")
+	void scan_forgedPlace_isNoSecret(final String name, final String document)
+	{
+		SecretScanner.Result result = scan(document);
+
+		assertTrue(result.secrets().isEmpty(), result.secrets().keySet().toString());
+		assertEquals(document, redacted(result));
+	}
+
+	static Stream<Arguments> secretsThatAreNoStrings()
+	{
+		return Stream.of(Arguments.of("a fraction", "1.5"), Arguments.of("an integer", "7"),
+			Arguments.of("a boolean", "true"),
+			Arguments.of("an object holding a string", "{\"a\":\"SECRETWORD\"}"),
+			Arguments.of("an array holding a string", "[\"SECRETWORD\"]"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("a secret member that is no string is refused with its path and without its text")
+	@MethodSource("secretsThatAreNoStrings")
+	void scan_secretThatIsNoString_isRefusedWithoutQuotingIt(final String name, final String value)
+	{
+		JsonFormatException refusal = refused(
+			("{\"entries\":[{\"title\":" + value + "}]}").getBytes(StandardCharsets.UTF_8));
+
+		assertEquals("the member $.entries[0].title is not a string", refusal.getMessage());
+	}
+
+	@Test
+	@DisplayName("a null at a secret member is no secret and is copied for the reader to refuse")
+	void scan_nullAtASecretMember_isCopied()
+	{
+		SecretScanner.Result result = scan("{\"entries\":[{\"title\":null}]}");
+
+		assertTrue(result.secrets().isEmpty());
+		assertEquals("{\"entries\":[{\"title\":null}]}", redacted(result));
+	}
+
+	@Test
+	@DisplayName("every array that was decoded is overwritten when the scan fails later")
+	void scan_failureAfterSecrets_overwritesEveryDecodedArray()
+	{
+		List<char[]> decoded = new ArrayList<>();
+		byte[] document = "{\"entries\":[{\"title\":\"abc\",\"password\":\"def\"},{\"title\":\"x\"} oops"
+			.getBytes(StandardCharsets.UTF_8);
+
+		assertThrows(JsonFormatException.class,
+			() -> SecretScanner.scan(document, SHAPES::contains, NO_OBSERVER, decoded::add));
+
+		assertEquals(3, decoded.size());
+		for (char[] array : decoded)
+		{
+			for (char unit : array)
+			{
+				assertEquals(0, unit);
+			}
+		}
+	}
+
+	@Test
+	@DisplayName("the length is told before the characters are decoded, so a refusal decodes nothing")
+	void scan_limitRefusal_decodesNothing()
+	{
+		List<char[]> decoded = new ArrayList<>();
+		ParseObserver refusing = new ParseObserver()
+		{
+
+			@Override
+			public void key(final String path, final String key)
+			{
+			}
+
+			@Override
+			public void string(final String path, final String value)
+			{
+			}
+
+			@Override
+			public void arrayElement(final String shape, final String path, final int index)
+			{
+			}
+
+			@Override
+			public void secretString(final String path, final int length)
+			{
+				throw new JsonFormatException("too long: " + length);
+			}
+		};
+
+		assertThrows(JsonFormatException.class,
+			() -> SecretScanner.scan(
+				"{\"entries\":[{\"title\":\"abc\"}]}".getBytes(StandardCharsets.UTF_8),
+				SHAPES::contains, refusing, decoded::add));
+
+		assertTrue(decoded.isEmpty());
+	}
+
+	@Test
+	@DisplayName("the paths the observer gets stay small however long the keys above them are")
+	void scan_longKeysNested_keepPathsSmall()
+	{
+		String key = "k".repeat(10_000);
+		StringBuilder document = new StringBuilder();
+		for (int level = 0; level < 100; level++)
+		{
+			document.append("{\"").append(key).append("\":");
+		}
+		document.append("{\"leaf\":1}").append("}".repeat(100));
+		int[] longest = new int[1];
+		ParseObserver measuring = new ParseObserver()
+		{
+
+			@Override
+			public void key(final String path, final String key)
+			{
+				longest[0] = Math.max(longest[0], path.length());
+			}
+
+			@Override
+			public void string(final String path, final String value)
+			{
+			}
+
+			@Override
+			public void arrayElement(final String shape, final String path, final int index)
+			{
+			}
+		};
+
+		SecretScanner.scan(document.toString().getBytes(StandardCharsets.UTF_8), SHAPES::contains,
+			measuring);
+
+		assertTrue(longest[0] < 10_000, "the longest path has " + longest[0] + " characters");
+	}
+
+	static Stream<Arguments> corpus()
+	{
+		return Stream.of(Arguments.of("{}"), Arguments.of("[]"),
+			Arguments.of("{\"a\":[1,-0,true,false,null,\"s\"]}"),
+			Arguments.of(" { \"a\" : 1 , \"b\" : [ ] } "),
+			Arguments.of("{\"a\\u0062\":\"\\ud83d\\ude00 \u00e4 \\n\"}"),
+			Arguments.of("{\"entries\":[{\"title\":\"t\",\"x\":{\"y\":[{}]}}]}"),
+			Arguments.of("{\"a\":1,\"a\":2}"), Arguments.of("{\"a\":1.5}"),
+			Arguments.of("{\"a\":01}"), Arguments.of("{\"a\":1e3}"), Arguments.of("[1,]"),
+			Arguments.of("{\"a\":}"), Arguments.of("{'a':1}"), Arguments.of("{a:1}"),
+			Arguments.of("[NaN]"), Arguments.of("[\"\\x\"]"), Arguments.of("[\"\\ud83d\"]"),
+			Arguments.of("{\"\\ud83d\":1}"), Arguments.of("[\"a\u0001\"]"),
+			Arguments.of("{\"a\u0001\":1}"), Arguments.of("{} {}"), Arguments.of("{"),
+			Arguments.of("[1 2]"), Arguments.of("{\"a\" 1}"), Arguments.of("tru"),
+			Arguments.of("[true false]"), Arguments.of("\"x\""), Arguments.of("12"),
+			Arguments.of("{\"a\":[[[]]]} x"), Arguments.of("[".repeat(255) + "]".repeat(255)),
+			Arguments.of("[".repeat(256) + "]".repeat(256)));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("the scan followed by the strict reader says what the strict reader alone says")
+	@MethodSource("corpus")
+	void scan_thenStrictReader_agreesWithTheStrictReaderAlone(final String document)
+	{
+		JsonValue alone = null;
+		JsonFormatException aloneRefused = null;
+		try
+		{
+			alone = StrictJsonReader.parse(document);
+		}
+		catch (JsonFormatException e)
+		{
+			aloneRefused = e;
+		}
+
+		if (aloneRefused != null)
+		{
+			assertThrows(JsonFormatException.class,
+				() -> StrictJsonReader.parseUtf8(SecretScanner
+					.scan(document.getBytes(StandardCharsets.UTF_8), shape -> false, NO_OBSERVER)
+					.redacted()));
+		}
+		else
+		{
+			SecretScanner.Result result = scan(document);
+			assertEquals(alone,
+				StrictJsonReader.parseUtf8(SecretScanner
+					.scan(document.getBytes(StandardCharsets.UTF_8), shape -> false, NO_OBSERVER)
+					.redacted()));
+			assertTrue(result.redacted().length > 0);
+		}
 	}
 }

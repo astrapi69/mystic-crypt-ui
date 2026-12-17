@@ -28,7 +28,6 @@ import static io.github.astrapi69.mystic.crypt.vault.content.ContentFixtures.ent
 import static io.github.astrapi69.mystic.crypt.vault.content.ContentFixtures.minimal;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -90,10 +89,9 @@ class VaultContentSecretsTest
 
 		String text = withSecrets(secret).toString();
 
-		assertFalse(text.contains(secret), text);
-		assertFalse(text.contains("https://example.org"), text);
-		assertFalse(text.contains("private memo"), text);
-		assertTrue(text.contains(secret.length() + " characters"), text);
+		assertEquals("EntryContent[title=5 characters, userName=4 characters, password="
+			+ secret.length() + " characters, url=19 characters, notes=12 characters, "
+			+ "lastModificationTime=" + ContentFixtures.TIME + "]", text);
 	}
 
 	@Test

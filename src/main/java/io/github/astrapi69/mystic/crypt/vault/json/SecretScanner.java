@@ -24,9 +24,13 @@
  */
 package io.github.astrapi69.mystic.crypt.vault.json;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -36,16 +40,36 @@ import java.util.function.Predicate;
  * decision 18). The copy is read by {@link StrictJsonReader}, which holds everything else.
  *
  * <p>
- * A string is secret when the shape of its place (a path with every element index replaced by
- * {@code []}) satisfies the given predicate, and the string is a member value of an object. The
- * scanner follows the structure of the document as strictly as a reader must (brackets, commas,
- * colons, keys decoded with their escapes), so that it and the reader see the same places; numbers
- * and literals are copied as they are and left to the reader. Invalid UTF-8, a control character, a
- * malformed escape and a lone surrogate inside a secret string are refused, with a message that
- * names the path and never quotes the text.
+ * A place is a shape: the list of the keys from the root, with {@link #ELEMENT} where an array
+ * element stands. A key is a {@link String} and the marker is not, so no key, whatever characters
+ * it holds, can pass for another place. A string is secret when the shape of its place satisfies
+ * the given predicate. A value at a secret shape that is no string and no {@code null} is refused,
+ * without quoting it. The scanner follows the structure of the document as strictly as a reader
+ * must (brackets, commas, colons, keys decoded with their escapes), so that it and the reader see
+ * the same places; numbers and literals elsewhere are copied as they are and left to the reader.
+ * Invalid UTF-8, a control character, a malformed escape and a lone surrogate are refused, with a
+ * message that names the path and never quotes the text.
+ *
+ * <p>
+ * The observer is told every key and array element (so a limit holds before the strict reader sees
+ * the document) and the length of each secret string after it is counted and before its characters
+ * are decoded. The paths it gets are for messages: a key longer than {@value #SHOWN_KEY_LENGTH}
+ * characters is shortened and the characters {@code . [ ] \\} of a key are escaped, so a path
+ * cannot be forged by a key and its size does not grow with the length of the keys above it.
  */
 public final class SecretScanner
 {
+
+	/** The marker of an array element in a shape; no key equals it. */
+	public static final Object ELEMENT = new Object()
+	{
+
+		@Override
+		public String toString()
+		{
+			return "[]";
+		}
+	};
 
 	/**
 	 * What a scan found.
@@ -54,7 +78,7 @@ public final class SecretScanner
 	 *            the document with every secret string replaced by an empty string; it holds
 	 *            everything else, so the caller wipes it as well
 	 * @param secrets
-	 *            the decoded secret strings by path
+	 *            the decoded secret strings by path, escaped as in the messages but not shortened
 	 */
 	public record Result(byte[] redacted, Map<String, char[]> secrets) {
 
@@ -76,15 +100,27 @@ public final class SecretScanner
 
 	private static final int BYTE_ORDER_MARK_LENGTH = 3;
 
+	private static final int SHOWN_KEY_LENGTH = 64;
+
 	private final byte[] input;
 
-	private final Predicate<String> secretShape;
+	private final Predicate<List<Object>> secretShape;
 
 	private final ParseObserver observer;
+
+	private final Consumer<char[]> decoded;
 
 	private final Utf8Sink out = new Utf8Sink(true);
 
 	private final Map<String, char[]> secrets = new LinkedHashMap<>();
+
+	/** The keys and element markers from the root to the place being read. */
+	private final List<Object> shape = new ArrayList<>();
+
+	private final List<Object> shapeView = Collections.unmodifiableList(shape);
+
+	/** The same places, with the index in place of the marker. */
+	private final List<Object> where = new ArrayList<>();
 
 	private int position;
 
@@ -93,12 +129,13 @@ public final class SecretScanner
 
 	private char secondUnit;
 
-	private SecretScanner(final byte[] input, final Predicate<String> secretShape,
-		final ParseObserver observer)
+	private SecretScanner(final byte[] input, final Predicate<List<Object>> secretShape,
+		final ParseObserver observer, final Consumer<char[]> decoded)
 	{
 		this.input = input;
 		this.secretShape = secretShape;
 		this.observer = observer;
+		this.decoded = decoded;
 	}
 
 	/**
@@ -109,27 +146,58 @@ public final class SecretScanner
 	 * @param secretShape
 	 *            tells whether the string value at a shape is secret
 	 * @param observer
-	 *            told the length of each secret string
+	 *            told every key and element, and the length of each secret string
 	 * @return the redacted copy and the secrets
 	 * @throws JsonFormatException
 	 *             if the document is refused; every secret taken until then is overwritten
 	 */
-	public static Result scan(final byte[] utf8, final Predicate<String> secretShape,
+	public static Result scan(final byte[] utf8, final Predicate<List<Object>> secretShape,
 		final ParseObserver observer)
 	{
-		SecretScanner scanner = new SecretScanner(utf8, secretShape, observer);
+		return scan(utf8, secretShape, observer, array -> {
+		});
+	}
+
+	/**
+	 * Scans the document like {@link #scan(byte[], Predicate, ParseObserver)} and hands every
+	 * decoded array to the hook as well, so that a test can prove that it is overwritten on a
+	 * failure.
+	 *
+	 * @param utf8
+	 *            the document
+	 * @param secretShape
+	 *            tells whether the string value at a shape is secret
+	 * @param observer
+	 *            told every key and element, and the length of each secret string
+	 * @param decoded
+	 *            told each array that holds a decoded secret, never a copy of one
+	 * @return the redacted copy and the secrets
+	 * @throws JsonFormatException
+	 *             if the document is refused; every secret taken until then is overwritten
+	 */
+	public static Result scan(final byte[] utf8, final Predicate<List<Object>> secretShape,
+		final ParseObserver observer, final Consumer<char[]> decoded)
+	{
+		SecretScanner scanner = new SecretScanner(utf8, secretShape, observer, decoded);
+		boolean finished = false;
 		try
 		{
-			return scanner.run();
+			Result result = scanner.run();
+			finished = true;
+			return result;
 		}
-		catch (RuntimeException e)
+		finally
 		{
-			scanner.out.wipe();
-			for (char[] secret : scanner.secrets.values())
+			scanner.firstUnit = 0;
+			scanner.secondUnit = 0;
+			if (!finished)
 			{
-				Arrays.fill(secret, '\0');
+				scanner.out.wipe();
+				for (char[] secret : scanner.secrets.values())
+				{
+					Arrays.fill(secret, '\0');
+				}
 			}
-			throw e;
 		}
 	}
 
@@ -141,7 +209,7 @@ public final class SecretScanner
 			throw new JsonFormatException(
 				"the document starts with a byte order mark; the format is UTF-8 without one");
 		}
-		value("$", "$", 1);
+		value();
 		skipWhitespace();
 		if (position < input.length)
 		{
@@ -150,33 +218,52 @@ public final class SecretScanner
 		return new Result(out.toArray(), secrets);
 	}
 
-	private void value(final String path, final String shape, final int depth)
+	private void value()
 	{
 		skipWhitespace();
-		switch (peek(path))
+		switch (peek())
 		{
-			case '{' -> object(path, shape, depth);
-			case '[' -> array(path, shape, depth);
+			case '{' -> {
+				refuseUnlessNotSecret();
+				object();
+			}
+			case '[' -> {
+				refuseUnlessNotSecret();
+				array();
+			}
 			case '"' -> {
-				if (secretShape.test(shape))
+				if (secretShape.test(shapeView))
 				{
-					secret(path);
+					secret();
 				}
 				else
 				{
-					copyString(path);
+					copyString();
 				}
 			}
-			default -> literal(path);
+			default -> literal();
 		}
 	}
 
-	private void object(final String path, final String shape, final int depth)
+	private void refuseUnlessNotSecret()
 	{
-		checkNesting(path, depth);
+		if (secretShape.test(shapeView))
+		{
+			throw notAString();
+		}
+	}
+
+	private JsonFormatException notAString()
+	{
+		return new JsonFormatException("the member " + pathText() + " is not a string");
+	}
+
+	private void object()
+	{
+		checkNesting();
 		copy();
 		skipWhitespace();
-		if (peek(path) == '}')
+		if (peek() == '}')
 		{
 			copy();
 			return;
@@ -184,17 +271,21 @@ public final class SecretScanner
 		while (true)
 		{
 			skipWhitespace();
-			if (peek(path) != '"')
+			if (peek() != '"')
 			{
-				throw notStrict(path);
+				throw notStrict();
 			}
-			String key = key(path);
-			observer.key(path, key);
+			String key = key();
+			observer.key(pathText(), key);
 			skipWhitespace();
-			expect(':', path);
-			value(path + "." + key, shape + "." + key, depth + 1);
+			expect(':');
+			shape.add(key);
+			where.add(key);
+			value();
+			shape.remove(shape.size() - 1);
+			where.remove(where.size() - 1);
 			skipWhitespace();
-			char next = peek(path);
+			char next = peek();
 			if (next == ',')
 			{
 				copy();
@@ -206,17 +297,17 @@ public final class SecretScanner
 			}
 			else
 			{
-				throw notStrict(path);
+				throw notStrict();
 			}
 		}
 	}
 
-	private void array(final String path, final String shape, final int depth)
+	private void array()
 	{
-		checkNesting(path, depth);
+		checkNesting();
 		copy();
 		skipWhitespace();
-		if (peek(path) == ']')
+		if (peek() == ']')
 		{
 			copy();
 			return;
@@ -224,10 +315,16 @@ public final class SecretScanner
 		int index = 0;
 		while (true)
 		{
-			observer.arrayElement(shape, path + "[" + index + "]", index);
-			value(path + "[" + index++ + "]", shape + "[]", depth + 1);
+			String shown = pathText() + "[" + index + "]";
+			observer.arrayElement(shapeText(), shown, index);
+			shape.add(ELEMENT);
+			where.add(index);
+			value();
+			shape.remove(shape.size() - 1);
+			where.remove(where.size() - 1);
+			index++;
 			skipWhitespace();
-			char next = peek(path);
+			char next = peek();
 			if (next == ',')
 			{
 				copy();
@@ -239,25 +336,25 @@ public final class SecretScanner
 			}
 			else
 			{
-				throw notStrict(path);
+				throw notStrict();
 			}
 		}
 	}
 
-	private static void checkNesting(final String path, final int depth)
+	private void checkNesting()
 	{
-		if (depth > StrictJsonReader.MAX_NESTING)
+		if (shape.size() >= StrictJsonReader.MAX_NESTING)
 		{
 			throw new JsonFormatException(
-				"the nesting at " + path + " is deeper than " + StrictJsonReader.MAX_NESTING);
+				"the nesting at " + pathText() + " is deeper than " + StrictJsonReader.MAX_NESTING);
 		}
 	}
 
-	private String key(final String path)
+	private String key()
 	{
 		int start = position;
-		int end = endOfString(path);
-		char[] decoded = decode(start + 1, end - 1, path);
+		int end = endOfString();
+		char[] text = decode(start + 1, end - 1);
 		try
 		{
 			for (int index = start; index < end; index++)
@@ -265,35 +362,47 @@ public final class SecretScanner
 				out.octet(input[index]);
 			}
 			position = end;
-			return new String(decoded);
+			return new String(text);
 		}
 		finally
 		{
-			Arrays.fill(decoded, '\0');
+			Arrays.fill(text, '\0');
 		}
 	}
 
-	private void secret(final String path)
+	private void secret()
 	{
 		int start = position;
-		int end = endOfString(path);
-		char[] decoded = decode(start + 1, end - 1, path);
-		if (secrets.containsKey(path))
+		int end = endOfString();
+		int length = walk(start + 1, end - 1, null);
+		observer.secretString(pathText(), length);
+		char[] text = new char[length];
+		try
 		{
-			Arrays.fill(decoded, '\0');
-			throw new JsonFormatException(
-				"duplicate key at " + path + "; RFC 7493 section 2.3 refuses it");
+			walk(start + 1, end - 1, text);
 		}
-		secrets.put(path, decoded);
-		observer.secretString(path, decoded.length);
+		catch (RuntimeException e)
+		{
+			Arrays.fill(text, '\0');
+			throw e;
+		}
+		decoded.accept(text);
+		String exact = exactPath();
+		if (secrets.containsKey(exact))
+		{
+			Arrays.fill(text, '\0');
+			throw new JsonFormatException(
+				"duplicate key at " + pathText() + "; RFC 7493 section 2.3 refuses it");
+		}
+		secrets.put(exact, text);
 		position = end;
 		out.octet('"');
 		out.octet('"');
 	}
 
-	private void copyString(final String path)
+	private void copyString()
 	{
-		int end = endOfString(path);
+		int end = endOfString();
 		for (int index = position; index < end; index++)
 		{
 			out.octet(input[index]);
@@ -301,7 +410,7 @@ public final class SecretScanner
 		position = end;
 	}
 
-	private void literal(final String path)
+	private void literal()
 	{
 		int start = position;
 		while (position < input.length && !isDelimiter(input[position]))
@@ -310,12 +419,22 @@ public final class SecretScanner
 		}
 		if (position == start)
 		{
-			throw notStrict(path);
+			throw notStrict();
+		}
+		if (secretShape.test(shapeView) && !isNull(start, position))
+		{
+			throw notAString();
 		}
 		for (int index = start; index < position; index++)
 		{
 			out.octet(input[index]);
 		}
+	}
+
+	private boolean isNull(final int from, final int to)
+	{
+		return to - from == 4 && input[from] == 'n' && input[from + 1] == 'u'
+			&& input[from + 2] == 'l' && input[from + 3] == 'l';
 	}
 
 	private static boolean isDelimiter(final byte value)
@@ -326,7 +445,7 @@ public final class SecretScanner
 	}
 
 	/** Returns the position after the closing quote of the string that starts at the position. */
-	private int endOfString(final String path)
+	private int endOfString()
 	{
 		int index = position + 1;
 		while (index < input.length)
@@ -341,16 +460,78 @@ public final class SecretScanner
 		throw new JsonFormatException("the document ends before it is complete");
 	}
 
+	/** The path for a message: keys shortened and escaped, so its size is bounded by the depth. */
+	private String pathText()
+	{
+		return render(where, true, false);
+	}
+
+	private String exactPath()
+	{
+		return render(where, false, false);
+	}
+
+	private String shapeText()
+	{
+		return render(shape, true, true);
+	}
+
+	private static String render(final List<Object> segments, final boolean shorten,
+		final boolean shape)
+	{
+		StringBuilder text = new StringBuilder("$");
+		for (Object segment : segments)
+		{
+			if (segment instanceof String key)
+			{
+				text.append('.').append(shorten ? shown(key) : escaped(key));
+			}
+			else if (shape)
+			{
+				text.append("[]");
+			}
+			else
+			{
+				text.append('[').append(segment).append(']');
+			}
+		}
+		return text.toString();
+	}
+
+	private static String shown(final String key)
+	{
+		if (key.length() > SHOWN_KEY_LENGTH)
+		{
+			return escaped(key.substring(0, SHOWN_KEY_LENGTH / 2)) + "..." + key.length();
+		}
+		return escaped(key);
+	}
+
+	private static String escaped(final String key)
+	{
+		StringBuilder text = new StringBuilder(key.length());
+		for (int index = 0; index < key.length(); index++)
+		{
+			char unit = key.charAt(index);
+			if (unit == '.' || unit == '[' || unit == ']' || unit == '\\')
+			{
+				text.append('\\');
+			}
+			text.append(unit);
+		}
+		return text.toString();
+	}
+
 	/**
 	 * Decodes the bytes between two quotes: two passes, so no buffer is ever larger than its text.
 	 */
-	private char[] decode(final int from, final int to, final String path)
+	private char[] decode(final int from, final int to)
 	{
-		int length = walk(from, to, null, path);
+		int length = walk(from, to, null);
 		char[] text = new char[length];
 		try
 		{
-			walk(from, to, text, path);
+			walk(from, to, text);
 		}
 		catch (RuntimeException e)
 		{
@@ -360,7 +541,7 @@ public final class SecretScanner
 		return text;
 	}
 
-	private int walk(final int from, final int to, final char[] target, final String path)
+	private int walk(final int from, final int to, final char[] target)
 	{
 		int index = from;
 		int count = 0;
@@ -369,7 +550,7 @@ public final class SecretScanner
 			int first = input[index] & 0xFF;
 			if (first == '\\')
 			{
-				index = escape(index, to, path);
+				index = escape(index, to);
 				count = put(target, count, firstUnit);
 				if (secondUnit != 0)
 				{
@@ -380,7 +561,7 @@ public final class SecretScanner
 			}
 			else if (first < 0x20)
 			{
-				throw notStrict(path);
+				throw notStrict();
 			}
 			else if (first < 0x80)
 			{
@@ -389,7 +570,7 @@ public final class SecretScanner
 			}
 			else
 			{
-				int codePoint = codePoint(index, to, path);
+				int codePoint = codePoint(index, to);
 				index += codePoint >> 24;
 				codePoint &= 0xFFFFFF;
 				if (Character.isSupplementaryCodePoint(codePoint))
@@ -416,11 +597,11 @@ public final class SecretScanner
 	}
 
 	/** Reads an escape into the two unit fields and returns the index after it. */
-	private int escape(final int index, final int to, final String path)
+	private int escape(final int index, final int to)
 	{
 		if (index + 1 >= to)
 		{
-			throw notStrict(path);
+			throw notStrict();
 		}
 		char kind = (char)input[index + 1];
 		secondUnit = 0;
@@ -433,44 +614,44 @@ public final class SecretScanner
 			case 'r' -> firstUnit = '\r';
 			case 't' -> firstUnit = '\t';
 			case 'u' -> {
-				return unicode(index, to, path);
+				return unicode(index, to);
 			}
-			default -> throw notStrict(path);
+			default -> throw notStrict();
 		}
 		return index + 2;
 	}
 
-	private int unicode(final int index, final int to, final String path)
+	private int unicode(final int index, final int to)
 	{
-		firstUnit = (char)hex(index + 2, to, path);
+		firstUnit = (char)hex(index + 2, to);
 		if (Character.isLowSurrogate(firstUnit))
 		{
-			throw loneSurrogate(path);
+			throw loneSurrogate();
 		}
 		if (!Character.isHighSurrogate(firstUnit))
 		{
 			return index + 6;
 		}
 		boolean followed = index + 12 <= to && input[index + 6] == '\\' && input[index + 7] == 'u';
-		secondUnit = followed ? (char)hex(index + 8, to, path) : 0;
+		secondUnit = followed ? (char)hex(index + 8, to) : 0;
 		if (!Character.isLowSurrogate(secondUnit))
 		{
-			throw loneSurrogate(path);
+			throw loneSurrogate();
 		}
 		return index + 12;
 	}
 
-	private static JsonFormatException loneSurrogate(final String path)
+	private JsonFormatException loneSurrogate()
 	{
-		return new JsonFormatException("the string at " + path
+		return new JsonFormatException("the string at " + pathText()
 			+ " holds a lone surrogate; RFC 8785 section 3.2.2.2 refuses it");
 	}
 
-	private int hex(final int from, final int to, final String path)
+	private int hex(final int from, final int to)
 	{
 		if (from + 4 > to)
 		{
-			throw notStrict(path);
+			throw notStrict();
 		}
 		int value = 0;
 		for (int index = from; index < from + 4; index++)
@@ -478,7 +659,7 @@ public final class SecretScanner
 			int digit = Character.digit((char)input[index], 16);
 			if (digit < 0 || input[index] < 0)
 			{
-				throw notStrict(path);
+				throw notStrict();
 			}
 			value = value * 16 + digit;
 		}
@@ -486,7 +667,7 @@ public final class SecretScanner
 	}
 
 	/** Returns the code point in the low 24 bits and the number of bytes it took above them. */
-	private int codePoint(final int index, final int to, final String path)
+	private int codePoint(final int index, final int to)
 	{
 		int first = input[index] & 0xFF;
 		int needed;
@@ -512,25 +693,25 @@ public final class SecretScanner
 		}
 		else
 		{
-			throw notUtf8(path);
+			throw notUtf8();
 		}
 		for (int offset = 1; offset <= needed; offset++)
 		{
 			if (index + offset >= to)
 			{
-				throw notUtf8(path);
+				throw notUtf8();
 			}
 			int next = input[index + offset] & 0xFF;
 			if ((next & 0xC0) != 0x80)
 			{
-				throw notUtf8(path);
+				throw notUtf8();
 			}
 			codePoint = codePoint << 6 | next & 0x3F;
 		}
 		if (codePoint < minimum || codePoint > Character.MAX_CODE_POINT
 			|| codePoint >= 0xD800 && codePoint <= 0xDFFF)
 		{
-			throw notUtf8(path);
+			throw notUtf8();
 		}
 		return needed + 1 << 24 | codePoint;
 	}
@@ -549,7 +730,7 @@ public final class SecretScanner
 		}
 	}
 
-	private char peek(final String path)
+	private char peek()
 	{
 		if (position >= input.length)
 		{
@@ -563,22 +744,22 @@ public final class SecretScanner
 		out.octet(input[position++]);
 	}
 
-	private void expect(final char expected, final String path)
+	private void expect(final char expected)
 	{
-		if (peek(path) != expected)
+		if (peek() != expected)
 		{
-			throw notStrict(path);
+			throw notStrict();
 		}
 		copy();
 	}
 
-	private static JsonFormatException notStrict(final String path)
+	private JsonFormatException notStrict()
 	{
-		return new JsonFormatException("the document is not strict JSON, at " + path);
+		return new JsonFormatException("the document is not strict JSON, at " + pathText());
 	}
 
-	private static JsonFormatException notUtf8(final String path)
+	private JsonFormatException notUtf8()
 	{
-		return new JsonFormatException("the string at " + path + " is not valid UTF-8");
+		return new JsonFormatException("the string at " + pathText() + " is not valid UTF-8");
 	}
 }
