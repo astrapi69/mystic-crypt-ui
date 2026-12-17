@@ -1,0 +1,147 @@
+# A screenshot of every page the IzPack installer shows on Linux, so the installer can be compared before and after a
+# change to it (src/main/izpack/install.xml, installation.html, its language packs, look and feel, splash).
+#
+# Started by hand only, so a run is a decision and not a habit:
+#   gh workflow run installer-screenshots.yml --ref <branch> -f installer=build
+#   gh workflow run installer-screenshots.yml --ref <branch> -f installer=8.18
+# `build` builds the installer from the checked-out commit; a version fetches the published installer of that
+# release, which scripts/fetch-release-jar.sh checks against the checksum published beside it. The pages the run
+# expects are those of src/main/izpack/install.xml of the checked-out commit in both cases, so for a published
+# release start it with the ref of that release's tag.
+#
+# The installer is started in its graphical mode in a throwaway home on the Xvfb with a window manager that the Test
+# task gets from the own-display plugin, and a java agent in its JVM walks the pages and photographs each (gradle/
+# installer-screenshots.gradle). The pictures are the artifact installer-screenshots. Pages only Windows shows are not
+# among them: they cannot be captured on Linux.
+
+name: Installer screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      installer:
+        description: 'build: build the installer from this commit; or the version of a published release, for example 8.18'
+        type: string
+        required: false
+        default: 'build'
+
+permissions:
+  contents: read
+
+# one run per ref at a time; a second start waits, nothing is cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  screenshots:
+    name: screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      INSTALLER_INPUT: ${{ inputs.installer }}
+    steps:
+      - name: Check the input before anything is built
+        run: |
+          set -euo pipefail
+          if [ "$INSTALLER_INPUT" != build ] && ! [[ "$INSTALLER_INPUT" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "the installer input is '$INSTALLER_INPUT': it is 'build' or a release version such as 8.18"
+            exit 1
+          fi
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give every step a temporary directory on the runner's work disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Check that the JDK is the build .sdkmanrc names
+        run: python3 scripts/check_jdk_build.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Setup Gradle
+        # v5.0.2, not v6, for the reasons given in e2e.yml
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Install Xvfb and the harness's tools
+        # the same as in release-smoke.yml
+        run: |
+          sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
+          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
+      - name: Build the installer from this commit
+        if: ${{ inputs.installer == 'build' }}
+        run: |
+          set -euo pipefail
+          # A keystore made for this run and gone with the runner, as reproducible-build.yml makes one; its one
+          # password exists in this step's environment alone and is never printed. The installer is signed with it,
+          # which says nothing about who built it: these are pictures, not a release.
+          password="$(openssl rand -hex 24)"
+          export MYSTIC_CRYPT_STORE_PASSWORD="$password" MYSTIC_CRYPT_KEY_PASSWORD="$password"
+          keytool -genkeypair -alias throwaway -keyalg RSA -keysize 3072 -validity 2 -dname "CN=throwaway" \
+            -storetype PKCS12 -keystore "$RUNNER_TEMP/throwaway.p12" \
+            -storepass:env MYSTIC_CRYPT_STORE_PASSWORD -keypass:env MYSTIC_CRYPT_KEY_PASSWORD
+          # what make izpack-installer does, without the tests of the plugins and without the checksums
+          ./gradlew publishToMavenLocal -x test
+          for plugin in plugins/*/; do
+            ./gradlew -p "$plugin" pluginZip -x test
+          done
+          ./gradlew createAllDependendiesJar -PcreateIzPackInstaller=true \
+            -Prelease.mystic-crypt.store.file="$RUNNER_TEMP/throwaway.p12" \
+            -Prelease.mystic-crypt.store.type=PKCS12 -Prelease.mystic-crypt.key.alias=throwaway
+          installers=(build/distributions/*-installer.jar)
+          [ "${#installers[@]}" -eq 1 ] && [ -s "${installers[0]}" ]
+          echo "INSTALLER_JAR=$GITHUB_WORKSPACE/${installers[0]}" >> "$GITHUB_ENV"
+          echo "INSTALLER_SOURCE=the commit $(git rev-parse HEAD) (built here)" >> "$GITHUB_ENV"
+      - name: Fetch the installer of a published release
+        if: ${{ inputs.installer != 'build' }}
+        run: |
+          set -euo pipefail
+          scripts/fetch-release-jar.sh "$INSTALLER_INPUT"
+          installer="$HOME/.cache/mystic-crypt-ui/release-jars/$INSTALLER_INPUT/mystic-crypt-ui-$INSTALLER_INPUT-installer.jar"
+          [ -s "$installer" ]
+          echo "INSTALLER_JAR=$installer" >> "$GITHUB_ENV"
+          echo "INSTALLER_SOURCE=the published release $INSTALLER_INPUT (pages expected from the commit $(git rev-parse HEAD))" >> "$GITHUB_ENV"
+      - name: Take the screenshots
+        run: |
+          set -euo pipefail
+          date -u +%s > "$RUNNER_TEMP/forced-run-started"
+          ./gradlew installerScreenshotTest --rerun -PinstallerScreenshotsInstaller="$INSTALLER_JAR"
+      - name: Check that the results are from this run
+        run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/installerScreenshotTest
+      - name: Say what was captured
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Installer screenshots"
+            echo
+            echo "Installer: $INSTALLER_SOURCE"
+            echo
+            if [ -n "${INSTALLER_JAR:-}" ] && [ -f "$INSTALLER_JAR" ]; then
+              echo "SHA-256 of the installer: \`$(sha256sum "$INSTALLER_JAR" | cut -d' ' -f1)\`"
+            else
+              echo "No installer was made or fetched."
+            fi
+            echo
+            if [ -f build/installer-screenshots/pages.txt ]; then
+              echo "Pages captured ($(grep -c '\.png$' build/installer-screenshots/pages.txt)), in order:"
+              echo '```'
+              cat build/installer-screenshots/pages.txt
+              echo '```'
+            else
+              echo "No page was captured."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-screenshots
+          path: build/installer-screenshots
+          retention-days: 14
+          if-no-files-found: error
