@@ -1,0 +1,25 @@
+import org.gradle.api.file.RegularFile
+
+// The CycloneDX SBOM of the host (#1110): what the runnable jar is packed from, the modules of the runtimeClasspath, as
+// the document `make sbom` joins with the plugin builds' into the release's SBOM (scripts/sbom.py). The plugin builds
+// get the same plugin from gradle/sbom.init.gradle, with the same settings, since they have no build file of their own
+// that carries it. ShippedLicencesTest reads the licences of the shipped modules from this document, so `test` depends
+// on the task: the POMs the plugin reads them from come through Gradle's own artifact resolution, which the
+// verification files cover (docs/development.md, "Dependency verification").
+// The plugin's model classes are not visible to an applied script, so the project type is looked up through the task's
+// own class loader. The XML twin is not written, and an artifact that does not resolve fails the task instead of
+// missing from the document.
+tasks.named('cyclonedxDirectBom') { task ->
+    task.includeConfigs = ['runtimeClasspath']
+    task.projectType = Enum.valueOf(task.class.classLoader.loadClass('org.cyclonedx.model.Component$Type'), 'APPLICATION')
+    task.failOnUnresolvedDependencies = true
+    task.xmlOutput.convention((RegularFile) null)
+}
+
+def hostSbom = layout.buildDirectory.file('reports/cyclonedx-direct/bom.json')
+
+tasks.named('test') {
+    dependsOn 'cyclonedxDirectBom'
+    inputs.file(hostSbom).withPropertyName('hostSbom').withPathSensitivity(PathSensitivity.NONE)
+    jvmArgumentProviders.add({ ["-Dmystic.crypt.ui.sbom=${hostSbom.get().asFile.absolutePath}".toString()] } as CommandLineArgumentProvider)
+}

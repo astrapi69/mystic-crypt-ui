@@ -344,12 +344,13 @@ jobs:
         # the first pass, which then downloads fewer keys; every later pass sees only the keys fetched here.
         #
         # help makes Gradle resolve every configuration of the build. Two tasks download only when they run, so
-        # they run here: spotlessCheck, which brings the formatter, and runtimeLicences, which asks for the POM of
-        # every runtime module and of its parents (gradle/runtime-licences.gradle), where Gradle otherwise reads the
-        # module file. Measured: 625 artifacts after help, 671 after spotlessCheck (run 48579204602), 729 after
-        # runtimeLicences, and no more after buildHealth, createAllDependendiesJar, javadoc (run 48586591415) or
-        # assemble and the classes of every source set (run 48579204602). A task that starts to download when it
-        # runs is added here; the build that fails for it names the artifact.
+        # they run here: spotlessCheck, which brings the formatter, and cyclonedxDirectBom, which asks for the POM of
+        # every runtime module and of its parents (the CycloneDX plugin the build applies, gradle/sbom.gradle), where
+        # Gradle otherwise reads the module file. Measured before the SBOM replaced the build's own licence task:
+        # 625 artifacts after help, 671 after spotlessCheck (run 48579204602), 729 after the licence task, and no more
+        # after buildHealth, createAllDependendiesJar, javadoc (run 48586591415) or assemble and the classes of every
+        # source set (run 48579204602). A task that starts to download when it runs is added here; the build that
+        # fails for it names the artifact.
         #
         # --rerun-tasks, because a task that does not execute downloads nothing: in a workspace that had run these
         # tasks before, the Spotless tasks came from the build cache or were up to date, and the same invocation
@@ -357,7 +358,7 @@ jobs:
         # what this invocation resolves
         run: |
           source "$RUNNER_TEMP/verification.sh"
-          write_until_complete . host -I "$PWD/gradle/sbom.init.gradle" help spotlessCheck runtimeLicences cyclonedxDirectBom
+          write_until_complete . host help spotlessCheck cyclonedxDirectBom
       - name: Publish the host to the local Maven repository
         # A plugin build compiles against the host from the local Maven repository (gradle/plugin-repositories.gradle),
         # as make plugins has it. This build is verified with the host's files just written, and with no key server:
@@ -388,7 +389,7 @@ jobs:
         # machine without a cache. The plugin builds take the host from the local Maven repository published above
         run: |
           source "$RUNNER_TEMP/verification.sh"
-          verify_from_empty_home . host -I "$PWD/gradle/sbom.init.gradle" help spotlessCheck runtimeLicences cyclonedxDirectBom
+          verify_from_empty_home . host help spotlessCheck cyclonedxDirectBom
           for build in plugins/*/build.gradle; do
             dir="$(dirname "$build")"
             verify_from_empty_home "$dir" "$(basename "$dir")" $(sbom_tasks "$dir")
