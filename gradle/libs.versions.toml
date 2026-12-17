@@ -34,6 +34,7 @@ guava-version = "33.8.0-jre"
 icon-img-extensions-version = "4.2"
 id-generate-version = "1.1"
 izpack-ant-version = "5.2.7"
+jackson-databind-version = "2.23.0"
 jettison-version = "1.5.7"
 json-version = "20260719"
 jobj-core-version = "10.0"
@@ -99,6 +100,7 @@ guava = { module = "com.google.guava:guava", version.ref = "guava-version" }
 icon-img-extensions = { module = "io.github.astrapi69:icon-img-extensions", version.ref = "icon-img-extensions-version" }
 id-generate = { module = "io.github.astrapi69:id-generate", version.ref = "id-generate-version" }
 izpack-ant = { module = "org.codehaus.izpack:izpack-ant", version.ref = "izpack-ant-version" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-databind-version" }
 jettison = { module = "org.codehaus.jettison:jettison", version.ref = "jettison-version" }
 json = { module = "org.json:json", version.ref = "json-version" }
 jobj-core = { module = "io.github.astrapi69:jobj-core", version.ref = "jobj-core-version" }
