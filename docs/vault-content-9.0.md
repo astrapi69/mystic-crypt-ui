@@ -1,6 +1,6 @@
 # The 9.0 vault content document: the fields
 
-Status: **decided by the maintainer on 2026-12-15, not yet built** (#865, "9.0 format: the model, the mapper and the container"). This
+Status: **decided by the maintainer on 2026-12-15; the model, the reader, the writer, the mapper and the container's reader and writer are built, not yet wired into the application** (#865, "9.0 format: the model, the mapper and the container"). This
 document specifies the JSON document that sits inside [the 9.0 container](vault-container-9.0.md), field by field, so
 that #865 can start once the model is specified. It builds nothing. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
 decides, this document follows it and says so; where the record is silent, the maintainer's decisions of 2026-12-15 are in
@@ -558,7 +558,7 @@ hexadecimal letters in any case, so the format must pick one for equal ids to be
 `java.util.UUID.toString` and `java.util.HexFormat.of()` write and what `sha256sum` prints (inferred). The
 `FileContentInfo.checksum` of an attachment added in the application is an MD5 (4.4a), so it is neither copied nor trusted:
 `sha256` is computed from the bytes at migration. A document-local counter is not stable across a merge of two copies. The
-container's test vectors name attachments `a1`, `a2` and change with this rule (the container page says so). Considered and
+container's test vectors carry attachment ids of this form (they named `a1` and `a2` before the container's reader and writer were built). Considered and
 not taken: any case accepted; Base64; a counter as attachment id.
 
 **11. Sign-in data inside the vault.** Rule: the document stores nothing of the sign-in. The model of a 9.0 vault is built

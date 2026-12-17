@@ -13,7 +13,8 @@ conventions are the maintainer's decision of 2026-11-24 on #862 (option a, those
 
 The container is the plaintext of whichever envelope the sign-in variant uses: the `MCRDB2` envelope for the
 master password, the key-file envelope of #849 for the other two. Nothing in it is encrypted on its own; the
-envelope encrypts and authenticates all of it. Nothing of it is built yet: the reader and the writer are #865.
+envelope encrypts and authenticates all of it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
+the package `io.github.astrapi69.mystic.crypt.vault.container` (#865); they are not yet wired into the application.
 
 ## The layout
 
@@ -59,8 +60,9 @@ attachment.
   Java has no unsigned long to hold them, and no container that long can exist in memory, where 9.0 keeps
   attachments (decision record, section 1).
 
-The names of the index's fields in the JSON (`attachments`, `id`, `offset`, `length` in the vectors) belong to
-the logical model of #865, which may rename them; the vectors change with it. This table does not.
+The names of the index's fields in the JSON (`attachments`, `id`, `length`, `name`, `offset`, `sha256`) are those of
+[the content document](vault-content-9.0.md), section 2.4, and the vectors carry valid canonical documents of it, with
+lowercase UUID attachment ids (decision 10). This table does not depend on them.
 
 ## What a reader refuses
 
@@ -77,6 +79,18 @@ In the order a reader meets them; the first that applies is the verdict:
 | `JSON_NOT_UTF8` | the JSON is not valid UTF-8 |
 | `TRUNCATED_ATTACHMENT` | an attachment's length prefix or bytes run past the end of the container |
 | `INDEX_MISMATCH` | the JSON index does not name exactly the attachments the area holds, with their offsets and lengths |
+| `CHECKSUM_MISMATCH` | the SHA-256 of an attachment's bytes is not the one the index names (content spec 2.5, rule 3); compared in constant time |
+
+One more verdict is no row of this table: `CONTENT_REFUSED`, the refusal of the JSON document by the content layer
+(a rule of 2.5, a limit of 2.7) or by the byte limit of the JSON. It is decided by `VaultContentReader`, not by the
+layout, so the layout walker of the tests does not decide it and no vector names it.
+
+The reader's order is the table's, with the limit of the content specification, 2.7, placed where it can hold: the
+byte limit of the JSON (`maxDocumentBytes`) comes right after `JSON_PAST_THE_END`, before the JSON is decoded in any
+form, and so before the UTF-8 check, which decodes. After `JSON_NOT_UTF8` the blob area is walked over its length
+prefixes alone, no attachment byte is read; then the content layer reads the JSON and refuses a `length` above
+`maxAttachmentBytes` or a sum above `maxTotalAttachmentBytes` from the index; only then are the index and the area
+compared (`INDEX_MISMATCH`), each blob hashed in place (`CHECKSUM_MISMATCH`), and the blobs copied.
 
 A newer minor of the same major is accepted read-only (decision record, section 5): the reader reads what it
 knows and refuses every write.
@@ -87,8 +101,13 @@ Under `src/test/resources/vault/container-vectors/`, one annotated hex file per 
 what a reader must reach (`accept`, `accept read-only`, or `refuse` and the verdict above), a `# blob offsets:`
 line the offsets an accepted container's attachments start at, and the comment before each block says which
 part of the layout it is. `ContainerLayoutVectorsTest` walks every vector by this table alone and checks the
-verdict, so the table and the vectors cannot drift apart; it also requires a vector for every verdict. The reader
-of #865 runs the same vectors and must reach the same verdicts.
+verdict, so the table and the vectors cannot drift apart; it also requires a vector for every verdict of the table,
+and its walker decides all of them, the checksum one with the JDK's SHA-256. `ContainerReaderVectorsTest` runs the real
+reader over the same vectors and must reach the same verdicts and blob offsets. The JSON of every vector is a valid
+canonical 9.0 document (one root group, one entry that names every attachment once, the SHA-256 of the blob bytes), so
+the real reader gets as far as the vector's purpose; `refuse-json-not-utf8` is such a document with one byte of the
+group name replaced by `ff`. The vectors are generated, not typed: the blobs are `hello` and `00 01 02`, and
+`refuse-index-mismatch` and `refuse-checksum-mismatch` keep the index of `hello` over other bytes.
 
 | vector | what it holds |
 |---|---|
@@ -105,3 +124,4 @@ of #865 runs the same vectors and must reach the same verdicts.
 | `refuse-json-not-utf8` | the JSON holds the byte `ff` |
 | `refuse-truncated-attachment` | a length prefix names 5 bytes, 3 follow |
 | `refuse-index-mismatch` | the index names 5 bytes, the area holds 4 |
+| `refuse-checksum-mismatch` | offset and length agree with the area, the SHA-256 is that of `hello` and the bytes are `jello` |
