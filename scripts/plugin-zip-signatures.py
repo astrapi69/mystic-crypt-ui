@@ -27,7 +27,7 @@ SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 PINS = os.path.join(SCRIPTS, "verify-installer.sh")
 PLACEHOLDER = "0" * 40
 INSTALL_XML = os.path.join(os.path.dirname(SCRIPTS), "src", "main", "izpack", "install.xml")
-ZIP_ENTRY = re.compile(r'<singlefile\s+src="[^"]*\.zip"')
+ZIP_ENTRY = re.compile(r'\ssrc="[^"]*\.zip"')
 USAGE = ("usage: plugin-zip-signatures.py pins [--pins <file>] | sign [--pins <file>] [--install-xml <file>] <zip>... "
          "| check [--pins <file>] [--key-file <file>] [--install-xml <file>] <zip>...")
 

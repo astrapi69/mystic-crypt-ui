@@ -147,6 +147,35 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("install.xml names 4 plugin zips", run.stderr)
 
+    def with_a_zip_in_another_element(self):
+        self.install_xml.write_text(INSTALL_XML.format(
+            entries=self.entries("a", "b", "c")
+            + '<file src="../plugins/d-plugin/build/plugin-dist/d-plugin-1.0.0.zip" />\n'))
+
+    def restore_install_xml(self):
+        self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c")))
+
+    def test_sign_isRefused_whenAZipIsNamedInAnElementOtherThanSinglefile(self):
+        self.with_a_zip_in_another_element()
+        try:
+            run = self.sign()
+        finally:
+            self.restore_install_xml()
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("install.xml names 4 plugin zips", run.stderr)
+
+    def test_check_isRefused_whenAZipIsNamedInAnElementOtherThanSinglefile(self):
+        self.sign()
+        self.with_a_zip_in_another_element()
+        try:
+            run = self.check()
+        finally:
+            self.restore_install_xml()
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("install.xml names 4 plugin zips", run.stderr)
+
     def test_pins_areRefused_inTheRepositorysOwnScript_untilTheSubkeyIsSet(self):
         run = self.script("pins")
 
