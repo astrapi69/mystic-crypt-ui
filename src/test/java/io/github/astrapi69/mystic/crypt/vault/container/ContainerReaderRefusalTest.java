@@ -260,6 +260,20 @@ class ContainerReaderRefusalTest
 	}
 
 	@Test
+	@DisplayName("a count mismatch names how many attachments the index names and the area holds")
+	void read_indexNamingFewerThanTheArea_namesBothCounts()
+	{
+		byte[] json = jsonOf(documentWith(List.of()));
+
+		ContainerFormatException refusal = refused(
+			container(json, new byte[][] { HELLO, { 1, 2, 3 } }));
+
+		assertEquals(ContainerVerdict.INDEX_MISMATCH, refusal.verdict());
+		assertTrue(refusal.getMessage().endsWith("names 0 attachments and the blob area holds 2"),
+			refusal.getMessage());
+	}
+
+	@Test
 	@DisplayName("a blob whose SHA-256 is not the index's is refused after the index agrees")
 	void read_blobWithAnotherDigest_isRefusedAsChecksumMismatch()
 	{
