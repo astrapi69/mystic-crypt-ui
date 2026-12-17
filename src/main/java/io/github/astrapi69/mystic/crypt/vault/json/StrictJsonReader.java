@@ -83,6 +83,9 @@ public final class StrictJsonReader
 		}
 	};
 
+	/** Longer keys are cut in paths and shapes. */
+	private static final int SHOWN_KEY_LENGTH = 64;
+
 	private static final char BYTE_ORDER_MARK = 0xFEFF;
 
 	private static final Pattern INTEGER_LITERAL = Pattern.compile("-?(0|[1-9][0-9]*)");
@@ -231,16 +234,41 @@ public final class StrictJsonReader
 		{
 			String name = reader.nextName();
 			observer.key(path, name);
-			String memberPath = path + "." + name;
+			String shown = shown(name);
+			String memberPath = path + "." + shown;
 			if (members.containsKey(name))
 			{
 				throw new JsonFormatException("duplicate key \"" + name + "\" at " + memberPath
 					+ "; RFC 7493 section 2.3 refuses it");
 			}
-			members.put(name, readValue(reader, memberPath, shape + "." + name, observer));
+			members.put(name, readValue(reader, memberPath, shape + "." + shown, observer));
 		}
 		reader.endObject();
 		return new JsonValue.JsonObject(members);
+	}
+
+	/**
+	 * A key as it stands in a path or a shape: the characters that structure a path are escaped, so
+	 * that a key cannot spell another place, and a long key is cut to its first 32 characters and
+	 * its length, so that a deep document of long keys cannot make a path grow with the square of
+	 * its size.
+	 */
+	private static String shown(final String key)
+	{
+		String head = key.length() > SHOWN_KEY_LENGTH
+			? key.substring(0, SHOWN_KEY_LENGTH / 2)
+			: key;
+		StringBuilder text = new StringBuilder(head.length() + 8);
+		for (int index = 0; index < head.length(); index++)
+		{
+			char unit = head.charAt(index);
+			if (unit == '.' || unit == '[' || unit == ']' || unit == '\\')
+			{
+				text.append('\\');
+			}
+			text.append(unit);
+		}
+		return key.length() > SHOWN_KEY_LENGTH ? text + "..." + key.length() : text.toString();
 	}
 
 	private static JsonValue readArray(final JsonReader reader, final String path,
