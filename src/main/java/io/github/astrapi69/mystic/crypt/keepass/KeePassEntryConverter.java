@@ -195,6 +195,10 @@ public final class KeePassEntryConverter
 		return value == null || value.isEmpty() ? null : value.toCharArray();
 	}
 
+	/**
+	 * The history versions of an entry, converted. The library does not attach them to the database
+	 * on load, so each is attached first, until jorabin/KeePassJava2#121 is fixed
+	 */
 	private static List<MysticCryptEntryModelBean> historyOf(final KdbxEntry entry)
 	{
 		KdbxHistory history = KeePassLibraryFields.getHistory(entry);
@@ -205,6 +209,7 @@ public final class KeePassEntryConverter
 		List<MysticCryptEntryModelBean> versions = new ArrayList<>();
 		for (KdbxEntry version : history.getEntry())
 		{
+			KeePassLibraryFields.attachToDatabase(version, entry.getDatabase());
 			versions.add(toEntryModelBean(version));
 		}
 		return versions;

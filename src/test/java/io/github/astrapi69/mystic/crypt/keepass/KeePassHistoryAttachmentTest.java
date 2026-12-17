@@ -27,7 +27,6 @@ package io.github.astrapi69.mystic.crypt.keepass;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -36,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -75,38 +75,25 @@ class KeePassHistoryAttachmentTest
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("historyShapes")
-	@DisplayName("pins today: a history version with an attachment cannot be converted")
+	@DisplayName("the history versions of a file keep their attachments when converted")
 	void conversion_keepsTheAttachmentsOfEveryHistoryVersion(final String shape,
 		final List<List<String>> attachmentNamesPerVersion) throws IOException
 	{
 		KdbxEntry read = readBack(fileWithHistory(attachmentNamesPerVersion));
 
-		if (hasHistoryAttachment(attachmentNamesPerVersion))
-		{
-			assertThrows(NullPointerException.class,
-				() -> KeePassEntryConverter.toEntryModelBean(read),
-				"today a history version with an attachment has no database to read it from");
-			return;
-		}
-		assertHistoryCarries(KeePassEntryConverter.toEntryModelBean(read),
-			attachmentNamesPerVersion);
+		MysticCryptEntryModelBean bean = KeePassEntryConverter.toEntryModelBean(read);
+
+		assertHistoryCarries(bean, attachmentNamesPerVersion);
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("historyShapes")
-	@DisplayName("pins today: a history version with an attachment stops the import before an export")
+	@DisplayName("import, export and read again returns the same history attachments")
 	void roundTrip_returnsTheSameBytesForEveryHistoryVersion(final String shape,
 		final List<List<String>> attachmentNamesPerVersion) throws IOException
 	{
-		KdbxEntry read = readBack(fileWithHistory(attachmentNamesPerVersion));
-		if (hasHistoryAttachment(attachmentNamesPerVersion))
-		{
-			assertThrows(NullPointerException.class,
-				() -> KeePassEntryConverter.toEntryModelBean(read),
-				"the import already stops, so there is nothing to export");
-			return;
-		}
-		MysticCryptEntryModelBean imported = KeePassEntryConverter.toEntryModelBean(read);
+		MysticCryptEntryModelBean imported = KeePassEntryConverter
+			.toEntryModelBean(readBack(fileWithHistory(attachmentNamesPerVersion)));
 		KdbxDatabase exported = new KdbxDatabase();
 		exported.getRootGroup().addEntry(KeePassEntryConverter.toJacksonEntry(exported, imported));
 
@@ -116,16 +103,12 @@ class KeePassHistoryAttachmentTest
 		assertHistoryCarries(again, attachmentNamesPerVersion);
 	}
 
-	private static boolean hasHistoryAttachment(final List<List<String>> attachmentNamesPerVersion)
-	{
-		return attachmentNamesPerVersion.stream().anyMatch(names -> !names.isEmpty());
-	}
-
 	private static void assertHistoryCarries(final MysticCryptEntryModelBean bean,
 		final List<List<String>> attachmentNamesPerVersion)
 	{
-		assertEquals(Map.of(CURRENT_ATTACHMENT, contentOf(-1, CURRENT_ATTACHMENT)),
-			resourcesOf(bean), "the entry's own attachment");
+		Map<String, byte[]> own = resourcesOf(bean);
+		assertEquals(Set.of(CURRENT_ATTACHMENT), own.keySet(), "the entry's own attachment");
+		assertArrayEquals(contentOf(-1, CURRENT_ATTACHMENT), own.get(CURRENT_ATTACHMENT));
 		assertNotNull(bean.getHistory());
 		assertEquals(attachmentNamesPerVersion.size(), bean.getHistory().size(),
 			"number of history versions");
