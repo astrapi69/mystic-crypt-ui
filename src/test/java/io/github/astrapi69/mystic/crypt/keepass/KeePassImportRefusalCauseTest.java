@@ -151,7 +151,7 @@ class KeePassImportRefusalCauseTest
 		KeePassImportCause cause = KeePassImportCause.of(attempt.file(), attempt.credentials(),
 			refusal);
 
-		assertEquals(KeePassImportCause.Kind.UNSUPPORTED_KDF, cause.kind());
+		assertEquals(KeePassImportCause.Kind.UNSUPPORTED_KEY_DERIVATION, cause.kind());
 	}
 
 	@Test
