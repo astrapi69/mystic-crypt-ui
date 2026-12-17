@@ -59,6 +59,11 @@ final class VaultLimitsCommand
 	/** Nothing was started: the arguments are wrong or there is no terminal to ask on. */
 	static final int NOT_STARTED = 3;
 
+	/**
+	 * The JVM ran out of memory or stack: the vault is not measured, which is no finding about it.
+	 */
+	static final int EXHAUSTED = 4;
+
 	private static final int TYPES_NAMED = 6;
 
 	private static final String USAGE = "usage: measure-vault-limits <vault file> [<key file>]";
@@ -134,6 +139,10 @@ final class VaultLimitsCommand
 		{
 			model = VaultOpening.open(vault, password, keyFile);
 		}
+		catch (VirtualMachineError exhausted)
+		{
+			return exhausted(exhausted, err);
+		}
 		catch (Exception failure)
 		{
 			err.println("the vault could not be opened: " + typesOf(failure)
@@ -180,6 +189,10 @@ final class VaultLimitsCommand
 				+ " (the message is not printed: it can name text of the vault). This is a finding.");
 			return REFUSED;
 		}
+		catch (VirtualMachineError exhausted)
+		{
+			return exhausted(exhausted, err);
+		}
 		catch (RuntimeException failure)
 		{
 			err.println("the measuring failed: " + typesOf(failure));
@@ -189,6 +202,14 @@ final class VaultLimitsCommand
 		{
 			VaultCloseSupport.closeVault(model);
 		}
+	}
+
+	private static int exhausted(final VirtualMachineError error, final PrintStream err)
+	{
+		err.println("not measured: the JVM stopped with " + error.getClass().getSimpleName()
+			+ ". This says nothing about the vault. Give the JVM more heap: make measure-vault-limits"
+			+ " ... XMX=4g (the largest vaults need more than the default).");
+		return EXHAUSTED;
 	}
 
 	/** The simple names of the types along the chain of causes, which name no text of the vault. */

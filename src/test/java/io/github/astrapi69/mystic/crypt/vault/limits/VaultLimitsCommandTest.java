@@ -41,6 +41,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -53,6 +54,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -62,6 +64,7 @@ import io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits;
 import io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper;
 import io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter;
 import io.github.astrapi69.mystic.crypt.vault.content.VaultEntry;
+import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
  * The measurement over the checked-in vaults of 7.2 and 7.3, one of each way of signing in (a
@@ -428,6 +431,84 @@ class VaultLimitsCommandTest
 
 		assertEquals(VaultLimitsCommand.NOT_STARTED, exit);
 		assertTrue(text(err).contains("needs its master password"), text(err));
+	}
+
+	static Stream<Arguments> errorsOfTheJvm()
+	{
+		return Stream.of(Arguments.of("an OutOfMemoryError", new OutOfMemoryError("secret text")),
+			Arguments.of("a StackOverflowError", new StackOverflowError("secret text")));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("errorsOfTheJvm")
+	@DisplayName("an error of the JVM is reported as not measured with a code of its own, never as a refusal of the vault")
+	void measure_anErrorOfTheJvm_isNotMeasuredAndNotARefusal(final String name,
+		final VirtualMachineError error)
+	{
+		AtomicBoolean thrown = new AtomicBoolean();
+		ApplicationModelBean model = new ApplicationModelBean()
+		{
+			@Override
+			public Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> getRootTreeAsMap()
+			{
+				if (!thrown.getAndSet(true))
+				{
+					throw error;
+				}
+				return null;
+			}
+		};
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+		int exit = VaultLimitsCommand.measure(model, context(), new PrintStream(out),
+			new PrintStream(err));
+
+		assertEquals(VaultLimitsCommand.EXHAUSTED, exit, name);
+		assertEquals("", text(out));
+		assertTrue(
+			text(err).startsWith(
+				"not measured: the JVM stopped with " + error.getClass().getSimpleName()),
+			text(err));
+		assertTrue(text(err).contains("XMX="), "it says how to give the JVM more heap");
+		assertFalse(text(err).contains("secret text"), "the message of the error is not printed");
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("argumentsThatStartNothing")
+	@DisplayName("what is told when nothing starts holds no path or argument the caller gave")
+	void execute_wrongArguments_printsNoPathOfTheArguments(final String name,
+		final String[] arguments)
+	{
+		ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+		VaultLimitsCommand.execute(arguments, text -> new char[0],
+			new PrintStream(new ByteArrayOutputStream()), new PrintStream(err));
+
+		for (String argument : arguments)
+		{
+			assertFalse(text(err).contains(argument), name + ": the message holds an argument");
+		}
+	}
+
+	@Test
+	@DisplayName("a failed open holds no path of the vault or of the key file, on the output or on the error stream")
+	void execute_aFailedOpen_printsNoPathOfTheArguments(@TempDir final File directory)
+		throws IOException
+	{
+		File vault = vaultOf(new Fixture("vault-7.2-key-file.mcrdb", "", true), directory);
+		File keyFile = copy("/pem/private.pem", new File(directory, "private.pem"));
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+		int exit = VaultLimitsCommand.execute(new String[] { vault.getPath(), keyFile.getPath() },
+			text -> TestPasswords.throwawayChars(), new PrintStream(out), new PrintStream(err));
+
+		assertEquals(VaultLimitsCommand.FAILED, exit);
+		String everything = text(out) + text(err);
+		assertFalse(everything.contains(directory.getPath()), "the directory is not printed");
+		assertFalse(everything.contains(vault.getName()), "the vault's file name is not printed");
+		assertFalse(everything.contains(keyFile.getName()), "the key file's name is not printed");
 	}
 
 	private static boolean hasContent(final char[] characters)

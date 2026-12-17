@@ -38,6 +38,14 @@ import io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits;
 public final class VaultLimitsReport
 {
 
+	/**
+	 * The members the longest string is taken over, which is what the measurer reads: ids, hashes,
+	 * times and the plugin and tombstone fields have a fixed shape or are empty in a migrated vault
+	 */
+	static final String COVERED = "the longest string covers: group names, entry title, userName, "
+		+ "password, url and notes (also of history versions), custom field names and values, "
+		+ "attachment names and content types";
+
 	private static final String ROW = "%-50s %14s %16s %9s";
 
 	private VaultLimitsReport()
@@ -79,6 +87,7 @@ public final class VaultLimitsReport
 			measurement.largestAttachmentBytes(), startingValues.maxAttachmentBytes());
 		row(lines, "all attachments, bytes (maxTotalAttachmentBytes)",
 			measurement.totalAttachmentBytes(), startingValues.maxTotalAttachmentBytes());
+		lines.add(COVERED);
 		lines.add(
 			"the longest string sits in the member kind: " + measurement.longestStringMember());
 		return lines;

@@ -26,13 +26,34 @@ package io.github.astrapi69.mystic.crypt.vault.limits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
+import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.gen.tree.BaseTreeNode;
+import io.github.astrapi69.gen.tree.convert.BaseTreeNodeTransformer;
+import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.vault.content.MappingContext;
+import io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper;
 import io.github.astrapi69.mystic.crypt.vault.content.VaultMappingException;
+import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
  * A refusal is told by its kind; the text of a message, which can name the vault's content, is not.
@@ -76,5 +97,65 @@ class RefusalKindTest
 	void of_aRefusalWithoutAMessage_isUnnamed()
 	{
 		assertEquals(RefusalKind.UNNAMED, RefusalKind.of(new VaultMappingException(null)));
+	}
+
+	private static MysticCryptEntryModelBean entry()
+	{
+		return MysticCryptEntryModelBean.builder().title("an entry".toCharArray()).build();
+	}
+
+	/** A model whose one group, named so that a leak would show, holds the given content. */
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	private static ApplicationModelBean modelWith(final Object content,
+		final Consumer<ApplicationModelBean> change)
+	{
+		GenericTreeElement element = GenericTreeElement.builder().name("Sensitive").build();
+		element.setDefaultContent(content);
+		BaseTreeNode root = BaseTreeNode.builder().id(1L).value(element).leaf(false).build();
+		ApplicationModelBean model = ApplicationModelBean.builder()
+			.rootTreeAsMap(BaseTreeNodeTransformer.toKeyMap(root)).lastId(1L).build();
+		change.accept(model);
+		return model;
+	}
+
+	static Stream<Arguments> refusalsOfTheRealMapper()
+	{
+		MysticCryptEntryModelBean emptyPropertySlot = entry();
+		emptyPropertySlot
+			.setProperties(new ArrayList<>(Arrays.asList((KeyValuePair<String, String>)null)));
+		MysticCryptEntryModelBean emptyAttachmentSlot = entry();
+		emptyAttachmentSlot.setResources(new ArrayList<>(Arrays.asList((FileContentInfo)null)));
+		return Stream.of(Arguments.of("an empty property slot",
+			modelWith(new ArrayList<>(List.of(emptyPropertySlot)), model -> {
+			}), "an entry holds an empty property slot"), Arguments.of("an empty attachment slot",
+				modelWith(new ArrayList<>(List.of(emptyAttachmentSlot)), model -> {
+				}), "an entry holds an empty attachment slot"),
+			Arguments.of("a content that is no list", modelWith("text", model -> {
+			}), "a group holds a content that is no list of entries"), Arguments.of(
+				"an element that is no entry", modelWith(new ArrayList<>(List.of("x")), model -> {
+				}), "a group holds an element that is no entry"),
+			Arguments.of("an empty entry slot",
+				modelWith(new ArrayList<>(Arrays.asList((Object)null)), model -> {
+				}), "an entry slot is empty"),
+			Arguments.of("entries under a node that names no group",
+				modelWith(new ArrayList<>(),
+					model -> model.setDataOfNodes(Map.of(99L, List.of(entry())))),
+				"dataOfNodes holds entries under a node that names no group"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("refusalsOfTheRealMapper")
+	@DisplayName("of names the kind of a refusal that the real mapper throws on a model built here, so a changed wording of the mapper breaks this test and not the label")
+	void of_aRefusalOfTheRealMapper_isNamedAndQuotesNoGroupName(final String name,
+		final ApplicationModelBean model, final String kind)
+	{
+		AtomicLong counter = new AtomicLong();
+		MappingContext context = new MappingContext(java.time.Instant.parse("2026-12-17T10:00:00Z"),
+			() -> new UUID(5L, counter.incrementAndGet()));
+
+		VaultMappingException refusal = assertThrows(VaultMappingException.class,
+			() -> VaultContentMapper.toDocument(model, context), name);
+
+		assertEquals(kind, RefusalKind.of(refusal), refusal.getMessage());
 	}
 }

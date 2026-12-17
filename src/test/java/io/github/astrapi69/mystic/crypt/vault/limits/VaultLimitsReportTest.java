@@ -71,6 +71,8 @@ class VaultLimitsReportTest
 			lines.toString());
 		assertEquals("the longest string sits in the member kind: entries[].password",
 			lines.getLast());
-		assertEquals(13, lines.size(), "a header, eleven quantities and the member kind");
+		assertTrue(lines.contains(VaultLimitsReport.COVERED), lines.toString());
+		assertEquals(14, lines.size(),
+			"a header, eleven quantities, the members covered and the member kind");
 	}
 }

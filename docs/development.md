@@ -106,7 +106,7 @@ cloud sessions" there), and the list has to be at the path the variable names in
 | run everything CI runs, and Spotless | `make build-full` |
 | check that no declared dependency is unused, in the host and every plugin build | `make dependency-analysis` |
 | format the Java sources before a commit | `make spotless-java` |
-| measure one vault against the limits of decision 19 (the maintainer, on his own vault) | `make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` |
+| measure one vault against the limits of decision 19 (the maintainer, on his own vault) | `GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` |
 | check a crypt-data or mystic-crypt candidate before it is released | `make bump-check GRADLE_FLAGS=-PuseMavenLocal` |
 | merge a pull request | `make merge-pr PR=<number>` |
 
@@ -139,38 +139,62 @@ formats that build, `./gradlew -p plugins/<name> spotlessApply`.
 
 ## Measuring a vault against the limits of decision 19
 
-`make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` is for one purpose: the ceilings of decision 19 in
-`docs/vault-content-9.0.md` (`VaultContentLimits.STARTING_VALUES`) are starting values, fixed only after a
-measurement on the maintainer's real vaults (#1394). It opens the vault the way the application does, for every way
-of signing in and every format the application reads, maps it with `VaultContentMapper` and prints, next to each
-starting value, the canonical 9.0 JSON in bytes, the longest string in characters and the kind of member it sits
-in (for example `entries[].notes`), the counts of groups, entries, tombstones and approved plugins, the most
-history versions, custom fields and attachment ids of one entry, and the largest attachment and all attachments
-together in bytes.
+`GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>] [XMX=4g]` is for one
+purpose: the ceilings of decision 19 in `docs/vault-content-9.0.md` (`VaultContentLimits.STARTING_VALUES`) are
+starting values, fixed only after a measurement on the maintainer's real vaults (#1394). It opens the vault the way
+the application does, for every way of signing in and every format the application reads, maps it with
+`VaultContentMapper` and prints, next to each starting value, the canonical 9.0 JSON in bytes, the longest string in
+characters and the kind of member it sits in (for example `entries[].notes`), the counts of groups, entries,
+tombstones and approved plugins, the most history versions, custom fields and attachment ids of one entry, and the
+largest attachment and all attachments together in bytes. The longest string covers group names, the entry's title,
+user name, password, URL and notes (also of history versions), custom field names and values, and attachment names
+and content types; the report says so in a line of its own.
 
 - **Only the maintainer runs it, on his own vaults, on his own machine.** No agent opens a real vault, and a real
   vault does not go to GitHub Actions. CI proves the tool on the checked-in fixture vaults and on documents built in
   the tests, never on a real vault.
+- **How to start it**: from a terminal, with the slot script of the machine in `GRADLE_SLOT_RUNNER` (the same variable
+  the pre-commit hook reads). The Gradle step, which builds the class path of the tool, goes through that runner and
+  so waits for a slot like every Gradle build; `java` then runs in the foreground, outside the slot, on your
+  terminal, which the password prompt needs. Do not start it through `gradle-slot.sh --make`: that runs the whole of
+  make with its output in a log file, and the tool refuses without a terminal. Without a runner,
+  `make without-slot TARGET=measure-vault-limits VAULT=<file>` builds without a slot. The target is not in
+  `GRADLE_TARGETS` for this reason: `scripts/measure-vault-limits.sh` keeps the guard's purpose itself (no Gradle
+  outside the slot) and `scripts/measure_vault_limits_test.py` pins it.
+- **The prompt needs a terminal on input and output.** Piping the output (`| tee`) or redirecting it takes the
+  terminal away, and the tool refuses (exit 3) rather than read the password from a pipe. To keep the table, copy it
+  from the terminal. There is no output file option: a file would put numbers next to a vault by default, and where
+  it goes is the maintainer's choice.
+- **Post the table only.** The recipe is silent and the tool prints no path of its arguments (a test checks the
+  tool's output and the script's), so the terminal holds the table and the prompt. Post nothing above or below it.
+  A `$` in a path is written `$$` on the make command line.
 - **It prints numbers and member kind names only**: no title, name, user name, password, URL, note, custom field name
   or value, attachment name or content, and no path. When the mapper refuses the vault (a value that decision 21 or
   2.6 refuses), it prints the kind of refusal from a fixed list, never the mapper's message, which can name a group
   or a property key, and exits with 1: that is a finding to post. A vault that cannot be opened is reported by the
   types of the failure only, exit 2.
+- **Exit codes**: 0 measured, 1 refused by the mapper or the writer, 2 not opened or failed, 3 not started (wrong
+  arguments, no terminal, no slot), 4 the JVM ran out of memory or stack (no finding about the vault), 5 the Gradle
+  step failed. GNU make reports 2 for every failed recipe, so the script prints the tool's code in a line of its own
+  ("exit code N"), above make's `Error` line.
+- **Memory**: the mapper clones every attachment and the document is built in memory, so a vault with attachments of
+  several hundred megabytes needs more than the default heap (a quarter of the memory). `XMX=4g` passes `-Xmx4g` to
+  the JVM; by default nothing is passed. An `OutOfMemoryError` is reported as "not measured" with exit 4.
 - **The password is asked for on the terminal** with `System.console().readPassword`, never taken from an argument,
   an environment variable or a pipe: without a terminal it refuses (exit 3). With `KEYFILE`, an empty password at the
-  prompt opens a vault of its key file alone; a vault without a key file needs its password. `KEYFILE` is a path,
-  which is no secret.
+  prompt, and a Ctrl-D, open a vault of its key file alone; a vault without a key file needs its password. `KEYFILE`
+  is a path, which is no secret. The vault and the key file reach the script as exported variables and the JVM as one
+  argument each, so no character in a name is read again by a shell.
 - **It writes nothing**, and it overwrites what it decoded once it has counted: the characters of every entry, the
   attachments, the canonical JSON and the model. It opens through the reader methods the sign-in calls, not through
-  `ApplicationXmlFileReader.read`, which also deletes the `.bak` a save keeps beside the vault. (The library path for
-  a password together with a key file copies the password into a `String`, as the application does; the copy is not
-  overwritable.)
+  `ApplicationXmlFileReader.read`, which also deletes the `.bak` a save keeps beside the vault. What cannot be
+  overwritten stays in memory until the JVM ends: the copy of the password that the library path for a password
+  together with a key file makes into a `String`, the strings of the JSON tree the writer builds to prove its output
+  with its reader, and the private key of a key file, which the application's reader keeps in the model.
 - **Where it lives**: in the source set `vaultLimits` (`src/vaultLimits`, `gradle/vault-limits.gradle`), which is
   neither in the application jar nor in the installer; the unit tests see it, like the release smoke's harness.
-  The target builds that source set through Gradle, inside the build slot like every Gradle target, and then starts
-  the main with `java` directly, since a Gradle `JavaExec` has no console. Through a slot script that holds the
-  slot while it runs, the prompt waits inside the slot; `make without-slot TARGET=measure-vault-limits VAULT=<file>`
-  starts it without one.
+  The script builds that source set through Gradle and then starts the main with `java` directly, since a Gradle
+  `JavaExec` has no console.
 
 Post the table it prints, as it is, on #1394. The values are set from it in the follow-up of that issue, not before.
 

@@ -64,7 +64,7 @@ SCRIPT_TESTS ?= yes
 # scripts/gradle_slot_guard_test.py checks this list against what the targets really start.
 GRADLE_TARGETS := all all-dependencies-jar build build-full build-stacktrace build-warning build-with-plugins bump-check bwp \
 	clean clean-build-installer dependencies dependency-analysis dependency-updates gradle-update izpack-installer \
-	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format measure-vault-limits plugin-certificate \
+	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format plugin-certificate \
 	plugin-checksum plugin-console plugin-conversion plugin-file-crypt plugin-kem-demo plugin-keygen \
 	plugin-keystore plugin-lethenon plugin-menu-designer plugin-obfuscation plugin-password-hash \
 	plugin-pqc-signature plugin-release-key plugin-secret-sharing plugin-wifi-qr plugins plugins-install publish-local \
@@ -319,6 +319,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/start_launcher_test.py
 	python3 scripts/cli_launcher_test.py
 	python3 scripts/gradle_slot_guard_test.py
+	python3 scripts/measure_vault_limits_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
 	python3 scripts/sbom_test.py
@@ -484,13 +485,14 @@ license-format: ## [quality] the same as spotless-java: Spotless writes the lice
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
 
 # the measurement of #1394, for decision 19 of docs/vault-content-9.0.md: the maintainer runs it on his own vault
-# on his own machine, in a terminal, and posts the numbers it prints. The Java main is started with java directly and
-# not through Gradle, because it asks for the password with System.console(), which a Gradle JavaExec does not have.
-# KEYFILE alone (an empty password at the prompt) opens a vault of its key file alone. Nothing is written
-measure-vault-limits: ## [quality] measures one vault against the limits of decision 19 and prints numbers only: make measure-vault-limits VAULT=<file> [KEYFILE=<file>]; the password is asked for on the terminal; the maintainer runs it (#1394)
-	@test -n "$(VAULT)" || (echo "usage: make measure-vault-limits VAULT=<vault file> [KEYFILE=<key file>]" && false)
-	JAVA_HOME=$(JAVA_HOME) ./gradlew vaultLimitsClasspath $(GRADLE_FLAGS)
-	JAVA_HOME=$(JAVA_HOME) $(JAVA_HOME)/bin/java -cp "$$(cat build/vault-limits/classpath.txt)" io.github.astrapi69.mystic.crypt.vault.limits.VaultLimitsMain "$(VAULT)" $(if $(KEYFILE),"$(KEYFILE)")
+# on his own machine, in a terminal, and posts the numbers it prints. It is NOT in GRADLE_TARGETS: the script builds
+# through the slot itself (GRADLE_SLOT_RUNNER, or GRADLE_SLOT for make without-slot) and then starts java in the
+# foreground, with the caller's terminal, which the password prompt needs; a slot script that runs the whole of make
+# would put the output in a log file. The vault and the key file go to the script as exported variables, never into a
+# command line that a shell parses again, and the recipe is silent, so no path is echoed. Nothing is written
+export VAULT KEYFILE XMX
+measure-vault-limits: ## [quality] measures one vault against the limits of decision 19, numbers only: GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>] [XMX=4g]; the password is asked for on the terminal, so do not pipe it; the maintainer runs it (#1394)
+	@JAVA_HOME="$(JAVA_HOME)" ./scripts/measure-vault-limits.sh
 
 spotless-java: ## [quality] formats the Java sources and their license headers, gradlew spotlessJavaApply
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)

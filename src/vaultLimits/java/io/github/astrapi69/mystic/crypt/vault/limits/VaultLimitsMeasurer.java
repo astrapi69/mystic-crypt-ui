@@ -46,13 +46,16 @@ public final class VaultLimitsMeasurer
 {
 
 	/**
-	 * A ceiling nothing reaches, so that the writer measures a document the starting values would
-	 * refuse instead of refusing it: a vault above a starting value is the very finding.
+	 * A ceiling nothing reaches, set by name (a test checks that every component is at least the
+	 * starting value's), so that the writer measures a document the starting values would refuse
+	 * instead of refusing it: a vault above a starting value is the very finding.
 	 */
-	static final VaultContentLimits NO_CEILING = new VaultContentLimits(Long.MAX_VALUE,
-		Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
-		Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Long.MAX_VALUE,
-		Long.MAX_VALUE);
+	static final VaultContentLimits NO_CEILING = VaultContentLimits.builder()
+		.maxDocumentBytes(Long.MAX_VALUE).maxStringLength(Integer.MAX_VALUE)
+		.maxGroups(Integer.MAX_VALUE).maxEntries(Integer.MAX_VALUE).maxTombstones(Integer.MAX_VALUE)
+		.maxHistoryVersions(Integer.MAX_VALUE).maxCustomFields(Integer.MAX_VALUE)
+		.maxAttachmentIds(Integer.MAX_VALUE).maxApprovedPlugins(Integer.MAX_VALUE)
+		.maxAttachmentBytes(Long.MAX_VALUE).maxTotalAttachmentBytes(Long.MAX_VALUE).build();
 
 	private VaultLimitsMeasurer()
 	{
