@@ -9,15 +9,18 @@ develop-watch.yml starts this script whenever a run of a watched workflow on dev
 
 The newest completed push or scheduled run of the same workflow on develop of the same repository decides, not
 necessarily the run that woke the watch: runs complete out of order, and an older red run that completes late must
-not reopen what a newer green one settled. A run dispatched by hand, one of a pull request and one from a fork never
-count. With --replay the given run itself decides; that is for starting the watch by hand on a past run, and what it
-writes says it was replayed.
+not reopen what a newer green one settled. A green run says nothing while a newer such run has not completed, a
+second attempt included: that run decides once it has, and until then develop is not known to be green (#1387 was
+closed by run 618 of an older commit while run 619, red in its first attempt, ran its second). A red run reports at
+once, whatever is still running: a red said early is taken back by the next green, a green said early hides a red
+develop. A run dispatched by hand, one of a pull request and one from a fork never count. With --replay the given
+run itself decides; that is for starting the watch by hand on a past run, and what it writes says it was replayed.
 
 - red (failure, timed_out, startup_failure) and no open issue: opens "develop is red: <workflow>" with the label
   develop-red, creating the label first where the repository lacks it; the issue names the run, the commit and the
   jobs that did not pass, never a log line, so it says no more than the run's own page
 - red and the issue open: adds the run as a comment, unless the issue already names it
-- green (success) and the issue open: says so in a comment and closes the issue
+- green (success), no newer run still running and the issue open: says so in a comment and closes the issue
 - anything else (cancelled, skipped, ...): nothing; the run that replaced it reports for itself
 
 --dry-run asks GitHub everything and writes nothing, printing each write it would make.
@@ -119,18 +122,22 @@ def counted(run, repository):
 
 
 def deciding_run(github, woke, replay):
+    """The run whose conclusion is reported, and the newest counted run newer than it that has not completed, or None"""
     if not counted(woke, github.repository):
         raise CannotReport(f"run {woke.get('id')} is a {woke.get('event')} run on {woke.get('head_branch')} of "
                            f"{(woke.get('head_repository') or {}).get('full_name')}, which is no push or scheduled "
                            f"run on {BRANCH} of {github.repository}")
     if replay:
-        return woke
+        return woke, None
     # status=completed is not asked: on 2026-12-15 that filter left out the newest completed push run of gradle.yml
     # on develop (48829284839, run 2547), which the listing without it named first
     listed = github.read(f"actions/workflows/{woke['workflow_id']}/runs?branch={BRANCH}&per_page={NEWEST_RUNS}")
-    candidates = [run for run in listed.get("workflow_runs", [])
-                  if run.get("status") == "completed" and counted(run, github.repository)]
-    return max([woke, *candidates], key=lambda run: run["run_number"])
+    runs = [run for run in listed.get("workflow_runs", []) if counted(run, github.repository)]
+    deciding = max([woke, *[run for run in runs if run.get("status") == "completed"]],
+                   key=lambda run: run["run_number"])
+    unfinished = [run for run in runs
+                  if run.get("status") != "completed" and run["run_number"] > deciding["run_number"]]
+    return deciding, max(unfinished, key=lambda run: run["run_number"], default=None)
 
 
 def open_issue(github, title):
@@ -223,11 +230,14 @@ def report_green(github, run, issue, replay):
 
 def watch(github, run_id, replay):
     woke = github.read(f"actions/runs/{run_id}")
-    run = deciding_run(github, woke, replay)
+    run, unfinished = deciding_run(github, woke, replay)
     workflow = github.read(f"actions/workflows/{run['workflow_id']}")["name"]
     state = f"{workflow}, run {run['run_number']} on {run['head_sha'][:7]} ({run['event']}): {run['conclusion']}"
     if run["conclusion"] not in RED + GREEN:
         return f"{state}; neither red nor green, nothing reported"
+    if run["conclusion"] in GREEN and unfinished is not None:
+        return (f"{state}; run {unfinished['run_number']} on {unfinished['head_sha'][:7]} is newer and has not "
+                f"completed ({unfinished['status']}), it decides once it has; nothing reported")
     issue = open_issue(github, f"develop is red: {workflow}")
     if run["conclusion"] in RED:
         return f"{state}; {report_red(github, workflow, run, issue, replay)}"

@@ -200,9 +200,10 @@ starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch
 `.github/workflows/develop-watch.yml` watches what those runs and the other workflows in its list leave on develop,
 since no required check looks there: while the newest push or scheduled run of a watched workflow on develop is red,
 the issue `develop is red: <workflow>` with the label `develop-red` stays open, each further red run is added to it,
-and the next green run closes it (`scripts/develop_watch.py`). A workflow that is added or renamed and runs on develop
-joins the list in the same change. `gh workflow run develop-watch.yml -f run-id=<id>` reports one run by hand, and
-what it writes says it was replayed.
+and the next green run closes it once no newer run of the workflow on develop is still running
+(`scripts/develop_watch.py`). A workflow that is added or renamed and runs on develop joins the list in the same
+change. `gh workflow run develop-watch.yml -f run-id=<id>` reports one run by hand, and what it writes says it was
+replayed.
 
 ## The mutation ratchet
 
