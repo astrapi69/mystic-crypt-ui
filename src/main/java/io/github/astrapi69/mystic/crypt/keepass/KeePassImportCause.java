@@ -82,7 +82,7 @@ public record KeePassImportCause(Kind kind, String detail) {
 
 	private static final UUID ARGON2ID = UUID.fromString("9E298B19-56DB-4773-B23D-FC3EC6F0A1E6");
 
-	private static final UUID AES_KDF_KDBX4 = UUID
+	private static final UUID AES_KDF_UUID_7C02BB82 = UUID
 		.fromString("7C02BB82-79A7-4AC0-927D-114A00648238");
 
 	private static final UUID TWOFISH = UUID.fromString("AD68F29F-576F-4BB9-A36A-D47AF965346C");
@@ -192,9 +192,9 @@ public record KeePassImportCause(Kind kind, String detail) {
 		{
 			return "Argon2id";
 		}
-		if (AES_KDF_KDBX4.equals(uuid))
+		if (AES_KDF_UUID_7C02BB82.equals(uuid))
 		{
-			return "AES-KDF (KDBX 4)";
+			return "AES-KDF with the UUID " + uuid;
 		}
 		return uuid.toString();
 	}

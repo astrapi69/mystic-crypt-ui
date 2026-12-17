@@ -60,17 +60,19 @@ public final class KeePassImportRefusal
 
 	private static final String UNSUPPORTED_KDF_TEXT = "This KeePass file uses the key derivation function {0}, which this version "
 		+ "cannot read. Nothing was imported.\n\n"
-		+ "Saved with Argon2d, the file can be imported:\n"
+		+ "Saved with Argon2d or AES-KDF (KDBX 4), the file can be imported:\n"
 		+ "open it in KeePassXC, choose Database > Database Settings... > Security >\n"
-		+ "Encryption Settings, set the key derivation function to Argon2d,\n"
-		+ "confirm with OK, save the database, and import it again.";
+		+ "Encryption Settings > Advanced, set the Key Derivation Function to\n"
+		+ "Argon2d or AES-KDF (KDBX 4), confirm with OK, save the database,\n"
+		+ "and import it again.";
 
 	private static final String UNSUPPORTED_CIPHER_TEXT = "This KeePass file uses the encryption algorithm {0}, which this version "
 		+ "cannot read. Nothing was imported.\n\n"
-		+ "Saved with AES-256 or ChaCha20, the file can be imported:\n"
+		+ "Saved with AES 256-bit or ChaCha20 256-bit, the file can be imported:\n"
 		+ "open it in KeePassXC, choose Database > Database Settings... > Security >\n"
-		+ "Encryption Settings, set the encryption algorithm to AES-256 or ChaCha20,\n"
-		+ "confirm with OK, save the database, and import it again.";
+		+ "Encryption Settings > Advanced, set the Encryption Algorithm to\n"
+		+ "AES 256-bit or ChaCha20 256-bit, confirm with OK, save the database,\n"
+		+ "and import it again.";
 
 	private static final String UNSUPPORTED_ELEMENT_TEXT = "This KeePass file contains the element {0}, which this version cannot read. "
 		+ "Nothing was imported.\n\n"
