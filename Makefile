@@ -322,6 +322,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/measure_vault_limits_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
+	python3 scripts/make_ico_test.py
 	python3 scripts/sbom_test.py
 	python3 scripts/fetch_release_jar_test.py
 	python3 scripts/release_signature_test.py

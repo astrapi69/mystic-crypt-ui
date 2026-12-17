@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<!--
+	The shortcuts of the Windows installer, read by the ShortcutPanel from the resource
+	Win_shortcutSpec.xml (IzPack 5.2.7, ShortcutPanelLogic.readShortcutSpec). It is the only
+	specification there is: no Unix_shortcutSpec.xml and no plain shortcutSpec.xml exist, and the panel
+	is built on Windows alone (<os family="windows"/> in install.xml), so Linux keeps the desktop entry
+	its executables pack writes.
+
+	The first shortcut is in the start menu (programGroup) and on the desktop (desktop). The desktop one
+	is the checkbox of the panel, which only appears when the specification has a shortcut with
+	desktop="yes"; the variable DesktopShortcutCheckboxEnabled in install.xml sets whether it starts
+	checked. start.bat starts the application with javaw.exe, so the console of the batch file is only a
+	flash; minimized keeps it from standing in front for that moment. The uninstaller shortcut is in the program
+	group only and runs the uninstaller jar with the Java the installer ran on (JAVA_HOME is that JVM's java.home, set
+	by IzPack): IzPack's own samples name the jar as the target, but the run of installer-screenshots.yml with
+	windows=true measured that shortcut pointing at start.bat, the target of the shortcut made before it (the cause
+	is not measured; the jar does not exist yet when the shortcuts are made).
+-->
+<izpack:shortcuts version="5.0"
+				  xmlns:izpack="http://izpack.org/schema/shortcuts"
+				  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+				  xsi:schemaLocation="http://izpack.org/schema/shortcuts http://izpack.org/schema/5.0/izpack-shortcuts-5.0.xsd">
+
+	<skipIfNotSupported/>
+
+	<programGroup defaultName="mystic-crypt-ui" location="applications"/>
+
+	<shortcut
+			name="mystic-crypt-ui"
+			programGroup="yes"
+			desktop="yes"
+			applications="no"
+			startMenu="no"
+			startup="no"
+			target="$INSTALL_PATH\start.bat"
+			commandLine=""
+			workingDirectory="$INSTALL_PATH"
+			iconFile="$INSTALL_PATH\img\mystic-crypt-ui.ico"
+			iconIndex="0"
+			initialState="minimized"
+			description="Password manager and crypto toolbox"/>
+
+	<shortcut
+			name="Uninstall mystic-crypt-ui"
+			programGroup="yes"
+			desktop="no"
+			applications="no"
+			startMenu="no"
+			startup="no"
+			target="$JAVA_HOME\bin\javaw.exe"
+			commandLine="-jar &quot;$INSTALL_PATH\Uninstaller\uninstaller.jar&quot;"
+			iconFile="%SystemRoot%\system32\SHELL32.dll"
+			iconIndex="31"
+			description="Removes mystic-crypt-ui from this computer"/>
+
+</izpack:shortcuts>
