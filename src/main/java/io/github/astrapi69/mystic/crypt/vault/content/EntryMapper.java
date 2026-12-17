@@ -132,9 +132,10 @@ final class EntryMapper
 		}
 		Instant creation = MappingTimes.checked(bean.getCreationTime(), where + " creationTime");
 		Instant expiry = expiryOf(bean, where);
-		return EntryContent.builder().title(text(bean.getTitle()))
-			.userName(nonEmptyText(bean.getUserName())).password(text(bean.getPassword()))
-			.url(text(bean.getUrl())).notes(text(bean.getNotes())).iconIndex(iconIndexOf(bean))
+		return EntryContent.builder().title(attachments.copyOf(bean.getTitle()))
+			.userName(nonEmptyText(bean.getUserName()))
+			.password(attachments.copyOf(bean.getPassword())).url(attachments.copyOf(bean.getUrl()))
+			.notes(attachments.copyOf(bean.getNotes())).iconIndex(iconIndexOf(bean))
 			.expires(bean.isExpirable() ? Boolean.TRUE : null).expiryTime(expiry)
 			.creationTime(creation)
 			.lastAccessTime(
@@ -257,13 +258,8 @@ final class EntryMapper
 			&& (pair.getKey() != null || pair.getValues() != null && !pair.getValues().isEmpty());
 	}
 
-	private static String text(final char[] characters)
+	private char[] nonEmptyText(final char[] characters)
 	{
-		return characters == null ? null : new String(characters);
-	}
-
-	private static String nonEmptyText(final char[] characters)
-	{
-		return characters == null || characters.length == 0 ? null : new String(characters);
+		return characters == null || characters.length == 0 ? null : attachments.copyOf(characters);
 	}
 }

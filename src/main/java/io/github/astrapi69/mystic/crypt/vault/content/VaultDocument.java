@@ -70,4 +70,10 @@ public record VaultDocument(String vaultId, Instant lastModificationTime, List<V
 		approvedPlugins = Normalized.list(approvedPlugins);
 		additionalMembers = Normalized.members(additionalMembers);
 	}
+
+	/** Overwrites the character members of every entry and history version. */
+	public void wipe()
+	{
+		entries.forEach(VaultEntry::wipe);
+	}
 }

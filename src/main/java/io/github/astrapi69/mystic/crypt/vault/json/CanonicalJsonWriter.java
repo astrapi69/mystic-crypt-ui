@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.vault.json;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -54,17 +55,29 @@ public final class CanonicalJsonWriter
 	 * @return the canonical text
 	 * @throws JsonFormatException
 	 *             if a number is outside the safe range or a string holds a lone surrogate
+	 * @throws IllegalArgumentException
+	 *             if the tree holds a {@link JsonValue.JsonSecret}, which never becomes a
+	 *             {@link String}: use {@link #writeUtf8(JsonValue)}
 	 */
 	public static String write(final JsonValue root)
 	{
-		StringBuilder out = new StringBuilder();
-		append(out, root, "$");
-		return out.toString();
+		Utf8Sink out = new Utf8Sink(false);
+		try
+		{
+			append(out, root, "$");
+			return new String(out.toArray(), StandardCharsets.UTF_8);
+		}
+		finally
+		{
+			out.wipe();
+		}
 	}
 
 	/**
 	 * Writes the tree as canonical JSON in UTF-8, without a byte order mark (RFC 8785 section
-	 * 3.2.4).
+	 * 3.2.4). The text is encoded straight into a buffer that is overwritten whenever it is left
+	 * behind, so a {@link JsonValue.JsonSecret} never becomes a {@link String}; the returned array
+	 * holds the secrets and is the caller's to wipe.
 	 *
 	 * @param root
 	 *            the tree
@@ -74,15 +87,24 @@ public final class CanonicalJsonWriter
 	 */
 	public static byte[] writeUtf8(final JsonValue root)
 	{
-		return write(root).getBytes(StandardCharsets.UTF_8);
+		Utf8Sink out = new Utf8Sink(true);
+		try
+		{
+			append(out, root, "$");
+			return out.toArray();
+		}
+		finally
+		{
+			out.wipe();
+		}
 	}
 
-	private static void append(final StringBuilder out, final JsonValue node, final String path)
+	private static void append(final Utf8Sink out, final JsonValue node, final String path)
 	{
 		append(out, node, path, 1);
 	}
 
-	private static void append(final StringBuilder out, final JsonValue node, final String path,
+	private static void append(final Utf8Sink out, final JsonValue node, final String path,
 		final int depth)
 	{
 		if (depth > StrictJsonReader.MAX_NESTING
@@ -93,105 +115,135 @@ public final class CanonicalJsonWriter
 		}
 		switch (node)
 		{
-			case JsonValue.JsonNull ignored -> out.append("null");
-			case JsonValue.JsonBoolean flag -> out.append(flag.value() ? "true" : "false");
+			case JsonValue.JsonNull ignored -> out.ascii("null");
+			case JsonValue.JsonBoolean flag -> out.ascii(flag.value() ? "true" : "false");
 			case JsonValue.JsonNumber number -> appendNumber(out, number.value(), path);
 			case JsonValue.JsonString text -> appendString(out, text.value(), path);
+			case JsonValue.JsonSecret secret -> appendSecret(out, secret, path);
 			case JsonValue.JsonArray array -> appendArray(out, array, path, depth);
 			case JsonValue.JsonObject object -> appendObject(out, object, path, depth);
 		}
 	}
 
-	private static void appendNumber(final StringBuilder out, final long number, final String path)
+	private static void appendNumber(final Utf8Sink out, final long number, final String path)
 	{
 		if (number > MAX_SAFE_INTEGER || number < -MAX_SAFE_INTEGER)
 		{
 			throw new JsonFormatException("the integer " + number + " at " + path
 				+ " is outside the safe range of -(2^53 - 1) to 2^53 - 1; write it as a string");
 		}
-		out.append(number);
+		out.ascii(Long.toString(number));
 	}
 
-	private static void appendArray(final StringBuilder out, final JsonValue.JsonArray array,
+	private static void appendArray(final Utf8Sink out, final JsonValue.JsonArray array,
 		final String path, final int depth)
 	{
-		out.append('[');
+		out.octet('[');
 		for (int index = 0; index < array.elements().size(); index++)
 		{
 			if (index > 0)
 			{
-				out.append(',');
+				out.octet(',');
 			}
 			append(out, array.elements().get(index), path + "[" + index + "]", depth + 1);
 		}
-		out.append(']');
+		out.octet(']');
 	}
 
-	private static void appendObject(final StringBuilder out, final JsonValue.JsonObject object,
+	private static void appendObject(final Utf8Sink out, final JsonValue.JsonObject object,
 		final String path, final int depth)
 	{
-		out.append('{');
+		out.octet('{');
 		boolean first = true;
 		for (Map.Entry<String, JsonValue> member : object.members().entrySet())
 		{
 			if (!first)
 			{
-				out.append(',');
+				out.octet(',');
 			}
 			first = false;
 			String memberPath = path + "." + member.getKey();
 			appendString(out, member.getKey(), memberPath);
-			out.append(':');
+			out.octet(':');
 			append(out, member.getValue(), memberPath, depth + 1);
 		}
-		out.append('}');
+		out.octet('}');
 	}
 
-	private static void appendString(final StringBuilder out, final String text, final String path)
+	private static void appendString(final Utf8Sink out, final String text, final String path)
 	{
-		out.append('"');
-		for (int index = 0; index < text.length(); index++)
+		char[] characters = text.toCharArray();
+		try
 		{
-			char unit = text.charAt(index);
-			if (Character.isHighSurrogate(unit) && index + 1 < text.length()
-				&& Character.isLowSurrogate(text.charAt(index + 1)))
+			appendCharacters(out, characters, path, false);
+		}
+		finally
+		{
+			Arrays.fill(characters, '\0');
+		}
+	}
+
+	private static void appendSecret(final Utf8Sink out, final JsonValue.JsonSecret secret,
+		final String path)
+	{
+		if (!out.secretsAllowed())
+		{
+			throw new IllegalArgumentException("the value at " + path
+				+ " is a secret, which is never turned into a String; use writeUtf8");
+		}
+		appendCharacters(out, secret.value(), path, true);
+	}
+
+	private static void appendCharacters(final Utf8Sink out, final char[] text, final String path,
+		final boolean secret)
+	{
+		out.octet('"');
+		for (int index = 0; index < text.length; index++)
+		{
+			char unit = text[index];
+			if (Character.isHighSurrogate(unit) && index + 1 < text.length
+				&& Character.isLowSurrogate(text[index + 1]))
 			{
-				out.append(unit).append(text.charAt(++index));
+				out.pair(unit, text[++index]);
 			}
 			else if (Character.isSurrogate(unit))
 			{
-				throw new JsonFormatException("the string at " + path + " holds the lone surrogate "
-					+ String.format("U+%04X", (int)unit) + " at index " + index
-					+ "; RFC 8785 section 3.2.2.2 refuses it");
+				throw secret
+					? new JsonFormatException("the string at " + path
+						+ " holds a lone surrogate; RFC 8785 section 3.2.2.2 refuses it")
+					: new JsonFormatException("the string at " + path + " holds the lone surrogate "
+						+ String.format("U+%04X", (int)unit) + " at index " + index
+						+ "; RFC 8785 section 3.2.2.2 refuses it");
 			}
 			else
 			{
 				appendCharacter(out, unit);
 			}
 		}
-		out.append('"');
+		out.octet('"');
 	}
 
-	private static void appendCharacter(final StringBuilder out, final char unit)
+	private static void appendCharacter(final Utf8Sink out, final char unit)
 	{
 		switch (unit)
 		{
-			case '"' -> out.append("\\\"");
-			case '\\' -> out.append("\\\\");
-			case '\b' -> out.append("\\b");
-			case '\t' -> out.append("\\t");
-			case '\n' -> out.append("\\n");
-			case '\f' -> out.append("\\f");
-			case '\r' -> out.append("\\r");
+			case '"' -> out.ascii("\\\"");
+			case '\\' -> out.ascii("\\\\");
+			case '\b' -> out.ascii("\\b");
+			case '\t' -> out.ascii("\\t");
+			case '\n' -> out.ascii("\\n");
+			case '\f' -> out.ascii("\\f");
+			case '\r' -> out.ascii("\\r");
 			default -> {
 				if (unit < 0x20)
 				{
-					out.append("\\u00").append(Character.forDigit(unit >> 4, 16))
-						.append(Character.forDigit(unit & 0xf, 16));
+					out.ascii("\\u00");
+					out.octet(Character.forDigit(unit >> 4, 16));
+					out.octet(Character.forDigit(unit & 0xf, 16));
 				}
 				else
 				{
-					out.append(unit);
+					out.unit(unit);
 				}
 			}
 		}

@@ -624,7 +624,7 @@ the reader refuses because a 9.0 file with it was written by something else. Sou
 leaf when it has no child group.
 
 **18. How the reader keeps secrets wipeable.** Rule: 9.0 keeps the guarantee of #294 for what has it today, the six
-character members of an entry (`password`, `repeat`, `title`, `userName`, `url`, `notes`) and the attachment bytes. A small
+character members of an entry (`password`, `repeat`, `title`, `userName`, `url`, `notes`; `repeat` is dropped, 4.4, so the 9.0 model holds five) and the attachment bytes. A small
 tokenizer of the project's own decodes those members from the container's byte array straight into `char[]` (and the
 attachment bytes into `byte[]`) and every temporary buffer, including the byte array, is overwritten; the rest of the tree is
 read by the Gson `JsonReader`, as decided on 2026-12-10. Facts: today a vault closes by overwriting those members and the
@@ -634,9 +634,10 @@ produces `char[]` (`VaultXmlCodec.toXml`, 138); the read side is mixed, a wipeab
 into `String`s throughout: `StrictJsonReader.parseUtf8` decodes the container JSON into a `String` (88-103), and Gson's
 `JsonReader.nextString()` returns a `String` (read with `javap` on gson 2.13.1; the build pins 2.15.0, not read), hence the
 own tokenizer for these members. Reason: no step back from a shipped, tested promise; changing what the model holds is an
-architecture change (`architecture.md`). Cost: a second reader path beside Gson's for six members, tested against the same
+architecture change (`architecture.md`). Cost: a second reader path beside Gson's for five members, tested against the same
 vectors. Custom field values and `extensions` stay Strings, as today; extending the guarantee to them is a later change of
-its own. Source: `VaultCloseSupport.java:183-200`, `VaultXmlCodec.java:40-60`, `lessons-learned.md` ("A guard that works by
+its own. State once built (#865, this holds from the merge of the pull request that adds `SecretScanner`): the own tokenizer is a scan pass beside Gson's, not a replacement of it. `SecretScanner` walks the bytes of the document, decodes each string at `$.entries[]` and `$.entries[].history[]` for `title`, `userName`, `password`, `url` and `notes` straight into a `char[]` in two passes (count, then fill, so no buffer is larger than its text), and hands Gson a copy of the bytes in which each of them is an empty string; the reader then takes the `char[]` by path, so `EntryContent` holds `char[]` and the model owns them, with `wipe()`, content-based `equals` and `hashCode`, and a `toString` that names lengths only. The writer encodes the `char[]` into a `Utf8Sink` that overwrites every buffer it leaves behind. The redacted copy is overwritten after the read, the characters on a failed read as well; the caller's input array stays the caller's, who overwrites it. The attachment bytes were already `byte[]` (`AttachmentCollector`, `MappedDocument.wipe`). `repeat` is dropped (4.4) and has no member. Custom field values and `extensions` stay Strings, as decided. Not measured: that no `String` of a secret exists anywhere in the JVM, which a heap dump would show and no test here does.
+Source: `VaultCloseSupport.java:183-200`, `VaultXmlCodec.java:40-60`, `lessons-learned.md` ("A guard that works by
 accident..."). Considered and not taken: giving the guarantee up for the document's content; extending it now to custom field
 values and `extensions`.
 

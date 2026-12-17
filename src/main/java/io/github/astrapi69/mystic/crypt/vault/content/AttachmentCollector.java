@@ -54,6 +54,8 @@ final class AttachmentCollector
 
 	private final Map<String, byte[]> blobs = new LinkedHashMap<>();
 
+	private final List<char[]> characters = new ArrayList<>();
+
 	private long nextOffset;
 
 	AttachmentCollector(final Supplier<String> idSource)
@@ -80,9 +82,32 @@ final class AttachmentCollector
 		return id;
 	}
 
-	/** Overwrites the blobs this collector cloned, for a run that failed. */
+	/**
+	 * Copies characters of the model into an array the mapper owns, kept to be overwritten when the
+	 * run fails.
+	 *
+	 * @param source
+	 *            the characters, null stays null
+	 * @return the copy
+	 */
+	char[] copyOf(final char[] source)
+	{
+		if (source == null)
+		{
+			return null;
+		}
+		char[] copy = source.clone();
+		characters.add(copy);
+		return copy;
+	}
+
+	/** Overwrites the blobs and the characters this collector cloned, for a run that failed. */
 	void wipe()
 	{
+		for (char[] copy : characters)
+		{
+			java.util.Arrays.fill(copy, '\0');
+		}
 		for (byte[] blob : blobs.values())
 		{
 			java.util.Arrays.fill(blob, (byte)0);

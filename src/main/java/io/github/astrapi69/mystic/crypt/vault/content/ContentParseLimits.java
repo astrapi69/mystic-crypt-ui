@@ -77,6 +77,12 @@ final class ContentParseLimits implements ParseObserver
 	}
 
 	@Override
+	public void secretString(final String path, final int length)
+	{
+		VaultContentLimits.checkCount(length, maxStringLength, "maxStringLength", path);
+	}
+
+	@Override
 	public void arrayElement(final String shape, final String path, final int index)
 	{
 		Count count = counts.get(shape);

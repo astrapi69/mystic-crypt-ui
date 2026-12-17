@@ -36,7 +36,7 @@ import java.util.TreeMap;
  * outside the safe range. Equality is by value, so two trees that differ only in the order the
  * object members were read in are equal.
  */
-public sealed interface JsonValue permits JsonValue.JsonNull,JsonValue.JsonBoolean,JsonValue.JsonNumber,JsonValue.JsonString,JsonValue.JsonArray,JsonValue.JsonObject
+public sealed interface JsonValue permits JsonValue.JsonNull,JsonValue.JsonBoolean,JsonValue.JsonNumber,JsonValue.JsonString,JsonValue.JsonSecret,JsonValue.JsonArray,JsonValue.JsonObject
 {
 
 	/** The JSON literal {@code null}. */
@@ -76,6 +76,50 @@ public sealed interface JsonValue permits JsonValue.JsonNull,JsonValue.JsonBoole
 			{
 				throw new NullPointerException("a JSON string needs a text");
 			}
+		}
+	}
+
+	/**
+	 * A JSON string whose text is a secret and is held as characters that can be overwritten, never
+	 * as a {@link String}. Equality is by the content of the characters, and {@link #toString()}
+	 * names the length only. The value is not copied: whoever holds the node holds the array, and
+	 * {@link #wipe()} zero-fills it.
+	 *
+	 * @param value
+	 *            the characters, unescaped
+	 */
+	record JsonSecret(char[] value) implements JsonValue {
+		/** Creates the node. */
+		public JsonSecret {
+			if (value == null)
+			{
+				throw new NullPointerException("a JSON secret needs characters");
+			}
+		}
+
+		/** Overwrites the characters with zeros. */
+		public void wipe()
+		{
+			java.util.Arrays.fill(value, '\0');
+		}
+
+		@Override
+		public boolean equals(final Object other)
+		{
+			return other instanceof JsonSecret secret
+				&& java.util.Arrays.equals(value, secret.value);
+		}
+
+		@Override
+		public int hashCode()
+		{
+			return java.util.Arrays.hashCode(value);
+		}
+
+		@Override
+		public String toString()
+		{
+			return "JsonSecret[" + value.length + " characters]";
 		}
 	}
 
