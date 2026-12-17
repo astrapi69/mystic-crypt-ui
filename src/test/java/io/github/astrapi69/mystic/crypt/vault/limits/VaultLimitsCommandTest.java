@@ -412,7 +412,8 @@ class VaultLimitsCommandTest
 	static Stream<Arguments> argumentsThatStartNothing()
 	{
 		return Stream.of(Arguments.of("no vault", new String[0]),
-			Arguments.of("three paths", new String[] { "a", "b", "c" }),
+			Arguments.of("three paths",
+				new String[] { "/one/vault-x.mcrdb", "/two/key-y.pem", "/three/z.bin" }),
 			Arguments.of("a vault that is no file", new String[] { "/no/such/vault.mcrdb" }),
 			Arguments.of("a key file that is no file",
 				new String[] { "/no/such/vault.mcrdb", "/no/such/key.pem" }));
