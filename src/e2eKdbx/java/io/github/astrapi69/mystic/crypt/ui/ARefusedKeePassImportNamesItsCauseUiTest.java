@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -39,13 +38,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * A refused KeePass import tells which cause refused it, through the running application: a wrong
- * password says so, and a file that names a key derivation function this version cannot read names
- * it and the way out
+ * A refused KeePass import tells which cause refused it, through the running application: a file
+ * that names a key derivation function this version cannot read names it and the way out (a wrong
+ * password is shown by {@code KeePassImportWrongPasswordUiTest})
  */
 class ARefusedKeePassImportNamesItsCauseUiTest extends AbstractUiTest
 {
@@ -60,21 +58,6 @@ class ARefusedKeePassImportNamesItsCauseUiTest extends AbstractUiTest
 	private static final UUID ARGON2D = UUID.fromString("EF636DDF-8C29-444B-91F7-A9A403E30A0C");
 
 	private static final UUID ARGON2ID = UUID.fromString("9E298B19-56DB-4773-B23D-FC3EC6F0A1E6");
-
-	@Test
-	@DisplayName("a wrong password shows that the password or the key file is wrong, and adds nothing")
-	void aWrongPassword_showsTheCredentialsMessage() throws Exception
-	{
-		ApplicationSteps application = signedInWithAnEmptyVault("wrong-password.mcrdb");
-		int before = application.treeNodeCount();
-
-		String refusal = application.importKeePassDatabaseReadingTheRefusal(
-			KdbxFixtures.copy(FIXTURE, tempHome), TestPasswords.throwaway());
-
-		assertEquals(Messages.getString("keepass.import.failed.credentials", ""), refusal);
-		assertEquals(before, application.treeNodeCount(), "a refused import adds no group");
-		assertFalse(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty());
-	}
 
 	@Test
 	@DisplayName("a file that names Argon2id names it, and the way out of Argon2d")
