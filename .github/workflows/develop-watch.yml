@@ -7,8 +7,9 @@
 #
 # When one of them finishes on develop, scripts/develop_watch.py reads that workflow's newest completed push or
 # scheduled run there: red opens the issue "develop is red: <workflow>" (label develop-red) or adds the run to it,
-# green closes it. The issue names the run, the commit and the jobs that did not pass, nothing from a log. A run
-# started by hand is not read, and neither is a run of a pull request or of a fork, whatever its branch is called.
+# green closes it once no newer run of the workflow there is still running, a second attempt included (#1387). The
+# issue names the run, the commit and the jobs that did not pass, nothing from a log. A run started by hand is not
+# read, and neither is a run of a pull request or of a fork, whatever its branch is called.
 # Started by hand with a run id, the watch reports that run itself, and what it writes says it was replayed.
 # A watch that cannot ask GitHub or cannot write ends red, never green.
 #

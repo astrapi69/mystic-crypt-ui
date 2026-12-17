@@ -273,7 +273,9 @@ class WatchTest(unittest.TestCase):
         self.assertEqual([], self.writes())
         self.assertIn("run 10 on", result.stdout)
 
-    def test_a_green_run_closes_the_issue_even_while_a_newer_run_on_develop_has_not_completed(self):
+    def test_a_green_run_closes_nothing_while_a_newer_run_on_develop_has_not_completed(self):
+        """#1387: run 619 failed, was started again, and run 618 of the older commit passed while the second attempt
+        ran; its green closed the issue, and develop counted as green until run 619 completed"""
         still_red = run(619, "failure")
         cases = {"a newer run in its second attempt": run(619, None, status="in_progress", attempt=2),
                  "a newer run that is queued": run(619, None, status="queued"),
@@ -285,8 +287,10 @@ class WatchTest(unittest.TestCase):
                 self.answer(green, newer=[unfinished], issues=[issue(12, body=f"run | {still_red['html_url']}")])
                 result = self.watch(green)
                 self.assert_ok(result)
-                self.assertEqual(["POST", "PATCH"], [call["method"] for call in self.writes()])
-                self.assertIn(f"run 618 on {green['head_sha'][:7]} (push): success; closed #12", result.stdout)
+                self.assertEqual([], self.writes())
+                self.assertIn(f"run 618 on {green['head_sha'][:7]} (push): success; run 619 on "
+                              f"{unfinished['head_sha'][:7]} is newer and has not completed ({unfinished['status']}), "
+                              "it decides once it has; nothing reported", result.stdout)
 
     def test_an_unfinished_run_that_is_older_or_not_counted_holds_back_no_green_run(self):
         cases = {"an older run still running": (run(619, "success"), run(618, None, status="in_progress")),
