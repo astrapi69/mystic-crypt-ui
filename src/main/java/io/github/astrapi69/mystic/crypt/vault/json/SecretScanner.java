@@ -189,6 +189,7 @@ public final class SecretScanner
 				throw notStrict(path);
 			}
 			String key = key(path);
+			observer.key(path, key);
 			skipWhitespace();
 			expect(':', path);
 			value(path + "." + key, shape + "." + key, depth + 1);
@@ -223,6 +224,7 @@ public final class SecretScanner
 		int index = 0;
 		while (true)
 		{
+			observer.arrayElement(shape, path + "[" + index + "]", index);
 			value(path + "[" + index++ + "]", shape + "[]", depth + 1);
 			skipWhitespace();
 			char next = peek(path);

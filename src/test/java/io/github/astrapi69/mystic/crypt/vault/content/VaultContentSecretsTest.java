@@ -59,7 +59,7 @@ class VaultContentSecretsTest
 	{
 		return ContentFixtures.content("title").toBuilder().userName("user".toCharArray())
 			.password(secret.toCharArray()).url("https://example.org".toCharArray())
-			.notes("notes".toCharArray()).build();
+			.notes("private memo".toCharArray()).build();
 	}
 
 	private static void assertZero(final char[] characters)
@@ -92,7 +92,7 @@ class VaultContentSecretsTest
 
 		assertFalse(text.contains(secret), text);
 		assertFalse(text.contains("https://example.org"), text);
-		assertFalse(text.contains("notes"), text);
+		assertFalse(text.contains("private memo"), text);
 		assertTrue(text.contains(secret.length() + " characters"), text);
 	}
 
@@ -214,7 +214,7 @@ class VaultContentSecretsTest
 	private static MysticCryptEntryModelBean beanWith(final String secret)
 	{
 		return LegacyModels.entry(1, "bank").toBuilder().password(secret.toCharArray())
-			.notes("notes".toCharArray()).build();
+			.notes("private memo".toCharArray()).build();
 	}
 
 	@Test

@@ -40,6 +40,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException;
 import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 
@@ -220,7 +221,9 @@ class VaultContentReaderRefusalTest
 		VaultDocument document = read(text, ContentMinorVersion.NEWER);
 
 		assertEquals("folder", document.tombstones().get(0).objectType());
-		assertEquals(StrictJsonReader.parse(text), VaultContentWriter.toJson(document));
+		assertEquals(CanonicalJsonWriter.write(StrictJsonReader.parse(text)),
+			new String(CanonicalJsonWriter.writeUtf8(VaultContentWriter.toJson(document)),
+				StandardCharsets.UTF_8));
 	}
 
 	@Test
