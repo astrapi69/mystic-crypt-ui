@@ -28,9 +28,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+import io.github.astrapi69.mystic.crypt.installerscreens.agent.ScreenLanguage;
 
 /**
  * The pages of the IzPack installer on Linux, as {@code install.xml} declares them, and the file
@@ -52,7 +51,6 @@ final class InstallerPages
 	static final String CREATE_DIRECTORY_DIALOG = "TargetPanel-createdir";
 
 	private static final String TARGET_PANEL = "TargetPanel";
-	private static final Pattern FILE_NAME = Pattern.compile("^(\\d{2,})-(.+)\\.png$");
 
 	private InstallerPages()
 	{
@@ -70,7 +68,31 @@ final class InstallerPages
 	 */
 	static List<String> expectedFileNames(final Path installXml) throws IOException
 	{
+		return expectedFileNames(installXml, ScreenLanguage.of("eng"));
+	}
+
+	/**
+	 * The screenshot files a complete run on Linux writes in a language, in the order the pages
+	 * appear
+	 *
+	 * @param installXml
+	 *            the installer description, {@code src/main/izpack/install.xml}
+	 * @param language
+	 *            the language the run walks the installer in
+	 * @return the file names, numbered from 01, with the language in front unless it is English
+	 * @throws IOException
+	 *             if the file cannot be read or parsed, declares a panel whose condition cannot be
+	 *             decided here, or has no language pack of the language
+	 */
+	static List<String> expectedFileNames(final Path installXml, final ScreenLanguage language)
+		throws IOException
+	{
 		InstallDescription description = InstallDescription.read(installXml);
+		if (!description.hasLanguagePack(language.iso3()))
+		{
+			throw new IOException(installXml + " has no language pack " + language.iso3()
+				+ ", so the installer cannot be walked in that language");
+		}
 		List<String> pages = new ArrayList<>();
 		if (description.languagePackCount() > 1)
 		{
@@ -91,7 +113,7 @@ final class InstallerPages
 		List<String> fileNames = new ArrayList<>();
 		for (int index = 0; index < pages.size(); index++)
 		{
-			fileNames.add(fileName(index + 1, pages.get(index)));
+			fileNames.add(language.fileName(index + 1, pages.get(index)));
 		}
 		return fileNames;
 	}
@@ -107,7 +129,7 @@ final class InstallerPages
 	 */
 	static String fileName(final int number, final String page)
 	{
-		return String.format(Locale.ROOT, "%02d-%s.png", number, page);
+		return ScreenLanguage.of("eng").fileName(number, page);
 	}
 
 	/**
@@ -119,12 +141,7 @@ final class InstallerPages
 	 */
 	static String pageOf(final String fileName)
 	{
-		Matcher matcher = FILE_NAME.matcher(fileName);
-		if (!matcher.matches())
-		{
-			throw new IllegalArgumentException("not a screenshot file name: " + fileName);
-		}
-		return matcher.group(2);
+		return ScreenLanguage.pageOf(fileName);
 	}
 
 	/**

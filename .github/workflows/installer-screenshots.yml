@@ -4,6 +4,10 @@
 # Started by hand only, so a run is a decision and not a habit:
 #   gh workflow run installer-screenshots.yml --ref <branch> -f installer=build
 #   gh workflow run installer-screenshots.yml --ref <branch> -f installer=8.18
+# With -f language=deu the agent selects German in the language dialog (photographed with German selected) and walks
+# every page in German; each page is checked against the German texts of IzPack's own language pack and the run fails
+# if one is still English. The files are then named deu-NN-<page>.png; the default eng keeps the preselected English
+# and the plain NN-<page>.png names.
 # `build` builds the installer from the checked-out commit; a version fetches the published installer of that
 # release, which scripts/fetch-release-jar.sh checks against the checksum published beside it. The pages the run
 # expects are those of src/main/izpack/install.xml of the checked-out commit in both cases, so for a published
@@ -37,6 +41,14 @@ on:
         type: string
         required: false
         default: 'build'
+      language:
+        description: 'the language the walk selects in the language dialog: eng (the preselected one) or deu'
+        type: choice
+        options:
+          - eng
+          - deu
+        required: false
+        default: 'eng'
       windows:
         description: 'also install unattended on Windows and check the start menu, desktop and uninstaller shortcuts'
         type: boolean
@@ -62,6 +74,7 @@ jobs:
     timeout-minutes: 90
     env:
       INSTALLER_INPUT: ${{ inputs.installer || 'build' }}
+      SCREENSHOT_LANGUAGE: ${{ inputs.language || 'eng' }}
     steps:
       - name: Check the input before anything is built
         run: |
@@ -129,7 +142,8 @@ jobs:
         run: |
           set -euo pipefail
           date -u +%s > "$RUNNER_TEMP/forced-run-started"
-          ./gradlew installerScreenshotTest --rerun -PinstallerScreenshotsInstaller="$INSTALLER_JAR"
+          ./gradlew installerScreenshotTest --rerun -PinstallerScreenshotsInstaller="$INSTALLER_JAR" \
+            -PinstallerScreenshotsLanguage="$SCREENSHOT_LANGUAGE"
       - name: Check that the results are from this run
         run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/installerScreenshotTest
       - name: Say what was captured
@@ -140,6 +154,8 @@ jobs:
             echo "### Installer screenshots"
             echo
             echo "Installer: ${INSTALLER_SOURCE:-none, the build or the fetch failed}"
+            echo
+            echo "Language: $SCREENSHOT_LANGUAGE"
             echo
             if [ -n "${INSTALLER_JAR:-}" ] && [ -f "$INSTALLER_JAR" ]; then
               echo "SHA-256 of the installer: \`$(sha256sum "$INSTALLER_JAR" | cut -d' ' -f1)\`"

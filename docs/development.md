@@ -375,6 +375,19 @@ the installer on its last page. The artifact `installer-screenshots` (kept 14 da
 `pages.txt` (what was captured), `plan.txt` (what was expected) and `installer.log`; the job summary names the
 commit or release, the installer's SHA-256 and the pages.
 
+The input `language` (`eng`, the default, or `deu`) says which language the walk selects in the language dialog:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build -f language=deu
+```
+
+With `eng` the preselected English stays, the files are named `NN-<page>.png` and nothing is checked beyond what
+every run checks. With `deu` the agent selects `deu` in the language dialog (photographed with German selected), and
+the files are named `deu-NN-<page>.png` in the same order. The run then fails closed unless every page shows German:
+its title among the labels (the titles of IzPack 5.2.7's `langpacks/installer/deu.xml`, kept in `ScreenLanguage`), the
+button text `Weiter` (`Beenden` on the last page), and on the info page a word of `installation_de.html`. A page for
+which no German title is known fails the run too, so a new panel is added to `ScreenLanguage` with its title.
+
 The run fails when a page did not appear, when fewer pages were captured than `install.xml` lists, or when a picture
 is missing, empty, under 100 pixels on a side or blank. Pages that only Windows shows (a shortcut panel limited to Windows with an `os`
 element) are not in the list and cannot be captured on Linux; a panel with a `condition` makes the run refuse to

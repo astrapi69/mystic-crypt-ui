@@ -47,8 +47,11 @@ import java.util.function.Supplier;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
 
 /**
  * Walks the installer's pages and takes a screenshot of each, in the installer's JVM.
@@ -84,12 +87,15 @@ final class ScreenWalk
 	private final List<String> plan;
 	private final Path out;
 	private final String target;
+	private final ScreenLanguage language;
 
-	ScreenWalk(final List<String> plan, final Path out, final String target)
+	ScreenWalk(final List<String> plan, final Path out, final String target,
+		final ScreenLanguage language)
 	{
 		this.plan = plan;
 		this.out = out;
 		this.target = target;
+		this.language = language;
 	}
 
 	static List<String> readPlan(final Path file) throws IOException
@@ -129,11 +135,11 @@ final class ScreenWalk
 
 	private void step(final Robot robot, final String fileName) throws Exception
 	{
-		String page = fileName.substring(fileName.indexOf('-') + 1,
-			fileName.length() - ".png".length());
+		String page = ScreenLanguage.pageOf(fileName);
 		if (LANGUAGE_DIALOG.equals(page))
 		{
 			Window dialog = await(page, PAGE_SECONDS, () -> windowNamed("dialogPicker"));
+			chooseLanguage(dialog);
 			capture(robot, dialog, fileName);
 			click(dialog, "okButtonLang");
 		}
@@ -148,9 +154,127 @@ final class ScreenWalk
 			Frame frame = await(page, PAGE_SECONDS, () -> frameShowing(page));
 			long seconds = INSTALL_PANEL.equals(page) ? INSTALL_SECONDS : PAGE_SECONDS;
 			await(page + " to be ready", seconds, () -> readyFor(frame, page));
+			requireLanguage(frame, page);
 			capture(robot, frame, fileName);
 			leave(frame, page);
 		}
+	}
+
+	/**
+	 * Selects the run's language in the language dialog when it is not the preselected English, and
+	 * fails unless the combo box holds it afterwards
+	 */
+	private void chooseLanguage(final Window dialog) throws Exception
+	{
+		if (language.nextButtonText() == null)
+		{
+			return;
+		}
+		List<Component> boxes = new ArrayList<>();
+		collect(dialog, JComboBox.class, boxes);
+		if (boxes.size() != 1)
+		{
+			throw new IllegalStateException(
+				"the language dialog has " + boxes.size() + " combo boxes, one is expected");
+		}
+		JComboBox<?> box = (JComboBox<?>)boxes.get(0);
+		String choice = onEdt(() -> select(box));
+		if (choice == null)
+		{
+			throw new IllegalStateException("the language dialog offers no " + language.iso3());
+		}
+		Object selected = onEdt(box::getSelectedItem);
+		if (!language.isChoice(selected))
+		{
+			throw new IllegalStateException(
+				"the language dialog still has " + selected + " selected, not " + language.iso3());
+		}
+	}
+
+	private String select(final JComboBox<?> box)
+	{
+		for (int index = 0; index < box.getItemCount(); index++)
+		{
+			Object item = box.getItemAt(index);
+			if (language.isChoice(item))
+			{
+				box.setSelectedIndex(index);
+				return item.toString();
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Fails closed unless the page shows the run's language: its title among the labels, the Next
+	 * (or on the last page the Quit) button's text and, on the info page, the marker word of the
+	 * page in that language. Nothing is checked for English.
+	 */
+	private void requireLanguage(final Frame frame, final String page) throws Exception
+	{
+		String headline = language.headline(page);
+		if (headline == null)
+		{
+			return;
+		}
+		boolean last = FINISH_PANEL.equals(page);
+		String buttonText = last ? language.quitButtonText() : language.nextButtonText();
+		String buttonName = last ? "quitButton" : "nextButton";
+		String marker = "HTMLInfoPanel".equals(page) ? language.infoPageMarker() : null;
+		long deadline = System.nanoTime() + PAGE_SECONDS * 1_000_000_000L;
+		String found;
+		do
+		{
+			found = onEdt(() -> shownTexts(frame, buttonName));
+			if (languageShown(found, headline, buttonText, marker))
+			{
+				return;
+			}
+			Thread.sleep(POLL_MILLISECONDS);
+		}
+		while (System.nanoTime() < deadline);
+		throw new IllegalStateException("the page " + page + " does not show " + language.iso3()
+			+ ": expected the title '" + headline + "', the button '" + buttonText + "'"
+			+ (marker == null ? "" : " and the word '" + marker + "'") + ", it shows " + found);
+	}
+
+	private static boolean languageShown(final String found, final String headline,
+		final String buttonText, final String marker)
+	{
+		return found.contains("label[" + headline + "]")
+			&& found.contains("button[" + buttonText + "]")
+			&& (marker == null || found.contains(marker));
+	}
+
+	/** The labels' texts, the named button's text and the text components' texts of a frame. */
+	private String shownTexts(final Frame frame, final String buttonName)
+	{
+		StringBuilder texts = new StringBuilder();
+		List<JLabel> labels = new ArrayList<>();
+		collect(frame, JLabel.class, labels);
+		for (JLabel label : labels)
+		{
+			if (label.isShowing() && label.getText() != null)
+			{
+				texts.append("label[").append(label.getText().replaceAll("<[^>]*>", "").strip())
+					.append("] ");
+			}
+		}
+		Component button = findNow(frame, buttonName);
+		if (button instanceof AbstractButton abstractButton && abstractButton.getText() != null)
+		{
+			texts.append("button[").append(abstractButton.getText().strip()).append("] ");
+		}
+		List<JTextComponent> components = new ArrayList<>();
+		collect(frame, JTextComponent.class, components);
+		for (JTextComponent component : components)
+		{
+			if (component.isShowing() && component.getText() != null)
+			{
+				texts.append("text[").append(component.getText()).append("] ");
+			}
+		}
+		return texts.toString();
 	}
 
 	private Frame frameShowing(final String page)
@@ -252,7 +376,8 @@ final class ScreenWalk
 		for (AbstractButton button : buttons)
 		{
 			String text = button.getText() == null ? "" : button.getText().strip();
-			if ("OK".equalsIgnoreCase(text) || "Yes".equalsIgnoreCase(text))
+			if ("OK".equalsIgnoreCase(text) || "Yes".equalsIgnoreCase(text)
+				|| "Ja".equalsIgnoreCase(text))
 			{
 				SwingUtilities.invokeLater(button::doClick);
 				return;
@@ -309,8 +434,8 @@ final class ScreenWalk
 		return null;
 	}
 
-	private <T extends Component> void collect(final Container container, final Class<T> type,
-		final List<T> into)
+	private <T extends Component> void collect(final Container container,
+		final Class<? extends T> type, final List<T> into)
 	{
 		for (Component child : container.getComponents())
 		{

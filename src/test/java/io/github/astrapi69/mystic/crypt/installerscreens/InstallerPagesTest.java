@@ -41,6 +41,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import io.github.astrapi69.mystic.crypt.installerscreens.agent.ScreenLanguage;
+
 /**
  * The pages the installer screenshot run expects on Linux, read from IzPack's {@code install.xml}
  */
@@ -73,6 +75,31 @@ class InstallerPagesTest
 		assertEquals(List.of("01-HelloPanel.png", "02-TargetPanel.png",
 			"03-TargetPanel-createdir.png", "04-InstallPanel.png"),
 			InstallerPages.expectedFileNames(file));
+	}
+
+	@Test
+	@DisplayName("a German run names every page with the language in front and keeps the order")
+	void expectedFileNames_carryTheLanguage_inGerman() throws IOException
+	{
+		Path file = installXml("<langpack iso3=\"eng\"/><langpack iso3=\"deu\"/>",
+			"<panel classname=\"HelloPanel\"/><panel classname=\"TargetPanel\"/>");
+
+		assertEquals(
+			List.of("deu-01-LanguageDialog.png", "deu-02-HelloPanel.png", "deu-03-TargetPanel.png",
+				"deu-04-TargetPanel-createdir.png"),
+			InstallerPages.expectedFileNames(file, ScreenLanguage.of("deu")));
+		assertEquals(InstallerPages.expectedFileNames(file),
+			InstallerPages.expectedFileNames(file, ScreenLanguage.of("eng")));
+	}
+
+	@Test
+	@DisplayName("a German run is refused when install.xml has no German language pack")
+	void expectedFileNames_refusesGerman_withoutTheGermanLanguagePack() throws IOException
+	{
+		Path file = installXml("<langpack iso3=\"eng\"/>", "<panel classname=\"HelloPanel\"/>");
+
+		assertThrows(IOException.class,
+			() -> InstallerPages.expectedFileNames(file, ScreenLanguage.of("deu")));
 	}
 
 	@Test

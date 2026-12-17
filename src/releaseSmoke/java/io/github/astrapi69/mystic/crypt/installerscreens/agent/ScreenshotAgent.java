@@ -34,10 +34,11 @@ import java.nio.file.Path;
  * only AWT and Swing, and nothing of the application.
  *
  * <p>
- * It reads three system properties the run's test sets for the installer's JVM:
+ * It reads these system properties, which the run's test sets for the installer's JVM:
  * {@value #PLAN_PROPERTY} (the file with the screenshot file names, one per line, in the order of
  * the pages), {@value #OUT_PROPERTY} (the directory the PNGs and the report go to) and
- * {@value #TARGET_PROPERTY} (the directory to install into, which does not exist yet).
+ * {@value #TARGET_PROPERTY} (the directory to install into, which does not exist yet) and,
+ * optionally, {@value #LANGUAGE_PROPERTY} (the language to select in the language dialog).
  */
 public final class ScreenshotAgent
 {
@@ -50,6 +51,12 @@ public final class ScreenshotAgent
 
 	/** The directory the installer is told to install into. */
 	public static final String TARGET_PROPERTY = "installer.screens.target";
+
+	/**
+	 * The language to walk the installer in, {@code eng} (the default, the language the dialog
+	 * preselects) or {@code deu}.
+	 */
+	public static final String LANGUAGE_PROPERTY = "installer.screens.language";
 
 	private ScreenshotAgent()
 	{
@@ -70,7 +77,9 @@ public final class ScreenshotAgent
 		Path plan = Path.of(required(PLAN_PROPERTY));
 		Path out = Path.of(required(OUT_PROPERTY));
 		String target = required(TARGET_PROPERTY);
-		ScreenWalk walk = new ScreenWalk(ScreenWalk.readPlan(plan), out, target);
+		ScreenLanguage language = ScreenLanguage
+			.of(System.getProperty(LANGUAGE_PROPERTY, "eng").strip());
+		ScreenWalk walk = new ScreenWalk(ScreenWalk.readPlan(plan), out, target, language);
 		Thread walker = new Thread(walk::run, "installer-screenshots");
 		walker.setDaemon(true);
 		walker.start();
