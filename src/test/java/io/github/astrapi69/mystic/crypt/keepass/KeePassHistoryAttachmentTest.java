@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -44,9 +45,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.linguafranca.pwdb.format.KdbxCredentials;
+import org.linguafranca.pwdb.format.KdbxHeader;
+import org.linguafranca.pwdb.format.KdbxStreamFormat;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxHistory;
+import org.linguafranca.pwdb.security.Encryption;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
@@ -64,41 +68,101 @@ class KeePassHistoryAttachmentTest
 
 	private static final String CURRENT_ATTACHMENT = "current.txt";
 
+	/**
+	 * The file formats the shapes are written in: KDBX 3.1 and KDBX 4 with the library's default
+	 * key derivation (Argon2d) and with AES-KDF, the one the files of KeePass 2.x often use. KDBX 4
+	 * keeps attachments in the inner header, KDBX 3.1 in the XML meta section.
+	 */
+	enum Format
+	{
+		KDBX_3_1(3, Encryption.KeyDerivationFunction.AES, () -> new KdbxHeader(3)), KDBX_4_ARGON2D(
+			4, Encryption.KeyDerivationFunction.ARGON2, () -> new KdbxHeader(4)), KDBX_4_AES_KDF(4,
+				Encryption.KeyDerivationFunction.AES, () -> {
+					KdbxHeader header = new KdbxHeader(4);
+					header.setKeyDerivationFunction(Encryption.KeyDerivationFunction.AES);
+					return header;
+				});
+
+		final int majorVersion;
+		final Encryption.KeyDerivationFunction keyDerivation;
+		final Supplier<KdbxHeader> header;
+
+		Format(final int majorVersion, final Encryption.KeyDerivationFunction keyDerivation,
+			final Supplier<KdbxHeader> header)
+		{
+			this.majorVersion = majorVersion;
+			this.keyDerivation = keyDerivation;
+			this.header = header;
+		}
+	}
+
 	static Stream<Arguments> historyShapes()
 	{
-		return Stream.of(Arguments.of("one version with one attachment", List.of(List.of("a.txt"))),
+		List<Arguments> shapes = List.of(
+			Arguments.of("one version with one attachment", List.of(List.of("a.txt"))),
 			Arguments.of("one version with two attachments", List.of(List.of("a.txt", "b.bin"))),
 			Arguments.of("one version without an attachment", List.of(List.<String> of())),
 			Arguments.of("three versions, with, without and with two attachments",
 				List.of(List.of("a.txt"), List.<String> of(), List.of("a.txt", "b.bin"))));
+		List<Arguments> formatsAndShapes = new ArrayList<>();
+		for (Format format : Format.values())
+		{
+			for (Arguments shape : shapes)
+			{
+				formatsAndShapes.add(Arguments.of(format, shape.get()[0], shape.get()[1]));
+			}
+		}
+		return formatsAndShapes.stream();
+	}
+
+	static Stream<Arguments> formats()
+	{
+		return Stream.of(Format.values()).map(Arguments::of);
 	}
 
 	@ParameterizedTest(name = "{0}")
+	@MethodSource("formats")
+	@DisplayName("the file is written in the format the case names, key derivation included")
+	void write_producesTheNamedFormat(final Format format) throws IOException
+	{
+		byte[] file = write(new KdbxDatabase(), format);
+
+		KdbxStreamFormat captured = new KdbxStreamFormat(new KdbxHeader());
+		KdbxDatabase.read(captured, new KdbxCredentials(PASSWORD), new ByteArrayInputStream(file));
+		KdbxHeader header = captured.getStreamConfiguration();
+		assertEquals(format.majorVersion, header.getVersion());
+		assertEquals(format.keyDerivation.getKdfUuid(),
+			header.getKeyDerivationFunction().getKdfUuid());
+		assertEquals(Encryption.Cipher.AES.getCipherUuid(),
+			header.getCipherAlgorithm().getCipherUuid());
+	}
+
+	@ParameterizedTest(name = "{0}: {1}")
 	@MethodSource("historyShapes")
 	@DisplayName("the history versions of a file keep their attachments when converted")
-	void conversion_keepsTheAttachmentsOfEveryHistoryVersion(final String shape,
-		final List<List<String>> attachmentNamesPerVersion) throws IOException
+	void conversion_keepsTheAttachmentsOfEveryHistoryVersion(final Format format,
+		final String shape, final List<List<String>> attachmentNamesPerVersion) throws IOException
 	{
-		KdbxEntry read = readBack(fileWithHistory(attachmentNamesPerVersion));
+		KdbxEntry read = readBack(fileWithHistory(attachmentNamesPerVersion, format));
 
 		MysticCryptEntryModelBean bean = KeePassEntryConverter.toEntryModelBean(read);
 
 		assertHistoryCarries(bean, attachmentNamesPerVersion);
 	}
 
-	@ParameterizedTest(name = "{0}")
+	@ParameterizedTest(name = "{0}: {1}")
 	@MethodSource("historyShapes")
 	@DisplayName("import, export and read again returns the same history attachments")
-	void roundTrip_returnsTheSameBytesForEveryHistoryVersion(final String shape,
-		final List<List<String>> attachmentNamesPerVersion) throws IOException
+	void roundTrip_returnsTheSameBytesForEveryHistoryVersion(final Format format,
+		final String shape, final List<List<String>> attachmentNamesPerVersion) throws IOException
 	{
 		MysticCryptEntryModelBean imported = KeePassEntryConverter
-			.toEntryModelBean(readBack(fileWithHistory(attachmentNamesPerVersion)));
+			.toEntryModelBean(readBack(fileWithHistory(attachmentNamesPerVersion, format)));
 		KdbxDatabase exported = new KdbxDatabase();
 		exported.getRootGroup().addEntry(KeePassEntryConverter.toJacksonEntry(exported, imported));
 
 		MysticCryptEntryModelBean again = KeePassEntryConverter
-			.toEntryModelBean(readBack(write(exported)));
+			.toEntryModelBean(readBack(write(exported, format)));
 
 		assertHistoryCarries(again, attachmentNamesPerVersion);
 	}
@@ -143,8 +207,8 @@ class KeePassHistoryAttachmentTest
 			.getBytes(StandardCharsets.UTF_8);
 	}
 
-	private static byte[] fileWithHistory(final List<List<String>> attachmentNamesPerVersion)
-		throws IOException
+	private static byte[] fileWithHistory(final List<List<String>> attachmentNamesPerVersion,
+		final Format format) throws IOException
 	{
 		KdbxDatabase database = new KdbxDatabase();
 		KdbxEntry entry = database.newEntry();
@@ -165,17 +229,21 @@ class KeePassHistoryAttachmentTest
 		history.setEntry(versions);
 		KeePassLibraryFields.setHistory(entry, history);
 		database.getRootGroup().addEntry(entry);
-		return write(database);
+		return write(database, format);
 	}
 
 	private static final byte[] PASSWORD = TestPasswords.throwaway()
 		.getBytes(StandardCharsets.UTF_8);
 
-	private static byte[] write(final KdbxDatabase database) throws IOException
+	private static byte[] write(final KdbxDatabase database, final Format format) throws IOException
 	{
 		ByteArrayOutputStream file = new ByteArrayOutputStream();
-		database.write(new KdbxCredentials(PASSWORD), file);
-		return file.toByteArray();
+		database.write(new KdbxStreamFormat(format.header.get()), new KdbxCredentials(PASSWORD),
+			file);
+		byte[] bytes = file.toByteArray();
+		assertEquals(format.majorVersion, (bytes[10] & 0xFF) | ((bytes[11] & 0xFF) << 8),
+			"major version in bytes 10 and 11 of the written file");
+		return bytes;
 	}
 
 	private static KdbxEntry readBack(final byte[] file) throws IOException
