@@ -1272,6 +1272,16 @@ io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | Null
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::string
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readValue
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::nextNull
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::shown
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | shown | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink
 io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ascii | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ascii | NegateConditionalsMutator | negated conditional

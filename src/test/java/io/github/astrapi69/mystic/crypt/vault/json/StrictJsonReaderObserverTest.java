@@ -129,4 +129,78 @@ class StrictJsonReaderObserverTest
 
 		assertEquals(StrictJsonReader.parse("{\"a\":[\"x\"]}"), parsed);
 	}
+
+	private static List<String> shapesOf(final String document)
+	{
+		List<String> shapes = new ArrayList<>();
+		StrictJsonReader.parse(document, new ParseObserver()
+		{
+
+			@Override
+			public void key(final String path, final String key)
+			{
+			}
+
+			@Override
+			public void string(final String path, final String value)
+			{
+			}
+
+			@Override
+			public void arrayElement(final String shape, final String path, final int index)
+			{
+				shapes.add(shape);
+			}
+		});
+		return shapes;
+	}
+
+	@Test
+	@DisplayName("a key that spells brackets does not give an array the shape of another place")
+	void parse_keyWithBrackets_hasAShapeOfItsOwn()
+	{
+		List<String> forged = shapesOf("{\"a[]\":[1]}");
+		List<String> real = shapesOf("{\"a\":[[1]]}");
+
+		assertTrue(real.contains("$.a[]"), real.toString());
+		assertTrue(!forged.contains("$.a[]"), forged.toString());
+	}
+
+	@Test
+	@DisplayName("the paths and shapes the observer gets stay small however long the keys above them are")
+	void parse_deepDocumentWithLongKeys_keepsPathsBounded()
+	{
+		String key = "k".repeat(10_000);
+		StringBuilder document = new StringBuilder();
+		for (int level = 0; level < 100; level++)
+		{
+			document.append("{\"").append(key).append("\":[");
+		}
+		document.append("1").append("]}".repeat(100));
+		int[] longest = new int[1];
+
+		StrictJsonReader.parse(document.toString(), new ParseObserver()
+		{
+
+			@Override
+			public void key(final String path, final String name)
+			{
+				longest[0] = Math.max(longest[0], path.length());
+			}
+
+			@Override
+			public void string(final String path, final String value)
+			{
+			}
+
+			@Override
+			public void arrayElement(final String shape, final String path, final int index)
+			{
+				longest[0] = Math.max(longest[0], Math.max(shape.length(), path.length()));
+			}
+		});
+
+		assertTrue(longest[0] < 20_000,
+			"the longest path or shape has " + longest[0] + " characters");
+	}
 }
