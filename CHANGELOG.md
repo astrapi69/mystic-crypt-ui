@@ -1,6 +1,18 @@
 ## Change log
 ----------------------
 
+Version 8.18.1
+-------------
+
+A patch release of 8.18 with one fix: the KeePass import takes a database again in which an older version of an entry
+carries an attachment (#1406). Nothing else changes; the libraries and the vault format are those of 8.18. Built with
+Temurin 25.0.5.1+2 (`.sdkmanrc`).
+
+FIXED:
+- A KeePass or KeePassXC database in which an older version of an entry (its history) carries an attachment is imported
+  again; 8.18 refused such a file with "Import failed", although password and key file were right. The attachments of
+  the older versions arrive with the entry.
+
 Version 8.18
 -------------
 
