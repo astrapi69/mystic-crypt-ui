@@ -28,7 +28,7 @@
 		<langpack iso3="eng" />
 	</locale>
 
-	<guiprefs width="800" height="600" resizable="no">
+	<guiprefs width="800" height="600" resizable="yes">
 		<splash>images/peas_load.gif</splash>
 		<laf name="kunststoff">
 			<os family="windows" />
@@ -55,7 +55,7 @@
 		<panel classname="TargetPanel"/>
 		<panel classname="PacksPanel"/>
 		<panel classname="InstallPanel"/>
-		<panel classname="SimpleFinishPanel"/>
+		<panel classname="FinishPanel"/>
 	</panels>
 
 	<packs>
