@@ -73,7 +73,7 @@ final class ScreenWalk
 	private static final String TARGET_PANEL = "TargetPanel";
 	private static final String LICENCE_PANEL = "LicencePanel";
 	private static final String INSTALL_PANEL = "InstallPanel";
-	private static final String FINISH_PANEL = "SimpleFinishPanel";
+	private static final String FINISH_PANEL = "FinishPanel";
 	private static final String IZ_PANEL = "com.izforge.izpack.installer.gui.IzPanel";
 	private static final String INSTALLER_FRAME = "com.izforge.izpack.installer.gui.InstallerFrame";
 	private static final long PAGE_SECONDS = 90;

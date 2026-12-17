@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,7 +32,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -103,6 +108,70 @@ class InstallerInformationPageTest
 			"install.xml no longer contains '" + inInstallXml + "': update this test and the page");
 		assertTrue(page().contains(onThePage),
 			"the page does not name '" + onThePage + "', which install.xml installs");
+	}
+
+	@Test
+	@DisplayName("the page lists as many plugins as the plugins pack installs")
+	void informationPage_listsAsManyPluginsAsThePackInstalls() throws IOException
+	{
+		List<String> listed = pluginsOnThePage();
+
+		assertEquals(packedPluginCount(), listed.size(),
+			"the page lists " + listed.size() + " plugins, " + listed
+				+ ", and the plugins pack of install.xml installs " + packedPluginCount()
+				+ ": a plugin added to or removed from the pack goes on the page with it");
+	}
+
+	@Test
+	@DisplayName("the page names the same plugins as the description of the plugins pack")
+	void informationPage_namesTheSamePluginsAsThePackDescription() throws IOException
+	{
+		List<String> onThePage = pluginsOnThePage().stream()
+			.map(InstallerInformationPageTest::normalized).sorted().toList();
+		List<String> inThePack = Stream.of(packDescriptionList().split(",| and ")).map(String::trim)
+			.filter(part -> !part.isEmpty()).map(InstallerInformationPageTest::normalized).sorted()
+			.toList();
+
+		assertEquals(inThePack, onThePage,
+			"the page and the description of the plugins pack in install.xml name different plugins");
+	}
+
+	/** The plugins the page lists, from the sentence after "Plugins menu:" up to its full stop */
+	private static List<String> pluginsOnThePage() throws IOException
+	{
+		Matcher matcher = Pattern.compile("Plugins menu:(.*?)\\.\\s", Pattern.DOTALL)
+			.matcher(page());
+		assertTrue(matcher.find(), "the page has no sentence 'Plugins menu: ...'");
+		String sentence = matcher.group(1).replaceAll("<[^>]*>", "").replaceAll("\\s+", " ");
+		return Stream.of(sentence.split(",| and ")).map(String::trim)
+			.filter(part -> !part.isEmpty()).toList();
+	}
+
+	private static String packDescriptionList() throws IOException
+	{
+		Matcher matcher = Pattern
+			.compile("<pack name=\"plugins\".*?<description>(.*?)</description>", Pattern.DOTALL)
+			.matcher(Files.readString(INSTALL_XML, StandardCharsets.UTF_8));
+		assertTrue(matcher.find(), "install.xml has a pack named 'plugins'");
+		String description = matcher.group(1).replaceAll("\\s+", " ").trim();
+		return description.substring(description.indexOf(':') + 1);
+	}
+
+	private static long packedPluginCount() throws IOException
+	{
+		String installXml = Files.readString(INSTALL_XML, StandardCharsets.UTF_8);
+		String pack = installXml.substring(installXml.indexOf("<pack name=\"plugins\""));
+		pack = pack.substring(0, pack.indexOf("</pack>"));
+		return Pattern.compile("<singlefile src=\"\\.\\./plugins/[a-z-]+-plugin/").matcher(pack)
+			.results().count();
+	}
+
+	/**
+	 * One name for a plugin in both texts: lower case, without a leading article or "conversion"
+	 */
+	private static String normalized(final String name)
+	{
+		return name.toLowerCase().replaceFirst("^(a|an|the) ", "").replaceFirst(" conversion$", "");
 	}
 
 	private static String page() throws IOException

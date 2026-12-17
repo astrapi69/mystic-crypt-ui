@@ -91,7 +91,7 @@ the full build with every test included.
 names the jar as `signed/@{app.name}-@{app.version}-all.jar` and the plugins as
 `../plugins/<name>-plugin/build/plugin-dist/<name>-plugin-1.0.0.zip`. The installer shows the
 panels `HelloPanel`, `HTMLInfoPanel` (with `src/main/izpack/installation.html`), `LicencePanel`,
-`TargetPanel`, `PacksPanel`, `InstallPanel` and `SimpleFinishPanel`, and offers three packs:
+`TargetPanel`, `PacksPanel`, `InstallPanel` and `FinishPanel`, and offers three packs:
 
 | Pack | Required | What it installs |
 |---|---|---|
