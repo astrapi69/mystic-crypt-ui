@@ -49,7 +49,7 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 class KeyFileDatabaseOpenedWithThePasswordAloneTest
 {
 
-	private static final String WRONG_MASTER_PASSWORD = "Wrong master password.";
+	private static final String MESSAGE_FOR_A_WRONG_MASTER = "Wrong master password.";
 
 	@ParameterizedTest(name = "{0}, opened with a password alone: refused with the unlock prompt's words")
 	@ValueSource(strings = { "7.2-key-file", "7.2-password-and-key-file", "7.3-key-file",
@@ -65,7 +65,7 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 			TestPasswords.throwaway().toCharArray());
 
 		assertNotNull(refused.getCause());
-		assertTrue(refused.getMessage().endsWith("<p>" + WRONG_MASTER_PASSWORD),
+		assertTrue(refused.getMessage().endsWith("<p>" + MESSAGE_FOR_A_WRONG_MASTER),
 			refused.getMessage());
 		assertTrue(hasInItsChain(refused, VaultNotDecryptedException.class),
 			"the password did not decrypt the database: " + refused.getCause());
