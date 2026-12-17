@@ -45,15 +45,31 @@
 		<res src="../src/main/izpack/installation.html" id="HTMLInfoPanel.info" />
 		<res src="../LICENSE" id="LicencePanel.licence" />
 		<res src="resources/main/img/app-icon/mystic-crypt-ui-256.png" id="installer.langsel.img" />
+		<!--
+			The shortcuts of the Windows installer: a start menu entry and, optionally, one on the desktop.
+			IzPack reads Win_shortcutSpec.xml on Windows, Unix_shortcutSpec.xml on Linux and
+			shortcutSpec.xml elsewhere; only the Windows one exists, so Linux keeps its desktop entry (see
+			the panel below).
+		-->
+		<res src="../src/main/izpack/Win_shortcutSpec.xml" id="Win_shortcutSpec.xml" />
 	</resources>
 
 	<panels>		
 		<panel classname="HelloPanel"/>
 		<panel classname="HTMLInfoPanel"/>
 		<panel classname="LicencePanel"/>
-		<panel classname="TargetPanel"/>
+		<panel classname="TargetPanel" id="target"/>
 		<panel classname="PacksPanel"/>
-		<panel classname="InstallPanel"/>
+		<panel classname="InstallPanel" id="install"/>
+		<!--
+			The start menu entry and the optional desktop shortcut, made once the files are installed. Built
+			on Windows only: there it is the ShortcutPanel with Win_shortcutSpec.xml, elsewhere the panel
+			does not exist (IzPack PanelsProvider drops a panel whose os does not match), and the desktop
+			entry of the executables pack stays the only one on Linux.
+		-->
+		<panel classname="ShortcutPanel" id="shortcuts">
+			<os family="windows" />
+		</panel>
 		<panel classname="SimpleFinishPanel"/>
 	</panels>
 
@@ -107,6 +123,11 @@
 			<parsable targetfile="${INSTALL_PATH}/installer-java-home" type="plain" encoding="UTF-8" />
 			<file src="resources/main/doc/start.bat" targetdir="${INSTALL_PATH}" />
 			<file src="resources/main/img/app-icon/mystic-crypt-ui-256.png" targetdir="${INSTALL_PATH}/img" />
+			<!-- the icon of the Windows shortcuts: an .ico, made by scripts/make_ico.py from the PNG images, which
+				the Windows shell reads and a PNG file it does not -->
+			<file src="../src/main/izpack/mystic-crypt-ui.ico" targetdir="${INSTALL_PATH}/img">
+				<os family="windows" />
+			</file>
 		</pack>
 		<!--
 			The command-line interface ships as launcher scripts that run the application jar's command
@@ -203,5 +224,19 @@
 			<fileset dir="../plugins/wifi-qr-plugin/build/legal" targetdir="${INSTALL_PATH}/legal/wifi-qr-plugin" />
 		</pack>
 	</packs>
+
+	<!--
+		What the shortcut code of the ShortcutPanel loads on Windows: ShellLink.dll, or ShellLink_x64.dll on a 64
+		bit system (Librarian.loadLibrary tries both). The files come from izpack-native, which the compiler
+		has on its classpath.
+	-->
+	<natives>
+		<native type="izpack" name="ShellLink.dll">
+			<os family="windows" />
+		</native>
+		<native type="izpack" name="ShellLink_x64.dll">
+			<os family="windows" />
+		</native>
+	</natives>
 
 </izpack:installation>
