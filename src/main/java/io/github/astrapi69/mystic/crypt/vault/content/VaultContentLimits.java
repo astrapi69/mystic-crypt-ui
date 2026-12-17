@@ -90,7 +90,7 @@ public record VaultContentLimits(long maxDocumentBytes, int maxStringLength, int
 	 * @param path
 	 *            where the collection stands
 	 */
-	static void checkCount(final long count, final long limit, final String limitName,
+	public static void checkCount(final long count, final long limit, final String limitName,
 		final String path)
 	{
 		if (count > limit)

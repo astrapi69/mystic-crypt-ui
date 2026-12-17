@@ -1,0 +1,181 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2026 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.vault.container;
+
+import java.nio.ByteBuffer;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import io.github.astrapi69.mystic.crypt.vault.content.AttachmentInfo;
+import io.github.astrapi69.mystic.crypt.vault.content.MappedDocument;
+import io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits;
+import io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter;
+import io.github.astrapi69.mystic.crypt.vault.content.VaultDocument;
+
+/**
+ * Writes the 9.0 container (docs/vault-container-9.0.md), major 9 and minor 0, around the canonical
+ * JSON of {@link VaultContentWriter}.
+ *
+ * <p>
+ * A document whose index does not agree with the blobs is refused instead of written: a blob
+ * missing or without an index element, an offset that is not the running sum of 8 plus each length,
+ * a length that is not the blob's, a SHA-256 that is not the bytes'. The content layer's own proof
+ * (the reader accepts the document, within the limits) runs first. The canonical JSON array is
+ * overwritten as soon as it is copied into the container; the container holds the secrets, and the
+ * caller overwrites it once it is written to the envelope.
+ */
+public final class ContainerWriter
+{
+
+	private ContainerWriter()
+	{
+	}
+
+	/**
+	 * Writes the result of the mapper.
+	 *
+	 * @param mapped
+	 *            the document and its blobs
+	 * @param limits
+	 *            the ceilings the reader proof uses
+	 * @return the container bytes
+	 * @throws ContainerFormatException
+	 *             if the index does not agree with the blobs
+	 */
+	public static byte[] write(final MappedDocument mapped, final VaultContentLimits limits)
+	{
+		return write(mapped.document(), mapped.blobs(), limits);
+	}
+
+	/**
+	 * Writes a document and its blobs.
+	 *
+	 * @param document
+	 *            the model
+	 * @param blobs
+	 *            the bytes of each attachment by attachment id
+	 * @param limits
+	 *            the ceilings the reader proof uses
+	 * @return the container bytes
+	 * @throws ContainerFormatException
+	 *             if the index does not agree with the blobs
+	 * @throws io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException
+	 *             if the document is refused by the content layer
+	 * @throws IllegalArgumentException
+	 *             if the container would not fit into a Java array
+	 */
+	public static byte[] write(final VaultDocument document, final Map<String, byte[]> blobs,
+		final VaultContentLimits limits)
+	{
+		return write(document, blobs, limits, json -> {
+		});
+	}
+
+	/**
+	 * Writes like {@link #write(VaultDocument, Map, VaultContentLimits)} and tells the hook of the
+	 * canonical JSON array, so that a test can prove that it is overwritten.
+	 */
+	static byte[] write(final VaultDocument document, final Map<String, byte[]> blobs,
+		final VaultContentLimits limits, final Consumer<byte[]> jsonHook)
+	{
+		checkBlobs(document.attachments(), blobs);
+		byte[] json = VaultContentWriter.toCanonicalUtf8(document, limits);
+		jsonHook.accept(json);
+		try
+		{
+			return assemble(json, document.attachments(), blobs);
+		}
+		finally
+		{
+			Arrays.fill(json, (byte)0);
+		}
+	}
+
+	private static void checkBlobs(final List<AttachmentInfo> index,
+		final Map<String, byte[]> blobs)
+	{
+		long expectedOffset = 0;
+		MessageDigest digest = ContainerLayout.sha256();
+		HexFormat hex = HexFormat.of();
+		for (int position = 0; position < index.size(); position++)
+		{
+			AttachmentInfo attachment = index.get(position);
+			String path = "$.attachments[" + position + "]";
+			byte[] blob = blobs.get(attachment.id());
+			if (blob == null)
+			{
+				throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
+					path + " names a blob that was not given");
+			}
+			if (attachment.offset() != expectedOffset || attachment.length() != blob.length)
+			{
+				throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
+					path + " names offset " + attachment.offset() + " length " + attachment.length()
+						+ " and the blob needs offset " + expectedOffset + " length "
+						+ blob.length);
+			}
+			if (!MessageDigest.isEqual(digest.digest(blob), hex.parseHex(attachment.sha256())))
+			{
+				throw new ContainerFormatException(ContainerVerdict.CHECKSUM_MISMATCH,
+					"the SHA-256 of the blob of " + path + " is not the one the index names");
+			}
+			expectedOffset += ContainerLayout.LENGTH_PREFIX + (long)blob.length;
+		}
+		if (blobs.size() != index.size())
+		{
+			throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
+				blobs.size() + " blobs were given and the index names " + index.size());
+		}
+	}
+
+	private static byte[] assemble(final byte[] json, final List<AttachmentInfo> index,
+		final Map<String, byte[]> blobs)
+	{
+		long areaLength = 0;
+		for (AttachmentInfo attachment : index)
+		{
+			areaLength += ContainerLayout.LENGTH_PREFIX + attachment.length();
+		}
+		long total = ContainerLayout.HEADER_LENGTH + (long)json.length + areaLength;
+		if (total > Integer.MAX_VALUE - 8)
+		{
+			throw new IllegalArgumentException(
+				"the container would hold " + total + " bytes, which a Java array cannot");
+		}
+		ByteBuffer out = ByteBuffer.allocate((int)total);
+		out.put(ContainerLayout.MAGIC).putShort((short)ContainerLayout.MAJOR)
+			.putShort((short)ContainerLayout.MINOR).putLong(json.length).put(json);
+		for (AttachmentInfo attachment : index)
+		{
+			byte[] blob = blobs.get(attachment.id());
+			out.putLong(blob.length).put(blob);
+		}
+		return out.array();
+	}
+}
