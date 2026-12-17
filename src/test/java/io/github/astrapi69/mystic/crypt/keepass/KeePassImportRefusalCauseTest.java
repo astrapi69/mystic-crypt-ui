@@ -141,6 +141,20 @@ class KeePassImportRefusalCauseTest
 	}
 
 	@Test
+	@DisplayName("a file whose key derivation carries the UUID 7c02bb82 stays a refused key derivation")
+	void anAesKdfFileWithTheUuid7c02bb82_isARefusedKeyDerivation() throws Exception
+	{
+		Attempt attempt = KdbxRefusedFiles.withKeyDerivation(directory,
+			KdbxRefusedFiles.AES_KDF_KDBX4);
+		Exception refusal = KdbxRefusedFiles.refusalOf(attempt);
+
+		KeePassImportCause cause = KeePassImportCause.of(attempt.file(), attempt.credentials(),
+			refusal);
+
+		assertEquals(KeePassImportCause.Kind.UNSUPPORTED_KDF, cause.kind());
+	}
+
+	@Test
 	@DisplayName("a failure of the conversion after the file was read says so, and shows nothing of the failure")
 	void aFailureOfTheConversion_saysTheFileWasRead() throws Exception
 	{
