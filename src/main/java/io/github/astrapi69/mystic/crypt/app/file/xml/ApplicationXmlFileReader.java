@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.security.Security;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.logging.Level;
@@ -66,6 +67,9 @@ import lombok.extern.java.Log;
 @Log
 public class ApplicationXmlFileReader
 {
+
+	/** The first four bytes of a Java serialization stream: the magic number and the version */
+	private static final byte[] OBJECT_STREAM_HEADER = { (byte)0xAC, (byte)0xED, 0x00, 0x05 };
 
 	public static ApplicationModelBean read(@NonNull MasterPwFileModelBean modelObject)
 	{
@@ -291,9 +295,12 @@ public class ApplicationXmlFileReader
 	 * the key, or let it through with content a wrong key could leave, is such a failed decryption,
 	 * not a database that was decrypted ({@link VaultNotDecryptedException}, #1188). A database of
 	 * the key file alone, opened with a password as well, says that it opens with its key file
-	 * alone. The text of the exception is never shown, and the log names the failure by the types
-	 * along its chain ({@link ReaderFailureTrace}). Only a failure that carries a message written
-	 * for the user, such as a missing key file, keeps showing it.
+	 * alone, and a file that starts with the header of a serialization stream, which is how the
+	 * layer of a key file begins, opened with the password alone, says that it is protected with a
+	 * key file ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown,
+	 * and the log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only
+	 * a failure that carries a message written for the user, such as a missing key file, keeps
+	 * showing it.
 	 *
 	 * @param factors
 	 *            what the sign-in asked for
@@ -319,6 +326,14 @@ public class ApplicationXmlFileReader
 				"This database opens with its key file alone, without a master password. It was "
 					+ "not opened, and the file is unchanged.",
 				"", keyFileAlone, exception);
+		}
+		VaultNeedsItsKeyFileException needsItsKeyFile = causeOf(exception,
+			VaultNeedsItsKeyFileException.class);
+		if (needsItsKeyFile != null)
+		{
+			return databaseNotOpened("dialog.vault.needs.key.file",
+				"This database is protected with a key file. Choose its key file as well.", "",
+				needsItsKeyFile, exception);
 		}
 		VaultHoldsAForeignTypeException foreign = causeOf(exception,
 			VaultHoldsAForeignTypeException.class);
@@ -372,8 +387,11 @@ public class ApplicationXmlFileReader
 	 * Whether opening failed because the file is no database of this application: the format reader
 	 * refused it ({@link IllegalArgumentException}), or, on a path that reads the key first, the
 	 * envelope is not a serialized stream or ends early. A block size no password database has
-	 * counts too, but only on the password path: on a key file path the same exception also comes
-	 * from a foreign key smaller than the database's, which is a wrong key file
+	 * counts too, but only on the password path, and not when the file starts with the header of a
+	 * serialization stream: that is a key file's database, refused as
+	 * {@link VaultNeedsItsKeyFileException} before this is asked. On a key file path the same
+	 * exception also comes from a foreign key smaller than the database's, which is a wrong key
+	 * file
 	 */
 	private static boolean isNoDatabase(final Factors factors, final Exception exception)
 	{
@@ -467,6 +485,16 @@ public class ApplicationXmlFileReader
 				throw failure;
 			}
 		}
+		catch (IllegalBlockSizeException failure)
+		{
+			// a block size no password database has is no database, except for the envelope of a
+			// key file: that database needs its key file as well, and the password cannot read it
+			if (isAKeyFileEnvelope(Files.readAllBytes(applicationFile.toPath())))
+			{
+				throw new VaultNeedsItsKeyFileException();
+			}
+			throw failure;
+		}
 		finally
 		{
 			if (xml != null)
@@ -476,6 +504,22 @@ public class ApplicationXmlFileReader
 		}
 		// the password did not decrypt the database (#1188)
 		throw new VaultNotDecryptedException();
+	}
+
+	/**
+	 * Whether a file begins with the header of a Java serialization stream, which is how the layer
+	 * of a key file begins in every release that wrote one. A database of the password alone begins
+	 * with the marker of the current format, or with the first block of a cipher, which is these
+	 * four bytes about once in 2^32 files
+	 *
+	 * @param fileBytes
+	 *            the database file
+	 * @return true if the file is the envelope of a key file
+	 */
+	private static boolean isAKeyFileEnvelope(final byte[] fileBytes)
+	{
+		return fileBytes.length >= OBJECT_STREAM_HEADER.length && Arrays
+			.equals(Arrays.copyOf(fileBytes, OBJECT_STREAM_HEADER.length), OBJECT_STREAM_HEADER);
 	}
 
 	public static ApplicationModelBean getApplicationModelBean(File applicationFile,
