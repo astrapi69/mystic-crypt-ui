@@ -106,6 +106,7 @@ cloud sessions" there), and the list has to be at the path the variable names in
 | run everything CI runs, and Spotless | `make build-full` |
 | check that no declared dependency is unused, in the host and every plugin build | `make dependency-analysis` |
 | format the Java sources before a commit | `make spotless-java` |
+| measure one vault against the limits of decision 19 (the maintainer, on his own vault) | `make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` |
 | check a crypt-data or mystic-crypt candidate before it is released | `make bump-check GRADLE_FLAGS=-PuseMavenLocal` |
 | merge a pull request | `make merge-pr PR=<number>` |
 
@@ -135,6 +136,43 @@ The check covers the host's build and every plugin build, since each plugin buil
 with the host's formatter and license header: a staged `plugins/<name>/src/**/*.java` is checked in that
 plugin's build, with one Gradle run for each build the commit touches, and a refusal names the command that
 formats that build, `./gradlew -p plugins/<name> spotlessApply`.
+
+## Measuring a vault against the limits of decision 19
+
+`make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` is for one purpose: the ceilings of decision 19 in
+`docs/vault-content-9.0.md` (`VaultContentLimits.STARTING_VALUES`) are starting values, fixed only after a
+measurement on the maintainer's real vaults (#1394). It opens the vault the way the application does, for every way
+of signing in and every format the application reads, maps it with `VaultContentMapper` and prints, next to each
+starting value, the canonical 9.0 JSON in bytes, the longest string in characters and the kind of member it sits
+in (for example `entries[].notes`), the counts of groups, entries, tombstones and approved plugins, the most
+history versions, custom fields and attachment ids of one entry, and the largest attachment and all attachments
+together in bytes.
+
+- **Only the maintainer runs it, on his own vaults, on his own machine.** No agent opens a real vault, and a real
+  vault does not go to GitHub Actions. CI proves the tool on the checked-in fixture vaults and on documents built in
+  the tests, never on a real vault.
+- **It prints numbers and member kind names only**: no title, name, user name, password, URL, note, custom field name
+  or value, attachment name or content, and no path. When the mapper refuses the vault (a value that decision 21 or
+  2.6 refuses), it prints the kind of refusal from a fixed list, never the mapper's message, which can name a group
+  or a property key, and exits with 1: that is a finding to post. A vault that cannot be opened is reported by the
+  types of the failure only, exit 2.
+- **The password is asked for on the terminal** with `System.console().readPassword`, never taken from an argument,
+  an environment variable or a pipe: without a terminal it refuses (exit 3). With `KEYFILE`, an empty password at the
+  prompt opens a vault of its key file alone; a vault without a key file needs its password. `KEYFILE` is a path,
+  which is no secret.
+- **It writes nothing**, and it overwrites what it decoded once it has counted: the characters of every entry, the
+  attachments, the canonical JSON and the model. It opens through the reader methods the sign-in calls, not through
+  `ApplicationXmlFileReader.read`, which also deletes the `.bak` a save keeps beside the vault. (The library path for
+  a password together with a key file copies the password into a `String`, as the application does; the copy is not
+  overwritable.)
+- **Where it lives**: in the source set `vaultLimits` (`src/vaultLimits`, `gradle/vault-limits.gradle`), which is
+  neither in the application jar nor in the installer; the unit tests see it, like the release smoke's harness.
+  The target builds that source set through Gradle, inside the build slot like every Gradle target, and then starts
+  the main with `java` directly, since a Gradle `JavaExec` has no console. Through a slot script that holds the
+  slot while it runs, the prompt waits inside the slot; `make without-slot TARGET=measure-vault-limits VAULT=<file>`
+  starts it without one.
+
+Post the table it prints, as it is, on #1394. The values are set from it in the follow-up of that issue, not before.
 
 ## Where the development build runs
 

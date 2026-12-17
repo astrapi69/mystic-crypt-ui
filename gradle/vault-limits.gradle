@@ -1,0 +1,37 @@
+// The code of `make measure-vault-limits` (#1394): a source set of its own, so that it is neither in the application
+// jar nor in the installer. The jar is built from sourceSets.main alone (gradle/packaging.gradle), and nothing of this
+// set is on its class path. The unit tests see it, as they see the release smoke's harness, so that the measuring logic
+// is proven in CI; the Makefile target builds the class path file below and starts the main with `java` directly,
+// because System.console() is how the password is read and a Gradle JavaExec has no console.
+sourceSets {
+    vaultLimits {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    test {
+        compileClasspath += vaultLimits.output
+        runtimeClasspath += vaultLimits.output
+    }
+}
+
+['implementation', 'runtimeOnly', 'compileOnly', 'annotationProcessor'].each { kind ->
+    def suffix = kind.substring(0, 1).toUpperCase() + kind.substring(1)
+    configurations.named("vaultLimits${suffix}") { extendsFrom configurations.named(kind).get() }
+}
+
+// the class path the main runs on: its own classes, the application's classes and resources, and every library the
+// application runs on. Written to a file, so that the Makefile can hand it to `java -cp`
+def vaultLimitsClasspathFile = layout.buildDirectory.file('vault-limits/classpath.txt')
+tasks.register('vaultLimitsClasspath') {
+    description = 'Compiles the vault limits measurement and writes its class path to build/vault-limits/classpath.txt (make measure-vault-limits, #1394)'
+    group = 'verification'
+    def runtimeClasspath = sourceSets.vaultLimits.runtimeClasspath
+    dependsOn runtimeClasspath
+    inputs.files(runtimeClasspath).withPropertyName('runtimeClasspath').withNormalizer(ClasspathNormalizer)
+    outputs.file(vaultLimitsClasspathFile)
+    doLast {
+        def target = vaultLimitsClasspathFile.get().asFile
+        target.parentFile.mkdirs()
+        target.text = runtimeClasspath.asPath
+    }
+}

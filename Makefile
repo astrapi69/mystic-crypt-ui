@@ -50,7 +50,7 @@ SCRIPT_TESTS ?= yes
 	build-stacktrace build-warning bump-check plugin-obfuscation plugin-checksum plugin-conversion \
 	plugin-console plugin-keygen plugin-certificate plugin-password-hash plugin-kem-demo \
 	plugin-menu-designer plugin-pqc-signature plugin-keystore plugin-file-crypt plugin-secret-sharing plugin-lethenon plugin-release-key plugin-wifi-qr plugins plugins-install \
-	install-hooks
+	install-hooks measure-vault-limits
 
 # `make` without a target lists the targets: the first rule used to be install-hooks, so a bare
 # make set core.hooksPath while README.md said it built and started the application (#911)
@@ -64,7 +64,7 @@ SCRIPT_TESTS ?= yes
 # scripts/gradle_slot_guard_test.py checks this list against what the targets really start.
 GRADLE_TARGETS := all all-dependencies-jar build build-full build-stacktrace build-warning build-with-plugins bump-check bwp \
 	clean clean-build-installer dependencies dependency-analysis dependency-updates gradle-update izpack-installer \
-	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format plugin-certificate \
+	izpack-installer-signed jacoco-coverage jacoco-report jar javadoc license-format measure-vault-limits plugin-certificate \
 	plugin-checksum plugin-console plugin-conversion plugin-file-crypt plugin-kem-demo plugin-keygen \
 	plugin-keystore plugin-lethenon plugin-menu-designer plugin-obfuscation plugin-password-hash \
 	plugin-pqc-signature plugin-release-key plugin-secret-sharing plugin-wifi-qr plugins plugins-install publish-local \
@@ -482,6 +482,15 @@ javadoc: ## [build] gradlew javadoc
 
 license-format: ## [quality] the same as spotless-java: Spotless writes the license headers since #686
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
+
+# the measurement of #1394, for decision 19 of docs/vault-content-9.0.md: the maintainer runs it on his own vault
+# on his own machine, in a terminal, and posts the numbers it prints. The Java main is started with java directly and
+# not through Gradle, because it asks for the password with System.console(), which a Gradle JavaExec does not have.
+# KEYFILE alone (an empty password at the prompt) opens a vault of its key file alone. Nothing is written
+measure-vault-limits: ## [quality] measures one vault against the limits of decision 19 and prints numbers only: make measure-vault-limits VAULT=<file> [KEYFILE=<file>]; the password is asked for on the terminal; the maintainer runs it (#1394)
+	@test -n "$(VAULT)" || (echo "usage: make measure-vault-limits VAULT=<vault file> [KEYFILE=<key file>]" && false)
+	JAVA_HOME=$(JAVA_HOME) ./gradlew vaultLimitsClasspath $(GRADLE_FLAGS)
+	JAVA_HOME=$(JAVA_HOME) $(JAVA_HOME)/bin/java -cp "$$(cat build/vault-limits/classpath.txt)" io.github.astrapi69.mystic.crypt.vault.limits.VaultLimitsMain "$(VAULT)" $(if $(KEYFILE),"$(KEYFILE)")
 
 spotless-java: ## [quality] formats the Java sources and their license headers, gradlew spotlessJavaApply
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
