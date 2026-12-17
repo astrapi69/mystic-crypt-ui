@@ -43,7 +43,7 @@ plugins="$isolated/.config/mystic-crypt-ui/plugins"
 mkdir -p "$plugins"
 # the profile's own plugins are replaced on every start: pf4j keeps the directory it unpacked a zip
 # into, and an older unpacked plugin next to a newer zip is how a stale plugin ran before
-find "$plugins" -mindepth 1 -maxdepth 1 \( -name '*-plugin-*.zip' -o \( -type d -name '*-plugin-*' \) \) \
+find "$plugins" -mindepth 1 -maxdepth 1 \( -name '*-plugin-*.zip' -o -name '*-plugin-*.zip.asc' -o \( -type d -name '*-plugin-*' \) \) \
   -exec rm -rf {} +
 count=0
 for zip in plugins/*/build/plugin-dist/*.zip; do
@@ -54,6 +54,14 @@ done
 [ "$count" -gt 0 ] || die "no plugin zips under plugins/*/build/plugin-dist - 'make run' builds them first"
 
 say "==> $count plugins into $plugins"
+# the plugin zips are signed with a key made for this run, which the development build trusts in this
+# profile and nowhere else (#1093). The key is made by a class of the development source set, which
+# the jar of a release version does not contain: a jar without it is no development build
+java_command="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+"$java_command" -cp "$jar" io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner \
+  "$isolated/.config/mystic-crypt-ui" "$plugins"/*-plugin-*.zip \
+  || die "the plugin zips could not be signed - $jar holds no development class if its version is no SNAPSHOT: 'make run' starts development builds only"
+
 say "==> starting $jar with user.home=$isolated"
-exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Duser.home="$isolated" --sun-misc-unsafe-memory-access=allow \
+exec "$java_command" -Duser.home="$isolated" --sun-misc-unsafe-memory-access=allow \
   "$@" -jar "$jar"

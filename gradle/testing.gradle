@@ -38,6 +38,15 @@ sourceSets {
     }
 }
 
+// the development source set (gradle/development-binding.gradle) is on the class path of every suite: they
+// make throwaway keys at run time, sign the plugin zips they install with them and hand the public key to
+// the host through the trust file beside the plugins directory (#1093). The source set is no input a
+// release jar has, so this binds the suites to the development build and nothing else
+['test', 'testSupport', 'e2eSupport', 'e2eKdbx', 'e2eLock', 'e2eTest'].each { set ->
+    sourceSets[set].compileClasspath += sourceSets.development.output
+    sourceSets[set].runtimeClasspath += sourceSets.development.output
+}
+
 // every test source set gets the dependencies the unit tests have: the same libraries, the same
 // Lombok, the same JUnit launcher
 ['testSupport', 'e2eSupport', 'e2eKdbx', 'e2eLock', 'e2eTest'].each { set ->
