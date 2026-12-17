@@ -166,7 +166,7 @@ change it.
 A [decision record](https://github.com/astrapi69/mystic-crypt-ui/blob/develop/docs/decisions/vault-content-format-9.0-2026-11-10.md)
 of this project plans a new format for the content inside the encryption, for version 9.0, and
 the work on it is open in [#865](https://github.com/astrapi69/mystic-crypt-ui/issues/865) and
-[#866](https://github.com/astrapi69/mystic-crypt-ui/issues/866). Nothing of it is built yet:
+[#866](https://github.com/astrapi69/mystic-crypt-ui/issues/866). Nothing of it is wired into the application yet:
 everything on this page describes the files the application writes today. As planned, 9.0 keeps
 reading every format above, converts a database when it is saved, and keeps the previous file as
 a backup before the first conversion. A database 9.0 has saved will not open in 7.x or 8.x.
