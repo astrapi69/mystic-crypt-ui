@@ -372,6 +372,8 @@ io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | Negat
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | add | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | attachments | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::attachments
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | blobs | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::blobs
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | copyOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | copyOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::copyOf
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | sha256Of | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/AttachmentCollector::sha256Of
 io.github.astrapi69.mystic.crypt.vault.content.AttachmentCollector | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits
@@ -379,7 +381,30 @@ io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement
 io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | arrayElement | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | key | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
-io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | string | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
+io.github.astrapi69.mystic.crypt.vault.content.ContentParseLimits | secretString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
+# io.github.astrapi69.mystic.crypt.vault.content.EntryContent
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | describe | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryContent::describe
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | describe | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/content/EntryContent::equals
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | toString | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryContent::toString
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | wipe | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.EntryContent | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.content.EntryMapper
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | attachmentIdsOf | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::attachmentIdsOf
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | attachmentIdsOf | NegateConditionalsMutator | negated conditional
@@ -433,11 +458,8 @@ io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | Ne
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | modificationOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::modificationOf
-io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::nonEmptyText
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | nonEmptyText | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | text | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::text
-io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | text | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::validIndex
 io.github.astrapi69.mystic.crypt.vault.content.EntryMapper | validIndex | EmptyObjectReturnValsMutator | replaced Integer return value with 0 for io/github/astrapi69/mystic/crypt/vault/content/EntryMapper::validIndex
@@ -505,6 +527,7 @@ io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateCondi
 io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.LegacyTree | rootOf | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.content.MappedDocument
+io.github.astrapi69.mystic.crypt.vault.content.MappedDocument | wipe | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultDocument::wipe
 io.github.astrapi69.mystic.crypt.vault.content.MappedDocument | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.content.MappingReport
 io.github.astrapi69.mystic.crypt.vault.content.MappingReport | isClean | NegateConditionalsMutator | negated conditional
@@ -616,6 +639,11 @@ io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalInteger | Em
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalInteger | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalObjects | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::optionalObjects
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalObjects | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalSecret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalSecret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalSecret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalSecret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalSecret | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::optionalSecret
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalString | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/content/ObjectView::optionalString
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalString | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.ObjectView | optionalTime | NegateConditionalsMutator | negated conditional
@@ -693,6 +721,7 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toModel | Ne
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentMapper | toModel | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentMapper::toModel
 # io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | read | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::read
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | read | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::read
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | read | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentRules::check
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readApprovedPlugin | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readApprovedPlugin
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readAttachment | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readAttachment
@@ -702,6 +731,7 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readEntry | 
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readEntry | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/ObjectView::refuseMembers
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readGroup | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readGroup
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readTombstone | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readTombstone
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readUtf8 | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultContentReader::readUtf8
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentReader | readUtf8 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentLimits::checkCount
 # io.github.astrapi69.mystic.crypt.vault.content.VaultContentRules
@@ -780,11 +810,11 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent |
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::extensions
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::flag
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::integer
-io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
-io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
-io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
-io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
-io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::text
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::secret
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::secret
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::secret
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::secret
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::secret
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::time
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::time
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter | addContent | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/VaultContentWriter$Members::time
@@ -850,8 +880,15 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | buil
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | extensions | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | flag | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | integer | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | secret | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | text | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultContentWriter$Members | time | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.content.VaultDocument
+io.github.astrapi69.mystic.crypt.vault.content.VaultDocument | wipe | VoidMethodCallMutator | removed call to java/util/List::forEach
+# io.github.astrapi69.mystic.crypt.vault.content.VaultEntry
+io.github.astrapi69.mystic.crypt.vault.content.VaultEntry | wipe | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.content.VaultEntry | wipe | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/content/EntryContent::wipe
+io.github.astrapi69.mystic.crypt.vault.content.VaultEntry | wipe | VoidMethodCallMutator | removed call to java/util/List::forEach
 # io.github.astrapi69.mystic.crypt.vault.content.VaultTimes
 io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | format | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | format | ConditionalsBoundaryMutator | changed conditional boundary
@@ -874,42 +911,273 @@ io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidM
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendArray
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendNumber
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendObject
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendSecret
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendString
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | MathMutator | Replaced integer addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::append
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendArray | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | MathMutator | Replaced Shift Right with Shift Left
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | MathMutator | Replaced bitwise AND with OR
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacter | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::unit
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | IncrementsMutator | Changed increment from 1 to -1
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendCharacter
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendCharacters | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::pair
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendNumber | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendNumber | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendNumber | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendNumber | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendNumber | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ascii
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::append
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendString
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | ConditionalsBoundaryMutator | changed conditional boundary
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | IncrementsMutator | Changed increment from 1 to -1
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | MathMutator | Replaced integer addition with subtraction
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | MathMutator | Replaced integer addition with subtraction
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendCharacter
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendObject | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendSecret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendSecret | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendCharacters
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | appendString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::appendCharacters
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | write | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::write
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | write | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::append
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | writeUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::writeUtf8
+io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | writeUtf8 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/CanonicalJsonWriter::append
 # io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonObject
 io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonObject | <init> | VoidMethodCallMutator | removed call to java/util/TreeMap::forEach
+# io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | <init> | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | equals | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/json/JsonValue$JsonSecret::equals
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | equals | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | toString | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/json/JsonValue$JsonSecret::toString
+io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonSecret | wipe | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonString
 io.github.astrapi69.mystic.crypt.vault.json.JsonValue$JsonString | <init> | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.vault.json.SecretScanner
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | IncrementsMutator | Changed increment from 1 to -1
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::arrayElement
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::checkNesting
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::skipWhitespace
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | array | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::value
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | checkNesting | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | checkNesting | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced Shift Left with Shift Right
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced Shift Left with Shift Right
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | codePoint | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::codePoint
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | copy | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | copy | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | copyString | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | copyString | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | copyString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | decode | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::decode
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | endOfString | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::endOfString
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | escape | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | escape | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | escape | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | escape | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::escape
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | escape | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::escape
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | expect | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | expect | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | MathMutator | Replaced integer multiplication with division
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | hex | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::hex
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::isDelimiter
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | isDelimiter | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::key
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | MathMutator | Replaced integer subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | key | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | literal | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | loneSurrogate | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::loneSurrogate
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | notStrict | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::notStrict
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | notUtf8 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::notUtf8
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::key
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copy
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::expect
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::skipWhitespace
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::skipWhitespace
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::skipWhitespace
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | object | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::value
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | peek | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | peek | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | peek | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | peek | PrimitiveReturnsMutator | replaced char return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::peek
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | put | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | put | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | put | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::put
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::run
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | run | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::value
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | scan | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::scan
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | MathMutator | Replaced integer subtraction with addition
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::secretString
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | secret | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | skipWhitespace | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::unicode
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | unicode | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::unicode
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::array
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::copyString
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::literal
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::object
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::secret
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | value | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::skipWhitespace
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | IncrementsMutator | Changed increment from 1 to -1
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner | walk | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/json/SecretScanner::walk
+# io.github.astrapi69.mystic.crypt.vault.json.SecretScanner$Result
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner$Result | wipeRedacted | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+io.github.astrapi69.mystic.crypt.vault.json.SecretScanner$Result | wipeSecrets | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | outsideTheSafeRange | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::outsideTheSafeRange
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | parse | NegateConditionalsMutator | negated conditional
@@ -943,3 +1211,48 @@ io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | Null
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readString | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/ParseObserver::string
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/StrictJsonReader::readValue
 io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader | readValue | VoidMethodCallMutator | removed call to com/google/gson/stream/JsonReader::nextNull
+# io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ascii | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ascii | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ascii | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ensure | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | ensure | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | octet | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | octet | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::ensure
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | pair | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | secretsAllowed | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::secretsAllowed
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | secretsAllowed | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::secretsAllowed
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | toArray | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::toArray
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced Shift Right with Shift Left
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise AND with OR
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | MathMutator | Replaced bitwise OR with AND
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
+io.github.astrapi69.mystic.crypt.vault.json.Utf8Sink | unit | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/json/Utf8Sink::octet
