@@ -79,7 +79,7 @@
 
 	<packs>
 		<pack name="executables" id="executables" required="yes">
-			<description>The executables</description>
+			<description>The application with its start scripts, the icon and the licence texts</description>
 			<file src="../CHANGELOG.md" targetdir="${INSTALL_PATH}" />
 			<file src="../LICENSE" targetdir="${INSTALL_PATH}" />
 			<!-- the credit the shipped third-party works ask for: the silk icons (CC BY 2.5) and the

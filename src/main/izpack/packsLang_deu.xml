@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Namen und Beschreibungen der Pakete aus install.xml, deutsch. Der Schlüssel eines Namens ist das
-     Attribut id des Pakets, der einer Beschreibung "<id>.description". -->
+<!-- Names and descriptions of the packs of install.xml, German. The key of a name is the pack's id
+     attribute, the key of a description is "<id>.description". -->
 <izpack:langpack version="5.0"
 				 xmlns:izpack="http://izpack.org/schema/langpack"
 				 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
