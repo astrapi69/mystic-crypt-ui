@@ -114,7 +114,7 @@ class VaultContentMapperCompatVaultsTest
 	private static void emptyDateTimesOfModification(final ApplicationModelBean model)
 	{
 		model.getRootTreeAsMap().values().forEach(node -> {
-			Object content = node.getElement().getDefaultContent();
+			Object content = node.getValue().getDefaultContent();
 			if (content instanceof List<?> beans)
 			{
 				beans.forEach(bean -> empty((MysticCryptEntryModelBean)bean));
