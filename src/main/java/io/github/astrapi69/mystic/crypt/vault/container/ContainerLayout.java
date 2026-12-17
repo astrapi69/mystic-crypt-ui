@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.vault.container;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 /**
  * The constants of the byte table in docs/vault-container-9.0.md and the SHA-256 both the reader
@@ -59,5 +60,28 @@ final class ContainerLayout
 		{
 			throw new IllegalStateException("the JDK has no SHA-256", e);
 		}
+	}
+
+	/**
+	 * Tells whether the SHA-256 of the bytes is the one the index names, compared in constant time
+	 * on the decoded bytes. The digest is reset by the call.
+	 *
+	 * @param digest
+	 *            a SHA-256 digest, see {@link #sha256()}
+	 * @param bytes
+	 *            the array that holds the bytes
+	 * @param from
+	 *            where they start
+	 * @param length
+	 *            how many there are
+	 * @param sha256Hex
+	 *            64 lowercase hexadecimal characters, which the content layer has proven
+	 * @return true if the digest of the bytes is the named one
+	 */
+	static boolean digestMatches(final MessageDigest digest, final byte[] bytes, final int from,
+		final int length, final String sha256Hex)
+	{
+		digest.update(bytes, from, length);
+		return MessageDigest.isEqual(digest.digest(), HexFormat.of().parseHex(sha256Hex));
 	}
 }

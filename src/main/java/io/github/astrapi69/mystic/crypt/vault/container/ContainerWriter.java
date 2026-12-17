@@ -26,8 +26,8 @@ package io.github.astrapi69.mystic.crypt.vault.container;
 
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -48,7 +48,15 @@ import io.github.astrapi69.mystic.crypt.vault.content.VaultDocument;
  * a length that is not the blob's, a SHA-256 that is not the bytes'. The content layer's own proof
  * (the reader accepts the document, within the limits) runs first. The canonical JSON array is
  * overwritten as soon as it is copied into the container; the container holds the secrets, and the
- * caller overwrites it once it is written to the envelope.
+ * caller overwrites it once it is written to the envelope. The caller's blob map is read once per
+ * attachment, so the check and the copy see the same arrays.
+ *
+ * <p>
+ * Contract for the save path: the writer always writes minor 0 and cannot tell where a document
+ * came from. A vault that was read read-only ({@link ReadContainer#readOnly()}, a container of a
+ * newer minor) must never be handed to it; the save path refuses it, as the decision record,
+ * section 5, says ("refuses every write"). Nothing here enforces that, since no save path is wired
+ * to this class yet.
  */
 public final class ContainerWriter
 {
@@ -104,12 +112,13 @@ public final class ContainerWriter
 	static byte[] write(final VaultDocument document, final Map<String, byte[]> blobs,
 		final VaultContentLimits limits, final Consumer<byte[]> jsonHook)
 	{
-		checkBlobs(document.attachments(), blobs);
+		List<byte[]> given = takeBlobs(document.attachments(), blobs);
+		checkBlobs(document.attachments(), given, blobs.size());
 		byte[] json = VaultContentWriter.toCanonicalUtf8(document, limits);
 		jsonHook.accept(json);
 		try
 		{
-			return assemble(json, document.attachments(), blobs);
+			return assemble(json, document.attachments(), given);
 		}
 		finally
 		{
@@ -117,17 +126,31 @@ public final class ContainerWriter
 		}
 	}
 
-	private static void checkBlobs(final List<AttachmentInfo> index,
+	/**
+	 * Reads the caller's map once per attachment, so that the check and the copy see the same
+	 * arrays whatever the map does between two reads; null stands for a blob that was not given.
+	 */
+	private static List<byte[]> takeBlobs(final List<AttachmentInfo> index,
 		final Map<String, byte[]> blobs)
+	{
+		List<byte[]> given = new ArrayList<>(index.size());
+		for (AttachmentInfo attachment : index)
+		{
+			given.add(blobs.get(attachment.id()));
+		}
+		return given;
+	}
+
+	private static void checkBlobs(final List<AttachmentInfo> index, final List<byte[]> given,
+		final int blobCount)
 	{
 		long expectedOffset = 0;
 		MessageDigest digest = ContainerLayout.sha256();
-		HexFormat hex = HexFormat.of();
 		for (int position = 0; position < index.size(); position++)
 		{
 			AttachmentInfo attachment = index.get(position);
 			String path = "$.attachments[" + position + "]";
-			byte[] blob = blobs.get(attachment.id());
+			byte[] blob = given.get(position);
 			if (blob == null)
 			{
 				throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
@@ -140,22 +163,22 @@ public final class ContainerWriter
 						+ " and the blob needs offset " + expectedOffset + " length "
 						+ blob.length);
 			}
-			if (!MessageDigest.isEqual(digest.digest(blob), hex.parseHex(attachment.sha256())))
+			if (!ContainerLayout.digestMatches(digest, blob, 0, blob.length, attachment.sha256()))
 			{
 				throw new ContainerFormatException(ContainerVerdict.CHECKSUM_MISMATCH,
 					"the SHA-256 of the blob of " + path + " is not the one the index names");
 			}
 			expectedOffset += ContainerLayout.LENGTH_PREFIX + (long)blob.length;
 		}
-		if (blobs.size() != index.size())
+		if (blobCount != index.size())
 		{
 			throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
-				blobs.size() + " blobs were given and the index names " + index.size());
+				blobCount + " blobs were given and the index names " + index.size());
 		}
 	}
 
 	private static byte[] assemble(final byte[] json, final List<AttachmentInfo> index,
-		final Map<String, byte[]> blobs)
+		final List<byte[]> given)
 	{
 		long areaLength = 0;
 		for (AttachmentInfo attachment : index)
@@ -169,13 +192,20 @@ public final class ContainerWriter
 				"the container would hold " + total + " bytes, which a Java array cannot");
 		}
 		ByteBuffer out = ByteBuffer.allocate((int)total);
-		out.put(ContainerLayout.MAGIC).putShort((short)ContainerLayout.MAJOR)
-			.putShort((short)ContainerLayout.MINOR).putLong(json.length).put(json);
-		for (AttachmentInfo attachment : index)
+		try
 		{
-			byte[] blob = blobs.get(attachment.id());
-			out.putLong(blob.length).put(blob);
+			out.put(ContainerLayout.MAGIC).putShort((short)ContainerLayout.MAJOR)
+				.putShort((short)ContainerLayout.MINOR).putLong(json.length).put(json);
+			for (byte[] blob : given)
+			{
+				out.putLong(blob.length).put(blob);
+			}
+			return out.array();
 		}
-		return out.array();
+		catch (RuntimeException | Error e)
+		{
+			Arrays.fill(out.array(), (byte)0);
+			throw e;
+		}
 	}
 }

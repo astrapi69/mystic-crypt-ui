@@ -41,9 +41,10 @@ import java.util.function.Consumer;
  * container, so the JSON is judged before the area is walked. The JSON holds the secrets of the
  * vault, and a decoded {@link String} of it, or a char buffer that survives, would put them where
  * they cannot be overwritten (#1383: a secret exists only as {@code char[]} from the scanner of the
- * content layer on). This validator decodes in chunks into one small scratch array and overwrites
- * the array after every chunk, so no more than {@link #SCRATCH_CHARS} characters exist at any time,
- * and none after the call.
+ * content layer on). This validator decodes in chunks into one small scratch array, so no more than
+ * {@link #SCRATCH_CHARS} characters exist at any time. Every chunk is decoded from position 0 of
+ * the array, over the previous one, and the array is overwritten in a {@code finally}, so the last
+ * chunk does not outlive the call either, whether the bytes are valid or not.
  */
 final class Utf8Validator
 {
@@ -80,7 +81,7 @@ final class Utf8Validator
 		CharBuffer output = CharBuffer.wrap(scratch);
 		try
 		{
-			return decodeAll(decoder, input, output, scratch);
+			return decodeAll(decoder, input, output);
 		}
 		finally
 		{
@@ -89,14 +90,13 @@ final class Utf8Validator
 	}
 
 	private static boolean decodeAll(final CharsetDecoder decoder, final ByteBuffer input,
-		final CharBuffer output, final char[] scratch)
+		final CharBuffer output)
 	{
 		CoderResult result;
 		do
 		{
 			output.clear();
 			result = decoder.decode(input, output, true);
-			Arrays.fill(scratch, '\0');
 			if (result.isError())
 			{
 				return false;
@@ -104,8 +104,6 @@ final class Utf8Validator
 		}
 		while (result.isOverflow());
 		output.clear();
-		CoderResult flushed = decoder.flush(output);
-		Arrays.fill(scratch, '\0');
-		return !flushed.isError();
+		return !decoder.flush(output).isError();
 	}
 }

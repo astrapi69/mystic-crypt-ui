@@ -38,8 +38,10 @@ import io.github.astrapi69.mystic.crypt.vault.content.VaultDocument;
  *            the bytes of each attachment by attachment id, in the order of the index; copies the
  *            result owns
  * @param readOnly
- *            true if the container's minor version is newer than the reader's: it reads what it
- *            knows and refuses every write (decision record, section 5)
+ *            true if the container's minor version is newer than the reader's: the reader read what
+ *            it knows, and the caller must refuse every write of this vault (decision record,
+ *            section 5): {@link ContainerWriter} stamps minor 0 on whatever it is given and does
+ *            not check this flag, so the save path has to
  */
 public record ReadContainer(VaultDocument document, Map<String, byte[]> blobs, boolean readOnly) {
 

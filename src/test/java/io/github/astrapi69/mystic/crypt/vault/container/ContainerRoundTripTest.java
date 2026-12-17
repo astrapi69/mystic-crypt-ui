@@ -235,6 +235,29 @@ class ContainerRoundTripTest
 	}
 
 	@Test
+	@DisplayName("the writer reads each blob of the caller's map once, so a map that changes its answer cannot split the check from the copy")
+	void write_blobMapThatChangesItsAnswer_isReadOnce()
+	{
+		ContainerFixtures.Built built = built(HELLO);
+		java.util.concurrent.atomic.AtomicInteger gets = new java.util.concurrent.atomic.AtomicInteger();
+		Map<String, byte[]> shifting = new LinkedHashMap<>(built.blobs())
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public byte[] get(final Object key)
+			{
+				return gets.incrementAndGet() == 1 ? super.get(key) : new byte[HELLO.length + 9];
+			}
+		};
+
+		byte[] container = ContainerWriter.write(built.document(), shifting, LIMITS);
+
+		assertEquals(1, gets.get());
+		assertArrayEquals(containerOf(built), container);
+	}
+
+	@Test
 	@DisplayName("a document that the content layer refuses is not written either")
 	void write_documentTheContentLayerRefuses_isRefused()
 	{

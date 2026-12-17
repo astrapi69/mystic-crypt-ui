@@ -271,4 +271,20 @@ class ContainerWipeTest
 		assertTrue(told.get(0).length > 0);
 		assertFalse(isZero(container));
 	}
+
+	@Test
+	@DisplayName("wipe overwrites the blobs and the secrets of the result")
+	void readContainer_wipe_overwritesTheBlobsAndTheSecrets()
+	{
+		ReadContainer read = ContainerReader.read(containerOf(built(HELLO)), LIMITS);
+		byte[] blob = read.blobs().values().iterator().next();
+		char[] password = read.document().entries().get(0).content().password();
+		assertFalse(isZero(blob));
+		assertFalse(isZero(password));
+
+		read.wipe();
+
+		assertTrue(isZero(blob));
+		assertTrue(isZero(password));
+	}
 }

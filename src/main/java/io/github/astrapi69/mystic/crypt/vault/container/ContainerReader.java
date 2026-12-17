@@ -26,10 +26,8 @@ package io.github.astrapi69.mystic.crypt.vault.container;
 
 import java.nio.ByteBuffer;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,10 +93,6 @@ public final class ContainerReader
 	{
 	};
 
-	/** One attachment as the area holds it: where its length prefix is and what it says. */
-	private record Slot(long offset, long length) {
-	}
-
 	/**
 	 * Reads a container.
 	 *
@@ -123,13 +117,13 @@ public final class ContainerReader
 		int jsonLength = checkJsonLength(header.getLong(10), container.length, limits);
 		checkJsonBytes(container, jsonLength, hooks);
 		int areaStart = ContainerLayout.HEADER_LENGTH + jsonLength;
-		List<Slot> slots = walkArea(container, areaStart);
+		long areaCount = checkArea(container, areaStart);
 		boolean readOnly = minor > ContainerLayout.MINOR;
 		VaultDocument document = readDocument(container, jsonLength, readOnly, limits, hooks);
 		try
 		{
 			hooks.document(document);
-			checkIndex(document.attachments(), slots);
+			checkIndex(container, areaStart, document.attachments(), areaCount);
 			checkDigests(container, areaStart, document.attachments());
 			Map<String, byte[]> blobs = copyBlobs(container, areaStart, document.attachments(),
 				hooks);
@@ -214,32 +208,47 @@ public final class ContainerReader
 		}
 	}
 
-	/** Walks the area over its length prefixes alone; no attachment byte is read. */
-	private static List<Slot> walkArea(final byte[] container, final int areaStart)
+	/**
+	 * Proves that the area is well formed and ends exactly at the end of the container, over its
+	 * length prefixes alone: no attachment byte is read and nothing is allocated that grows with
+	 * the area, since a hostile area of zero-length attachments would otherwise cost an object per
+	 * eight bytes before any count limit applies.
+	 *
+	 * @return the number of attachments the area holds
+	 */
+	private static long checkArea(final byte[] container, final int areaStart)
 	{
-		List<Slot> slots = new ArrayList<>();
+		long count = 0;
 		long remaining = container.length - areaStart;
 		long offset = 0;
 		ByteBuffer bytes = ByteBuffer.wrap(container);
 		while (offset < remaining)
 		{
-			if (remaining - offset < ContainerLayout.LENGTH_PREFIX)
-			{
-				throw new ContainerFormatException(ContainerVerdict.TRUNCATED_ATTACHMENT,
-					"the length prefix of the attachment at offset " + offset
-						+ " of the blob area runs past the end of the container");
-			}
-			long length = bytes.getLong((int)(areaStart + offset));
-			if (length < 0 || length > remaining - offset - ContainerLayout.LENGTH_PREFIX)
-			{
-				throw new ContainerFormatException(ContainerVerdict.TRUNCATED_ATTACHMENT,
-					"the attachment at offset " + offset + " of the blob area names "
-						+ Long.toUnsignedString(length) + " bytes and fewer follow");
-			}
-			slots.add(new Slot(offset, length));
+			long length = prefixAt(bytes, areaStart, offset, remaining);
 			offset += ContainerLayout.LENGTH_PREFIX + length;
+			count++;
 		}
-		return slots;
+		return count;
+	}
+
+	/** Reads the length prefix at the offset and refuses one that is cut or names too much. */
+	private static long prefixAt(final ByteBuffer bytes, final int areaStart, final long offset,
+		final long remaining)
+	{
+		if (remaining - offset < ContainerLayout.LENGTH_PREFIX)
+		{
+			throw new ContainerFormatException(ContainerVerdict.TRUNCATED_ATTACHMENT,
+				"the length prefix of the attachment at offset " + offset
+					+ " of the blob area runs past the end of the container");
+		}
+		long length = bytes.getLong((int)(areaStart + offset));
+		if (length < 0 || length > remaining - offset - ContainerLayout.LENGTH_PREFIX)
+		{
+			throw new ContainerFormatException(ContainerVerdict.TRUNCATED_ATTACHMENT,
+				"the attachment at offset " + offset + " of the blob area names "
+					+ Long.toUnsignedString(length) + " bytes and fewer follow");
+		}
+		return length;
 	}
 
 	private static VaultDocument readDocument(final byte[] container, final int jsonLength,
@@ -263,39 +272,55 @@ public final class ContainerReader
 		}
 	}
 
-	private static void checkIndex(final List<AttachmentInfo> index, final List<Slot> slots)
+	/**
+	 * Walks the proven area a second time, position by position, against the index: an area that
+	 * ends before the index does, or goes on after it, is a mismatch.
+	 */
+	private static void checkIndex(final byte[] container, final int areaStart,
+		final List<AttachmentInfo> index, final long areaCount)
 	{
-		if (index.size() != slots.size())
+		long remaining = container.length - areaStart;
+		long offset = 0;
+		ByteBuffer bytes = ByteBuffer.wrap(container);
+		for (int position = 0; position < index.size(); position++)
 		{
-			throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH, "the index names "
-				+ index.size() + " attachments and the blob area holds " + slots.size());
-		}
-		for (int position = 0; position < slots.size(); position++)
-		{
+			if (offset >= remaining)
+			{
+				throw countMismatch(index.size(), areaCount);
+			}
 			AttachmentInfo named = index.get(position);
-			Slot held = slots.get(position);
-			if (named.offset() != held.offset() || named.length() != held.length())
+			long length = bytes.getLong((int)(areaStart + offset));
+			if (named.offset() != offset || named.length() != length)
 			{
 				throw new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
 					"$.attachments[" + position + "] names offset " + named.offset() + " length "
-						+ named.length() + " and the blob area holds offset " + held.offset()
-						+ " length " + held.length());
+						+ named.length() + " and the blob area holds offset " + offset + " length "
+						+ length);
 			}
+			offset += ContainerLayout.LENGTH_PREFIX + length;
 		}
+		if (offset < remaining)
+		{
+			throw countMismatch(index.size(), areaCount);
+		}
+	}
+
+	private static ContainerFormatException countMismatch(final int named, final long held)
+	{
+		return new ContainerFormatException(ContainerVerdict.INDEX_MISMATCH,
+			"the index names " + named + " attachments and the blob area holds " + held);
 	}
 
 	private static void checkDigests(final byte[] container, final int areaStart,
 		final List<AttachmentInfo> index)
 	{
 		MessageDigest digest = ContainerLayout.sha256();
-		HexFormat hex = HexFormat.of();
 		for (int position = 0; position < index.size(); position++)
 		{
 			AttachmentInfo attachment = index.get(position);
-			digest.update(container,
+			if (!ContainerLayout.digestMatches(digest, container,
 				(int)(areaStart + attachment.offset() + ContainerLayout.LENGTH_PREFIX),
-				(int)attachment.length());
-			if (!MessageDigest.isEqual(digest.digest(), hex.parseHex(attachment.sha256())))
+				(int)attachment.length(), attachment.sha256()))
 			{
 				throw new ContainerFormatException(ContainerVerdict.CHECKSUM_MISMATCH,
 					"the SHA-256 of the bytes of $.attachments[" + position

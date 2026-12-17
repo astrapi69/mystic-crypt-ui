@@ -397,6 +397,24 @@ class ContainerReaderRefusalTest
 		assertEquals(refusal.getCause().getMessage(), refusal.getMessage());
 	}
 
+	@Test
+	@DisplayName("a header of 18 bytes with a JSON length of 0 is read as far as the content layer, which refuses the empty document")
+	void read_eighteenByteContainer_isRefusedByTheContentLayer()
+	{
+		ContainerFormatException refusal = refused(container(new byte[0]));
+
+		assertEquals(ContainerVerdict.CONTENT_REFUSED, refusal.verdict());
+	}
+
+	@Test
+	@DisplayName("a JSON of exactly the three bytes of a byte order mark is refused as one")
+	void read_jsonOfOnlyAByteOrderMark_isRefusedAsSuch()
+	{
+		byte[] mark = { (byte)0xef, (byte)0xbb, (byte)0xbf };
+
+		assertEquals(ContainerVerdict.JSON_WITH_BOM, refused(container(mark)).verdict());
+	}
+
 	private static byte[] concat(final byte[] first, final byte[] second)
 	{
 		byte[] joined = Arrays.copyOf(first, first.length + second.length);
