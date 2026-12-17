@@ -47,6 +47,9 @@
 		<res src="../src/main/izpack/installation.html" id="HTMLInfoPanel.info" />
 		<!-- IzPack looks for HTMLInfoPanel.info_<iso3 of the chosen language> first -->
 		<res src="../src/main/izpack/installation_de.html" id="HTMLInfoPanel.info_deu" />
+		<!-- the names and descriptions of the packs, keyed by the pack's id attribute -->
+		<res src="../src/main/izpack/packsLang_eng.xml" id="packsLang.xml_eng" />
+		<res src="../src/main/izpack/packsLang_deu.xml" id="packsLang.xml_deu" />
 		<res src="../LICENSE" id="LicencePanel.licence" />
 		<res src="resources/main/img/app-icon/mystic-crypt-ui-256.png" id="installer.langsel.img" />
 	</resources>
@@ -62,7 +65,7 @@
 	</panels>
 
 	<packs>
-		<pack name="executables" required="yes">
+		<pack name="executables" id="executables" required="yes">
 			<description>The executables</description>
 			<file src="../CHANGELOG.md" targetdir="${INSTALL_PATH}" />
 			<file src="../LICENSE" targetdir="${INSTALL_PATH}" />
@@ -117,7 +120,7 @@
 			line, the path its cli switch takes: the library's commands and the plugins'. Requires the
 			application jar and find-java.sh from the "executables" pack.
 		-->
-		<pack name="commandline" required="no" preselected="yes">
+		<pack name="commandline" id="commandline" required="no" preselected="yes">
 			<description>Command-line interface (the 'mystic-crypt' console tool)</description>
 			<depends packname="executables" />
 			<file src="resources/main/doc/mystic-crypt" targetdir="${INSTALL_PATH}" />
@@ -163,7 +166,7 @@
 			manager looks for them; without this pack the "Plugins" menu stays empty until the user
 			adds them by hand through Settings > Plugins > "Install from Zip...".
 		-->
-		<pack name="plugins" required="no" preselected="yes">
+		<pack name="plugins" id="plugins" required="no" preselected="yes">
 			<description>The internal plugins: obfuscation, checksums, der to pem, console, key generation, certificates, password hashing, key encapsulation demo, post-quantum signatures, key store management, file encryption, secret sharing, the Lethenon chain, the release key status and the Wi-Fi QR code</description>
 			<depends packname="executables" />
 			<singlefile src="../plugins/obfuscation-plugin/build/plugin-dist/obfuscation-plugin-1.0.0.zip"
