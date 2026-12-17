@@ -17,9 +17,6 @@
 name: Installer screenshots
 
 on:
-  # TEMPORARY, removed in the next commit: a workflow file that is not on the default branch is registered by a push
-  push:
-    branches: [chore/installer-screenshots]
   workflow_dispatch:
     inputs:
       installer:
