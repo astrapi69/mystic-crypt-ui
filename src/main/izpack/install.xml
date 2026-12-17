@@ -30,14 +30,11 @@
 
 	<guiprefs width="800" height="600" resizable="no">
 		<splash>images/peas_load.gif</splash>
-		<laf name="kunststoff">
+		<laf name="substance">
 			<os family="windows" />
 			<os family="unix" />
-			<param name="variant" value="mist-silver" />
-		</laf>
-		<laf name="kunststoff">
 			<os family="mac" />
-			<param name="variant" value="mist-aqua" />
+			<param name="variant" value="nebula" />
 		</laf>
 		<modifier key="useHeadingPanel" value="yes" />
 	</guiprefs>
@@ -46,6 +43,7 @@
 		<res src="../src/main/izpack/installation.html" id="HTMLInfoPanel.info" />
 		<res src="../LICENSE" id="LicencePanel.licence" />
 		<res src="resources/main/img/app-icon/mystic-crypt-ui-256.png" id="installer.langsel.img" />
+		<res src="resources/main/img/app-icon/mystic-crypt-ui-48.png" id="Heading.image" />
 	</resources>
 
 	<panels>		
