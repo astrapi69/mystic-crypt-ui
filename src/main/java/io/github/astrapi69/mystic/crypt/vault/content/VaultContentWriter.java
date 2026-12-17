@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.vault.content;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -60,7 +61,8 @@ public final class VaultContentWriter
 	 *            the model
 	 * @param limits
 	 *            the ceilings the reader proof uses
-	 * @return the canonical UTF-8 bytes
+	 * @return the canonical UTF-8 bytes, which hold the secrets: the caller overwrites them once
+	 *         they are written
 	 * @throws JsonFormatException
 	 *             if the model cannot be written, the reader would refuse the result, or the bytes
 	 *             are above {@code maxDocumentBytes}
@@ -71,8 +73,16 @@ public final class VaultContentWriter
 		JsonValue tree = toJson(document);
 		VaultContentReader.read(tree, limits, ContentMinorVersion.SAME_OR_OLDER);
 		byte[] canonical = CanonicalJsonWriter.writeUtf8(tree);
-		VaultContentLimits.checkCount(canonical.length, limits.maxDocumentBytes(),
-			"maxDocumentBytes", "the JSON document");
+		try
+		{
+			VaultContentLimits.checkCount(canonical.length, limits.maxDocumentBytes(),
+				"maxDocumentBytes", "the JSON document");
+		}
+		catch (JsonFormatException e)
+		{
+			Arrays.fill(canonical, (byte)0);
+			throw e;
+		}
 		return canonical;
 	}
 
@@ -163,11 +173,11 @@ public final class VaultContentWriter
 	private static void addContent(final Members members, final EntryContent content,
 		final String path)
 	{
-		members.text("title", content.title());
-		members.text("userName", content.userName());
-		members.text("password", content.password());
-		members.text("url", content.url());
-		members.text("notes", content.notes());
+		members.secret("title", content.title());
+		members.secret("userName", content.userName());
+		members.secret("password", content.password());
+		members.secret("url", content.url());
+		members.secret("notes", content.notes());
 		members.integer("iconIndex", content.iconIndex());
 		members.flag("expires", content.expires());
 		members.time("expiryTime", content.expiryTime());
@@ -244,6 +254,14 @@ public final class VaultContentWriter
 			if (value != null)
 			{
 				members.put(name, new JsonValue.JsonString(value));
+			}
+		}
+
+		void secret(final String name, final char[] value)
+		{
+			if (value != null)
+			{
+				members.put(name, new JsonValue.JsonSecret(value));
 			}
 		}
 

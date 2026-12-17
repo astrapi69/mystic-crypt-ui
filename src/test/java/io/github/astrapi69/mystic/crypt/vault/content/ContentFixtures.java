@@ -98,7 +98,8 @@ final class ContentFixtures
 
 	static EntryContent content(final String title)
 	{
-		return EntryContent.builder().title(title).lastModificationTime(TIME).build();
+		return EntryContent.builder().title(title == null ? null : title.toCharArray())
+			.lastModificationTime(TIME).build();
 	}
 
 	/** An entry in the root group; the id is uuid(number). */

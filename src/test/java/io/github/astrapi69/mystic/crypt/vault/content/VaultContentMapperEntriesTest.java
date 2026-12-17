@@ -91,11 +91,11 @@ class VaultContentMapperEntriesTest
 
 		EntryContent content = contentOf(bean);
 
-		assertEquals("Example Bank", content.title());
+		assertArrayEquals("Example Bank".toCharArray(), content.title());
 		assertNull(content.userName());
-		assertEquals(secret, content.password());
-		assertEquals("https://bank.example.org", content.url());
-		assertEquals("line one\nline two", content.notes());
+		assertArrayEquals(secret.toCharArray(), content.password());
+		assertArrayEquals("https://bank.example.org".toCharArray(), content.url());
+		assertArrayEquals("line one\nline two".toCharArray(), content.notes());
 		assertNull(content.expires());
 	}
 
@@ -108,7 +108,7 @@ class VaultContentMapperEntriesTest
 
 		EntryContent content = contentOf(bean);
 
-		assertEquals("", content.password());
+		assertArrayEquals(new char[0], content.password());
 		assertNull(content.notes());
 	}
 
@@ -325,7 +325,7 @@ class VaultContentMapperEntriesTest
 		VaultEntry mapped = mapOne(bean).document().entries().get(0);
 
 		assertEquals(List.of("older", "oldest"),
-			mapped.history().stream().map(EntryContent::title).toList());
+			mapped.history().stream().map(past -> new String(past.title())).toList());
 		assertEquals(Instant.parse("2026-05-01T00:00:00Z"),
 			mapped.history().get(0).lastModificationTime());
 		assertEquals(MIGRATION_CUT, mapped.history().get(1).lastModificationTime());
@@ -354,8 +354,8 @@ class VaultContentMapperEntriesTest
 		MappedDocument mapped = VaultContentMapper.toDocument(model, context());
 
 		VaultGroup mykeys = LegacyModels.group(mapped.document(), "mykeys");
-		assertEquals(List.of("own", "moved"),
-			mapped.document().entries().stream().map(entry -> entry.content().title()).toList());
+		assertEquals(List.of("own", "moved"), mapped.document().entries().stream()
+			.map(entry -> new String(entry.content().title())).toList());
 		assertEquals(mykeys.id(), mapped.document().entries().get(1).groupId());
 		assertEquals(1, mapped.report().dataOfNodesEntriesMoved());
 	}

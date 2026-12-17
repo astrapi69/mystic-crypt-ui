@@ -57,21 +57,36 @@ final class ObjectView
 
 	private final VaultContentLimits limits;
 
+	private final SecretSource secrets;
+
 	private final Set<String> known = new HashSet<>();
 
 	private ObjectView(final Map<String, JsonValue> members, final String path,
-		final VaultContentLimits limits)
+		final VaultContentLimits limits, final SecretSource secrets)
 	{
 		this.members = members;
 		this.path = path;
 		this.limits = limits;
+		this.secrets = secrets;
 	}
 
 	static ObjectView of(final JsonValue value, final String path, final VaultContentLimits limits)
 	{
+		return of(value, path, limits, SecretSource.none());
+	}
+
+	/**
+	 * Views an object whose secret strings were taken out by the scanner.
+	 *
+	 * @param secrets
+	 *            the decoded secret strings by path, which the view hands on without a copy
+	 */
+	static ObjectView of(final JsonValue value, final String path, final VaultContentLimits limits,
+		final SecretSource secrets)
+	{
 		if (value instanceof JsonValue.JsonObject object)
 		{
-			return new ObjectView(object.members(), path, limits);
+			return new ObjectView(object.members(), path, limits, secrets);
 		}
 		throw new JsonFormatException("the value at " + path + " is not an object");
 	}
@@ -117,6 +132,41 @@ final class ObjectView
 	{
 		JsonValue value = member(name);
 		return value == null ? null : text(value, pathOf(name));
+	}
+
+	/**
+	 * Reads an optional character member that is held as {@code char[]}: the characters the scanner
+	 * decoded for its path without a copy, else those of a {@link JsonValue.JsonSecret} or of a
+	 * {@link JsonValue.JsonString} of a tree that was built by other means.
+	 *
+	 * @param name
+	 *            the member
+	 * @return the characters, which the caller owns, or {@code null} when the member is absent
+	 */
+	char[] optionalSecret(final String name)
+	{
+		JsonValue value = member(name);
+		if (value == null)
+		{
+			return null;
+		}
+		String where = pathOf(name);
+		char[] taken = secrets.take(where);
+		if (taken != null)
+		{
+			if (!(value instanceof JsonValue.JsonString))
+			{
+				throw new JsonFormatException("the member " + where + " is not a string");
+			}
+			return taken;
+		}
+		if (value instanceof JsonValue.JsonSecret secret)
+		{
+			VaultContentLimits.checkCount(secret.value().length, limits.maxStringLength(),
+				"maxStringLength", where);
+			return secret.value();
+		}
+		return text(value, where).toCharArray();
 	}
 
 	String requiredNonEmptyString(final String name)
@@ -247,7 +297,7 @@ final class ObjectView
 		List<ObjectView> views = new ArrayList<>(elements.size());
 		for (int index = 0; index < elements.size(); index++)
 		{
-			views.add(of(elements.get(index), where + "[" + index + "]", limits));
+			views.add(of(elements.get(index), where + "[" + index + "]", limits, secrets));
 		}
 		return views;
 	}

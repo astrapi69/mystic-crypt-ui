@@ -26,11 +26,15 @@ package io.github.astrapi69.mystic.crypt.vault.content;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import io.github.astrapi69.mystic.crypt.keepass.KeePassIcons;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonValue;
+import io.github.astrapi69.mystic.crypt.vault.json.SecretScanner;
 import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 
 /**
@@ -54,12 +58,31 @@ import io.github.astrapi69.mystic.crypt.vault.json.StrictJsonReader;
 public final class VaultContentReader
 {
 
+	private static final Set<List<Object>> SECRET_SHAPES = secretShapes();
+
 	private VaultContentReader()
 	{
 	}
 
+	private static Set<List<Object>> secretShapes()
+	{
+		Set<List<Object>> shapes = new HashSet<>();
+		for (String member : new String[] { "title", "userName", "password", "url", "notes" })
+		{
+			shapes.add(List.of("entries", SecretScanner.ELEMENT, member));
+			shapes.add(List.of("entries", SecretScanner.ELEMENT, "history", SecretScanner.ELEMENT,
+				member));
+		}
+		return Set.copyOf(shapes);
+	}
+
 	/**
-	 * Reads the document from UTF-8 bytes: the byte limit first, then the JSON, then the model.
+	 * Reads the document from UTF-8 bytes: the byte limit first, then the JSON, then the model. The
+	 * five character members of every entry and history version are decoded straight from the bytes
+	 * into {@code char[]} by {@link SecretScanner} and never become a {@link String}; every buffer
+	 * the reader made is overwritten, on failure the characters as well, and the model owns the
+	 * characters on success. The array {@code utf8} stays the caller's, who overwrites it once it
+	 * is read.
 	 *
 	 * @param utf8
 	 *            the bytes of the JSON document
@@ -74,10 +97,44 @@ public final class VaultContentReader
 	public static VaultDocument readUtf8(final byte[] utf8, final VaultContentLimits limits,
 		final ContentMinorVersion minor)
 	{
+		return readUtf8(utf8, limits, minor, array -> {
+		});
+	}
+
+	/**
+	 * Reads like {@link #readUtf8(byte[], VaultContentLimits, ContentMinorVersion)} and tells the
+	 * hook of every array that holds a decoded secret, so that a test can prove that it is
+	 * overwritten, whether the read succeeds or fails.
+	 */
+	static VaultDocument readUtf8(final byte[] utf8, final VaultContentLimits limits,
+		final ContentMinorVersion minor, final Consumer<char[]> decoded)
+	{
 		VaultContentLimits.checkCount(utf8.length, limits.maxDocumentBytes(), "maxDocumentBytes",
 			"the JSON document");
-		return read(StrictJsonReader.parseUtf8(utf8, new ContentParseLimits(limits)), limits,
-			minor);
+		ContentParseLimits observer = new ContentParseLimits(limits);
+		SecretScanner.Result scanned = SecretScanner.scan(utf8, SECRET_SHAPES::contains, observer,
+			decoded);
+		SecretSource secrets = new SecretSource(scanned.secrets());
+		boolean read = false;
+		try
+		{
+			JsonValue root = StrictJsonReader.parseUtf8(scanned.redacted(), observer);
+			VaultDocument document = read(root, limits, minor, secrets);
+			read = true;
+			return document;
+		}
+		finally
+		{
+			scanned.wipeRedacted();
+			if (read)
+			{
+				secrets.wipeUntaken();
+			}
+			else
+			{
+				secrets.wipeAll();
+			}
+		}
 	}
 
 	/**
@@ -96,7 +153,13 @@ public final class VaultContentReader
 	public static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
 		final ContentMinorVersion minor)
 	{
-		ObjectView view = ObjectView.of(root, "$", limits);
+		return read(root, limits, minor, SecretSource.none());
+	}
+
+	private static VaultDocument read(final JsonValue root, final VaultContentLimits limits,
+		final ContentMinorVersion minor, final SecretSource secrets)
+	{
+		ObjectView view = ObjectView.of(root, "$", limits, secrets);
 		String vaultId = view.requiredUuid("vaultId");
 		Instant lastModificationTime = view.requiredTime("lastModificationTime");
 		List<VaultGroup> groups = new ArrayList<>();
@@ -173,11 +236,11 @@ public final class VaultContentReader
 
 	private static EntryContent readContent(final ObjectView view, final VaultContentLimits limits)
 	{
-		String title = view.optionalString("title");
-		String userName = view.optionalString("userName");
-		String password = view.optionalString("password");
-		String url = view.optionalString("url");
-		String notes = view.optionalString("notes");
+		char[] title = view.optionalSecret("title");
+		char[] userName = view.optionalSecret("userName");
+		char[] password = view.optionalSecret("password");
+		char[] url = view.optionalSecret("url");
+		char[] notes = view.optionalSecret("notes");
 		Integer iconIndex = view.optionalInteger("iconIndex", 0, KeePassIcons.HIGHEST_INDEX);
 		Boolean expires = view.optionalBoolean("expires");
 		Instant expiryTime = view.optionalTime("expiryTime");

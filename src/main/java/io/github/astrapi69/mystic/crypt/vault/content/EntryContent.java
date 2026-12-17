@@ -25,8 +25,10 @@
 package io.github.astrapi69.mystic.crypt.vault.content;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import io.github.astrapi69.mystic.crypt.vault.json.JsonValue;
 import lombok.Builder;
@@ -37,10 +39,10 @@ import lombok.Builder;
  * both are this record, and an entry adds its identity.
  *
  * <p>
- * TODO(clarify): decision 18 asks for the six character members to be held as {@code char[]} so
- * that they can be overwritten. This slice has no tokenizer of its own yet (it belongs to the
- * container slice), the JSON layer reads Strings, so the model holds Strings; the mapper hands the
- * application {@code char[]}s. Assumption: the wipeable path is built together with the container.
+ * The five character members are {@code char[]} (decision 18), so that they can be overwritten: the
+ * record owns the arrays it is given and hands out the arrays themselves, never a copy, so a copy
+ * is the caller's choice and {@link #wipe()} reaches the only one there is. Equality is by the
+ * content of the characters and {@link #toString()} names no member's text.
  *
  * @param title
  *            any text, null when absent
@@ -74,16 +76,87 @@ import lombok.Builder;
  *            the members this version of the format does not know, kept and written back
  */
 @Builder(toBuilder = true)
-public record EntryContent(String title, String userName, String password, String url, String notes,
+public record EntryContent(char[] title, char[] userName, char[] password, char[] url, char[] notes,
 	Integer iconIndex, Boolean expires, Instant expiryTime, Instant creationTime,
 	Instant lastAccessTime, Instant lastModificationTime, List<CustomField> customFields,
 	List<String> attachmentIds, JsonValue.JsonObject extensions,
 	Map<String, JsonValue> additionalMembers) {
+
+	/**
+	 * The builder, whose generated {@code toString} would print the characters of the five members;
+	 * this one prints no member.
+	 */
+	public static class EntryContentBuilder
+	{
+
+		/** Names no member, since the characters of five of them are secrets. */
+		@Override
+		public String toString()
+		{
+			return "EntryContent.EntryContentBuilder[members withheld]";
+		}
+	}
 
 	/** Normalizes the collections. */
 	public EntryContent {
 		customFields = Normalized.list(customFields);
 		attachmentIds = Normalized.list(attachmentIds);
 		additionalMembers = Normalized.members(additionalMembers);
+	}
+
+	/** Overwrites the five character members with zeros. */
+	public void wipe()
+	{
+		for (char[] secret : new char[][] { title, userName, password, url, notes })
+		{
+			if (secret != null)
+			{
+				Arrays.fill(secret, '\0');
+			}
+		}
+	}
+
+	@Override
+	public boolean equals(final Object other)
+	{
+		return other instanceof EntryContent content && Arrays.equals(title, content.title)
+			&& Arrays.equals(userName, content.userName)
+			&& Arrays.equals(password, content.password) && Arrays.equals(url, content.url)
+			&& Arrays.equals(notes, content.notes) && Objects.equals(iconIndex, content.iconIndex)
+			&& Objects.equals(expires, content.expires)
+			&& Objects.equals(expiryTime, content.expiryTime)
+			&& Objects.equals(creationTime, content.creationTime)
+			&& Objects.equals(lastAccessTime, content.lastAccessTime)
+			&& Objects.equals(lastModificationTime, content.lastModificationTime)
+			&& customFields.equals(content.customFields)
+			&& attachmentIds.equals(content.attachmentIds)
+			&& Objects.equals(extensions, content.extensions)
+			&& additionalMembers.equals(content.additionalMembers);
+	}
+
+	@Override
+	public int hashCode()
+	{
+		int result = Objects.hash(iconIndex, expires, expiryTime, creationTime, lastAccessTime,
+			lastModificationTime, customFields, attachmentIds, extensions, additionalMembers);
+		for (char[] secret : new char[][] { title, userName, password, url, notes })
+		{
+			result = 31 * result + Arrays.hashCode(secret);
+		}
+		return result;
+	}
+
+	/** Names which members are present and how long they are, never their text. */
+	@Override
+	public String toString()
+	{
+		return "EntryContent[title=" + describe(title) + ", userName=" + describe(userName)
+			+ ", password=" + describe(password) + ", url=" + describe(url) + ", notes="
+			+ describe(notes) + ", lastModificationTime=" + lastModificationTime + "]";
+	}
+
+	private static String describe(final char[] secret)
+	{
+		return secret == null ? "absent" : secret.length + " characters";
 	}
 }
