@@ -30,6 +30,16 @@ if [ -z "$vault" ]; then
 fi
 
 cd "$tree"
+# The JVM flags are the launchers' (#1009): the one file that names them, sourced here the way start.sh and mystic-crypt do,
+# so that a second copy cannot drift. Without them XStream makes JDK 25 print four warnings on every run. Without the
+# file nothing is started, as with any other input this script needs and does not have.
+launcher_options=$tree/src/main/resources/doc/find-java.sh
+if [ ! -r "$launcher_options" ]; then
+	echo "measure-vault-limits: the launchers' find-java.sh is missing in the tree, so the JVM flags are unknown; nothing is started." >&2
+	exit 3
+fi
+# shellcheck source=../src/main/resources/doc/find-java.sh
+. "$launcher_options"
 log=build/vault-limits/gradle.log
 if [ -n "${GRADLE_SLOT:-}" ] || [ "${GITHUB_ACTIONS:-}" = true ]; then
 	./gradlew vaultLimitsClasspath -q --console=plain || { echo "measure-vault-limits: the Gradle step failed" >&2; exit 5; }
@@ -51,7 +61,7 @@ java_command=java
 if [ -n "${JAVA_HOME:-}" ]; then
 	java_command=$JAVA_HOME/bin/java
 fi
-options=()
+options=("${JVM_FLAGS[@]}")
 if [ -n "$heap" ]; then
 	options+=("-Xmx$heap")
 fi
