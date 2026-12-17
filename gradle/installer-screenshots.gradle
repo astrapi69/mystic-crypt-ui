@@ -54,7 +54,7 @@ tasks.register('installerScreenshotTest', Test) {
             throw new GradleException('installerScreenshotTest needs the installer to photograph: ' +
                 '-PinstallerScreenshotsInstaller=<path of the installer jar>')
         }
-        if (!file(installer).isFile()) {
+        if (!new File(installer).isFile()) {
             throw new GradleException("installerScreenshotTest: the installer ${installer} is not a file")
         }
     }
