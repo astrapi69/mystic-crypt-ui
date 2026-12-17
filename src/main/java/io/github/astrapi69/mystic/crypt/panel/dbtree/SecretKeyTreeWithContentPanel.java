@@ -83,6 +83,7 @@ import io.github.astrapi69.swing.table.model.GenericTableModel;
 import io.github.astrapi69.swing.tree.extension.JTreeExtensions;
 import io.github.astrapi69.swing.tree.factory.BaseTreeNodeFactory;
 import io.github.astrapi69.swing.tree.panel.content.BaseTreeNodeGenericTreeElementWithContentPanel;
+import io.github.astrapi69.swing.tree.panel.node.IconNodeModel;
 import io.github.astrapi69.swing.tree.panel.node.NodePanel;
 import net.miginfocom.layout.AC;
 import net.miginfocom.layout.CC;
@@ -981,7 +982,7 @@ public class SecretKeyTreeWithContentPanel
 		}
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = treeNodeOf(
 			parentSwingNode);
-		NodePanel panel = new NodePanel();
+		NodePanel panel = new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel()));
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
 			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getTxtName());
@@ -994,6 +995,7 @@ public class SecretKeyTreeWithContentPanel
 		String name = modelObject.getName();
 		GenericTreeElement<List<MysticCryptEntryModelBean>> treeElement = GenericTreeElement
 			.<List<MysticCryptEntryModelBean>> builder().name(name).leaf(leaf).build();
+		NodeIcons.apply(treeElement, ((IconNodeModel)modelObject).getIconPath());
 		LongIdGenerator idGenerator = MysticCryptApplicationFrame.getInstance().getIdGenerator();
 		Long nextId = idGenerator.getNextId();
 		MysticCryptApplicationFrame.getInstance().getModelObject().setLastId(nextId);
@@ -1034,8 +1036,7 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
 			selectedDefaultMutableTreeNode);
 		NodePanel panel = new NodePanel(
-			BaseModel.of(NodeModel.builder().name(selectedTreeNode.getValue().getName())
-				.leaf(selectedTreeNode.getValue().isLeaf()).build()));
+			BaseModel.<NodeModel> of(NodeIcons.modelOf(selectedTreeNode.getValue())));
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.INFORMATION_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
 			Messages.getString("dialog.edit.node.entry.title", "Edit node."), panel.getTxtName());
@@ -1052,6 +1053,8 @@ public class SecretKeyTreeWithContentPanel
 			selectedDefaultMutableTreeNode.setAllowsChildren(!leaf);
 			selectedTreeNode.setDisplayValue(name);
 			selectedTreeNode.getValue().setName(name);
+			NodeIcons.apply(selectedTreeNode.getValue(),
+				((IconNodeModel)modelObject).getIconPath());
 
 			reload(selectedDefaultMutableTreeNode);
 			if (NodeLeafChoice.isRefused(modelObject.isLeaf(), childCount))
