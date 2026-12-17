@@ -351,6 +351,36 @@ A candidate of a family library that is published only to `~/.m2` is not in the 
 make bump-check GRADLE_FLAGS="-PuseMavenLocal --dependency-verification lenient"
 ```
 
+## Screenshots of the installer
+
+To compare the installer before and after a change to it, a run in GitHub Actions takes a screenshot of every page
+the IzPack installer shows on Linux. It runs only when started by hand:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build
+```
+
+`installer=build` builds the installer from the commit of `<branch>` with a keystore made for the run (nothing of
+the release keystore is used); `-f installer=<version>`, for example `8.18`, photographs the published installer of
+that release, checked against its published checksum, and is best started with the ref of that release's tag, since
+the pages the run expects come from `src/main/izpack/install.xml` of the checked-out commit in both cases. The run
+needs no display of yours: `installerScreenshotTest` (`gradle/installer-screenshots.gradle`) is a test task and gets
+its own Xvfb with a window manager like every other (`lessons-learned.md`).
+
+The installer is started in its graphical mode in a throwaway home, and a java agent in its JVM walks it through the
+language dialog (only where `install.xml` has more than one language pack, as IzPack shows it then), every panel
+`install.xml` declares for Linux, and the dialog that announces that the target directory will be created. It
+photographs each page with the window manager's frame, accepts the licence, installs into the throwaway home and ends
+the installer on its last page. The artifact `installer-screenshots` (kept 14 days) holds `NN-<page>.png`,
+`pages.txt` (what was captured), `plan.txt` (what was expected) and `installer.log`; the job summary names the
+commit or release, the installer's SHA-256 and the pages.
+
+The run fails when a page did not appear, when fewer pages were captured than `install.xml` lists, or when a picture
+is missing, empty, under 100 pixels on a side or blank. Pages that only Windows shows (a shortcut panel limited to Windows with an `os`
+element) are not in the list and cannot be captured on Linux; a panel with a `condition` makes the run refuse to
+start, since its outcome on Linux is not decided here. The pure parts, the reading of `install.xml` and the checks
+of the pictures, have unit tests in `src/test/java/.../installerscreens/`.
+
 ## The SBOM of a release
 
 Every release carries `mystic-crypt-ui-<version>-sbom.cdx.json`, one CycloneDX document of what its installer ships
