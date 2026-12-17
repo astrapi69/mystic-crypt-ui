@@ -32,8 +32,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 
-import javax.crypto.IllegalBlockSizeException;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,9 +49,9 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 class KeyFileDatabaseOpenedWithThePasswordAloneTest
 {
 
-	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+	private static final String WRONG_MASTER_PASSWORD = "Wrong master password.";
 
-	@ParameterizedTest(name = "{0}, opened with a password alone: refused as the sign-in refuses it today")
+	@ParameterizedTest(name = "{0}, opened with a password alone: refused with the unlock prompt's words")
 	@ValueSource(strings = { "7.2-key-file", "7.2-password-and-key-file", "7.3-key-file",
 			"7.3-password-and-key-file", "8-key-file", "8-password-and-key-file", "8.1.1-key-file",
 			"8.1.1-password-and-key-file" })
@@ -67,9 +65,10 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 			TestPasswords.throwaway().toCharArray());
 
 		assertNotNull(refused.getCause());
-		assertTrue(refused.getMessage().endsWith("<p>" + NOT_A_DATABASE), refused.getMessage());
-		assertTrue(hasInItsChain(refused, IllegalBlockSizeException.class),
-			"the password path meets the block size first: " + refused.getCause());
+		assertTrue(refused.getMessage().endsWith("<p>" + WRONG_MASTER_PASSWORD),
+			refused.getMessage());
+		assertTrue(hasInItsChain(refused, VaultNotDecryptedException.class),
+			"the password did not decrypt the database: " + refused.getCause());
 	}
 
 	private static boolean hasInItsChain(final Throwable failure, final Class<?> type)

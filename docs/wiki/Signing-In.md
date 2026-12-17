@@ -147,7 +147,8 @@ key of the database but the content is in no format this version reads, or the c
 sign-in data. A database of the key file alone, opened with a password as well, gets the same title
 and says that it opens with its key file alone. A file that is not a database this application can
 open (cut off before its content, or not in a format this application reads) gets the same title and
-says so. A database whose content was cut or altered reads as a wrong password, because the cipher
+says so. A database that needs its key file, opened with the master password alone, reads as a wrong
+password too, since the password cannot decrypt it. A database whose content was cut or altered reads as a wrong password, because the cipher
 cannot tell the two apart. The cipher's own error text is never shown, and anything else that keeps
 the sign-in from completing is reported as **Database not opened** in the application's own words.
 

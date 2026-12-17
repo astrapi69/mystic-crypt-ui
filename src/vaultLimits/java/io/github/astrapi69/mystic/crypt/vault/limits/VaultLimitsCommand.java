@@ -29,6 +29,7 @@ import java.io.PrintStream;
 import java.util.Arrays;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
+import io.github.astrapi69.mystic.crypt.app.file.xml.VaultNotDecryptedException;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.mystic.crypt.vault.content.MappedDocument;
 import io.github.astrapi69.mystic.crypt.vault.content.MappingContext;
@@ -65,6 +66,9 @@ final class VaultLimitsCommand
 	static final int EXHAUSTED = 4;
 
 	private static final int TYPES_NAMED = 6;
+
+	/** Said when the password did not decrypt the vault, with no text of the vault in it. */
+	static final String NOT_DECRYPTED_HINT = "the password did not decrypt it; a vault that needs a key file is opened with KEYFILE=<file>";
 
 	private static final String USAGE = "usage: measure-vault-limits <vault file> [<key file>]";
 
@@ -147,6 +151,10 @@ final class VaultLimitsCommand
 		{
 			err.println("the vault could not be opened: " + typesOf(failure)
 				+ " (the messages are not printed: they can name text of the vault)");
+			if (holdsANotDecrypted(failure))
+			{
+				err.println(NOT_DECRYPTED_HINT);
+			}
 			return FAILED;
 		}
 		return measure(model, MappingContext.now(), out, err);
@@ -210,6 +218,18 @@ final class VaultLimitsCommand
 			+ ". This says nothing about the vault. Give the JVM more heap: make measure-vault-limits"
 			+ " ... XMX=4g (the largest vaults need more than the default).");
 		return EXHAUSTED;
+	}
+
+	private static boolean holdsANotDecrypted(final Throwable failure)
+	{
+		for (Throwable current = failure; current != null; current = current.getCause())
+		{
+			if (current instanceof VaultNotDecryptedException)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The simple names of the types along the chain of causes, which name no text of the vault. */

@@ -368,15 +368,16 @@ class VaultLimitsCommandTest
 		assertEquals(VaultLimitsCommand.FAILED, exit);
 		assertEquals("", text(out));
 		assertTrue(text(err).matches(
-			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"),
+			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"
+				+ "(\\Qthe password did not decrypt it; a vault that needs a key file is opened with KEYFILE=<file>\\E\\R)?"),
 			text(err));
 		assertFalse(text(err).contains(wrong));
 	}
 
 	@Test
-	@DisplayName("a vault that needs a key file, opened with the password alone, is reported by its types and nothing else")
-	void execute_aKeyFileVaultWithThePasswordAlone_namesTheTypesOnly(@TempDir final File directory)
-		throws IOException
+	@DisplayName("a vault that needs a key file, opened with the password alone, is reported by its types and one fixed hint")
+	void execute_aKeyFileVaultWithThePasswordAlone_namesTheTypesAndTheHint(
+		@TempDir final File directory) throws IOException
 	{
 		String both = TestPasswords.VAULTS_OF_EVERY_VARIANT_FIXTURE;
 		File vault = vaultOf(new Fixture("vault-7.2-password-and-key-file.mcrdb", both, true),
@@ -390,7 +391,8 @@ class VaultLimitsCommandTest
 		assertEquals(VaultLimitsCommand.FAILED, exit);
 		assertEquals("", text(out));
 		assertTrue(text(err).matches(
-			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"),
+			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"
+				+ "\\Qthe password did not decrypt it; a vault that needs a key file is opened with KEYFILE=<file>\\E\\R"),
 			text(err));
 		assertFalse(text(err).contains(both));
 	}
