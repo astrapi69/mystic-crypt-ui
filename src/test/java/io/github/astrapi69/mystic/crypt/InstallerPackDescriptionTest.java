@@ -110,7 +110,7 @@ class InstallerPackDescriptionTest
 		String source = matcher.group(1);
 		assertTrue(source.startsWith("resources/main/"),
 			"the source is relative to the build directory, as the language dialog's: " + source);
-		Path file = Path.of("src/main/" + source.substring("resources/main/".length()));
+		Path file = Path.of("src/main/resources/" + source.substring("resources/main/".length()));
 		assertTrue(source.endsWith(".png"), "the heading image is a PNG: " + source);
 		assertTrue(Files.isRegularFile(file), "the source file exists: " + file);
 
