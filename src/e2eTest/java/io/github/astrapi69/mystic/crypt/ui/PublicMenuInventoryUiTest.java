@@ -96,9 +96,10 @@ class PublicMenuInventoryUiTest extends AbstractUiTest
 
 	private static final Set<String> ALLOWED_PUBLIC_TEXTS = new LinkedHashSet<>(
 		List.of("File", "Open Database...", "Settings...", "Exit", "View", "Look and Feel", "GTK",
-			"Metal", "Ocean", "Motif", "Nimbus", "System", "FlatLaf Dark", "FlatLaf IntelliJ",
-			"FlatLaf Darcula", "Plugins", "Checksum", "Verify Checksum", "Checksum and MAC",
-			"Verify OpenPGP Signature", "Password Hashing", "Help", "Donate", "Licence", "Info"));
+			"Window", "Maximize", "Minimize", "Restore", "Metal", "Ocean", "Motif", "Nimbus",
+			"System", "FlatLaf Dark", "FlatLaf IntelliJ", "FlatLaf Darcula", "Plugins", "Checksum",
+			"Verify Checksum", "Checksum and MAC", "Verify OpenPGP Signature", "Password Hashing",
+			"Help", "Donate", "Licence", "Info"));
 
 	/**
 	 * What the locked state may offer beyond the public list: the lock entry, which brings the

@@ -154,6 +154,16 @@ class PublicAccessTest
 	}
 
 	@Test
+	@DisplayName("the Window items of the View menu are public: the window is no vault")
+	void theWindowItemsArePublic()
+	{
+		Arrays
+			.asList(MenuId.VIEW_WINDOW, MenuId.VIEW_WINDOW_MAXIMIZE, MenuId.VIEW_WINDOW_MINIMIZE,
+				MenuId.VIEW_WINDOW_RESTORE)
+			.forEach(id -> assertTrue(PublicAccess.isPublicMenuId(id.propertiesKey()), id.name()));
+	}
+
+	@Test
 	@DisplayName("the View menu id is the name the menu actually carries")
 	void theViewMenuIdMatchesTheMenuItIsBuiltWith()
 	{
