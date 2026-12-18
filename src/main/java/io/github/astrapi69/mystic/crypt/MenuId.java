@@ -55,6 +55,12 @@ public enum MenuId
 
 
 	/**
+	 * The id for create a new mystic crypt database menu item of the File menu, the same action as
+	 * the toolbar button {@link #NEW_DATABASE_TOOL_BAR}
+	 */
+	NEW_DATABASE(MenuId.NEW_DATABASE_KEY),
+
+	/**
 	 * The id for create a new mystic crypt database toolbar menu
 	 */
 	NEW_DATABASE_TOOL_BAR(MenuId.NEW_DATABASE_TOOL_BAR_KEY),
@@ -146,6 +152,7 @@ public enum MenuId
 	public static final String VIEW_KEY = "global.menu.view";
 
 
+	public static final String NEW_DATABASE_KEY = "global.menu.file.new.database";
 	public static final String NEW_DATABASE_TOOL_BAR_KEY = "global.toolbar.menu.file.new.database";
 	public static final String SAVE_APPLICATION_FILE_TOOL_BAR_KEY = "global.toolbar.menu.file.save";
 	public static final String SEARCH_TOOL_BAR_KEY = "global.toolbar.menu.file.search.database";
