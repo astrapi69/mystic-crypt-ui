@@ -155,8 +155,8 @@ final class WindowManagement
 
 	private static List<String> idsNamed(final String title)
 	{
-		String found = XServerScene.output(List.of("xdotool", "search", "--onlyvisible", "--name",
-			"^" + Pattern.quote(title) + "$"));
+		String found = XServerScene
+			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^" + title + "$"));
 		List<String> ids = new ArrayList<>();
 		for (String line : found.split("\\R"))
 		{
