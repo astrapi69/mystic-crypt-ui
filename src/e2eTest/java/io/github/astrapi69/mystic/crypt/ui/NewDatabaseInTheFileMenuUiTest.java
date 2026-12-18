@@ -36,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JFileChooser;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
+import javax.swing.SwingUtilities;
 
 import org.assertj.swing.core.GenericTypeMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
@@ -95,13 +96,14 @@ class NewDatabaseInTheFileMenuUiTest extends AbstractUiTest
 		signIn.requireOkDisabled().cancel();
 		awaitApplicationInitialized();
 
-		GuiActionRunner.execute(() -> menuItem().doClick());
+		JMenuItem newDatabaseItem = menuItem();
+		// invokeLater: the action opens a modal file chooser, which would block a synchronous call
+		SwingUtilities.invokeLater(newDatabaseItem::doClick);
 		JFileChooser fileChooser = JFileChooserFinder.findFileChooser()
 			.withTimeout(15, TimeUnit.SECONDS).using(robot).target();
-		GuiActionRunner.execute(() -> {
+		SwingUtilities.invokeLater(() -> {
 			fileChooser.setSelectedFile(chosen);
 			fileChooser.approveSelection();
-			return null;
 		});
 		CreateMasterKeySteps createMasterKey = awaitCreateMasterKey();
 		assertFalse(chosen.exists(), "choosing the path creates nothing yet (#952)");
