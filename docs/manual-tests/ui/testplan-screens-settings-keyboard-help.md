@@ -25,6 +25,21 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `JOptionPaneExtensions.getSelectedOption`, Edit Crypt Entry among them, is centred on the
       default screen whatever parent it is given (swing-base-components 5.2.1,
       `JOptionPaneExtensions.java:88`; read from the code, not run on two screens))
+- [ ] TC-0185 Sign in on the second screen, then View > Window > Maximize: the window fills
+      the second screen and Maximize is greyed out. View > Window > Restore: the window becomes
+      smaller than the screen, stays centred on the SECOND screen and its title bar is reachable.
+      View > Window > Minimize: the window goes to the task bar or dock and comes back from
+      there in the state it had. After a restart the window again fills the screen, and Restore
+      makes it smaller again. - automated by
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#maximizeRestoreAndMinimize_changeTheStateOfTheWindow`
+      (the state after each item) and
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_makesAWindowThatFillsItsScreenSmaller`
+      (a window that fills its screen as at the start is made smaller), on one Xvfb screen; the
+      bounds on a second screen by
+      `WindowStateSupportTest#aWindowFillingTheSecondScreen_isRestoredSmallerAndStaysOnThatScreen`
+      (the geometry only); the second screen itself, the task bar or dock and whether the
+      window manager's title-bar buttons agree with the menu manual only (one Xvfb screen under
+      fluxbox in the harness)
 
 ## TS-0011 Settings
 
