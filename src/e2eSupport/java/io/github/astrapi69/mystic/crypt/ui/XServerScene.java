@@ -171,6 +171,18 @@ final class XServerScene
 			"-id", window, "WM_CLASS", "WM_NAME", "_NET_WM_WINDOW_TYPE", "_NET_WM_PID"));
 	}
 
+	/**
+	 * Reads one command once
+	 *
+	 * @param command
+	 *            the program and its arguments
+	 * @return its output, or what kept it from answering
+	 */
+	static String output(final List<String> command)
+	{
+		return answerOf(command).text();
+	}
+
 	private static String partOf(final List<String> command, final String output)
 	{
 		return "$ " + String.join(" ", command) + "\n" + output;
