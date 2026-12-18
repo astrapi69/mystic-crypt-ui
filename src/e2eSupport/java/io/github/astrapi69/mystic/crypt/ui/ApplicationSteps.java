@@ -2046,6 +2046,14 @@ final class ApplicationSteps
 	{
 		Rectangle placed = UiTestSpeed.awaitSettled(settings.target())[0];
 		boolean activeBeforeTheClick = UiTestSpeed.activate(settings.target());
+		String unmanaged = WindowManagement.unmanagedReason("Settings");
+		if (unmanaged != null)
+		{
+			WindowManagement.repair(settings.target(), unmanaged);
+			placed = UiTestSpeed.awaitSettled(settings.target())[0];
+			activeBeforeTheClick = UiTestSpeed.activate(settings.target());
+		}
+		String managementBeforeTheClick = WindowManagement.diagnostics("Settings");
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
 		settings.tabbedPane("tabSettings").selectTab(title);
 		TabClickScene afterTheClick = TabClickScene.read(tabs, title);
@@ -2076,7 +2084,11 @@ final class ApplicationSteps
 				+ (xServerAfterTheClick == null
 					? "not read, the tab was selected then"
 					: xServerAfterTheClick)
-				+ "\nThe X server after waiting:\n" + XServerScene.read(), stillAnother);
+				+ "\nThe X server after waiting:\n" + XServerScene.read()
+				+ "\nThe window manager's state of the dialog, read before the click"
+				+ (unmanaged == null ? "" : " and after the repair") + ":\n"
+				+ managementBeforeTheClick + "\nRepairs in this JVM: " + WindowManagement.repairs(),
+				stillAnother);
 		}
 	}
 
