@@ -14,3 +14,4 @@ gradle/dependency-analysis.gradle
 gradle/sbom.gradle
 gradle/vault-limits.gradle
 gradle/installer-screenshots.gradle
+gradle/application-screenshots.gradle

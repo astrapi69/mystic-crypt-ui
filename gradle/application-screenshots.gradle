@@ -1,0 +1,56 @@
+// The application screenshots: a picture of the application's main window, its settings dialog and its edit-entry
+// dialog in every look it offers, taken in a run started by hand (.github/workflows/application-screenshots.yml), so a
+// change to the window's layout can be judged by looking at it. The test is src/e2eTest .../ApplicationScreenshotsUiTest:
+// it starts the development build through the end-to-end harness in a throwaway home, with a vault made for the run,
+// once per look, and photographs each window with java.awt.Robot.
+//
+// Being a Test task, it gets its own Xvfb with a window manager from the own-display plugin, like every test task
+// (lessons-learned.md). The class carries the tag application-screenshots, which keeps it out of the end-to-end suites
+// (gradle/testing.gradle); this task is the only one that runs it:
+//   ./gradlew applicationScreenshotTest --rerun
+//   ./gradlew applicationScreenshotTest --rerun -PapplicationScreenshotsLanguage=deu -PapplicationScreenshotsLook="FlatLaf Dark"
+// -PapplicationScreenshotsLanguage is eng (the default) or deu: the JVM's locale, which decides the language of the
+// application. -PapplicationScreenshotsLook is 'all' (the default) or one look by its name, as the settings dialog
+// lists it. The pictures, <language>-<look>-NN-<window>.png, and report.txt are written to
+// build/application-screenshots/.
+tasks.register('applicationScreenshotTest', Test) {
+    description = 'Starts the application once per look and takes a screenshot of its main window, settings dialog ' +
+        'and edit-entry dialog'
+    group = 'verification'
+    useJUnitPlatform {
+        includeTags 'application-screenshots'
+    }
+    testClassesDirs = sourceSets.e2eTest.output.classesDirs
+    classpath = sourceSets.e2eTest.runtimeClasspath
+    filter {
+        includeTestsMatching 'io.github.astrapi69.mystic.crypt.ui.ApplicationScreenshotsUiTest'
+        failOnNoMatchingTests = true
+    }
+    def language = providers.gradleProperty('applicationScreenshotsLanguage').getOrElse('eng')
+    def look = providers.gradleProperty('applicationScreenshotsLook').getOrElse('all')
+    def screenshots = layout.buildDirectory.dir('application-screenshots')
+    inputs.property('applicationScreenshotsLanguage', language)
+    inputs.property('applicationScreenshotsLook', look)
+    // the plugins' zips, as the end-to-end suites declare them: the application loads those that are built
+    inputs.files(fileTree('plugins') { include '*/build/plugin-dist/*.zip' })
+        .withPropertyName('pluginZips').withNormalizer(ClasspathNormalizer)
+    outputs.dir(screenshots).withPropertyName('screenshots')
+    forkEvery = 1
+    systemProperty 'mystic.crypt.ui.screenshots.language', language
+    systemProperty 'mystic.crypt.ui.screenshots.look', look
+    systemProperty 'mystic.crypt.ui.screenshots.out', screenshots.get().asFile.absolutePath
+    doFirst {
+        if (!['eng', 'deu'].contains(language)) {
+            throw new GradleException("applicationScreenshotTest: the language is '${language}', it is eng or deu")
+        }
+        // every test task sets the JVM's locale to en-US (gradle/test-jvms.gradle); the language of the run is
+        // the one the application takes from the JVM
+        systemProperty 'user.language', language == 'deu' ? 'de' : 'en'
+        systemProperty 'user.country', language == 'deu' ? 'DE' : 'US'
+        delete screenshots
+    }
+    // thirteen looks at most, each a start of the application, a sign-in and three windows
+    timeout = java.time.Duration.ofMinutes(40)
+    testLogging { events 'started', 'failed' }
+    doLast { logger.lifecycle('applicationScreenshotTest: executed in this build') }
+}
