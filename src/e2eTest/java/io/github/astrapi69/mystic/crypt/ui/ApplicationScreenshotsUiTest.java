@@ -177,13 +177,13 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 		JTable table = frame.table().target();
 		report.add(look + ": icon column "
 			+ GuiActionRunner.execute(() -> table.getColumnModel().getColumn(0).getWidth())
-			+ " px wide, rows " + GuiActionRunner.execute(table::getRowHeight) + " px high");
+			+ " px wide, rows " + GuiActionRunner.execute(() -> table.getRowHeight()) + " px high");
 		photograph(out, language, look, "01-main", frame.target());
 
 		Set<Window> before = showingWindows();
 		JMenuItem settingsItem = robot.finder().findByName(MenuId.SETTINGS.propertiesKey(),
 			JMenuItem.class, false);
-		GuiActionRunner.execute(settingsItem::doClick);
+		GuiActionRunner.execute(() -> settingsItem.doClick());
 		Dialog settingsDialog = awaitNewDialog(before);
 		photograph(out, language, look, "02-settings", settingsDialog);
 		new DialogFixture(robot, settingsDialog).button("btnCloseSettings").click();
@@ -193,10 +193,10 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 		openEditDialog(application, table);
 		Dialog editDialog = awaitNewDialog(before);
 		String editTitle = Messages.getString("dialog.edit.crypt.entry.title", "Edit Crypt Entry");
-		assertEquals(editTitle, GuiActionRunner.execute(editDialog::getTitle),
+		assertEquals(editTitle, GuiActionRunner.execute(() -> editDialog.getTitle()),
 			"the dialog that opened is not the edit dialog");
 		photograph(out, language, look, "03-edit-entry", editDialog);
-		GuiActionRunner.execute(editDialog::dispose);
+		GuiActionRunner.execute(() -> editDialog.dispose());
 		awaitGone(editDialog);
 	}
 
@@ -290,7 +290,7 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 			@Override
 			public boolean test()
 			{
-				return !GuiActionRunner.execute(dialog::isShowing);
+				return !GuiActionRunner.execute(() -> dialog.isShowing());
 			}
 		}, 10000);
 	}
