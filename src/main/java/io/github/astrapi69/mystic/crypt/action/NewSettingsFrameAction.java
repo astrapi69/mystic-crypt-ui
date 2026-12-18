@@ -70,7 +70,7 @@ public class NewSettingsFrameAction extends AbstractAction
 	 */
 	public static String dialogTitle()
 	{
-		return "Settings";
+		return Messages.getString("settings.dialog.title", "Settings");
 	}
 
 	/**

@@ -31,6 +31,7 @@ import javax.swing.*;
 
 import org.pf4j.PluginManager;
 
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.lock.PublicAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
 
@@ -55,7 +56,8 @@ public class SettingsPanel extends JPanel
 
 		JTabbedPane tabbedPane = new JTabbedPane();
 		tabbedPane.setName("tabSettings");
-		tabbedPane.addTab("Plugins", new PluginsSettingsPanel(pluginManager, onPluginsChanged));
+		tabbedPane.addTab(Messages.getString("settings.tab.plugins", "Plugins"),
+			new PluginsSettingsPanel(pluginManager, onPluginsChanged));
 		// Installing and enabling a plugin loads code into the running process, right away and
 		// without a restart - so it is not something the application offers while no vault is
 		// open. The whole tab, not its buttons: a list of installed plugins without them is worth
@@ -66,13 +68,15 @@ public class SettingsPanel extends JPanel
 		tabbedPane.setEnabledAt(0, PublicAccess.isOffered(signedIn, false));
 		if (!signedIn)
 		{
-			tabbedPane.setToolTipTextAt(0,
-				"Sign in first: installing or enabling a plugin runs its code in this application");
+			tabbedPane.setToolTipTextAt(0, Messages.getString(
+				"settings.tab.plugins.sign.in.tooltip",
+				"Sign in first: installing or enabling a plugin runs its code in this application"));
 		}
-		tabbedPane.addTab("Plugin settings",
+		tabbedPane.addTab(Messages.getString("settings.tab.plugin.settings", "Plugin settings"),
 			new PluginSettingsPanel(configurationDirectory, PluginSettingsPanel
 				.usable(pluginManager.getExtensions(PluginSettingsContribution.class))));
-		tabbedPane.addTab("General", new GeneralSettingsPanel(settings));
+		tabbedPane.addTab(Messages.getString("settings.tab.general", "General"),
+			new GeneralSettingsPanel(settings));
 		add(tabbedPane, BorderLayout.CENTER);
 	}
 

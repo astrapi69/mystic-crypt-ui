@@ -66,7 +66,8 @@ public class GeneralSettingsPanel extends JPanel
 	private final JMComboBox<FrameMode, EnumComboBoxModel<FrameMode>> cmbViewMode = new JMComboBox<>(
 		new EnumComboBoxModel<>(FrameMode.class));
 
-	private final JMCheckBox chkTooltipsEnabled = new JMCheckBox("Show tooltips");
+	private final JMCheckBox chkTooltipsEnabled = new JMCheckBox(
+		Messages.getString("settings.general.checkbox.tooltips", "Show tooltips"));
 
 	/**
 	 * The idle timeout in minutes, 0 meaning off. A spinner rather than a free text field so a
@@ -148,22 +149,27 @@ public class GeneralSettingsPanel extends JPanel
 			e -> applyTooltipsEnabled(GeneralSettingsPanel.this.settings.isTooltipsEnabled()));
 
 		JPanel form = new JPanel(new GridLayout(0, 2, 8, 6));
-		form.add(new JLabel("Look and feel:"));
+		form.add(new JLabel(
+			Messages.getString("settings.general.label.look.and.feel", "Look and feel:")));
 		form.add(cmbLookAndFeel);
-		form.add(new JLabel("View:"));
+		form.add(new JLabel(Messages.getString("settings.general.label.view", "View:")));
 		form.add(cmbViewMode);
-		form.add(new JLabel("Tooltips:"));
+		form.add(new JLabel(Messages.getString("settings.general.label.tooltips", "Tooltips:")));
 		form.add(chkTooltipsEnabled);
-		form.add(new JLabel("Save when locking:"));
+		form.add(new JLabel(
+			Messages.getString("settings.general.label.save.on.lock", "Save when locking:")));
 		form.add(chkSaveWhenLocking);
 		form.add(new JLabel(
 			Messages.getString("settings.general.remember.key.files", "Remember key files:")));
 		form.add(chkRememberKeyFiles);
-		form.add(new JLabel("Lock after idle minutes (0 = off):"));
+		form.add(new JLabel(Messages.getString("settings.general.label.auto.lock",
+			"Lock after idle minutes (0 = off):")));
 		form.add(spnAutoLockMinutes);
-		form.add(new JLabel("Close a locked database after minutes (0 = off):"));
+		form.add(new JLabel(Messages.getString("settings.general.label.close.locked",
+			"Close a locked database after minutes (0 = off):")));
 		form.add(spnCloseLockedMinutes);
-		form.add(new JLabel("Clear a copied password after seconds (0 = off):"));
+		form.add(new JLabel(Messages.getString("settings.general.label.clipboard.clear",
+			"Clear a copied password after seconds (0 = off):")));
 		form.add(spnClipboardClearSeconds);
 		add(form, BorderLayout.NORTH);
 	}
