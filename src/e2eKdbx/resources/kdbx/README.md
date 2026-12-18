@@ -219,3 +219,60 @@ from KeePassXC and does not assume it.
 ```
 sha256  85508e33cc291b1b916d93cab9b6b8de8de395dcada4d3dcab93a1ac19451386
 ```
+
+# An entry whose older versions carry an attachment, written by KeePassXC
+
+`keepassxc-2.7.10-kdbx31-history-attachment.kdbx`, used by
+`AnOlderVersionWithAnAttachmentIsImportedUiTest`.
+
+## The password is `fixture`, and it is test material
+
+Written on purpose, like the first fixture. The entry is invented.
+
+## Why this file exists
+
+KeePassJava2 3.1.0 attaches only the groups and entries of the tree to the database; the entries
+inside an entry's `<History>` keep no database, and reading an attachment of such a version threw a
+`NullPointerException`. The import said "Import failed" for any file in which an older version of an
+entry had an attachment. No fixture before this one had a history version with an attachment (the
+history of `keepassxc-2.7.10-kdbx4.kdbx` has none).
+
+## How it was made
+
+KeePassXC 2.7.10, on the command line, on 2026-12-17, the database password `fixture` on standard
+input (the entry's password, invented, on standard input as well):
+
+```
+keepassxc-cli db-create -p history.kdbx
+keepassxc-cli add -p -u history-user --url https://history.example history.kdbx "Entry with history"
+keepassxc-cli attachment-import history.kdbx "Entry with history" invoice.txt invoice.txt
+keepassxc-cli edit -t "Entry with history, renamed" history.kdbx "Entry with history"
+keepassxc-cli edit --url https://history.example/v2 history.kdbx "Entry with history, renamed"
+```
+
+`invoice.txt` holds the 20 bytes `invoice, 2026-12-17` and a line break. Each change of the entry
+makes KeePassXC keep the state before it as a history version, so the attachment import and the two
+edits leave three.
+
+## What it is, measured
+
+`keepassxc-cli export --format xml`, read with a script, run before the file was placed here:
+
+```
+entry "Entry with history, renamed": Binary invoice.txt
+  history version 0: title "Entry with history", no Binary
+  history version 1: title "Entry with history", Binary invoice.txt
+  history version 2: title "Entry with history, renamed", Binary invoice.txt
+```
+
+`keepassxc-cli attachment-export ... --stdout` returns `invoice, 2026-12-17`. The file header reads
+version **3.1** (`xxd`: `0100 0300` after the signatures), not 4: `keepassxc-cli db-create` has no
+choice of format and no command-line edit upgrades it (see above). The defect does not depend on the
+format, the history entries are read the same way in both.
+
+## Checksum
+
+```
+sha256  513dcc1562ca7b9b6a199ad122800f1ea5fbe390be9510ba4369cd3775718e15
+```
+1934 bytes.
