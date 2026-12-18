@@ -24,8 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.awt.Component;
@@ -54,15 +54,19 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
  * Dark and Darcula. The renderer of the swing-renderer library returns {@code Color.blue} and
  * {@code Color.black} from two methods that know nothing of the look.
  * <p>
- * This class PINS that behaviour and prints the contrast ratio it gives in each look (WCAG 2.1,
- * success criterion 1.4.3, relative luminance as defined there); the fix turns the assertion into
- * the property, a ratio of at least 4.5:1.
+ * The property: the text of a selected and of an unselected node has a contrast ratio of at least
+ * 4.5:1 against the background it is painted on (WCAG 2.1, success criterion 1.4.3, relative
+ * luminance as defined there, https://www.w3.org/TR/WCAG21/#contrast-minimum). Before the fix the
+ * ratios were 1.46 to 2.32 in FlatLaf Dark, Darcula, Light, IntelliJ and Nimbus (run 50332129379).
  * <p>
  * A look is applied the way a user gets it: written into the settings of a throwaway home and
  * picked up by a fresh start of the application, one start per look.
  */
 class TreeLabelColoursUiTest extends AbstractUiTest
 {
+
+	/** WCAG 2.1, success criterion 1.4.3: the minimum contrast of normal text */
+	private static final double MINIMUM_CONTRAST = 4.5;
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
@@ -79,9 +83,10 @@ class TreeLabelColoursUiTest extends AbstractUiTest
 			.toList();
 	}
 
-	@ParameterizedTest(name = "in the look {0} the tree draws its labels in fixed colours (today)")
+	@ParameterizedTest(name = "in the look {0} the tree labels are readable")
 	@MethodSource("looks")
-	void theTreeLabels_areDrawnInFixedColours_inEveryLook(final String look) throws Exception
+	void theTreeLabels_haveAContrastOfAtLeastFourAndAHalf_inEveryLook(final String look)
+		throws Exception
 	{
 		File configurationDirectory = new File(tempHome, ".config/mystic-crypt-ui");
 		MysticCryptSettings settings = MysticCryptSettings.load(configurationDirectory);
@@ -106,10 +111,12 @@ class TreeLabelColoursUiTest extends AbstractUiTest
 			+ describe(plainText, plainBackground));
 
 		assertNotNull(selectedBackground, "no selection background found in " + look);
-		assertEquals(Color.blue, selectedText,
-			"today the selected node is drawn in blue in " + look + " (active: " + active + ")");
-		assertEquals(Color.black, plainText,
-			"today the other nodes are drawn in black in " + look + " (active: " + active + ")");
+		double selectedRatio = contrastRatio(selectedText, selectedBackground);
+		double plainRatio = contrastRatio(plainText, plainBackground);
+		assertTrue(selectedRatio >= MINIMUM_CONTRAST, "in the look " + look + " (active: " + active
+			+ ") the selected node's text has a contrast of " + selectedRatio + ":1");
+		assertTrue(plainRatio >= MINIMUM_CONTRAST, "in the look " + look + " (active: " + active
+			+ ") the other nodes' text has a contrast of " + plainRatio + ":1");
 	}
 
 	/** The text and background colours of the first node, selected and not selected */
