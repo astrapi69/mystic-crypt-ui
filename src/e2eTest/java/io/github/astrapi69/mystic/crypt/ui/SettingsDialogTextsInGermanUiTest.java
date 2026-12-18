@@ -105,7 +105,7 @@ class SettingsDialogTextsInGermanUiTest
 	@Test
 	void theDialogTitle_isShownInGerman()
 	{
-		assertEquals("Settings", NewSettingsFrameAction.dialogTitle());
+		assertEquals("Einstellungen", NewSettingsFrameAction.dialogTitle());
 	}
 
 	@Test
@@ -113,7 +113,7 @@ class SettingsDialogTextsInGermanUiTest
 	{
 		JTabbedPane tabs = (JTabbedPane)panel(directory).getComponent(0);
 
-		assertEquals(List.of("Plugins", "Plugin settings", "General"),
+		assertEquals(List.of("Plugins", "Plugin-Einstellungen", "Allgemein"),
 			List.of(tabs.getTitleAt(0), tabs.getTitleAt(1), tabs.getTitleAt(2)));
 	}
 
@@ -124,11 +124,13 @@ class SettingsDialogTextsInGermanUiTest
 			"btnDisablePlugin", "btnInstallPlugin", "btnOpenPluginsFolder", "btnRefreshPlugins",
 			"btnApplyPluginSettings", "btnResetPluginSettings", "chkTooltipsEnabled");
 
-		assertEquals(Map.of("btnEnablePlugin", "Enable", "btnDisablePlugin", "Disable",
-			"btnInstallPlugin", "Install from Zip...", "btnOpenPluginsFolder",
-			"Open plugins folder", "btnRefreshPlugins", "Refresh", "btnApplyPluginSettings",
-			"Apply", "btnResetPluginSettings", "Reset to defaults", "chkTooltipsEnabled",
-			"Show tooltips"), texts);
+		assertEquals(
+			Map.of("btnEnablePlugin", "Aktivieren", "btnDisablePlugin", "Deaktivieren",
+				"btnInstallPlugin", "Aus Zip installieren...", "btnOpenPluginsFolder",
+				"Plugin-Ordner öffnen", "btnRefreshPlugins", "Aktualisieren",
+				"btnApplyPluginSettings", "Übernehmen", "btnResetPluginSettings",
+				"Auf Standardwerte zurücksetzen", "chkTooltipsEnabled", "Tooltips anzeigen"),
+			texts);
 	}
 
 	@Test
@@ -146,7 +148,7 @@ class SettingsDialogTextsInGermanUiTest
 			}
 		}
 
-		assertEquals(List.of("Plugin", "Version", "State", "setting", "value"), headers);
+		assertEquals(List.of("Plugin", "Version", "Status", "Einstellung", "Wert"), headers);
 	}
 
 	@Test
@@ -162,9 +164,11 @@ class SettingsDialogTextsInGermanUiTest
 			}
 		}
 
-		assertEquals(List.of("Look and feel:", "View:", "Tooltips:", "Save when locking:",
-			"Remember key files:", "Lock after idle minutes (0 = off):",
-			"Close a locked database after minutes (0 = off):",
-			"Clear a copied password after seconds (0 = off):"), labels);
+		assertEquals(
+			List.of("Erscheinungsbild:", "Ansicht:", "Tooltips:", "Beim Sperren speichern:",
+				"Schlüsseldatei merken:", "Nach Leerlauf-Minuten sperren (0 = aus):",
+				"Gesperrte Datenbank nach Minuten schließen (0 = aus):",
+				"Kopiertes Passwort nach Sekunden löschen (0 = aus):"),
+			labels);
 	}
 }
