@@ -103,6 +103,9 @@ class EntryTableIconColumnFitsUiTest extends AbstractUiTest
 		int headerWidth = measured[2];
 
 		String active = GuiActionRunner.execute(() -> UIManager.getLookAndFeel().getName());
+		System.out.println("MEASURED icon column, look " + look + " (active: " + active + "): "
+			+ columnWidth + " px wide, widest icon cell " + widestIconCell + " px, header "
+			+ headerWidth + " px");
 		assertTrue(widestIconCell > 0, "no icon cell was measured in " + look);
 		assertTrue(columnWidth >= widestIconCell,
 			"in the look " + look + " (active: " + active + ") the icon column is " + columnWidth
