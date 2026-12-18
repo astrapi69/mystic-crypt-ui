@@ -115,7 +115,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		cmbIcon = newIconChooser();
 
 		cbxExpirable = new JMCheckBox();
-		txtExpires = new CalendarPanel(new DatePicker());
+		txtExpires = new CalendarPanel(new DatePicker(CalendarLookColours.newSettings()));
 
 		lblCreated = new JLabel();
 		lblLastAccessed = new JLabel();

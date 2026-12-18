@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.io.File;
@@ -58,10 +59,12 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
  * {@code CalendarPanel}, whose areas have colours of their own ({@code DateArea}), fixed at
  * {@code new Color(240, 240, 240)} and white and not taken from the look.
  * <p>
- * This class PINS that behaviour: the calendar's background is the library's own grey whatever the
- * look. It prints the contrast ratios of the calendar's text and background pairs (WCAG 2.1,
- * success criterion 1.4.3) and the colour of the dialog around it; the fix turns the assertion into
- * the property that the calendar's background is the dialog's.
+ * The property: the calendar's background is the dialog's, and the text of each area of the
+ * calendar has a contrast ratio of at least 4.5:1 against its background (WCAG 2.1, success
+ * criterion 1.4.3, relative luminance as defined there,
+ * https://www.w3.org/TR/WCAG21/#contrast-minimum). Before the fix the calendar was {@code f0f0f0}
+ * in every look, against a dialog of {@code 3c3f41} in FlatLaf Dark and Darcula (run 50332470739);
+ * its own pairs were 10.89:1 or better.
  * <p>
  * A look is applied the way a user gets it: written into the settings of a throwaway home and
  * picked up by a fresh start of the application, one start per look.
@@ -69,10 +72,13 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 class EntryCalendarFollowsLookUiTest extends AbstractUiTest
 {
 
+	private static final String[] PAIR_NAMES = { "normal dates", "weekdays", "month and year",
+			"today", "clear", "navigation buttons" };
+
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
-	/** The grey LGoodDatePicker gives the calendar panel in every look */
-	private static final Color LIBRARY_GREY = new Color(240, 240, 240);
+	/** WCAG 2.1, success criterion 1.4.3: the minimum contrast of normal text */
+	private static final double MINIMUM_CONTRAST = 4.5;
 
 	/**
 	 * The names of the looks the application offers except GTK+, in which the sign-in's OK button
@@ -87,9 +93,9 @@ class EntryCalendarFollowsLookUiTest extends AbstractUiTest
 			.toList();
 	}
 
-	@ParameterizedTest(name = "in the look {0} the calendar of Expires keeps the library's grey (today)")
+	@ParameterizedTest(name = "in the look {0} the calendar of Expires has the dialog's background and readable text")
 	@MethodSource("looks")
-	void theCalendar_keepsTheLibrariesGrey_inEveryLook(final String look) throws Exception
+	void theCalendar_followsTheLook_inEveryLook(final String look) throws Exception
 	{
 		File configurationDirectory = new File(tempHome, ".config/mystic-crypt-ui");
 		MysticCryptSettings settings = MysticCryptSettings.load(configurationDirectory);
@@ -108,39 +114,51 @@ class EntryCalendarFollowsLookUiTest extends AbstractUiTest
 		CalendarPanel calendar = dialog.robot().finder().findByType(dialog.target(),
 			CalendarPanel.class, true);
 		String[] measured = new String[1];
-		Color[] colours = GuiActionRunner.execute(() -> measure(calendar, measured));
+		double[] ratios = new double[6];
+		Color[] colours = GuiActionRunner.execute(() -> measure(calendar, measured, ratios));
 		String active = GuiActionRunner.execute(() -> UIManager.getLookAndFeel().getName());
 		System.out.println(
 			"MEASURED calendar, look " + look + " (active: " + active + "): calendar background "
 				+ hex(colours[0]) + ", dialog background " + hex(colours[1]) + ", " + measured[0]);
 		dialog.button(JButtonMatcher.withText("Cancel")).click();
 
-		assertEquals(LIBRARY_GREY, colours[0], "today the calendar's background is the library's"
-			+ " grey in " + look + " (active: " + active + ")");
+		assertEquals(colours[1], colours[0], "the calendar's background is not the dialog's in "
+			+ look + " (active: " + active + ")");
+		for (int pair = 0; pair < ratios.length; pair++)
+		{
+			assertTrue(ratios[pair] >= MINIMUM_CONTRAST,
+				"in the look " + look + " (active: " + active + ") the calendar's pair "
+					+ PAIR_NAMES[pair] + " has a contrast of " + ratios[pair] + ":1");
+		}
 	}
 
 	/** The calendar's and its surrounding's background, and the contrast of the text pairs */
-	private static Color[] measure(final CalendarPanel calendar, final String[] pairs)
+	private static Color[] measure(final CalendarPanel calendar, final String[] pairs,
+		final double[] ratios)
 	{
 		DatePickerSettings pickerSettings = calendar.getSettings();
-		pairs[0] = "normal dates "
-			+ ratio(pickerSettings.getColor(DateArea.CalendarTextNormalDates),
-				pickerSettings.getColor(DateArea.CalendarBackgroundNormalDates))
-			+ ", weekdays "
-			+ ratio(pickerSettings.getColor(DateArea.CalendarTextWeekdays),
-				pickerSettings.getColorBackgroundWeekdayLabels())
-			+ ", month and year "
-			+ ratio(pickerSettings.getColor(DateArea.TextMonthAndYearMenuLabels),
-				pickerSettings.getColor(DateArea.BackgroundMonthAndYearMenuLabels))
-			+ ", today "
-			+ ratio(pickerSettings.getColor(DateArea.TextTodayLabel),
-				pickerSettings.getColor(DateArea.BackgroundTodayLabel))
-			+ ", clear "
-			+ ratio(pickerSettings.getColor(DateArea.TextClearLabel),
-				pickerSettings.getColor(DateArea.BackgroundClearLabel))
-			+ ", navigation buttons "
-			+ ratio(pickerSettings.getColor(DateArea.TextMonthAndYearNavigationButtons),
-				pickerSettings.getColor(DateArea.BackgroundMonthAndYearNavigationButtons));
+		Color[][] colourPairs = {
+				{ pickerSettings.getColor(DateArea.CalendarTextNormalDates),
+						pickerSettings.getColor(DateArea.CalendarBackgroundNormalDates) },
+				{ pickerSettings.getColor(DateArea.CalendarTextWeekdays),
+						pickerSettings.getColorBackgroundWeekdayLabels() },
+				{ pickerSettings.getColor(DateArea.TextMonthAndYearMenuLabels),
+						pickerSettings.getColor(DateArea.BackgroundMonthAndYearMenuLabels) },
+				{ pickerSettings.getColor(DateArea.TextTodayLabel),
+						pickerSettings.getColor(DateArea.BackgroundTodayLabel) },
+				{ pickerSettings.getColor(DateArea.TextClearLabel),
+						pickerSettings.getColor(DateArea.BackgroundClearLabel) },
+				{ pickerSettings.getColor(DateArea.TextMonthAndYearNavigationButtons),
+						pickerSettings
+							.getColor(DateArea.BackgroundMonthAndYearNavigationButtons) } };
+		StringBuilder described = new StringBuilder();
+		for (int pair = 0; pair < colourPairs.length; pair++)
+		{
+			ratios[pair] = contrastRatio(colourPairs[pair][0], colourPairs[pair][1]);
+			described.append(pair == 0 ? "" : ", ").append(PAIR_NAMES[pair]).append(' ')
+				.append(ratio(colourPairs[pair][0], colourPairs[pair][1]));
+		}
+		pairs[0] = described.toString();
 		return new Color[] { calendar.getBackground(), calendar.getParent().getBackground() };
 	}
 
