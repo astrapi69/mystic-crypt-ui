@@ -110,6 +110,14 @@ class PublicMenuInventoryUiTest extends AbstractUiTest
 	private static final Set<String> ALLOWED_ONLY_WHILE_LOCKED = Set.of("Unlock workspace...");
 
 	/**
+	 * What the state without a vault may offer beyond the public list: the File menu's "New
+	 * Database...", the way to a first vault. It is state-dependent like the toolbar button - while
+	 * a vault is locked it is refused (#270) - so it is allowed here only and the locked test fails
+	 * if it is offered there
+	 */
+	private static final Set<String> ALLOWED_ONLY_WITHOUT_A_VAULT = Set.of("New Database...");
+
+	/**
 	 * "FlatLaf Light" is public and still not in the list above: it is the theme the application
 	 * starts with, and a theme item greys itself out while it is the active one
 	 * (DesktopMenu.newFlatLafMenuItem overrides isEnabled). That is deliberate behaviour of the
@@ -145,8 +153,12 @@ class PublicMenuInventoryUiTest extends AbstractUiTest
 			GuiActionRunner.execute(
 				() -> !MysticCryptApplicationFrame.getInstance().getModelObject().isSignedIn()),
 			"precondition: this is the state without a vault");
-		assertOffersNothingUnlisted(enabled, ALLOWED_PUBLIC_TEXTS);
+		Set<String> allowedWithoutAVault = new LinkedHashSet<>(ALLOWED_PUBLIC_TEXTS);
+		allowedWithoutAVault.addAll(ALLOWED_ONLY_WITHOUT_A_VAULT);
+		assertOffersNothingUnlisted(enabled, allowedWithoutAVault);
 		assertToolbarOffersNothingUnlisted();
+		assertTrue(enabled.containsAll(ALLOWED_ONLY_WITHOUT_A_VAULT),
+			"the way to a first vault is offered in the File menu as it is on the toolbar");
 		assertTrue(enabled.contains("Verify Checksum"),
 			"the tool this whole issue was raised for has to be reachable without a vault, or the "
 				+ "list is right and useless");

@@ -67,6 +67,7 @@ import io.github.astrapi69.mystic.crypt.action.EndApplicationAction;
 import io.github.astrapi69.mystic.crypt.action.ExportKeePassDatabaseAction;
 import io.github.astrapi69.mystic.crypt.action.ImportKeePassDatabaseAction;
 import io.github.astrapi69.mystic.crypt.action.LockWorkspaceAction;
+import io.github.astrapi69.mystic.crypt.action.NewApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.action.NewSettingsFrameAction;
 import io.github.astrapi69.mystic.crypt.action.OpenDatabaseTreeFrameAction;
 import io.github.astrapi69.mystic.crypt.action.OpenExistingDatabaseAction;
@@ -188,6 +189,17 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		final JMenu fileMenu = MenuItemInfo.builder().text("File")
 			.name(BaseMenuId.FILE.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('F')).build()
 			.toJMenu();
+		// New Database: the same action as the toolbar button, so both ways behave alike - the file
+		// chooser, the question before an existing file is replaced and the refusal while a vault
+		// is open all live in the action
+		JMenuItem newDatabaseMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.NEW_DATABASE_KEY, "New Database..."))
+			.name(MenuId.NEW_DATABASE.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('N'))
+			.keyStrokeInfo(
+				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("ctrl pressed N")))
+			.actionListener(new NewApplicationFileAction("New Database")).build().toJMenuItem();
+		fileMenu.add(newDatabaseMenuItem);
+
 		// Open Database
 
 		// the way INTO a vault: pick a database file and sign in. Separate from the entry below,
