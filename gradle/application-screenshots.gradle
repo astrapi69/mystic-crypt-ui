@@ -29,6 +29,7 @@ tasks.register('applicationScreenshotTest', Test) {
     def language = providers.gradleProperty('applicationScreenshotsLanguage').getOrElse('eng')
     def look = providers.gradleProperty('applicationScreenshotsLook').getOrElse('all')
     def screenshots = layout.buildDirectory.dir('application-screenshots')
+    def screenshotsDirectory = screenshots.get().asFile
     inputs.property('applicationScreenshotsLanguage', language)
     inputs.property('applicationScreenshotsLook', look)
     // the plugins' zips, as the end-to-end suites declare them: the application loads those that are built
@@ -38,7 +39,7 @@ tasks.register('applicationScreenshotTest', Test) {
     forkEvery = 1
     systemProperty 'mystic.crypt.ui.screenshots.language', language
     systemProperty 'mystic.crypt.ui.screenshots.look', look
-    systemProperty 'mystic.crypt.ui.screenshots.out', screenshots.get().asFile.absolutePath
+    systemProperty 'mystic.crypt.ui.screenshots.out', screenshotsDirectory.absolutePath
     doFirst {
         if (!['eng', 'deu'].contains(language)) {
             throw new GradleException("applicationScreenshotTest: the language is '${language}', it is eng or deu")
@@ -47,7 +48,7 @@ tasks.register('applicationScreenshotTest', Test) {
         // the one the application takes from the JVM
         systemProperty 'user.language', language == 'deu' ? 'de' : 'en'
         systemProperty 'user.country', language == 'deu' ? 'DE' : 'US'
-        delete screenshots
+        screenshotsDirectory.deleteDir()
     }
     // thirteen looks at most, each a start of the application, a sign-in and three windows
     timeout = java.time.Duration.ofMinutes(40)
