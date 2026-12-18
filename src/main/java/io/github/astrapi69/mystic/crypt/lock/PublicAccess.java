@@ -72,6 +72,10 @@ public final class PublicAccess
 		BaseMenuId.FILE.propertiesKey(), BaseMenuId.HELP.propertiesKey(),
 		MenuId.VIEW.propertiesKey(), MenuId.PLUGINS.propertiesKey(),
 
+		// the window of the application is no vault: maximize, minimize and restore it
+		MenuId.VIEW_WINDOW.propertiesKey(), MenuId.VIEW_WINDOW_MAXIMIZE.propertiesKey(),
+		MenuId.VIEW_WINDOW_MINIMIZE.propertiesKey(), MenuId.VIEW_WINDOW_RESTORE.propertiesKey(),
+
 		// the way back INTO a vault, which is what #266 was about: pick a database file and sign
 		// in. Without it, cancelling the sign-in left Exit and a restart as the only moves.
 		//
