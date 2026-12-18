@@ -50,6 +50,7 @@ import java.util.stream.Collectors;
 import javax.imageio.ImageIO;
 import javax.swing.JMenuItem;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.plaf.metal.MetalLookAndFeel;
 
@@ -171,6 +172,7 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		String active = GuiActionRunner.execute(() -> UIManager.getLookAndFeel().getName());
 		report.add(look + ": the application started in the look " + active);
+		System.out.println("[screenshots] " + look + ": started in " + active);
 		FrameFixture frame = application.showMainFrame();
 		application.selectTreeRowByName(frame, "Banking");
 		application.selectEntryRowByTitle(frame, BANK_ENTRIES[0][0]);
@@ -183,7 +185,9 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 		Set<Window> before = showingWindows();
 		JMenuItem settingsItem = robot.finder().findByName(MenuId.SETTINGS.propertiesKey(),
 			JMenuItem.class, false);
-		GuiActionRunner.execute(() -> settingsItem.doClick());
+		// later: the dialog is modal, and a click that waited for it would wait for the dialog's
+		// answer
+		SwingUtilities.invokeLater(settingsItem::doClick);
 		Dialog settingsDialog = awaitNewDialog(before);
 		photograph(out, language, look, "02-settings", settingsDialog);
 		new DialogFixture(robot, settingsDialog).button("btnCloseSettings").click();
@@ -234,6 +238,7 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 		assertTrue(ImageIO.write(image, "png", file), "no PNG writer");
 		assertTrue(file.length() > 0, file + " is empty");
 		taken++;
+		System.out.println("[screenshots] took " + file.getName());
 		report.add(file.getName() + " " + bounds.width + "x" + bounds.height + " at " + bounds.x
 			+ "," + bounds.y);
 	}

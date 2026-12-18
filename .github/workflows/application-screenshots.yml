@@ -55,7 +55,7 @@ jobs:
   screenshots:
     name: screenshots
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       SCREENSHOT_LANGUAGE: ${{ inputs.language || 'eng' }}
       SCREENSHOT_LOOK: ${{ inputs.look || 'all' }}

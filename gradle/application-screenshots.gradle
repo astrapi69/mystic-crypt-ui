@@ -51,7 +51,7 @@ tasks.register('applicationScreenshotTest', Test) {
         screenshotsDirectory.deleteDir()
     }
     // thirteen looks at most, each a start of the application, a sign-in and three windows
-    timeout = java.time.Duration.ofMinutes(40)
+    timeout = java.time.Duration.ofMinutes(20)
     testLogging { events 'started', 'failed' }
     doLast { logger.lifecycle('applicationScreenshotTest: executed in this build') }
 }
