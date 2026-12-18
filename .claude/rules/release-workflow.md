@@ -267,7 +267,8 @@ Prompt triggers: "release new version", "new release".
      application menu and the icon, which Xvfb cannot show), TC-0183 (the start through the
      installer's menu entry) and one case with his real data: he opens his real database of the previous
      release with the installed candidate, saves it and reopens it (the real-data half of TC-0152 and
-     TC-0170; the maintainer's decision of 2026-12-16, since no run can write such a database). They are the cases of `docs/manual-tests/testplan-mystic-crypt-ui.md` that name
+     TC-0170; the maintainer's decision of 2026-12-16, since no run can write such a database). They are the cases of the test plan
+     (`docs/manual-tests/testplan-mystic-crypt-ui.md` and the topic files it lists) that name
      themselves manual only for the release candidate. The tag waits for his go after this hand test
      (#948).
 6. **Tag + push**: `make without-slot TARGET=tag-release` (the target starts Gradle, so outside
