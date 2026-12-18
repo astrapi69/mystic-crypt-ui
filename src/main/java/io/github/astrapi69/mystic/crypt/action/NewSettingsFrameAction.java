@@ -64,6 +64,16 @@ public class NewSettingsFrameAction extends AbstractAction
 	}
 
 	/**
+	 * The title of the settings dialog
+	 *
+	 * @return the title
+	 */
+	public static String dialogTitle()
+	{
+		return "Settings";
+	}
+
+	/**
 	 * {@inheritDoc}
 	 */
 	@Override
@@ -81,7 +91,7 @@ public class NewSettingsFrameAction extends AbstractAction
 			frame::refreshPluginsMenu, frame.getConfigurationDirectory(),
 			frame.getModelObject().isSignedIn());
 
-		JDialog dialog = new JDialog(frame, "Settings", true);
+		JDialog dialog = new JDialog(frame, dialogTitle(), true);
 		dialog.setName("dlgSettings");
 		dialog.getContentPane().add(settingsPanel, BorderLayout.CENTER);
 
