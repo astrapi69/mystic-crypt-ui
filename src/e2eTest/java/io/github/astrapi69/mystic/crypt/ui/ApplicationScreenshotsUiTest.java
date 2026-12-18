@@ -93,13 +93,15 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * window manager's frame and whatever lies on top, which painting the component into an image would
  * leave out. The run fails when a look cannot be applied, a window does not appear, a picture is
  * blank, or fewer pictures were taken than looks times windows.
+ * <p>
+ * The tag keeps this class out of the end-to-end runs. It is written as a literal on its own line
+ * because gradle/testing.gradle finds the class by exactly that line and declares it without a
+ * result there; a constant in its place hid the class from that search, and the end-to-end run
+ * failed it as a class that left no result (run 50329134425).
  */
-@Tag(ApplicationScreenshotsUiTest.TAG)
+@Tag("application-screenshots")
 class ApplicationScreenshotsUiTest extends AbstractUiTest
 {
-
-	/** The tag that keeps this class out of the end-to-end runs, see gradle/testing.gradle */
-	static final String TAG = "application-screenshots";
 
 	private static final String PROPERTY = "mystic.crypt.ui.screenshots.";
 
