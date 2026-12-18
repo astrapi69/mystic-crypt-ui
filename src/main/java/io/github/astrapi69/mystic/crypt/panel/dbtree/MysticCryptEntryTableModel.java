@@ -28,6 +28,7 @@ import java.util.List;
 
 import javax.swing.Icon;
 
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.swing.table.model.BaseTableModel;
 import io.github.astrapi69.swing.table.model.TableColumnsModel;
 import io.github.astrapi69.swing.table.model.thread.ThreadsTableModel;
@@ -35,10 +36,28 @@ import io.github.astrapi69.swing.table.model.thread.ThreadsTableModel;
 public class MysticCryptEntryTableModel extends BaseTableModel<MysticCryptEntryModelBean>
 {
 
+	/** The bundle key of the header of the icon column. */
+	public static final String ICON_COLUMN_KEY = "entry.table.column.icon";
+
+	/** The bundle key of the header of the title column. */
+	public static final String TITLE_COLUMN_KEY = "entry.table.column.title";
+
+	/** The bundle key of the header of the username column. */
+	public static final String USERNAME_COLUMN_KEY = "entry.table.column.username";
+
+	/** The bundle key of the header of the url column. */
+	public static final String URL_COLUMN_KEY = "entry.table.column.url";
+
+	private static String columnName(final String key, final String defaultValue)
+	{
+		return Messages.getString(key, defaultValue);
+	}
+
 	public MysticCryptEntryTableModel()
 	{ //@formatter:off
 		this(TableColumnsModel.builder().columnNames(
-			new String[] { "", "Title", "Username", "Url" })
+			new String[] { columnName(ICON_COLUMN_KEY, "Icon"), columnName(TITLE_COLUMN_KEY, "Title"),
+				columnName(USERNAME_COLUMN_KEY, "Username"), columnName(URL_COLUMN_KEY, "URL") })
 			.canEdit(new boolean[] { false, false, false, false })
 			.columnClasses(new Class<?>[] { Icon.class, String.class, String.class, String.class })
 			.build());

@@ -267,6 +267,7 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = getModelObject()
 			.getRoot();
 		getTblTreeEntryTable().setModel(newTableModel(root));
+		EntryTableColumnWidths.applyTo(getTblTreeEntryTable());
 		tree.addTreeSelectionListener(event -> onTreeSelectionChanged());
 		onInitializeKeyboardShortcuts();
 	}
