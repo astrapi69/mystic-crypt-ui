@@ -343,7 +343,7 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 	{
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = BaseTreeNode
 			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(1L)
-			.value(element("root", List.of())).leaf(false).build();
+			.value(element("root", List.of())).displayValue("root").leaf(false).build();
 		root.addChild(group(2L, "Banking", BANK_ENTRIES, root));
 		root.addChild(group(3L, "Mail", MAIL_ENTRIES, root));
 		return ApplicationModelBean.builder().rootTreeAsMap(BaseTreeNodeTransformer.toKeyMap(root))
@@ -364,7 +364,8 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 				.keePassIconIndex(Integer.valueOf(entry[1])).build());
 		}
 		return BaseTreeNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-			.id(id).value(element(name, content)).parent(parent).leaf(false).build();
+			.id(id).value(element(name, content)).parent(parent).displayValue(name).leaf(false)
+			.build();
 	}
 
 	private static GenericTreeElement<List<MysticCryptEntryModelBean>> element(final String name,
