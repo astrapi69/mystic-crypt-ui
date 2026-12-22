@@ -18,7 +18,7 @@ import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
-from start_launcher_test import ADD_OPENS, DOC, INSTALL_XML, UNSAFE_FLAG, write_executable
+from start_launcher_test import ADD_OPENS, DOC, INSTALL_XML, JAVA_BUILDS, UNSAFE_FLAG, write_executable
 
 MYSTIC_CRYPT_BAT = DOC / "mystic-crypt.bat"
 CLI_CLASS = "io.github.astrapi69.mystic.crypt.cli.MysticCryptCli"
@@ -174,6 +174,18 @@ class CliLauncherTest(unittest.TestCase):
         self.path_java("25.0.1")
         self.run_starter("--help")
         self.assertEqual([self.expected_run("installer", "--help")], self.runs())
+
+    def test_each_java_build_runs_the_command_without_a_word_about_its_base64_decoder(self):
+        self.notifiers()
+        for version in JAVA_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.run_starter("--help")
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual([self.expected_run("installer", "--help")], self.runs())
+                self.assertNotIn("CVE-2026-114938", completed.stderr)
+                self.assertEqual([], self.dialogs())
 
     def test_the_path_java_is_used_when_the_installers_is_too_old(self):
         self.installer_java("21.0.5")

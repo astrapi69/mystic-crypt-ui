@@ -24,6 +24,8 @@ import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
+from start_launcher_test import JAVA_BUILDS
+
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "src" / "main" / "resources" / "doc"
 FIND_JAVA_SH = DOC / "find-java.sh"
@@ -311,6 +313,20 @@ class JavaSearchTest(WindowsLauncherCase):
                     self.path_java("26")
                     self.assertEqual(0, self.run_starter(starter).returncode)
                     self.assertTrue(self.started_with(starter).startswith("run path "), self.calls())
+
+    def test_each_java_build_starts_without_a_word_about_its_base64_decoder(self):
+        self.dialog()
+        for starter, program in (("start.bat", "javaw"), ("mystic-crypt.bat", "java")):
+            for version in JAVA_BUILDS:
+                with self.subTest(starter=starter, version=version):
+                    self.log.unlink(missing_ok=True)
+                    self.installer_java(version)
+                    completed = self.run_starter(starter)
+                    self.assertEqual(0, completed.returncode, completed.err)
+                    self.started_with(starter)
+                    self.assertEqual([f"run installer {program}"],
+                                     [" ".join(call.split()[:3]) for call in self.calls()])
+                    self.assertNotIn("CVE-2026-114938", completed.err)
 
     def test_the_version_reads_from_every_form_java_prints(self):
         accepted = {"25": True, "25.0.1": True, "25-ea": True, "26": True, "24.0.2": False,

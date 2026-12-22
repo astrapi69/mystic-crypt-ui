@@ -32,6 +32,11 @@ INSTALL_XML = ROOT / "src" / "main" / "izpack" / "install.xml"
 ADD_OPENS = "--add-opens java.base/java.time=ALL-UNNAMED"
 UNSAFE_FLAG = "--sun-misc-unsafe-memory-access=allow"
 
+# Java builds on both sides of 25.0.5.1, the first Java 25 whose Base64 decoder has the fix of CVE-2026-114938,
+# in the forms java -version prints, and a later major
+JAVA_BUILDS = ("25", "25-ea", "25.0.4", "25.0.5", "25.0.5.1", "25.0.5.2", "25.0.6", "26")
+NOTIFIERS = ("zenity", "notify-send")
+
 JAVA_STUB = """#!/bin/bash
 if [ "$1" = "-version" ]; then
   echo 'Picked up JAVA_TOOL_OPTIONS: -Dstub=true' >&2
@@ -171,6 +176,19 @@ class StartLauncherTest(unittest.TestCase):
         completed = self.start()
         self.assertEqual(0, completed.returncode, completed.stderr)
         self.assertTrue(self.calls()[0].startswith("run path "), self.calls())
+
+    def test_each_java_build_starts_the_application_without_a_word_about_its_base64_decoder(self):
+        self.notifiers(*NOTIFIERS)
+        for version in JAVA_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.start()
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual(1, len([call for call in self.calls() if call.startswith("run installer ")]),
+                                 self.calls())
+                self.assertNotIn("CVE-2026-114938", completed.stderr)
+                self.assertEqual([], [call for call in self.calls() if call.startswith(NOTIFIERS)])
 
     def test_the_path_java_25_is_used_when_the_installers_java_is_too_old(self):
         self.installer_java("21.0.5")
