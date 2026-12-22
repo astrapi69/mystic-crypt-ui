@@ -77,7 +77,6 @@ import io.github.astrapi69.swing.menu.factory.JPopupMenuFactory;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.label.LabelModel;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
-import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTreeNodeCellRenderer;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
 import io.github.astrapi69.swing.tree.extension.JTreeExtensions;
@@ -126,7 +125,7 @@ public class SecretKeyTreeWithContentPanel
 	{
 		JTree tree = super.newTree();
 		tree.setCellRenderer(
-			new NewGenericBaseTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
+			new LookAwareTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
 		// the root is what the whole database hangs off, not something the user put there: there
 		// can only ever be one of it, it cannot be renamed away, moved or deleted, and showing it
 		// only makes every real node look like it sits one level too deep. Hidden, the nodes the
