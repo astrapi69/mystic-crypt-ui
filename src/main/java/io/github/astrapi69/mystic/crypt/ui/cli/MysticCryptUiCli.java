@@ -28,13 +28,11 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.pf4j.DefaultPluginManager;
 import org.pf4j.PluginManager;
 
@@ -42,6 +40,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
+import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import picocli.CommandLine;
 
 /**
@@ -126,10 +125,7 @@ public final class MysticCryptUiCli
 	 */
 	public static int execute(final String... args)
 	{
-		if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null)
-		{
-			Security.addProvider(new BouncyCastleProvider());
-		}
+		SecurityProviderSupport.ensureBouncyCastle();
 		configureCliLogging();
 		Path pluginsDirectory = pluginsDirectory();
 		if (!Files.exists(pluginsDirectory))

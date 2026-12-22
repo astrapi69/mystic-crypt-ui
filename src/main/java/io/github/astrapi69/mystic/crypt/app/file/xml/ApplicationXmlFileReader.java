@@ -31,7 +31,6 @@ import java.io.ObjectStreamException;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
-import java.security.Security;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
@@ -42,8 +41,6 @@ import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
 import javax.crypto.IllegalBlockSizeException;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-
 import io.github.astrapi69.crypt.api.algorithm.AesAlgorithm;
 import io.github.astrapi69.crypt.api.algorithm.Algorithm;
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
@@ -53,12 +50,12 @@ import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.file.read.ReadFileExtensions;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.algorithm.MysticSymmetricAlgorithm;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyGenericDecryptor;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.PasswordType;
+import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import io.github.astrapi69.mystic.crypt.pw.PasswordStringDecryptor;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import lombok.NonNull;
@@ -194,11 +191,7 @@ public class ApplicationXmlFileReader
 	{
 		ApplicationModelBean applicationModelBean;
 		File applicationFile = FileFactory.newFileQuietly(modelObject.getApplicationFileInfo());
-		if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null)
-		{
-			Security
-				.addProvider(MysticCryptApplicationFrame.getInstance().getBouncyCastleProvider());
-		}
+		SecurityProviderSupport.ensureBouncyCastle();
 		try
 		{
 			PrivateKey privateKey;
