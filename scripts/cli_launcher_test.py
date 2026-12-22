@@ -18,7 +18,8 @@ import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
-from start_launcher_test import ADD_OPENS, DOC, INSTALL_XML, UNSAFE_FLAG, write_executable
+from start_launcher_test import (ADD_OPENS, BASE64_FLAG, CURRENT_BUILDS, DOC, INSTALL_XML, OUTDATED_BUILDS,
+                                 UNSAFE_FLAG, write_executable)
 
 MYSTIC_CRYPT_BAT = DOC / "mystic-crypt.bat"
 CLI_CLASS = "io.github.astrapi69.mystic.crypt.cli.MysticCryptCli"
@@ -140,7 +141,7 @@ class CliLauncherTest(unittest.TestCase):
 
     def flags(self):
         """The JVM flags of find-java.sh as the stub records them, one bracket per argument"""
-        return " ".join(f"[{argument}]" for argument in f"{ADD_OPENS} {UNSAFE_FLAG}".split())
+        return " ".join(f"[{argument}]" for argument in f"{ADD_OPENS} {UNSAFE_FLAG} {BASE64_FLAG}".split())
 
     def expected_run(self, java, *arguments):
         return (f"run {java} {self.flags()} [-jar] [{self.install}/mystic-crypt-ui.jar] [--cli] "
@@ -174,6 +175,33 @@ class CliLauncherTest(unittest.TestCase):
         self.path_java("25.0.1")
         self.run_starter("--help")
         self.assertEqual([self.expected_run("installer", "--help")], self.runs())
+
+    def test_a_java_25_older_than_25_0_5_1_runs_the_command_with_a_warning_on_standard_error(self):
+        self.notifiers()
+        for version in OUTDATED_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.run_starter("--help")
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual([self.expected_run("installer", "--help")], self.runs())
+                for named in ("mystic-crypt", "CVE-2026-114938", "25.0.5.1", f"Java {version} ",
+                              str(self.work / "installer-jdk" / "bin" / "java")):
+                    self.assertIn(named, completed.stderr)
+                self.assertEqual("", completed.stdout)
+                self.assertEqual([], self.dialogs())
+
+    def test_a_current_java_runs_the_command_without_a_warning(self):
+        self.notifiers()
+        for version in CURRENT_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.run_starter("--help")
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual([self.expected_run("installer", "--help")], self.runs())
+                self.assertEqual("", completed.stderr)
+                self.assertEqual([], self.dialogs())
 
     def test_the_path_java_is_used_when_the_installers_is_too_old(self):
         self.installer_java("21.0.5")
@@ -262,10 +290,10 @@ class CliLauncherFilesTest(unittest.TestCase):
         command = [line for line in MYSTIC_CRYPT_BAT.read_text().splitlines()
                    if line.lstrip().startswith("java ")]
         self.assertEqual(1, len(command), command)
-        self.assertIn(ADD_OPENS, command[0])
-        self.assertIn(UNSAFE_FLAG, command[0])
-        self.assertLess(command[0].index(ADD_OPENS), command[0].index("-jar"))
-        self.assertLess(command[0].index(UNSAFE_FLAG), command[0].index("-jar"))
+        for flag in (ADD_OPENS, UNSAFE_FLAG, BASE64_FLAG):
+            with self.subTest(flag=flag):
+                self.assertIn(flag, command[0])
+                self.assertLess(command[0].index(flag), command[0].index("-jar"))
 
     def test_the_windows_starter_takes_the_command_line_path_of_the_application(self):
         command = [line for line in MYSTIC_CRYPT_BAT.read_text().splitlines()
@@ -285,9 +313,11 @@ class CliLauncherFilesTest(unittest.TestCase):
                 self.assertNotIn("MINIMUM_JAVA=", text)
                 self.assertNotIn("java_major()", text)
                 self.assertNotIn("--add-opens", text)
+                self.assertNotIn("25.0.5.1", text)
         search = (DOC / "find-java.sh").read_text()
         self.assertIn("MINIMUM_JAVA=25", search)
         self.assertIn(ADD_OPENS, search)
+        self.assertIn(BASE64_FLAG, search)
 
     def test_the_required_pack_installs_the_search_beside_the_starters(self):
         root = ElementTree.parse(INSTALL_XML).getroot()

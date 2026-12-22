@@ -45,6 +45,11 @@ requires a 25 version or later of the Java platform"*. Check with `java -version
 install a JDK 25, for example `sdk install java 25-tem` with SDKMAN or your distribution's
 `openjdk-25-jdk` package.
 
+**Java 25.0.5.1 or later is recommended.** The Base64 decoder of Java 25 before 25.0.5.1 has the security hole
+CVE-2026-114938 (JDK-8393212). The application's starters (the desktop entry, `start.bat` and the `mystic-crypt`
+command) turn off the affected part of the decoder with `-XX:-UseBASE64Intrinsics` and warn when they find such a
+Java 25; a start with `java -jar` by hand gets neither, so add the flag there yourself or update Java.
+
 ## Install
 
 The [latest release](https://github.com/astrapi69/mystic-crypt-ui/releases/latest) ships an izpack
