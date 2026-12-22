@@ -45,11 +45,20 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 {
 
+	/**
+	 * The dialog is first let settle and made the active window, as the step that clicks a tab does
+	 * before its own check: read at once after the dialog opens, the check saw a window manager
+	 * that had not yet mapped or activated it (the nightly runs 50462869186 and 50601099514 of
+	 * 2026-12-19 and 2026-12-20, "no X window named 'Settings'" and "the window manager has no
+	 * active window").
+	 */
 	@Test
 	@DisplayName("a dialog the window manager manages is clicked without a repair (#962)")
 	void aManagedDialogNeedsNoRepair() throws Exception
 	{
 		DialogFixture settings = openSettings();
+		UiTestSpeed.awaitSettled(settings.target());
+		UiTestSpeed.activate(settings.target());
 		assertNull(WindowManagement.unmanagedReason("Settings"),
 			"the settings dialog is not managed by the window manager");
 		int before = WindowManagement.repairs();
