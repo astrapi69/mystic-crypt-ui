@@ -24,8 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -40,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.file.search.PathFinder;
+import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
@@ -48,7 +49,7 @@ import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
  * Reading a database belongs to the persistence layer, which the command line and the tests reach
  * without the application's window.
  * {@link ApplicationXmlFileReader#readApplicationFileWithPrivateKey} registers Bouncy Castle when
- * it is missing, and takes the provider from the window to do it.
+ * it is missing, through the library's guard and not through the window.
  * <p>
  * The provider is removed for the test and registered again after it: the unit tests share one JVM,
  * and the library classes that register it from their static initializers have run already.
@@ -69,9 +70,9 @@ class ReadingWithoutTheWindowTest
 	}
 
 	@Test
-	@DisplayName("a key-only database read without the window, while Bouncy Castle is not registered, fails on the missing window")
-	void aKeyOnlyDatabase_failsOnTheMissingWindow_whenBouncyCastleIsNotRegistered(
-		@TempDir File directory) throws Exception
+	@DisplayName("a key-only database read without the window, while Bouncy Castle is not registered, opens and registers it")
+	void aKeyOnlyDatabase_opensWithoutTheWindow_andRegistersBouncyCastle(@TempDir File directory)
+		throws Exception
 	{
 		File vault = new File(directory, "key-only.mcrdb");
 		Files.createFile(vault.toPath());
@@ -79,9 +80,12 @@ class ReadingWithoutTheWindowTest
 		assertNull(MysticCryptApplicationFrame.getInstance(), "this test runs without the window");
 		Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME);
 
-		assertThrows(NullPointerException.class,
-			() -> ApplicationXmlFileReader.readApplicationFileWithPrivateKey(keyOnly(vault)),
-			"today the reader asks the window, which is not there, for the provider");
+		ApplicationModelBean opened = ApplicationXmlFileReader
+			.readApplicationFileWithPrivateKey(keyOnly(vault));
+
+		assertNotNull(opened, "the database did not open without the window");
+		assertNotNull(Security.getProvider(BouncyCastleProvider.PROVIDER_NAME),
+			"the reader did not register the provider it reads with");
 	}
 
 	private static MasterPwFileModelBean keyOnly(final File vault)

@@ -31,13 +31,11 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
-import java.security.Security;
 import java.security.spec.InvalidKeySpecException;
 import java.util.logging.Level;
 
 import javax.swing.*;
 
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.pkcs.PKCSException;
 
@@ -51,6 +49,7 @@ import io.github.astrapi69.mystic.crypt.key.PrivateKeyHexDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PublicKeyHexEncryptor;
 import io.github.astrapi69.mystic.crypt.panel.privatekey.PrivateKeyModelBean;
 import io.github.astrapi69.mystic.crypt.panel.privatekey.PrivateKeyPanel;
+import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.swing.action.OpenFileAction;
 import io.github.astrapi69.swing.component.factory.JComponentFactory;
@@ -88,11 +87,7 @@ public class OpenPrivateKeyAction extends OpenFileAction
 	private PrivateKey getPrivateKey(final File file)
 	{
 		PrivateKey privateKey = null;
-		if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null)
-		{
-			Security
-				.addProvider(MysticCryptApplicationFrame.getInstance().getBouncyCastleProvider());
-		}
+		SecurityProviderSupport.ensureBouncyCastle();
 		try
 		{
 			if (!PrivateKeyReader.isPrivateKeyPasswordProtected(file))
