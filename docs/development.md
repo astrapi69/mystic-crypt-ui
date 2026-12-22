@@ -416,6 +416,34 @@ fails unless the start menu entry of the application, the uninstaller entry, the
 `windows` nothing of this runs. What it cannot show: the look of the ShortcutPanel page, which is not a page of the
 unattended run, and whether the console of `start.bat` stays in front.
 
+## Screenshots of the application
+
+To judge a change to the window's layout by looking at it (a column's width, a clipped icon, a text that does not fit,
+a colour that cannot be read on its background), a run in GitHub Actions takes a screenshot of the application's main
+window, its settings dialog and its edit-entry dialog in every look it offers. It runs only when started by hand:
+
+```bash
+gh workflow run application-screenshots.yml --ref <branch>
+gh workflow run application-screenshots.yml --ref <branch> -f language=deu -f look="FlatLaf Dark"
+```
+
+`applicationScreenshotTest` (`gradle/application-screenshots.gradle`) is a test task and gets its own Xvfb with a
+window manager like every other. Its test, `ApplicationScreenshotsUiTest` in `src/e2eTest`, is tagged
+`application-screenshots`, which every end-to-end suite leaves out (`gradle/testing.gradle`), so only this task runs it.
+It makes a vault without the window, two groups with eleven entries whose KeePass icons differ, and starts the
+development build once per look: the look is written into the settings of a throwaway home and picked up by a fresh
+start, which is what a user gets, not a look switched in a running window. In each start it selects a group and an
+entry and photographs the main window, then the settings dialog, then the edit-entry dialog, with `java.awt.Robot` on
+the screen bounds the window has once they have stopped moving (`UiTestSpeed.awaitSettled`): that is what the display
+shows, window manager frame included, which painting the component into an image would leave out.
+
+The input `language` (`eng` or `deu`) is the JVM's locale of the run and so the language of the application; `look` is
+`all`, the default, or the name of one look as the settings dialog lists it (the JDK's looks and FlatLaf's four). The
+artifact `application-screenshots` (kept 14 days) holds `<language>-<look>-NN-<window>.png` and `report.txt`, which
+lists the pictures with their sizes and, per look, the width of the entry table's icon column and the row height. The
+run fails when a look cannot be applied, a window does not appear, a picture is blank or under 100 pixels on a side,
+or fewer pictures were taken than looks times three.
+
 ## The SBOM of a release
 
 Every release carries `mystic-crypt-ui-<version>-sbom.cdx.json`, one CycloneDX document of what its installer ships

@@ -166,6 +166,17 @@ if (!inTheReleaseGate) {
     }
 }
 
+// The screenshots of the application are no test of it: their class is tagged and runs only in the task
+// applicationScreenshotTest of gradle/application-screenshots.gradle, so every end-to-end run leaves out its tag and
+// declares the class without a result, as above, with or without -PreleaseGate
+def screenshotTag = 'application-screenshots'
+def screenshotClasses = e2eSuiteSettings.values().collectMany { setName, limitMinutes ->
+    classesTagged(screenshotTag, sourceSets[setName].java)
+}.collectEntries { className ->
+    [(className): "tagged ${screenshotTag}, which runs only in applicationScreenshotTest, by hand".toString()]
+}
+ext.testClassesWithoutResult = (ext.has('testClassesWithoutResult') ? ext.testClassesWithoutResult : [:]) + screenshotClasses
+
 /** The names of the classes in these sources whose declaration carries the given JUnit tag */
 def classesTagged(String tag, SourceDirectorySet sources) {
     def classAnnotation = "@Tag(\"${tag}\")".toString()
@@ -191,6 +202,7 @@ e2eSuiteSettings.each { taskName, suiteSettings ->
             if (!inTheReleaseGate) {
                 excludeTags releaseGateTag
             }
+            excludeTags screenshotTag
         }
         testClassesDirs = sourceSets[setName].output.classesDirs
         classpath = sourceSets[setName].runtimeClasspath
