@@ -198,6 +198,34 @@ jobs:
         run: >-
           scripts/print-on-screen-reports.sh build/test-results/e2eTest
           build/test-results/e2eLockTest build/test-results/e2eKdbxTest
+      - name: Count the settings dialogs the window manager had to be repaired for (#962)
+        # WindowManagement writes one "[962 repair n]" line per repair to the test JVM's standard output, which the
+        # result XML keeps and the log does not show. The maintainer chose to repair and count (#962, 2026-12-18), so
+        # every run puts the count into its job summary, with the number of result files it read: no result file
+        # read is a failure, not a count of 0. SettingsDialogUnderTheWindowManagerUiTest withdraws the dialog on
+        # purpose and repairs it once in every run; its result file is left out, so the count is the window
+        # manager's own
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(build/test-results/e2eTest/TEST-*.xml build/test-results/e2eLockTest/TEST-*.xml
+            build/test-results/e2eKdbxTest/TEST-*.xml)
+          deliberate=build/test-results/e2eTest/TEST-io.github.astrapi69.mystic.crypt.ui.SettingsDialogUnderTheWindowManagerUiTest.xml
+          counted=()
+          for file in "${files[@]}"; do
+            if [ "$file" != "$deliberate" ]; then
+              counted+=("$file")
+            fi
+          done
+          if [ "${#counted[@]}" -eq 0 ]; then
+            echo "no result file of the three suites: nothing was read"
+            exit 1
+          fi
+          repairs="$({ grep -ohE '\[962 repair [0-9]+\]' "${counted[@]}" || true; } | wc -l)"
+          with_repair="$({ grep -lE '\[962 repair [0-9]+\]' "${counted[@]}" || true; } | wc -l)"
+          echo "#962 repairs before a settings tab click: $repairs, in $with_repair of ${#counted[@]} result files" \
+            "(SettingsDialogUnderTheWindowManagerUiTest, which repairs on purpose, not counted)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the test reports
         # always, not only on failure (#306): a green run whose evidence is discarded cannot be checked afterwards
         if: always()
