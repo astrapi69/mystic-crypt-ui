@@ -141,9 +141,13 @@ class WindowsLauncherCase(unittest.TestCase):
         self.dialog()
 
     def stub(self, directory, executables, label, version="25.0.1", exit_code=0, stdin_file=None):
+        """Every stub is the same program, which reads its version from stub.txt when it starts. So an executable that
+        is already there is kept: start.bat does not wait for javaw.exe, and Windows refuses to overwrite a program
+        that is still running, which the next case of a loop would otherwise do."""
         directory.mkdir(parents=True, exist_ok=True)
         for executable in executables:
-            shutil.copy(STUB_EXE, directory / executable)
+            if not (directory / executable).exists():
+                shutil.copy(STUB_EXE, directory / executable)
         lines = [f"label={label}", f"version={version}", f"exit={exit_code}"]
         if stdin_file is not None:
             lines.append(f"stdin={stdin_file}")
