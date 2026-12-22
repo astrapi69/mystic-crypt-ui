@@ -109,6 +109,18 @@ paths; the alias table is **frozen**, because nothing new is ever written in the
 path writes 9.0 only. XStream therefore stays a dependency for reading; #848 (the types that reader
 admits) applies to the legacy path and is wanted independently of 9.0.
 
+**The legacy reader reads into frozen copies, never into the live model** (the maintainer, 2026-12-22, on
+#866). Every type an old vault names gets a frozen copy: this repository's `ApplicationModelBean` and
+`MysticCryptEntryModelBean`, and the library types `TreeIdNode`, `GenericTreeElement`, `KeyValuePair`,
+`KeySetPair` and `FileContentInfo`. The reader maps each old qualified name to its copy through an XStream
+alias, and a converter turns the copies into the application's model. This extends the 2026-11-28
+decision for `KeyValuePair` and `KeySetPair` (section 3) to every type. It does two things:
+
+- The live model can leave the UI packages and change shape for what 9.0 carries (#1436).
+- A library that moves a class no longer reaches the legacy path. #624 was exactly that.
+
+The alias table's names stay frozen; only their targets change, from the live classes to the copies.
+
 **Before the first conversion of a vault, the previous file is kept as a backup and the user is told
 so** - in addition to the general save backup of #847, because this one crosses a format boundary the old
 release could still read.
