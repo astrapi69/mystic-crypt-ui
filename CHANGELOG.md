@@ -1,6 +1,21 @@
 ## Change log
 ----------------------
 
+Version 8.18.2
+-------------
+
+A patch release of 8.18.1 with one security fix: the starters turn off the part of the Base64 decoder of Java 25 that
+CVE-2026-114938 is about, and tell the user of a Java 25 older than 25.0.5.1 to update it (#1440). Nothing else changes;
+the libraries and the vault format are those of 8.18.1. Built with Temurin 25.0.5.1+2 (`.sdkmanrc`).
+
+SECURITY:
+- The starters protect against CVE-2026-114938, a security hole in the Base64 decoder of Java 25 before 25.0.5.1
+  (JDK-8393212). All four (`start.sh`, `mystic-crypt`, `start.bat`, `mystic-crypt.bat`) start Java with
+  `-XX:-UseBASE64Intrinsics`, which turns off the affected part of the decoder on every Java version. When the Java they
+  find is a Java 25 older than 25.0.5.1, they say so and name the version to update to, on standard error and, for the
+  desktop start, in a dialog, and start the application anyway. Update Java to 25.0.5.1 or newer: the application brings
+  no Java of its own, and the flag only applies when it is started through these starters.
+
 Version 8.18.1
 -------------
 
