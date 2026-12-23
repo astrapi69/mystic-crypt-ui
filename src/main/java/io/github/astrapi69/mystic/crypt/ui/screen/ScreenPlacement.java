@@ -36,6 +36,7 @@ import java.awt.PointerInfo;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.Window;
+import java.util.Map;
 
 /**
  * Puts a window on the screen the user is actually looking at.
@@ -193,6 +194,20 @@ public final class ScreenPlacement
 	 *            the window to place
 	 */
 	public static void centerOverOwner(final Window window)
+	{
+		centerOverOwner(window, System.getenv());
+	}
+
+	/**
+	 * {@link #centerOverOwner(Window)} in the given environment, so a test can give it another
+	 * desktop than the one it runs on
+	 *
+	 * @param window
+	 *            the window to place
+	 * @param environment
+	 *            the environment variables of the process
+	 */
+	static void centerOverOwner(final Window window, final Map<String, String> environment)
 	{
 		Window owner = window.getOwner();
 		if (owner != null && owner.isShowing())
