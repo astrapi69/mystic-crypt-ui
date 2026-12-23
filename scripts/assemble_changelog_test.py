@@ -12,8 +12,8 @@ from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 
-from assemble_changelog import (advisory_published, assemble, insert, parse_name,
-                                unmerged_fragments)
+from assemble_changelog import (advisory_published, assemble, dependency_bullets, insert,
+                                parse_name, subjects_since_last_tag, unmerged_fragments)
 
 ADVISORY = "GHSA-abcd-efgh-2345"
 
@@ -181,6 +181,145 @@ FIXED:
             insert("# Something else\n", "Version 8.15\n")
 
 
+class DependenciesTest(unittest.TestCase):
+    """The build(deps) subjects since the last tag become the section DEPENDENCIES; a pull request that
+    brought a fragment of its own is skipped, since its fragment already stands in its own section (#1123)."""
+
+    SUBJECTS = [
+        "build(deps): update dependency gradle to v9.9.4 (#1380)",
+        "fix(entry): refuse custom field names (#1369)",
+        "build(deps): update github actions (#1381)",
+        "build: own-display 1.1 gives the runners a display (#1365)",
+        "build(deps-dev): something else (#1382)",
+    ]
+
+    def test_only_build_deps_subjects_are_collected_in_the_order_given(self):
+        self.assertEqual(["- update dependency gradle to v9.9.4 (#1380)",
+                          "- update github actions (#1381)"],
+                         dependency_bullets(self.SUBJECTS, set()))
+
+    def test_a_pull_request_with_a_fragment_of_its_own_is_skipped(self):
+        self.assertEqual(["- update github actions (#1381)"],
+                         dependency_bullets(self.SUBJECTS, {"1380"}))
+
+    def test_every_pull_request_with_a_fragment_means_no_bullets(self):
+        self.assertEqual([], dependency_bullets(self.SUBJECTS, {"1380", "1381"}))
+
+    def test_a_release_without_such_commits_has_no_bullets(self):
+        self.assertEqual([], dependency_bullets(["fix(tree): a leaf (#1363)", "docs: a text (#1)"], set()))
+        self.assertEqual([], dependency_bullets([], set()))
+
+    def test_a_subject_without_a_number_is_read(self):
+        self.assertEqual(["- update dependency y to v3"],
+                         dependency_bullets(["build(deps): update dependency y to v3"], set()))
+
+    def test_a_breaking_build_deps_pull_request_without_a_fragment_is_refused(self):
+        """A breaking change is called out (release-workflow.md) and brings a fragment like every
+        breaking change: a build(deps)! subject without one is no plain bullet (#1123)."""
+        for subject in ("build(deps)!: update dependency x to v2 (#7)",
+                        "build(deps)!: update dependency x to v2"):
+            with self.subTest(subject):
+                with self.assertRaises(SystemExit) as refused:
+                    dependency_bullets(["build(deps): update dependency y to v3 (#6)", subject], set())
+                self.assertIn("breaking", str(refused.exception))
+                self.assertIn("fragment", str(refused.exception))
+
+    def test_a_breaking_build_deps_pull_request_with_a_fragment_is_skipped(self):
+        self.assertEqual([], dependency_bullets(["build(deps)!: update dependency x to v2 (#7)"], {"7"}))
+
+    def test_a_reverted_bump_is_dropped(self):
+        subjects = ["build(deps): update dependency gradle to v9.9.4 (#1380)",
+                    "build(deps): update github actions (#1381)",
+                    'Revert "build(deps): update dependency gradle to v9.9.4 (#1380)"']
+        self.assertEqual(["- update github actions (#1381)"], dependency_bullets(subjects, set()))
+
+    def test_a_squashed_revert_with_its_own_number_drops_the_bump_too(self):
+        subjects = ["build(deps): update dependency gradle to v9.9.4 (#1380)",
+                    'Revert "build(deps): update dependency gradle to v9.9.4 (#1380)" (#1390)']
+        self.assertEqual([], dependency_bullets(subjects, set()))
+
+    def test_a_revert_of_something_else_drops_nothing(self):
+        subjects = ["build(deps): update github actions (#1381)",
+                    'Revert "fix(entry): refuse custom field names (#1369)" (#1390)']
+        self.assertEqual(["- update github actions (#1381)"], dependency_bullets(subjects, set()))
+
+    def test_an_unpublished_advisory_id_in_a_dependency_subject_is_refused_without_repeating_it(self):
+        with self.assertRaises(SystemExit) as refused:
+            assemble("8.19", [], lambda advisory_id: False,
+                     [f"- update dependency x to v2 ({ADVISORY}) (#7)"])
+        self.assertIn("build(deps)", str(refused.exception))
+        self.assertIn("#7", str(refused.exception))
+        self.assertNotIn(ADVISORY.lower(), str(refused.exception).lower())
+
+    def test_a_published_advisory_id_in_a_dependency_subject_is_kept(self):
+        block = assemble("8.19", [], lambda advisory_id: True,
+                         [f"- update dependency x to v2 ({ADVISORY}) (#7)"])
+        self.assertIn(f"DEPENDENCIES:\n- update dependency x to v2 ({ADVISORY}) (#7)", block)
+
+    def test_the_same_subject_twice_gives_one_bullet(self):
+        subject = "build(deps): update github actions (#1381)"
+        self.assertEqual(["- update github actions (#1381)"], dependency_bullets([subject, subject], set()))
+
+    def test_the_section_comes_last_with_an_upper_case_heading(self):
+        with TemporaryDirectory() as directory:
+            fragments = [fragment(directory, "900.fixed.md", "- a save keeps its backup (#847)"),
+                         fragment(directory, "901.removed.md", "- the old export (#12)")]
+            block = assemble("8.19", fragments, dependencies=["- update github actions (#1381)"])
+        self.assertEqual("""Version 8.19
+-------------
+
+FIXED:
+- a save keeps its backup (#847)
+
+REMOVED:
+- the old export (#12)
+
+DEPENDENCIES:
+- update github actions (#1381)
+""", block)
+
+    def test_without_dependencies_the_block_has_no_such_section(self):
+        with TemporaryDirectory() as directory:
+            fragments = [fragment(directory, "900.fixed.md", "- a save keeps its backup (#847)")]
+            block = assemble("8.19", fragments, dependencies=[])
+        self.assertNotIn("DEPENDENCIES", block)
+        self.assertEqual("Version 8.19\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n", block)
+
+    def test_the_subjects_are_those_of_the_commits_no_release_tag_reaches_oldest_first(self):
+        calls = []
+
+        def run(command, **options):
+            calls.append(command)
+            if command[:3] == ["git", "tag", "--list"]:
+                return CompletedProcess(command, 0, "RELEASE-8.17\nRELEASE-8.18\nRELEASE-8.17.1\n", "")
+            return CompletedProcess(command, 0, "build(deps): one (#1)\nbuild(deps): two (#2)\n", "")
+
+        self.assertEqual(["build(deps): one (#1)", "build(deps): two (#2)"],
+                         subjects_since_last_tag(run=run))
+        self.assertIn("RELEASE-*", calls[0])
+        log = calls[1]
+        self.assertIn("--reverse", log)
+        self.assertEqual(["HEAD", "--not", "RELEASE-8.17", "RELEASE-8.18", "RELEASE-8.17.1"],
+                         log[log.index("HEAD"):log.index("HEAD") + 5])
+
+    def test_no_release_tag_is_refused_and_not_read_as_no_changes(self):
+        for name, answer in (("none listed", CompletedProcess([], 0, "", "")),
+                             ("git failing", CompletedProcess([], 128, "", "fatal: not a git repository\n"))):
+            with self.subTest(name):
+                with self.assertRaises(SystemExit) as refused:
+                    subjects_since_last_tag(run=lambda command, **options: answer)
+                self.assertIn("release tag", str(refused.exception))
+
+    def test_a_failing_git_log_is_refused(self):
+        def run(command, **options):
+            if command[:3] == ["git", "tag", "--list"]:
+                return CompletedProcess(command, 0, "RELEASE-8.18\n", "")
+            return CompletedProcess(command, 128, "", "fatal: bad revision\n")
+
+        with self.assertRaises(SystemExit):
+            subjects_since_last_tag(run=run)
+
+
 class AdvisoryPublishedTest(unittest.TestCase):
 
     def test_which_advisories_count_as_published(self):
@@ -234,12 +373,24 @@ class CommandLineTest(unittest.TestCase):
         (repository / "changelog.d" / "README.md").write_text("# Changelog fragments\n", encoding="utf-8")
         self.fragment = repository / "changelog.d" / "900.fixed.md"
         self.fragment.write_text(FRAGMENT, encoding="utf-8")
+        self.repository = repository
+        self.git("init", "-q")
+        self.commit("chore: start")
+        self.git("tag", "RELEASE-8.14")
         stub_directory = self.root / "bin"
         stub_directory.mkdir()
         gh = stub_directory / "gh"
         gh.write_text(STUB_GH, encoding="utf-8")
         gh.chmod(0o755)
         self.environment = dict(os.environ, PATH=f"{stub_directory}{os.pathsep}{os.environ['PATH']}")
+
+    def git(self, *arguments):
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", *arguments],
+                       cwd=self.repository, check=True, capture_output=True, text=True)
+
+    def commit(self, subject):
+        self.git("commit", "-q", "--allow-empty", "-m", subject)
 
     def run_script(self, *arguments):
         return subprocess.run([sys.executable, str(self.script), *arguments], env=self.environment,
@@ -322,6 +473,102 @@ class CommandLineTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assert_written_as(version)
                 self.assertIn(f"CHANGELOG.md carries Version {version} from 1 fragment(s)", result.stdout)
+
+    def test_the_dependency_commits_since_the_tag_become_a_section_without_the_ones_with_a_fragment(self):
+        self.commit("build(deps): update dependency gradle to v9.9.4 (#1380)")
+        self.commit("fix(entry): refuse custom field names (#1369)")
+        self.commit("build(deps): bump a library, with a fragment of its own (#900)")
+
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Version 8.15\n-------------\n\nFIXED:\n- a save keeps its backup (#847)\n\n"
+                      "DEPENDENCIES:\n- update dependency gradle to v9.9.4 (#1380)\n", result.stdout)
+        self.assertNotIn("bump a library", result.stdout)
+        self.assert_nothing_changed()
+
+    def test_a_commit_before_the_tag_is_not_collected(self):
+        self.commit("build(deps): an old update (#1000)")
+        self.git("tag", "RELEASE-8.14.1")
+
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("DEPENDENCIES", result.stdout)
+
+    def test_a_release_without_dependency_commits_has_no_such_section(self):
+        self.commit("fix(entry): refuse custom field names (#1369)")
+
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("DEPENDENCIES", result.stdout)
+
+    def test_write_puts_the_section_into_the_changelog(self):
+        self.commit("build(deps): update github actions (#1381)")
+
+        result = self.run_script("8.15", "--write")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("from 1 fragment(s) and 1 dependency update(s)", result.stdout)
+        self.assertIn("FIXED:\n- a save keeps its backup (#847)\n\nDEPENDENCIES:\n- update github actions (#1381)\n"
+                      "\nVersion 8.14\n", self.changelog.read_text(encoding="utf-8"))
+
+    def test_a_release_of_dependency_updates_alone_is_assembled(self):
+        self.fragment.unlink()
+        self.commit("build(deps): update github actions (#1381)")
+
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Version 8.15\n-------------\n\nDEPENDENCIES:\n- update github actions (#1381)\n", result.stdout)
+
+    def test_a_repository_without_a_release_tag_is_refused_and_changes_no_file(self):
+        self.git("tag", "-d", "RELEASE-8.14")
+
+        result = self.run_script("8.15", "--write")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("release tag", result.stdout + result.stderr)
+        self.assert_nothing_changed()
+
+    def test_a_hotfix_tagged_on_a_side_branch_and_merged_after_the_next_release_is_not_listed_twice(self):
+        main = "master"
+        self.git("branch", "-m", main)
+        self.git("checkout", "-q", "-b", "hotfix", "RELEASE-8.14")
+        self.commit("build(deps): hotfix bump (#1500)")
+        self.git("tag", "RELEASE-8.14.1")
+        self.git("checkout", "-q", main)
+        self.commit("chore: something between (#1499)")
+        self.commit("build(deps): bump in 8.15 (#1501)")
+        self.git("tag", "RELEASE-8.15")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge branch hotfix", "hotfix")
+        self.commit("build(deps): bump after 8.15 (#1502)")
+
+        result = self.run_script("8.16")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("DEPENDENCIES:\n- bump after 8.15 (#1502)\n", result.stdout)
+        self.assertNotIn("#1500", result.stdout)
+        self.assertNotIn("#1501", result.stdout)
+
+    def test_a_breaking_build_deps_commit_without_a_fragment_is_refused_and_changes_no_file(self):
+        self.commit("build(deps)!: update dependency x to v2 (#1600)")
+
+        result = self.run_script("8.15", "--write")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("breaking", result.stdout + result.stderr)
+        self.assert_nothing_changed()
+
+    def test_a_reverted_bump_is_not_listed(self):
+        self.commit("build(deps): update dependency gradle to v9.9.4 (#1380)")
+        self.commit('Revert "build(deps): update dependency gradle to v9.9.4 (#1380)" (#1390)')
+
+        result = self.run_script("8.15")
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("DEPENDENCIES", result.stdout)
 
 
 if __name__ == "__main__":

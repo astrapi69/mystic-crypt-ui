@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Window;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -102,14 +103,14 @@ class LethenonChainFileOf88UiTest extends AbstractUiTest
 			.execute(() -> String.valueOf(question.target().getMessage()));
 		assertTrue(asked.contains("written-by-8.8.lethenon.legacy"), asked);
 		assertTrue(asked.contains("8.9 and earlier cannot read written-by-8.8.lethenon"), asked);
-		question.buttonWithText("Cancel").click();
+		answer(question, "Cancel");
 		awaitResult(tool, "nothing was done");
 
 		assertArrayEquals(writtenBy88, Files.readAllBytes(chainFile),
 			"declined: the file stays as it was");
 		assertFalse(Files.exists(legacy), "declined: nothing was converted");
 
-		verifyAndAwaitTheQuestion(tool).buttonWithText("Convert").click();
+		answer(verifyAndAwaitTheQuestion(tool), "Convert");
 		awaitResult(tool, "accepted");
 
 		String blocks = GuiActionRunner.execute(() -> tool.textBox("txtBlocks").target().getText());
@@ -138,6 +139,21 @@ class LethenonChainFileOf88UiTest extends AbstractUiTest
 			HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),
 			"the fixture is the file its README describes");
 		return bytes;
+	}
+
+	/**
+	 * Clicks one of the question's buttons once its dialog stands still and is the active window,
+	 * as the step that clicks a settings tab does (#962). In the nightly run 50462869186 of
+	 * 2026-12-19 the click on "Cancel" was lost: the dialog "Convert the chain file?" was still
+	 * showing when the wait for the result line ran out.
+	 */
+	private static void answer(final JOptionPaneFixture question, final String button)
+	{
+		Window dialog = GuiActionRunner
+			.execute(() -> SwingUtilities.getWindowAncestor(question.target()));
+		UiTestSpeed.awaitSettled(dialog);
+		UiTestSpeed.activate(dialog);
+		question.buttonWithText(button).click();
 	}
 
 	private JOptionPaneFixture verifyAndAwaitTheQuestion(final JInternalFrameFixture tool)

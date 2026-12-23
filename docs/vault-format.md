@@ -38,7 +38,7 @@ dialog's model, not from the bytes. A key-file database therefore does not carry
 and reading it through the password-only path will not yield the XML.
 
 This is the format of 8.x. From 9.0 the XML inside the envelope gives way to a versioned container, whose
-bytes are laid out in [the 9.0 container](vault-container-9.0.md); nothing of it is built yet (#865).
+bytes are laid out in [the 9.0 container](vault-container-9.0.md); its reader and writer are built and not yet wired into the application (#865, #866).
 
 ## MCRDB2: the byte layout
 

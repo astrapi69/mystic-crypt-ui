@@ -39,6 +39,7 @@ import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxHistory;
 import org.linguafranca.pwdb.kdbx.jackson.model.Times;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.EntryText;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -134,6 +135,7 @@ public final class KeePassEntryConverter
 	public static KdbxEntry toJacksonEntry(final KdbxDatabase database,
 		final MysticCryptEntryModelBean bean)
 	{
+		requireFieldNamesThatOverwriteNothing(bean);
 		KdbxEntry entry = database.newEntry();
 		// the KeePass library takes Strings for every property, so this boundary is where an
 		// entry's text becomes one; the entry's own fields stay characters (#294)
@@ -186,6 +188,55 @@ public final class KeePassEntryConverter
 	}
 
 	/**
+	 * Refuses an entry whose custom properties or attachments would overwrite another field in the
+	 * file: the library keeps one value per name, and a property named like a standard one replaced
+	 * it, so a vault that holds such a name is not exported before it loses a value silently
+	 * (astrapi69/mystic-crypt-ui#865)
+	 *
+	 * @throws EntryFieldNameCollisionException
+	 *             when a property has an empty or a standard name or a name another property has,
+	 *             or two attachments have one name
+	 */
+	private static void requireFieldNamesThatOverwriteNothing(final MysticCryptEntryModelBean bean)
+	{
+		Set<String> propertyNames = new LinkedHashSet<>();
+		if (bean.getProperties() != null)
+		{
+			for (KeyValuePair<String, String> property : bean.getProperties())
+			{
+				String name = property.getKey();
+				EntryFieldNames.problemOf(name, propertyNames).ifPresent(problem -> {
+					throw collisionOf(bean, name, EntryFieldNameCollisionException.Kind.PROPERTY,
+						problem);
+				});
+				propertyNames.add(name);
+			}
+		}
+		Set<String> attachmentNames = new LinkedHashSet<>();
+		if (bean.getResources() != null)
+		{
+			for (FileContentInfo resource : bean.getResources())
+			{
+				if (!attachmentNames.add(resource.getName()))
+				{
+					throw collisionOf(bean, resource.getName(),
+						EntryFieldNameCollisionException.Kind.ATTACHMENT,
+						EntryFieldNames.Problem.DUPLICATE);
+				}
+			}
+		}
+	}
+
+	private static EntryFieldNameCollisionException collisionOf(
+		final MysticCryptEntryModelBean bean, final String fieldName,
+		final EntryFieldNameCollisionException.Kind kind, final EntryFieldNames.Problem problem)
+	{
+		String title = bean.getTitle() == null ? "" : new String(bean.getTitle());
+		return new EntryFieldNameCollisionException(title, bean.getPath(), fieldName, kind,
+			problem);
+	}
+
+	/**
 	 * User name, URL or notes as the vault has always carried them: null when the file does not set
 	 * the field. Jackson reads an unset standard field as an empty string where the Simple reader
 	 * read null, and every vault that exists holds null there (#384, decided by the maintainer)
@@ -195,6 +246,10 @@ public final class KeePassEntryConverter
 		return value == null || value.isEmpty() ? null : value.toCharArray();
 	}
 
+	/**
+	 * The history versions of an entry, converted. The library does not attach them to the database
+	 * on load, so each is attached first, until jorabin/KeePassJava2#121 is fixed
+	 */
 	private static List<MysticCryptEntryModelBean> historyOf(final KdbxEntry entry)
 	{
 		KdbxHistory history = KeePassLibraryFields.getHistory(entry);
@@ -205,6 +260,7 @@ public final class KeePassEntryConverter
 		List<MysticCryptEntryModelBean> versions = new ArrayList<>();
 		for (KdbxEntry version : history.getEntry())
 		{
+			KeePassLibraryFields.attachToDatabase(version, entry.getDatabase());
 			versions.add(toEntryModelBean(version));
 		}
 		return versions;
@@ -261,9 +317,13 @@ public final class KeePassEntryConverter
 
 	private static OffsetDateTime expiryTimeOf(final MysticCryptEntryModelBean bean)
 	{
-		if (bean.getPreciseExpiryTime() != null)
+		OffsetDateTime preciseExpiryTime = bean.getPreciseExpiryTime();
+		if (preciseExpiryTime != null && (bean.getExpires() == null || preciseExpiryTime
+			.withOffsetSameInstant(ZoneOffset.UTC).toLocalDate().equals(bean.getExpires())))
 		{
-			return bean.getPreciseExpiryTime();
+			// the exact instant counts only while its day is the day the entry shows: the editor
+			// writes the day alone, so a changed day must win over the imported instant
+			return preciseExpiryTime;
 		}
 		if (bean.getExpires() != null)
 		{

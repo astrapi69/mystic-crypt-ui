@@ -1,0 +1,97 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2015 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.io.File;
+import java.util.List;
+
+import org.assertj.swing.fixture.DialogFixture;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import io.github.astrapi69.mystic.crypt.TestPasswords;
+
+/**
+ * The window manager of the UI test display sometimes leaves the settings dialog unmanaged, an
+ * empty frame over it taking the click (#962). The step that clicks a settings tab checks for that
+ * and hides and shows the dialog again, counting each repair.
+ */
+class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
+{
+
+	/**
+	 * The dialog is first let settle and made the active window, as the step that clicks a tab does
+	 * before its own check: read at once after the dialog opens, the check saw a window manager
+	 * that had not yet mapped or activated it (the nightly runs 50462869186 and 50601099514 of
+	 * 2026-12-19 and 2026-12-20, "no X window named 'Settings'" and "the window manager has no
+	 * active window").
+	 */
+	@Test
+	@DisplayName("a dialog the window manager manages is clicked without a repair (#962)")
+	void aManagedDialogNeedsNoRepair() throws Exception
+	{
+		DialogFixture settings = openSettings();
+		UiTestSpeed.awaitSettled(settings.target());
+		UiTestSpeed.activate(settings.target());
+		assertNull(WindowManagement.unmanagedReason("Settings"),
+			"the settings dialog is not managed by the window manager");
+		int before = WindowManagement.repairs();
+		new ApplicationSteps(robot).selectSettingsTab(settings, "General");
+		assertEquals(before, WindowManagement.repairs(),
+			"a managed dialog was repaired, which counts as a lost state it was not in");
+	}
+
+	@Test
+	@DisplayName("a dialog whose window was withdrawn is repaired and its tab is then selected (#962)")
+	void aWithdrawnDialogIsRepairedAndTheTabIsSelected() throws Exception
+	{
+		DialogFixture settings = openSettings();
+		String id = XServerScene
+			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
+			.split("\\R")[0];
+		XServerScene.output(List.of("xdotool", "windowunmap", id));
+		assertNotNull(WindowManagement.unmanagedReason("Settings"),
+			"the withdrawn dialog is reported as managed");
+		int before = WindowManagement.repairs();
+		new ApplicationSteps(robot).selectSettingsTab(settings, "General");
+		assertEquals(before + 1, WindowManagement.repairs(),
+			"the withdrawn dialog was not repaired");
+		assertNull(WindowManagement.unmanagedReason("Settings"),
+			"the dialog is still not managed after the repair");
+	}
+
+	private DialogFixture openSettings() throws Exception
+	{
+		String masterPassword = TestPasswords.throwaway();
+		File databaseFile = new File(tempHome, "wm.mcrdb");
+		createDatabaseFileHeadless(databaseFile, masterPassword);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, masterPassword);
+		return application.openSettingsDialog();
+	}
+}

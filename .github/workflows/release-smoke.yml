@@ -1,0 +1,348 @@
+# The release smoke against a release candidate (#1004): the signed installer of a release, a draft made before the
+# tag or an already published one, is installed unattended into a throwaway home and driven from inside its JVM, by the
+# same releaseSmokeTest e2e.yml runs against the latest published release after every merge.
+#
+# Started by hand with the tag of the release: gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z
+# <ref> is the branch whose workflow and harness are used (develop); the installer is the one the release holds, never
+# one built here. Signing stays on the maintainer's machine and no key reaches Actions: the signed installer comes in
+# through the release (the maintainer's decision of 2026-12-10, option 1 of #1004).
+#
+# Reading a DRAFT release needs a token with contents: write (GitHub's REST documentation lists drafts only for users
+# with push access). So the job "fetch" holds that right and nothing else: it checks out no project code and runs no
+# project script, it downloads the release's four files, checks the two checksums and hands the files on as a workflow
+# artifact. The job "smoke", which builds and runs project code, has contents: read. The artifact holds the signed,
+# not yet published candidate, and in a public repository anyone with read access can download a run's artifact, so it
+# is kept one day and the job "cleanup", which has actions: write and nothing else and runs no project code, deletes
+# it as soon as the smoke ends, green or red (the maintainer's decision of 2026-12-16).
+
+name: Release smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag of the release whose installer is smoked, for example RELEASE-8.19 (a draft or a published release)'
+        type: string
+        required: true
+      previous:
+        description: 'The release installed first, the one the candidate is installed over, for example RELEASE-8.18 or 8.18; empty: the latest published release other than the tag'
+        type: string
+        required: false
+        default: ''
+      commit:
+        description: 'The full 40-character commit the gate runs built and that will be tagged; the harness is checked out from --ref and has to be that commit'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# one smoke per tag at a time; a second start for the same tag waits, nothing is cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    # no checkout and no project script: this job's token may edit and delete releases (see the head of this file)
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check the inputs before anything is downloaded
+        # a bad previous release or commit is refused here, before this job reads or downloads the release
+        env:
+          TAG: ${{ inputs.tag }}
+          PREVIOUS_INPUT: ${{ inputs.previous }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^RELEASE-[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "the tag '$TAG' is not RELEASE-<version>"
+            exit 1
+          fi
+          if [ -n "$PREVIOUS_INPUT" ]; then
+            previous="${PREVIOUS_INPUT#RELEASE-}"
+            if ! [[ "$previous" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "the previous release '$PREVIOUS_INPUT' is not RELEASE-<version> or <version>"
+              exit 1
+            fi
+            if [ "$previous" = "${TAG#RELEASE-}" ]; then
+              echo "the previous release is the candidate ${TAG#RELEASE-} itself: its installer would be overwritten"
+              exit 1
+            fi
+          fi
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "'$COMMIT' is not a full 40-character commit"
+            exit 1
+          fi
+          echo "inputs ok: tag $TAG, previous '${PREVIOUS_INPUT:-none}', commit '$COMMIT'"
+      - name: Read the tag and what the release holds
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^RELEASE-[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "the tag '$TAG' is not RELEASE-<version>"
+            exit 1
+          fi
+          version="${TAG#RELEASE-}"
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+          {
+            echo "### What this job's token (contents: write) sees"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease,assets \
+              --jq '"release \(.tagName): draft=\(.isDraft), prerelease=\(.isPrerelease), assets=\([.assets[].name] | join(", "))"'
+            listed="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | "\(.tag_name) draft=\(.draft)"')"
+            echo "releases listed: $(printf '%s\n' "$listed" | wc -l), drafts among them: $(printf '%s\n' "$listed" | grep -c 'draft=true' || true)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Download the installer, its checksums and its signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir candidate
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir candidate \
+            --pattern "mystic-crypt-ui-$VERSION-installer.jar" \
+            --pattern "mystic-crypt-ui-$VERSION-installer.jar.sha256" \
+            --pattern "mystic-crypt-ui-$VERSION-installer.jar.sha512" \
+            --pattern "mystic-crypt-ui-$VERSION-installer.jar.asc"
+          ls -l candidate
+          count="$(find candidate -type f | wc -l)"
+          if [ "$count" != 4 ]; then
+            echo "expected the installer, .sha256, .sha512 and .asc, found $count files"
+            exit 1
+          fi
+      - name: Check both checksums
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd candidate
+          sha256sum -c "mystic-crypt-ui-$VERSION-installer.jar.sha256"
+          sha512sum -c "mystic-crypt-ui-$VERSION-installer.jar.sha512"
+      - name: Write the SHA-256 of every file it downloaded into the job summary
+        # so that the publishing step can compare them with the local files (release-workflow.md step 8)
+        run: |
+          set -euo pipefail
+          {
+            echo "### SHA-256 of the files downloaded from the release"
+            echo '```'
+            (cd candidate && sha256sum -- *)
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Hand the four files on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate
+          path: candidate
+          if-no-files-found: error
+          retention-days: 1
+          # a re-run of the whole run uploads the name again: v4 and later fail on an existing name unless this
+          # is true (the action.yml of the pinned commit cf430e03, input `overwrite`)
+          overwrite: true
+
+  smoke:
+    needs: fetch
+    permissions:
+      contents: read
+    # one installation of the previous release, one of the candidate over it, and some twenty starts; the harness
+    # has a limit of 60 minutes of its own
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.fetch.outputs.version }}
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Give every step a temporary directory on the runner's work disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          df -h "$RUNNER_TEMP" /tmp
+      - name: Name the built commit and compare it with the commit to be tagged
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          built="$(git rev-parse HEAD)"
+          echo "the harness was built from $built" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "'$COMMIT' is not a full 40-character commit"
+            exit 1
+          elif [ "$COMMIT" != "$built" ]; then
+            echo "the commit to be tagged is $COMMIT, this run built $built"
+            exit 1
+          else
+            echo "the built commit is the commit to be tagged" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Fetch the four files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-candidate
+          path: candidate
+      - name: Check the signature of the installer
+        # by the release key's signing subkey, as scripts/verify-installer.sh checks it: the key is fetched from
+        # keys.openpgp.org by its fingerprint, the way a user who follows SECURITY.md gets it
+        run: |
+          set -euo pipefail
+          python3 -I scripts/release-signature.py verify \
+            "candidate/mystic-crypt-ui-$VERSION-installer.jar" \
+            "candidate/mystic-crypt-ui-$VERSION-installer.jar.asc" \
+            5B2FA6B11E298BC09287F423D8C403518C49CA75 \
+            --subkey 6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read the release before the candidate, and what this job's contents:read token sees of the releases
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          PREVIOUS_INPUT: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### What this job's token (contents: read) sees"
+            listed="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | "\(.tag_name) draft=\(.draft)"')"
+            echo "releases listed: $(printf '%s\n' "$listed" | wc -l), drafts among them: $(printf '%s\n' "$listed" | grep -c 'draft=true' || true)"
+            # a here-string, not printf piped into grep -q: grep -q stops at the first match, and under pipefail
+            # the writer's SIGPIPE (exit 141) would turn a found line into a miss
+            if grep -q -x -F "$TAG draft=true" <<< "$listed"; then
+              echo "$TAG is listed as a draft: a contents: read token sees a draft"
+            elif grep -q -x -F "$TAG draft=false" <<< "$listed"; then
+              echo "$TAG is listed as published; no draft of this repository showed to this token"
+            else
+              echo "$TAG is not listed for this token"
+            fi
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '"gh release view finds " + $ENV.TAG + ", draft=" + (.isDraft | tostring)'; then :; else echo "gh release view $TAG fails for this token"; fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$PREVIOUS_INPUT" ]; then
+            previous="${PREVIOUS_INPUT#RELEASE-}"
+            if ! [[ "$previous" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+              echo "the previous release '$PREVIOUS_INPUT' is not RELEASE-<version> or <version>"
+              exit 1
+            fi
+            if [ "$previous" = "$VERSION" ]; then
+              echo "the previous release is the candidate $VERSION itself: its installer would be overwritten"
+              exit 1
+            fi
+          else
+            published="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 10 --json tagName --jq '.[].tagName')"
+            previous="$(printf '%s\n' "$published" | grep -v -x -F "$TAG" | grep -m 1 '^RELEASE-' || true)"
+            previous="${previous#RELEASE-}"
+          fi
+          if [ -z "$previous" ]; then
+            echo "no published release other than $TAG to install first"
+            exit 1
+          fi
+          echo "previous=$previous" | tee -a "$GITHUB_OUTPUT"
+      - name: Put the candidate where the harness reads it
+        # the harness takes an installer from $MYSTIC_CRYPT_UI_RELEASE_JARS-or-default/<version>/, where
+        # scripts/fetch-release-jar.sh keeps the installers of published releases
+        run: |
+          set -euo pipefail
+          target="$HOME/.cache/mystic-crypt-ui/release-jars/$VERSION"
+          mkdir -p "$target"
+          cp "candidate/mystic-crypt-ui-$VERSION-installer.jar" "$target/"
+          ls -l "$target"
+          sha256sum "$target/mystic-crypt-ui-$VERSION-installer.jar" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Fetch the release before it, checked against the checksum published beside it
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.previous }}
+        run: scripts/fetch-release-jar.sh "$PREVIOUS"
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Check that the JDK is the build .sdkmanrc names
+        shell: bash
+        run: python3 scripts/check_jdk_build.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Setup Gradle
+        # v5.0.2, not v6, for the reasons given in e2e.yml
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Install Xvfb and the harness's tools
+        # the same as in e2e.yml, without KeePassXC: the smoke imports a fixture file and runs no keepassxc-cli
+        run: |
+          sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
+          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
+      - name: Run the release smoke against the candidate
+        # the built commit is in the summary above; green is this step, the results check and the line below
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.previous }}
+        run: |
+          date -u +%s > "$RUNNER_TEMP/forced-run-started"
+          ./gradlew releaseSmokeTest --rerun -PreleaseSmokeVersion="$VERSION" -PreleaseSmokePreviousVersion="$PREVIOUS"
+      - name: Check that the results are from this run
+        run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/releaseSmokeTest
+      - name: Say what was measured
+        # fails closed: a smoke that ran no test is not green
+        run: |
+          set -euo pipefail
+          python3 -I - build/test-results/releaseSmokeTest <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, sys
+          import xml.etree.ElementTree as ET
+          files = sorted(glob.glob(sys.argv[1] + "/TEST-*.xml"))
+          totals = [0, 0, 0, 0]
+          for path in files:
+              suite = ET.parse(path).getroot()
+              for index, key in enumerate(("tests", "failures", "errors", "skipped")):
+                  totals[index] += int(suite.get(key, "0"))
+          print(f"releaseSmokeTest: {len(files)} classes, {totals[0]} tests, {totals[1]} failures, {totals[2]} errors, {totals[3]} skipped")
+          if not files or totals[0] == 0:
+              sys.exit("the release smoke ran no test")
+          if totals[1] or totals[2]:
+              sys.exit("the release smoke has failures")
+          PY
+      - name: Upload the test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-smoke-reports
+          path: |
+            build/reports/tests/releaseSmokeTest
+            build/test-results/releaseSmokeTest
+            build/own-display
+          retention-days: 14
+
+  cleanup:
+    # deletes the artifact of the candidate once the smoke ended, whatever it concluded, and so also when the fetch
+    # job uploaded it and the smoke never started. No checkout and no project code: gh and the REST API only. The
+    # token has actions: write and nothing else (GitHub Docs, "Removing workflow artifacts")
+    needs: [fetch, smoke]
+    if: always()
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete the artifact of the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          ids="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "release-candidate") | .id')"
+          if [ -z "$ids" ]; then
+            echo "run $RUN_ID has no artifact release-candidate: nothing to delete" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for id in $ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+            echo "deleted artifact release-candidate (id $id) of run $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # the listing may still show the artifact for a few seconds after the DELETE (measured in run 49766889524:
+          # deleted at 10:02:18, listed at 10:02:19, gone when read afterwards)
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            left="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '[.artifacts[] | select(.name == "release-candidate")] | length')"
+            [ "$left" = 0 ] && break
+            sleep 3
+          done
+          echo "artifacts release-candidate left in run $RUN_ID after $attempt reads: $left" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$left" = 0 ]

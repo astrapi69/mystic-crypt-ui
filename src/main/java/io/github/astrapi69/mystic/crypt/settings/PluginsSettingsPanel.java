@@ -78,18 +78,27 @@ public class PluginsSettingsPanel extends JPanel
 		add(new JScrollPane(pluginTable), BorderLayout.CENTER);
 
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-		buttons.add(button("btnEnablePlugin", "Enable", e -> enableSelected(), Messages.getString(
-			"settings.plugins.tooltip.enable.button", "enables and starts the selected plugin")));
-		buttons.add(button("btnDisablePlugin", "Disable", e -> disableSelected(), Messages
-			.getString("settings.plugins.tooltip.disable.button", "disables the selected plugin")));
-		buttons.add(button("btnInstallPlugin", "Install from Zip...", e -> installFromZip(),
-			Messages.getString("settings.plugins.tooltip.install.button",
+		buttons.add(button("btnEnablePlugin",
+			Messages.getString("settings.plugins.button.enable", "Enable"), e -> enableSelected(),
+			Messages.getString("settings.plugins.tooltip.enable.button",
+				"enables and starts the selected plugin")));
+		buttons.add(button("btnDisablePlugin",
+			Messages.getString("settings.plugins.button.disable", "Disable"),
+			e -> disableSelected(), Messages.getString("settings.plugins.tooltip.disable.button",
+				"disables the selected plugin")));
+		buttons.add(button("btnInstallPlugin",
+			Messages.getString("settings.plugins.button.install", "Install from Zip..."),
+			e -> installFromZip(), Messages.getString("settings.plugins.tooltip.install.button",
 				"installs a zip file as a new plugin and starts it - only install plugins from sources you trust, a plugin runs with the same access as the application")));
-		buttons.add(button("btnOpenPluginsFolder", "Open plugins folder", e -> openPluginsFolder(),
+		buttons.add(button("btnOpenPluginsFolder",
+			Messages.getString("settings.plugins.button.open.folder", "Open plugins folder"),
+			e -> openPluginsFolder(),
 			Messages.getString("settings.plugins.tooltip.open.folder.button",
 				"opens the folder the plugins are installed in")));
-		buttons.add(button("btnRefreshPlugins", "Refresh", e -> refresh(), Messages
-			.getString("settings.plugins.tooltip.refresh.button", "re-reads the plugin list")));
+		buttons.add(button("btnRefreshPlugins",
+			Messages.getString("settings.plugins.button.refresh", "Refresh"), e -> refresh(),
+			Messages.getString("settings.plugins.tooltip.refresh.button",
+				"re-reads the plugin list")));
 		add(buttons, BorderLayout.SOUTH);
 	}
 
@@ -282,8 +291,11 @@ public class PluginsSettingsPanel extends JPanel
 		catch (Exception exception)
 		{
 			JOptionPane.showMessageDialog(this,
-				"Could not open the plugins folder: " + exception.getMessage(),
-				"Open folder failed", JOptionPane.ERROR_MESSAGE);
+				String.format(Messages.getString("settings.plugins.open.folder.failed.message",
+					"Could not open the plugins folder: %s"), exception.getMessage()),
+				Messages.getString("settings.plugins.open.folder.failed.title",
+					"Open folder failed"),
+				JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -312,8 +324,16 @@ public class PluginsSettingsPanel extends JPanel
 	static final class PluginTableModel extends AbstractTableModel
 	{
 		private static final long serialVersionUID = 1L;
-		private static final String[] COLUMNS = { "Plugin", "Version", "State" };
 		private static final int TRUST_COLUMN = 3;
+
+		private static String[] columns()
+		{
+			return new String[] { Messages.getString("settings.plugins.column.plugin", "Plugin"),
+					Messages.getString("settings.plugins.column.version", "Version"),
+					Messages.getString("settings.plugins.column.state", "State") };
+		}
+
+		private final transient String[] columnNames = columns();
 
 		private transient List<PluginWrapper> plugins;
 		private transient PluginStartReport report;
@@ -356,7 +376,7 @@ public class PluginsSettingsPanel extends JPanel
 		@Override
 		public int getColumnCount()
 		{
-			return COLUMNS.length + 1;
+			return columnNames.length + 1;
 		}
 
 		@Override
@@ -364,7 +384,7 @@ public class PluginsSettingsPanel extends JPanel
 		{
 			return column == TRUST_COLUMN
 				? Messages.getString("settings.plugins.column.trust", "Trust")
-				: COLUMNS[column];
+				: columnNames[column];
 		}
 
 		@Override

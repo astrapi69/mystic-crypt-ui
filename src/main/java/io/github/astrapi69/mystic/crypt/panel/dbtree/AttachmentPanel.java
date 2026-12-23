@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.Optional;
 
 import javax.swing.*;
@@ -46,6 +47,7 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTableStateMachine;
 import io.github.astrapi69.mystic.crypt.ui.attachment.AttachmentContent;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.throwable.RuntimeExceptionDecorator;
@@ -168,9 +170,43 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
 			final File newAttachment = fileChooser.getSelectedFile();
-			FileContentInfo fileContentInfo = FileContentInfo.toFileContentInfo(newAttachment);
-			getTblFiles().getGenericTableModel().add(fileContentInfo);
+			addAttachment(FileContentInfo.toFileContentInfo(newAttachment));
 		}
+	}
+
+	/**
+	 * Adds the attachment to the entry, unless it has an attachment of that name already: the
+	 * KeePass export keeps one attachment per name and would drop one of the two, so the person is
+	 * told and the entry is left as it was (astrapi69/mystic-crypt-ui#865)
+	 *
+	 * @param fileContentInfo
+	 *            the attachment to add
+	 */
+	protected void addAttachment(final FileContentInfo fileContentInfo)
+	{
+		boolean taken = getTblFiles().getGenericTableModel().getData().stream().anyMatch(
+			attachment -> Objects.equals(attachment.getName(), fileContentInfo.getName()));
+		if (taken)
+		{
+			showRefusal(Messages.getString("entry.attachment.name.taken",
+				"The entry has an attachment named \"{0}\" already. Remove it first or rename the file.")
+				.replace("{0}", String.valueOf(fileContentInfo.getName())));
+			return;
+		}
+		getTblFiles().getGenericTableModel().add(fileContentInfo);
+	}
+
+	/**
+	 * Tells the person why an attachment was not added
+	 *
+	 * @param message
+	 *            what is wrong
+	 */
+	protected void showRefusal(final String message)
+	{
+		JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(this), message,
+			Messages.getString("dialog.attachment.name.refused.title", "Attachment not added"),
+			JOptionPane.WARNING_MESSAGE);
 	}
 
 	protected void onRemove(final ActionEvent actionEvent)

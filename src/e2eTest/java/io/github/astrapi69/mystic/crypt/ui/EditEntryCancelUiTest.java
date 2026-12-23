@@ -110,6 +110,24 @@ class EditEntryCancelUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("The dialog of a new property refuses the name Password and leaves the entry as it was (#865)")
+	void aNewPropertyNamedPassword_isRefused() throws Exception
+	{
+		String password = TestPasswords.throwaway();
+		ApplicationSteps application = signInWithASavedEntry("edit-refuse-name.mcrdb", password);
+		FrameFixture frame = application.showMainFrame();
+		application.selectEntryRowByTitle(frame, TITLE);
+
+		EditCryptEntrySteps editor = application.openTheEditDialog(frame);
+		String refusal = editor.addPropertyRefused("Password", PROPERTY_VALUE);
+		editor.cancel();
+
+		assertTrue(refusal.contains("\"Password\""), refusal);
+		assertEquals(new EntrySnapshot(TITLE, password, password, Map.of()), theOnlyEntry(),
+			"the refused property is not in the entry");
+	}
+
+	@Test
 	@DisplayName("OK takes the typed title, password and property, marks the database changed, and a save keeps them")
 	void ok_takesWhatWasTyped() throws Exception
 	{

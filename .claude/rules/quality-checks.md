@@ -19,7 +19,9 @@
 - Mutation testing runs in CI only, never locally: `mutation.yml` runs `./gradlew pitest` every week, by hand,
   which is how it is run before a release, and on a pull request into `develop`, `master` or a hotfix branch that
   touches the measured packages, `gradle/mutation-testing.gradle` or the workflow. A pull request whose head has a
-  mutation run is merged only once that run is green; auto-merge does not wait for it.
+  mutation run is merged only once that run is green; auto-merge does not wait for it. The run also holds the
+  detected mutants to `mutation-baseline.txt` (mutation-ratchet, strict): a pull request that changes them takes
+  the file from the run's artifact `mutation-baseline` into the same pull request (`docs/development.md`).
   Surviving mutants in critical code (crypto, vault format, key handling): add tests
   immediately. In trivial code (formatting, logging): ignore or document.
 - Three heavy workflows stay on pull requests behind their path filters (the maintainer's decision of 2026-12-10,

@@ -109,6 +109,40 @@ final class EditCryptEntrySteps
 	}
 
 	/**
+	 * Tries to add a property whose name the dialog refuses: "Add Property", the key and value
+	 * typed, OK, the refusal read and dismissed, and the dialog that comes back cancelled, so that
+	 * the entry is left as it was (astrapi69/mystic-crypt-ui#865)
+	 *
+	 * @return what the refusal said
+	 */
+	String addPropertyRefused(String key, String value)
+	{
+		showTheTab("Properties");
+		clickLater(dialog.button(JButtonMatcher.withText("Add Property")).target());
+		DialogFixture propertyDialog = application.findDialogWithTitle("New Property Value");
+		PropertiesNewEntryPanel panel = robot.finder().findByType(propertyDialog.target(),
+			PropertiesNewEntryPanel.class);
+		GuiActionRunner.execute(() -> {
+			panel.getTxtKey().setText(key);
+			panel.getTxtValue().setText(value);
+		});
+		robot.waitForIdle();
+		UiTestSpeed.step();
+		clickLater(propertyDialog.button(JButtonMatcher.withText("OK")).target());
+
+		DialogFixture refusal = application.findDialogWithTitle("Name not possible");
+		javax.swing.JOptionPane pane = robot.finder().findByType(refusal.target(),
+			javax.swing.JOptionPane.class);
+		String message = GuiActionRunner.execute(() -> String.valueOf(pane.getMessage()));
+		application.dismissMessageDialog("Name not possible");
+
+		DialogFixture asksAgain = application.findDialogWithTitle("New Property Value");
+		clickLater(asksAgain.button(JButtonMatcher.withText("Cancel")).target());
+		awaitClosed(asksAgain, "'New Property Value' dialog");
+		return message;
+	}
+
+	/**
 	 * Changes the value of a property on the "Properties" tab: its row selected, "Edit", the new
 	 * value in the "Edit Property Value" dialog, OK
 	 */

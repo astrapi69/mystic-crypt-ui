@@ -13,23 +13,25 @@ architecture shifts.
 
 ## CHANGELOG.md
 
-Update immediately when a user-facing change lands — do not accumulate. Group entries
-(Added / Changed / Fixed / Security), summarize meaningfully, never paste raw commit
-messages.
+A user-facing change brings its entry as a fragment under `changelog.d/` in the same pull
+request (see `changelog.d/README.md`), and CHANGELOG.md is edited only by the release pull
+request. Group entries (Added / Changed / Fixed / Security), summarize meaningfully, never
+paste raw commit messages. The one exception, decided by the maintainer on 2026-12-10 in
+#1123: the section Dependencies of a release lists the `build(deps)` subjects as they stand.
 
 ## Single source of truth for volatile numbers
 
 Numbers that change per session (test counts, plugin counts, coverage) live in ONE
-canonical place (the build output, the Makefile plugin list) — docs carry the pointer,
+canonical place (the build output, the Makefile plugin list) - docs carry the pointer,
 not the number. Norms do not age; stale counts inside instructions read as specification.
 
 ## Numeric claims verification
 
 Any numeric claim about the project (test counts, plugin counts, LOC, "N passed") must
-be verified by running the authoritative command in the same session it is reported —
+be verified by running the authoritative command in the same session it is reported -
 not from memory, not inferred, not from an old journal. If it cannot be run, mark the
 number "as of <date>". A number the user states in conversation is a starting point,
-not authoritative — re-verify before echoing it into any document or commit.
+not authoritative - re-verify before echoing it into any document or commit.
 
 ## Self-clarification rule
 

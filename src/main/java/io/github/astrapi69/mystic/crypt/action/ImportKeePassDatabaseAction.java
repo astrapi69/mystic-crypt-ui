@@ -53,11 +53,14 @@ import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.ApplicationPanel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassConversionFailedException;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassCredentials;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassEntryMerge;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassImportCause;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassImportRefusal;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassImportRefusalLog;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
@@ -129,13 +132,15 @@ public class ImportKeePassDatabaseAction extends AbstractAction
 			try (InputStream inputStream = new FileInputStream(file))
 			{
 				KdbxDatabase database = KdbxDatabase.read(credentials, inputStream);
-				importDatabase(instance, applicationPanel, database);
+				KeePassConversionFailedException
+					.converting(() -> importDatabase(instance, applicationPanel, database));
 			}
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(instance,
-				KeePassImportRefusal.messageFor(file, credentials, exception),
+			KeePassImportCause cause = KeePassImportCause.of(file, credentials, exception);
+			KeePassImportRefusalLog.record(cause, exception);
+			JOptionPane.showMessageDialog(instance, KeePassImportRefusal.messageFor(cause),
 				KeePassImportRefusal.title(), JOptionPane.ERROR_MESSAGE);
 		}
 	}
