@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.text.MessageFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.UUID;
@@ -90,7 +91,7 @@ class KeePassImportRefusalCauseTest
 				KDF, "AES-KDF with the UUID 7c02bb82-79a7-4ac0-927d-114a00648238", "Argon2d"),
 			Arguments.of("Twofish as the cipher of a KDBX 4 file",
 				(Maker)dir -> KdbxRefusedFiles.withCipher(dir, 4, KdbxRefusedFiles.TWOFISH), CIPHER,
-				"Twofish", "AES-256"),
+				"Twofish", "AES 256-bit"),
 			Arguments.of("Twofish as the cipher of a KDBX 3.1 file",
 				(Maker)dir -> KdbxRefusedFiles.withCipher(dir, 3, KdbxRefusedFiles.TWOFISH), CIPHER,
 				"Twofish", "ChaCha20"),
@@ -210,26 +211,29 @@ class KeePassImportRefusalCauseTest
 	static Stream<Arguments> wayOutPaths()
 	{
 		return Stream.of(
-			Arguments.of(KDF, Locale.ROOT, "Database > Database Settings... > Security >",
-				"Encryption Settings > Advanced", "Key Derivation Function", "Argon2d",
-				"AES-KDF (KDBX 4)"),
-			Arguments.of(CIPHER, Locale.ROOT, "Database > Database Settings... > Security >",
-				"Encryption Settings > Advanced", "Encryption Algorithm", "AES 256-bit",
-				"ChaCha20 256-bit"),
-			Arguments.of(KDF, Locale.GERMAN, "Datenbank > Datenbankeinstellungen... > Sicherheit >",
-				"Verschlüsselungs-Einstellungen > Fortgeschritten", "Schlüssel-Ableitungsfunktion",
-				"Argon2d", "AES-KDF (KDBX 4)"),
+			Arguments.of(KDF, Locale.ROOT,
+				List.of("Database > Database Settings... > Security >",
+					"Encryption Settings > Advanced", "Key Derivation Function", "Argon2d",
+					"AES-KDF (KDBX 4)")),
+			Arguments.of(CIPHER, Locale.ROOT,
+				List.of("Database > Database Settings... > Security >",
+					"Encryption Settings > Advanced", "Encryption Algorithm", "AES 256-bit",
+					"ChaCha20 256-bit")),
+			Arguments.of(KDF, Locale.GERMAN,
+				List.of("Datenbank > Datenbankeinstellungen... > Sicherheit >",
+					"Verschlüsselungs-Einstellungen > Fortgeschritten",
+					"Schlüssel-Ableitungsfunktion", "Argon2d", "AES-KDF (KDBX 4)")),
 			Arguments.of(CIPHER, Locale.GERMAN,
-				"Datenbank > Datenbankeinstellungen... > Sicherheit >",
-				"Verschlüsselungs-Einstellungen > Fortgeschritten", "Verschlüsselungs-Algorithmus",
-				"AES 256-Bit", "ChaCha20 256-Bit"));
+				List.of("Datenbank > Datenbankeinstellungen... > Sicherheit >",
+					"Verschlüsselungs-Einstellungen > Fortgeschritten",
+					"Verschlüsselungs-Algorithmus", "AES 256-Bit", "ChaCha20 256-Bit")));
 	}
 
 	@ParameterizedTest(name = "{0} {1}")
 	@MethodSource("wayOutPaths")
 	@DisplayName("the way out names the path, the sub-tab, the field and the choices as KeePassXC 2.7.10 shows them")
 	void theWayOut_namesKeePassXcSettingsAsKeePassXcShowsThem(final String key, final Locale locale,
-		final String... words)
+		final List<String> words)
 	{
 		String text = ResourceBundle.getBundle("ui.messages", locale).getString(key);
 
