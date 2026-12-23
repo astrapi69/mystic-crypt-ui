@@ -24,13 +24,16 @@ import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
+from start_launcher_test import CURRENT_BUILDS, OUTDATED_BUILDS
+
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "src" / "main" / "resources" / "doc"
 FIND_JAVA_SH = DOC / "find-java.sh"
 INSTALL_XML = ROOT / "src" / "main" / "izpack" / "install.xml"
 LAUNCHER_FILES = ("start.bat", "mystic-crypt.bat", "find-java.bat")
 
-JVM_FLAGS = ["--add-opens", "java.base/java.time=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"]
+JVM_FLAGS = ["--add-opens", "java.base/java.time=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow",
+             "-XX:-UseBASE64Intrinsics"]
 
 ON_WINDOWS = os.name == "nt"
 
@@ -133,11 +136,18 @@ class WindowsLauncherCase(unittest.TestCase):
         for name in LAUNCHER_FILES:
             if (DOC / name).exists():
                 shutil.copy(DOC / name, self.install / name)
+        # start.bat warns about an outdated Java 25 in a message box through powershell.exe: the stub records it,
+        # so that no case opens a real one on the runner
+        self.dialog()
 
     def stub(self, directory, executables, label, version="25.0.1", exit_code=0, stdin_file=None):
+        """Every stub is the same program, which reads its version from stub.txt when it starts. So an executable that
+        is already there is kept: start.bat does not wait for javaw.exe, and Windows refuses to overwrite a program
+        that is still running, which the next case of a loop would otherwise do."""
         directory.mkdir(parents=True, exist_ok=True)
         for executable in executables:
-            shutil.copy(STUB_EXE, directory / executable)
+            if not (directory / executable).exists():
+                shutil.copy(STUB_EXE, directory / executable)
         lines = [f"label={label}", f"version={version}", f"exit={exit_code}"]
         if stdin_file is not None:
             lines.append(f"stdin={stdin_file}")
@@ -211,7 +221,7 @@ class PinnedBehaviourTest(WindowsLauncherCase):
         self.assertIn(f"[{self.install}\\mystic-crypt-ui.jar]", self.calls()[0])
 
     def test_start_bat_starts_the_application_with_the_flags_and_the_jar(self):
-        self.path_java("25.0.1")
+        self.path_java("25.0.6")
         completed = self.run_starter("start.bat")
         self.assertEqual(0, completed.returncode, completed.err)
         self.assertEqual(
@@ -219,7 +229,7 @@ class PinnedBehaviourTest(WindowsLauncherCase):
             self.calls_after_start())
 
     def test_start_bat_returns_at_once_whatever_the_application_exits_with(self):
-        self.path_java("25.0.1", exit_code=3)
+        self.path_java("25.0.6", exit_code=3)
         self.assertEqual(0, self.run_starter("start.bat").returncode)
         self.calls_after_start()
 
@@ -255,6 +265,11 @@ class LauncherFilesTest(unittest.TestCase):
                 self.assertIn('CALL "%~dp0find-java.bat"', text)
                 self.assertNotIn("MINIMUM_JAVA", text)
                 self.assertNotIn("-version", text)
+                self.assertNotIn("25.0.5.1", text)
+
+    def test_both_searches_name_the_same_java_that_fixed_the_base64_decoder(self):
+        self.assertIn('SET "BASE64_FIXED_JAVA=25.0.5.1"', (DOC / "find-java.bat").read_text())
+        self.assertIn("BASE64_FIXED_JAVA=25.0.5.1", FIND_JAVA_SH.read_text())
 
     def test_the_required_pack_installs_the_search_beside_the_starters(self):
         root = ElementTree.parse(INSTALL_XML).getroot()
@@ -279,7 +294,7 @@ class JavaSearchTest(WindowsLauncherCase):
             for path_version in ("21.0.5", "25.0.1"):
                 with self.subTest(starter=starter, path_java=path_version):
                     self.log.unlink(missing_ok=True)
-                    self.installer_java("25.0.5")
+                    self.installer_java("25.0.5.1")
                     self.path_java(path_version)
                     completed = self.run_starter(starter)
                     self.assertEqual(0, completed.returncode, completed.err)
@@ -311,6 +326,52 @@ class JavaSearchTest(WindowsLauncherCase):
                     self.path_java("26")
                     self.assertEqual(0, self.run_starter(starter).returncode)
                     self.assertTrue(self.started_with(starter).startswith("run path "), self.calls())
+
+    def test_start_bat_warns_about_a_java_25_older_than_25_0_5_1_in_a_message_box_and_starts_it(self):
+        for version in OUTDATED_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.run_starter("start.bat")
+                self.assertEqual(0, completed.returncode, completed.err)
+                calls = self.calls_after_start(2)
+                started = [call for call in calls if call.startswith("run installer javaw ")]
+                shown = [call for call in calls if call.startswith("run dialog powershell ")]
+                self.assertEqual((1, 1), (len(started), len(shown)), calls)
+                self.assertIn("[-XX:-UseBASE64Intrinsics] [-jar]", started[0])
+                self.assertNotIn("message=", started[0])
+                for named in ("CVE-2026-114938", "25.0.5.1", f"Java {version} ", "installer jdk (x64)"):
+                    self.assertIn(named, shown[0].split("message=", 1)[1])
+                    self.assertIn(named, completed.err)
+
+    def test_mystic_crypt_bat_warns_about_a_java_25_older_than_25_0_5_1_on_standard_error_and_runs(self):
+        for version in OUTDATED_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.run_starter("mystic-crypt.bat", "hash")
+                self.assertEqual(0, completed.returncode, completed.err)
+                self.assertEqual(
+                    [f"run installer java {self.expected_flags()} [-jar] [{self.install}\\mystic-crypt-ui.jar]"
+                     " [--cli] [hash]"], self.calls())
+                for named in ("mystic-crypt", "CVE-2026-114938", "25.0.5.1", f"Java {version} ",
+                              "installer jdk (x64)"):
+                    self.assertIn(named, completed.err)
+                self.assertEqual("", completed.out.strip())
+
+    def test_a_current_java_starts_without_a_warning(self):
+        for starter, program in (("start.bat", "javaw"), ("mystic-crypt.bat", "java")):
+            for version in CURRENT_BUILDS:
+                with self.subTest(starter=starter, version=version):
+                    self.log.unlink(missing_ok=True)
+                    self.installer_java(version)
+                    completed = self.run_starter(starter)
+                    self.assertEqual(0, completed.returncode, completed.err)
+                    self.started_with(starter)
+                    time.sleep(0.5)
+                    self.assertEqual([f"run installer {program}"],
+                                     [" ".join(call.split()[:3]) for call in self.calls()])
+                    self.assertNotIn("CVE-2026-114938", completed.err)
 
     def test_the_version_reads_from_every_form_java_prints(self):
         accepted = {"25": True, "25.0.1": True, "25-ea": True, "26": True, "24.0.2": False,
@@ -369,7 +430,7 @@ class JavaSearchTest(WindowsLauncherCase):
              " [--cli] [kem] [--algorithm] [hybrid]"], self.calls())
 
     def test_start_bat_starts_the_installers_javaw_without_a_console(self):
-        self.installer_java("25.0.5")
+        self.installer_java("25.0.5.1")
         self.path_java("21.0.5")
         self.assertEqual(0, self.run_starter("start.bat").returncode)
         self.assertEqual(
