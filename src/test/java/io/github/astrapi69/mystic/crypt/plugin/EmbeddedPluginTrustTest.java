@@ -93,15 +93,22 @@ class EmbeddedPluginTrustTest
 		assertEquals(RELEASE_KEY, fingerprintOf(certificate().getPrimaryKey()));
 	}
 
+	/**
+	 * Three keys of the certificate are marked for signing: the primary key, which is marked for
+	 * certifying and signing, and the two signing subkeys. Only the pin decides which of them signs
+	 * a plugin zip the host trusts; a signature by either of the other two is one by a key that is
+	 * not pinned
+	 */
 	@Test
-	@DisplayName("the certificate carries two signing subkeys, the plugin one and the release one, and the pin names the plugin one")
-	void certificate_carriesBothSigningSubkeys_andThePinNamesThePluginOne() throws IOException
+	@DisplayName("the certificate marks three keys for signing, the primary key and both signing subkeys, and the pin names the plugin subkey")
+	void certificate_marksThreeKeysForSigning_andThePinNamesThePluginSubkey() throws IOException
 	{
 		Set<String> signingKeys = certificate()
 			.getSigningKeys(Date.from(Instant.parse("2027-06-01T00:00:00Z"))).stream()
 			.map(EmbeddedPluginTrustTest::fingerprintOf).collect(Collectors.toSet());
 
-		assertEquals(Set.of(PLUGIN_SUBKEY, RELEASE_SUBKEY), signingKeys);
+		assertEquals(Set.of(RELEASE_KEY, RELEASE_SUBKEY, PLUGIN_SUBKEY), signingKeys);
+		assertEquals(PLUGIN_SUBKEY, PluginTrust.EMBEDDED.keys().get(0).signingKeyFingerprint());
 	}
 
 	@Test
@@ -115,13 +122,21 @@ class EmbeddedPluginTrustTest
 		assertEquals(PLUGIN_SUBKEY_EXPIRES, subkey.getKeyExpirationDate().toInstant());
 	}
 
+	/**
+	 * A key counts for a signature made at a time when it is bound then and marked for signing
+	 * then, as the library judges it: {@code isSigningKey} reads only the key flags in effect, so
+	 * it still answers true after the expiry, which {@code isBoundAt} takes into account
+	 */
 	@ParameterizedTest(name = "{0}: a signing key {1}")
 	@MethodSource("momentsAroundThePinnedSubkeysLife")
 	@DisplayName("the pinned subkey is bound by the release key as a signing key between its creation and its expiry, and not outside")
 	void pinnedSubkey_signsOnlyBetweenItsCreationAndItsExpiry(final String moment,
 		final boolean signing, final Instant at) throws IOException
 	{
-		assertEquals(signing, pinnedSubkey().isSigningKey(Date.from(at)), moment);
+		OpenPGPComponentKey subkey = pinnedSubkey();
+		Date when = Date.from(at);
+
+		assertEquals(signing, subkey.isBoundAt(when) && subkey.isSigningKey(when), moment);
 	}
 
 	static Stream<Arguments> momentsAroundThePinnedSubkeysLife()
