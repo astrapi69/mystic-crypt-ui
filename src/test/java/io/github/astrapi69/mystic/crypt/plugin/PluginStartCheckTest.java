@@ -125,7 +125,7 @@ class PluginStartCheckTest
 	}
 
 	@Test
-	@DisplayName("with no trusted key at all, as in a host that embeds none, every zip is refused, signed or not")
+	@DisplayName("with no trusted key at all, as in a host whose embedded certificate is missing, every zip is refused, signed or not")
 	void run_emptyTrustSet_refusesEveryZip() throws Exception
 	{
 		Path zip = PluginZipFixtures.zipOf(plugins, "signed-plugin", "x");

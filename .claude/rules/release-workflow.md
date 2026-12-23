@@ -149,7 +149,9 @@ Prompt triggers: "release new version", "new release".
      `plugin_subkey` in `scripts/verify-installer.sh`, the one place it is pinned (never retyped);
      the `!` makes gpg sign with exactly that subkey, as for the installer below. The subkey was made
      on 2026-12-23 and expires on 2028-12-22; it is renewed before then like the release subkey, and a
-     new plugin subkey changes `plugin_subkey` in the change that publishes it. Should `plugin_subkey`
+     new plugin subkey changes `plugin_subkey`, `PluginTrust.PLUGIN_SIGNING_SUBKEY` and the certificate
+     the application embeds (`src/main/resources/plugin-trust/release-key.asc`) in the change that
+     publishes it, since a release trusts only the zips that subkey signed. Should `plugin_subkey`
      be the all-zero placeholder, the target refuses before it builds anything. The plugin subkey has to be on
      keys.openpgp.org, on the release key, before the installer is packed: the check below fetches the key
      from there, and verify-installer always does (it has no `KEY_FILE`). `make izpack-installer` and

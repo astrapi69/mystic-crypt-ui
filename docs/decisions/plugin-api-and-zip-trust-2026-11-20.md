@@ -73,7 +73,12 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   source set in the packaging script sits inside `if (!releaseVersion)`. The host asks every `PluginTrustContribution` the class
   path offers through `ServiceLoader` (`PluginTrust.forHost`); the one provider, `DevelopmentPluginTrust`, is in the
   development source set, so a release jar has none and trusts its embedded keys alone, whatever a file or a property says.
-  The embedded set (`PluginTrust.EMBEDDED`) is empty until the maintainer's certificate is embedded.
+  The embedded set (`PluginTrust.EMBEDDED`) is the release key's certificate, byte for byte as keys.openpgp.org served it on
+  2026-12-23 (`src/main/resources/plugin-trust/release-key.asc`), with its plugin signing subkey
+  `1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D` pinned (`PluginTrust.PLUGIN_SIGNING_SUBKEY`), the subkey `plugin_subkey` in
+  `scripts/verify-installer.sh` pins for the release. A signature by the release subkey that signs the installer, or by the
+  primary key, does not count for a plugin zip. Should the certificate be missing from the application or unreadable, the set
+  is empty and a check trusts nothing (`EmbeddedPluginTrustTest`).
 - The provider reads `development-plugin-trust.txt` (`DevelopmentTrustFile`, format version 1: a header line, then per key a
   `key <full fingerprint of the pinned signing key>` line and the armored certificate) from the configuration directory, the
   parent of the plugins directory; a damaged file holds no key, not even those before the damage. This reading of "adds the key
@@ -84,8 +89,8 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
   once per test JVM.
 
-Built in the third and fourth slices (#1093, the check at the start and Install from Zip; waits for the maintainer's embedded certificate, since until then the
-host embeds no key and trusts nothing, so a build with this change loads no plugin that no development key signed):
+Built in the third and fourth slices (#1093, the check at the start and Install from Zip; a release build trusts the embedded
+key alone, so it loads a plugin zip only when the plugin signing subkey signed it or the user accepted exactly that zip):
 
 - `PluginStartCheck` judges every `*.zip` of the plugins directory before anything is unpacked: a trusted signature loads it;
   a zip nobody signed but whose SHA-256 is in the consent record (`PluginZipConsent`, read from the parent of the plugins
@@ -156,14 +161,12 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   alone at the next accept (`PluginZipConsentTest.accept_overACorruptFile_startsAgain`): the entries of the corrupt file counted
   for nothing, so none is lost that was believed.
 
-To follow, each a change of its own (none decided differently):
+Built since, each a change of its own (none decided differently): the checks of `make verify-installer` and the installer
+laying down the `.asc` files (fifth slice, above); the embedded certificate of the real plugin signing subkey (sixth slice):
+the maintainer made the subkey on 2026-12-23 and published it, and signs the zips; no agent touches the key, so the tests read
+the embedded certificate and sign only with throwaway keys.
 
-- the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
-  snapshot version) and the installer laying down the `.asc` files;
-- the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its
-  certificate and signing the zips are his, and no agent touches the key. Until it exists the host embeds no key and trusts
-  nothing, so the wiring above is built and tested with throwaway keys only;
-- the allow-list of 2.7, with the 9.0 format.
+To follow: the allow-list of 2.7, with the 9.0 format.
 
 Tested in the first slice, with keys made at run time: an untrusted key, a tampered zip, a signature of another zip, a missing,
 empty, corrupt and oversize signature file, an unpinned key, a pin that stands beside another certificate, two signatures of

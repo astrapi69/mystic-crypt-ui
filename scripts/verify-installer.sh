@@ -157,8 +157,9 @@ else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
 
 # Every plugin zip the installer lays down comes with a detached signature by the plugin signing subkey of the release
 # key (#1093), made 2026-12-23, expiring 2028-12-22, published on keys.openpgp.org with the release key. The one place
-# its fingerprint is pinned: scripts/plugin-zip-signatures.py reads it from here. A new plugin subkey changes it in the
-# change that publishes that subkey.
+# its fingerprint is pinned for the release: scripts/plugin-zip-signatures.py reads it from here. The application pins the
+# same subkey (PluginTrust.PLUGIN_SIGNING_SUBKEY) beside the certificate it embeds; a new plugin subkey changes all three
+# in the change that publishes that subkey.
 plugin_subkey="1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D"
 if pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
   bad=""; count=0
