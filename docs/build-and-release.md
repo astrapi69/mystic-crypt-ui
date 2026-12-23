@@ -193,7 +193,8 @@ maintainer runs, on the signing machine; `make izpack-installer` and `make izpac
 build neither, they pack the signed zips as they are, and stop at `check-plugin-zip-signatures` when
 a zip, a signature, or a good signature by that subkey is missing, so a rebuilt zip cannot slip in
 under the signature of another. The subkey's fingerprint is pinned once, as `plugin_subkey` in
-`scripts/verify-installer.sh`; while it is the all-zero placeholder, signing and packing refuse.
+`scripts/verify-installer.sh` (made 2026-12-23, expires 2028-12-22); should it be the all-zero
+placeholder, signing and packing refuse.
 The installer targets also need the release keystore; see
 [Building the installer](#building-the-installer).
 

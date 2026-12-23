@@ -112,10 +112,10 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   refuses a SNAPSHOT version; "development code" refuses an application jar that holds the development source set of the plugin
   trust or its service file; "plugin signatures" pairs each plugin zip in the installer with the `.asc` that follows it
   (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey.
-  That subkey does not exist yet: `plugin_subkey` in `scripts/verify-installer.sh` is an all-zero placeholder, and while it
-  stands the check fails ("the plugin signing subkey is not set"), so a release cannot pass verify-installer before the
-  maintainer has made the subkey and written its fingerprint there. Who signs the plugin zips, and where in the release
-  steps, is the maintainer's to settle; the installer build refuses unsigned zips in the meantime.
+  The maintainer made that subkey on 2026-12-23 (RSA 4096, signing only, expiring 2028-12-22) and published it on
+  keys.openpgp.org with the release key; its fingerprint is `plugin_subkey` in `scripts/verify-installer.sh`, pinned there
+  once. He signs the plugin zips with it on the signing machine before the installer is built (`make sign-plugin-zips`,
+  release-workflow.md step 5), as he signs the installer; the installer build refuses unsigned zips.
 - The directory of the consent record and of the development trust file is one place for the window, the command line and
   the development binding: the parent of the plugins directory made absolute (`PluginTrust.configurationDirectoryOf`), so a
   plugins directory the command line is pointed at by its system property reads both from beside it.

@@ -147,9 +147,10 @@ Prompt triggers: "release new version", "new release".
      beside each zip `install.xml` names with
      `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`, the fingerprint being
      `plugin_subkey` in `scripts/verify-installer.sh`, the one place it is pinned (never retyped);
-     the `!` makes gpg sign with exactly that subkey, as for the installer below. While `plugin_subkey`
-     is the all-zero placeholder, which it is until that subkey exists and its fingerprint is
-     written there, the target refuses before it builds anything. The plugin subkey has to be on
+     the `!` makes gpg sign with exactly that subkey, as for the installer below. The subkey was made
+     on 2026-12-23 and expires on 2028-12-22; it is renewed before then like the release subkey, and a
+     new plugin subkey changes `plugin_subkey` in the change that publishes it. Should `plugin_subkey`
+     be the all-zero placeholder, the target refuses before it builds anything. The plugin subkey has to be on
      keys.openpgp.org, on the release key, before the installer is packed: the check below fetches the key
      from there, and verify-installer always does (it has no `KEY_FILE`). `make izpack-installer` and
      `make izpack-installer-signed` then build no plugin zip: they pack the signed ones as they are, and

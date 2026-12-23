@@ -156,12 +156,11 @@ if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$o
 else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
 
 # Every plugin zip the installer lays down comes with a detached signature by the plugin signing subkey of the release
-# key (#1093). PLUGIN_SUBKEY_PLACEHOLDER stands until the maintainer makes that subkey; while it stands, the check
-# fails, since a release whose plugin zips cannot be verified is not ready.
-plugin_subkey="0000000000000000000000000000000000000000"
-if [ "$plugin_subkey" = "0000000000000000000000000000000000000000" ]; then
-  fail "plugin signatures" "the plugin signing subkey is not set in verify-installer.sh, so no plugin signature can be checked"
-elif pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
+# key (#1093), made 2026-12-23, expiring 2028-12-22, published on keys.openpgp.org with the release key. The one place
+# its fingerprint is pinned: scripts/plugin-zip-signatures.py reads it from here. A new plugin subkey changes it in the
+# change that publishes that subkey.
+plugin_subkey="1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D"
+if pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
   bad=""; count=0
   curl -fsSL --retry 3 -o "$out/release-key.asc" "https://keys.openpgp.org/vks/v1/by-fingerprint/$release_key" || true
   while IFS= read -r signature; do

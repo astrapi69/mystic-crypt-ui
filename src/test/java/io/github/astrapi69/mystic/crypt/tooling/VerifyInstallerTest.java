@@ -171,19 +171,18 @@ class VerifyInstallerTest
 	}
 
 	@Test
-	@DisplayName("while the plugin signing subkey is not set, the plugin signatures cannot be checked and the check fails")
+	@DisplayName("a plugin zip that the installer lays down without its signature fails the plugin signatures, and names the plugin")
 	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
-	void verify_failsThePluginSignatures_whileTheSigningSubkeyIsNotSet() throws Exception
+	void verify_failsThePluginSignatures_whenAPluginZipHasNoSignature() throws Exception
 	{
 		Path installer = installer(List.of(),
 			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
 
 		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
 
-		assertTrue(
-			run.output().lines()
-				.anyMatch(line -> line
-					.startsWith("FAILED plugin signatures: the plugin signing subkey is not set")),
+		assertTrue(run.output().lines().anyMatch(
+			line -> line.equals("FAILED plugin signatures: the plugin zip checksum-plugin "
+				+ "has no .asc signature after it in pack-plugins")),
 			run.output());
 	}
 

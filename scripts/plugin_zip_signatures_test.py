@@ -8,7 +8,8 @@ subkey is the newer one and the last in the key, the shape once a new release su
 subkey's fingerprint without `!`, gpg signs with the key's newest signing subkey, so here only the `!` makes the plugin
 subkey sign, and a sign command without it fails these tests. The pinned
 fingerprints are read from a pins file of the test's own (`--pins`), never from a real key, and the public key is given
-as a file, so no test reaches a key server or any real GnuPG home.
+as a file, so no test reaches a key server or any real GnuPG home. One test reads the repository's own pins and finds the
+published plugin subkey there; it signs nothing.
 
 Run: python3 scripts/plugin_zip_signatures_test.py
 """
@@ -26,6 +27,9 @@ SCRIPTS = Path(__file__).resolve().parent
 SCRIPT = SCRIPTS / "plugin-zip-signatures.py"
 MAKEFILE = SCRIPTS.parent / "Makefile"
 PLACEHOLDER = "0" * 40
+# the plugin signing subkey of the release key, made 2026-12-23 and published on keys.openpgp.org; written out here
+# rather than read from verify-installer.sh, so that a change of the pin there fails this test until it is changed too
+PUBLISHED_PLUGIN_SUBKEY = "1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D"
 DAY = 24 * 60 * 60
 INSTALL_XML = "<installation>\n{entries}</installation>\n"
 
@@ -201,11 +205,11 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("install.xml names 4 plugin zips", run.stderr)
 
-    def test_pins_areRefused_inTheRepositorysOwnScript_untilTheSubkeyIsSet(self):
+    def test_pins_nameThePublishedPluginSubkey_inTheRepositorysOwnScript(self):
         run = self.script("pins")
 
-        self.assertEqual(1, run.returncode, run.stderr)
-        self.assertIn("plugin signing subkey is not set", run.stderr)
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual(f"the plugin signing subkey is {PUBLISHED_PLUGIN_SUBKEY}\n", run.stdout)
 
     def test_check_passes_whenEveryZipCarriesAGoodSignatureByThePluginSubkey(self):
         self.sign()
