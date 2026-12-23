@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.text.MessageFormat;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 import java.util.UUID;
@@ -84,13 +85,13 @@ class KeePassImportRefusalCauseTest
 			Arguments.of("Argon2id as the key derivation of a KDBX 4 file",
 				(Maker)dir -> KdbxRefusedFiles.withKeyDerivation(dir, KdbxRefusedFiles.ARGON2ID),
 				KDF, "Argon2id", "Argon2d"),
-			Arguments.of("AES-KDF as KeePassXC writes it in KDBX 4",
+			Arguments.of("AES-KDF with the UUID 7c02bb82, which KeePassXC does not write",
 				(Maker)dir -> KdbxRefusedFiles.withKeyDerivation(dir,
 					KdbxRefusedFiles.AES_KDF_KDBX4),
-				KDF, "AES-KDF (KDBX 4)", "Argon2d"),
+				KDF, "AES-KDF with the UUID 7c02bb82-79a7-4ac0-927d-114a00648238", "Argon2d"),
 			Arguments.of("Twofish as the cipher of a KDBX 4 file",
 				(Maker)dir -> KdbxRefusedFiles.withCipher(dir, 4, KdbxRefusedFiles.TWOFISH), CIPHER,
-				"Twofish", "AES-256"),
+				"Twofish", "AES 256-bit"),
 			Arguments.of("Twofish as the cipher of a KDBX 3.1 file",
 				(Maker)dir -> KdbxRefusedFiles.withCipher(dir, 3, KdbxRefusedFiles.TWOFISH), CIPHER,
 				"Twofish", "ChaCha20"),
@@ -141,6 +142,20 @@ class KeePassImportRefusalCauseTest
 	}
 
 	@Test
+	@DisplayName("a file whose key derivation carries the UUID 7c02bb82 stays a refused key derivation")
+	void anAesKdfFileWithTheUuid7c02bb82_isARefusedKeyDerivation() throws Exception
+	{
+		Attempt attempt = KdbxRefusedFiles.withKeyDerivation(directory,
+			KdbxRefusedFiles.AES_KDF_KDBX4);
+		Exception refusal = KdbxRefusedFiles.refusalOf(attempt);
+
+		KeePassImportCause cause = KeePassImportCause.of(attempt.file(), attempt.credentials(),
+			refusal);
+
+		assertEquals(KeePassImportCause.Kind.UNSUPPORTED_KEY_DERIVATION, cause.kind());
+	}
+
+	@Test
 	@DisplayName("a failure of the conversion after the file was read says so, and shows nothing of the failure")
 	void aFailureOfTheConversion_saysTheFileWasRead() throws Exception
 	{
@@ -180,17 +195,52 @@ class KeePassImportRefusalCauseTest
 			"The password or the key file of this KeePass file is wrong. Nothing was imported.",
 			"Das Passwort oder die Schlüsseldatei dieser KeePass-Datei ist falsch. Es wurde nichts importiert."),
 			Arguments.of(KDF,
-				"This KeePass file uses the key derivation function {0}, which this version cannot read. Nothing was imported.\n\nSaved with Argon2d, the file can be imported:\nopen it in KeePassXC, choose Database > Database Settings... > Security >\nEncryption Settings, set the key derivation function to Argon2d,\nconfirm with OK, save the database, and import it again.",
-				"Diese KeePass-Datei verwendet die Schlüsselableitungsfunktion {0}, die diese Version nicht lesen kann. Es wurde nichts importiert.\n\nMit Argon2d gespeichert, lässt sich die Datei importieren:\nin KeePassXC öffnen, Datenbank > Datenbankeinstellungen... > Sicherheit >\nVerschlüsselungs-Einstellungen wählen, die Schlüsselableitungsfunktion auf Argon2d stellen,\nmit OK bestätigen, die Datenbank speichern und erneut importieren."),
+				"This KeePass file uses the key derivation function {0}, which this version cannot read. Nothing was imported.\n\nSaved with Argon2d or AES-KDF (KDBX 4), the file can be imported:\nopen it in KeePassXC, choose Database > Database Settings... > Security >\nEncryption Settings > Advanced, set the Key Derivation Function to\nArgon2d or AES-KDF (KDBX 4), confirm with OK, save the database,\nand import it again.",
+				"Diese KeePass-Datei verwendet die Schlüsselableitungsfunktion {0}, die diese Version nicht lesen kann. Es wurde nichts importiert.\n\nMit Argon2d oder AES-KDF (KDBX 4) gespeichert, lässt sich die Datei importieren:\nin KeePassXC öffnen, Datenbank > Datenbankeinstellungen... > Sicherheit >\nVerschlüsselungs-Einstellungen > Fortgeschritten wählen, die Schlüssel-Ableitungsfunktion auf\nArgon2d oder AES-KDF (KDBX 4) stellen, mit OK bestätigen, die Datenbank speichern\nund erneut importieren."),
 			Arguments.of(CIPHER,
-				"This KeePass file uses the encryption algorithm {0}, which this version cannot read. Nothing was imported.\n\nSaved with AES-256 or ChaCha20, the file can be imported:\nopen it in KeePassXC, choose Database > Database Settings... > Security >\nEncryption Settings, set the encryption algorithm to AES-256 or ChaCha20,\nconfirm with OK, save the database, and import it again.",
-				"Diese KeePass-Datei verwendet den Verschlüsselungsalgorithmus {0}, den diese Version nicht lesen kann. Es wurde nichts importiert.\n\nMit AES-256 oder ChaCha20 gespeichert, lässt sich die Datei importieren:\nin KeePassXC öffnen, Datenbank > Datenbankeinstellungen... > Sicherheit >\nVerschlüsselungs-Einstellungen wählen, den Verschlüsselungsalgorithmus auf AES-256 oder ChaCha20 stellen,\nmit OK bestätigen, die Datenbank speichern und erneut importieren."),
+				"This KeePass file uses the encryption algorithm {0}, which this version cannot read. Nothing was imported.\n\nSaved with AES 256-bit or ChaCha20 256-bit, the file can be imported:\nopen it in KeePassXC, choose Database > Database Settings... > Security >\nEncryption Settings > Advanced, set the Encryption Algorithm to\nAES 256-bit or ChaCha20 256-bit, confirm with OK, save the database,\nand import it again.",
+				"Diese KeePass-Datei verwendet den Verschlüsselungsalgorithmus {0}, den diese Version nicht lesen kann. Es wurde nichts importiert.\n\nMit AES 256-Bit oder ChaCha20 256-Bit gespeichert, lässt sich die Datei importieren:\nin KeePassXC öffnen, Datenbank > Datenbankeinstellungen... > Sicherheit >\nVerschlüsselungs-Einstellungen > Fortgeschritten wählen, den Verschlüsselungs-Algorithmus auf\nAES 256-Bit oder ChaCha20 256-Bit stellen, mit OK bestätigen, die Datenbank speichern\nund erneut importieren."),
 			Arguments.of(ELEMENT_KEY,
 				"This KeePass file contains the element {0}, which this version cannot read. Nothing was imported.\n\nThe file may have been written by a newer version of KeePass. Please report the name of the\nelement, so that it can be supported.",
 				"Diese KeePass-Datei enthält das Element {0}, das diese Version nicht lesen kann. Es wurde nichts importiert.\n\nDie Datei wurde möglicherweise von einer neueren KeePass-Version geschrieben. Bitte melde den Namen\ndes Elements, damit es unterstützt werden kann."),
 			Arguments.of("keepass.import.failed.conversion",
 				"The KeePass file was read, but converting its content failed. Nothing was imported.\n\nPlease report this, with the log of the application, so that the cause can be found.",
 				"Die KeePass-Datei wurde gelesen, aber die Umwandlung ihres Inhalts ist fehlgeschlagen. Es wurde nichts importiert.\n\nBitte melde dies mit dem Protokoll der Anwendung, damit die Ursache gefunden werden kann."));
+	}
+
+	static Stream<Arguments> wayOutPaths()
+	{
+		return Stream.of(
+			Arguments.of(KDF, Locale.ROOT,
+				List.of("Database > Database Settings... > Security >",
+					"Encryption Settings > Advanced", "Key Derivation Function", "Argon2d",
+					"AES-KDF (KDBX 4)")),
+			Arguments.of(CIPHER, Locale.ROOT,
+				List.of("Database > Database Settings... > Security >",
+					"Encryption Settings > Advanced", "Encryption Algorithm", "AES 256-bit",
+					"ChaCha20 256-bit")),
+			Arguments.of(KDF, Locale.GERMAN,
+				List.of("Datenbank > Datenbankeinstellungen... > Sicherheit >",
+					"Verschlüsselungs-Einstellungen > Fortgeschritten",
+					"Schlüssel-Ableitungsfunktion", "Argon2d", "AES-KDF (KDBX 4)")),
+			Arguments.of(CIPHER, Locale.GERMAN,
+				List.of("Datenbank > Datenbankeinstellungen... > Sicherheit >",
+					"Verschlüsselungs-Einstellungen > Fortgeschritten",
+					"Verschlüsselungs-Algorithmus", "AES 256-Bit", "ChaCha20 256-Bit")));
+	}
+
+	@ParameterizedTest(name = "{0} {1}")
+	@MethodSource("wayOutPaths")
+	@DisplayName("the way out names the path, the sub-tab, the field and the choices as KeePassXC 2.7.10 shows them")
+	void theWayOut_namesKeePassXcSettingsAsKeePassXcShowsThem(final String key, final Locale locale,
+		final List<String> words)
+	{
+		String text = ResourceBundle.getBundle("ui.messages", locale).getString(key);
+
+		for (String word : words)
+		{
+			assertTrue(text.contains(word), word + " in " + text);
+		}
 	}
 
 	@ParameterizedTest(name = "{0}")
