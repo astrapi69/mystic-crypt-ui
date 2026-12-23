@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.ui.screen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Point;
 import java.util.Map;
@@ -84,16 +85,16 @@ class ScreenPlacementOwnerTest
 	}
 
 	@Test
-	@DisplayName("on a Wayland desktop, the application works out the place of a dialog whose owner is not showing yet")
-	void onWayland_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing() throws Exception
+	@DisplayName("on a Wayland desktop, a dialog whose owner is not showing yet is left to the desktop, which puts it on the screen with the pointer")
+	void onWayland_theDesktopPlacesTheDialog_whenTheOwnerIsNotShowing() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() -> {
 			aSignInDialogOfAMainWindowNotShownYet();
 			ScreenPlacement.centerOverOwner(dialog, WAYLAND);
 		});
 
-		assertFalse(dialog.isLocationByPlatform(),
-			"the dialog was left to the desktop instead of being placed by the application");
+		assertTrue(dialog.isLocationByPlatform(),
+			"the application placed the dialog itself, from a pointer position XWayland does not follow");
 	}
 
 	@Test

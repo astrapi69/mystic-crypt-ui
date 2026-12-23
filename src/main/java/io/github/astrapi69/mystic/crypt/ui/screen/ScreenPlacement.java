@@ -45,7 +45,8 @@ import java.util.Map;
  * two or three monitors is regularly not the one the application is on: the dialog appears on the
  * left-hand monitor while the window that opened it sits on the right. Everything here works from
  * the screen of a component that is already where the user is - the parent window, or failing that
- * the pointer.
+ * the pointer, which on a Wayland desktop only the desktop itself can follow
+ * ({@link #centerOverOwner(Window)}).
  * <p>
  * The geometry is kept apart from the toolkit on purpose, so it can be checked without a display.
  */
@@ -187,8 +188,16 @@ public final class ScreenPlacement
 	 * the pointer when it is not, which is the case while signing in, before the main window has
 	 * been shown (#63).
 	 * <p>
+	 * On a Wayland desktop the application cannot tell that screen itself: it runs as an X11 client
+	 * of XWayland, and before it has a window of its own the pointer position it reads does not
+	 * follow the pointer, so the dialog went to the wrong screen. There the window is left to the
+	 * desktop instead ({@link Window#setLocationByPlatform(boolean)}): the JDK then sends no
+	 * position with it, and GNOME's window manager centres a new dialog on the monitor that has the
+	 * pointer.
+	 * <p>
 	 * The place is worked out from the size the window has now, so it is called once the window has
-	 * its size, as {@link CentredPanelDialog} does when it is shown.
+	 * its size, as {@link CentredPanelDialog} does when it is shown. A later
+	 * {@link Window#setLocation} on the window takes the place back from the desktop.
 	 *
 	 * @param window
 	 *            the window to place
@@ -215,7 +224,26 @@ public final class ScreenPlacement
 			window.setLocationRelativeTo(owner);
 			return;
 		}
+		if (runsUnderWayland(environment))
+		{
+			window.setLocationByPlatform(true);
+			return;
+		}
 		centerOnScreenOf(window, null);
+	}
+
+	/**
+	 * Whether the process was started on a Wayland desktop, which tells it by setting
+	 * {@code WAYLAND_DISPLAY}; an X11 program started there runs under XWayland
+	 *
+	 * @param environment
+	 *            the environment variables of the process
+	 * @return true when {@code WAYLAND_DISPLAY} names a display
+	 */
+	static boolean runsUnderWayland(final Map<String, String> environment)
+	{
+		String waylandDisplay = environment.get("WAYLAND_DISPLAY");
+		return waylandDisplay != null && !waylandDisplay.isBlank();
 	}
 
 	/**

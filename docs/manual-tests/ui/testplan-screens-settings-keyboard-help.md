@@ -40,6 +40,16 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       (the geometry only); the second screen itself, the task bar or dock and whether the
       window manager's title-bar buttons agree with the menu manual only (one Xvfb screen under
       fluxbox in the harness)
+- [ ] TC-0186 On a Wayland desktop (GNOME, `echo $XDG_SESSION_TYPE` prints `wayland`) with two
+      screens: put the mouse pointer on the second screen, click there on the desktop or a
+      window of another program, and start the application without moving the pointer. The
+      sign-in dialog opens centred on the second screen; sign in, and the main window opens on
+      the same screen. Repeat with the pointer on the first screen. - automated half:
+      `ScreenPlacementOwnerTest#onWayland_theDesktopPlacesTheDialog_whenTheOwnerIsNotShowing`
+      (with `WAYLAND_DISPLAY` set, a dialog whose owner is not showing yet is left to the
+      desktop) and `ScreenPlacementOwnerTest#onX11_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing`;
+      where the desktop puts it: manual only (the harness runs Xvfb under fluxbox, no Wayland
+      compositor and one screen)
 
 ## TS-0011 Settings
 
