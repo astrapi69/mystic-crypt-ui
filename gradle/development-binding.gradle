@@ -1,0 +1,18 @@
+// The development binding of the plugin trust (#1093, docs/decisions/plugin-api-and-zip-trust-2026-11-20.md,
+// 2.6, option 3): the code that lets a development build trust a throwaway key lives in a source set of
+// its own, and the jar of a release version does not contain it (gradle/packaging.gradle). A release
+// jar therefore cannot be talked into trusting anything but its embedded keys, by a property, a path or
+// a file in a profile. The source set is on the class path of the test suites, so they sign with
+// throwaway keys they make themselves (gradle/testing.gradle).
+sourceSets {
+    development {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+dependencies {
+    // the throwaway key and its signature are made with Bouncy Castle's OpenPGP API, which the host
+    // ships through mystic-crypt (the constraint in dependencies.gradle holds the version)
+    developmentImplementation libs.bcpg.jdk18on
+}

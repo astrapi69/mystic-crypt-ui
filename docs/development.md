@@ -210,6 +210,10 @@ database is opened where it lies; the profile only remembers where.
 make run ISOLATED_HOME=/tmp/mcu-profile
 ```
 
+From the check of plugin zips on (#1093), `make run` also signs the copied zips with a key it makes for that start and
+writes its public part to `development-plugin-trust.txt` beside the plugins folder. Only a development build, whose jar
+holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
+
 `make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
