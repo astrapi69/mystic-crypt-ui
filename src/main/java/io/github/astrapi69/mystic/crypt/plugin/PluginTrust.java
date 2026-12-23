@@ -42,8 +42,9 @@ import java.util.logging.Logger;
  * The embedded key is the maintainer's release key, its certificate as keys.openpgp.org publishes
  * it, with its plugin signing subkey pinned: a zip counts as signed by the maintainer only when
  * that subkey made its signature, not the release subkey that signs the installer and not the
- * primary key. Should the certificate be missing from the application or unreadable, the embedded
- * set is empty and a check trusts nothing.
+ * primary key. Should the certificate be missing from the application or empty, the embedded set is
+ * empty; should it be there but not a certificate, the set holds it and every check refuses the zip
+ * as one that cannot be checked. Either way a check trusts nothing.
  */
 public final class PluginTrust
 {
@@ -66,7 +67,7 @@ public final class PluginTrust
 
 	/**
 	 * The keys embedded in the host: the release key's certificate with its plugin signing subkey
-	 * pinned, or none when that certificate cannot be read
+	 * pinned, or none when that certificate is missing or empty
 	 */
 	public static final PluginTrustSet EMBEDDED = embeddedFrom(PluginTrust.class.getClassLoader());
 
@@ -76,8 +77,9 @@ public final class PluginTrust
 
 	/**
 	 * The embedded keys as the given class loader finds the certificate; an empty set, and a logged
-	 * error, when it is missing, empty or cannot be read, since trusting nothing is the cautious
-	 * answer
+	 * error, when it is missing, empty or cannot be read from the class path, since trusting
+	 * nothing is the cautious answer. Its content is not parsed here: a certificate the library
+	 * cannot read makes every check refuse the zip as one that cannot be checked
 	 *
 	 * @param loader
 	 *            where to look for {@link #EMBEDDED_CERTIFICATE}

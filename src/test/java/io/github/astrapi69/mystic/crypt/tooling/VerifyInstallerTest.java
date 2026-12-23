@@ -72,6 +72,9 @@ class VerifyInstallerTest
 
 	private static final String APPLICATION_CLASS = "io/github/astrapi69/mystic/crypt/StartMysticCryptApplication.class";
 
+	/** Where the application jar holds the certificate it trusts plugin zips by (#1093) */
+	private static final String EMBEDDED_CERTIFICATE = "plugin-trust/release-key.asc";
+
 	/** A line a check prints, "ok <check>: ..." or "FAILED <check>: ...", with the check's name */
 	private static final Pattern CHECK_LINE = Pattern.compile("^(?:ok|FAILED) ([^:]+): ");
 
@@ -175,7 +178,8 @@ class VerifyInstallerTest
 	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
 	void verify_failsThePluginSignatures_whenAPluginZipHasNoSignature() throws Exception
 	{
-		Path installer = installer(List.of(),
+		Path installer = installer(
+			List.of(applicationJar("9.9", Map.of(EMBEDDED_CERTIFICATE, "a certificate"))),
 			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
 
 		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
@@ -183,6 +187,23 @@ class VerifyInstallerTest
 		assertTrue(run.output().lines().anyMatch(
 			line -> line.equals("FAILED plugin signatures: the plugin zip checksum-plugin "
 				+ "has no .asc signature after it in pack-plugins")),
+			run.output());
+	}
+
+	@Test
+	@DisplayName("an application jar that embeds no plugin certificate fails the plugin signatures, since the installed application could trust no zip")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsThePluginSignatures_whenTheApplicationJarEmbedsNoCertificate() throws Exception
+	{
+		Path installer = installer(List.of(applicationJar("9.9")),
+			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
+
+		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+
+		assertTrue(run.output().lines()
+			.anyMatch(line -> line.equals("FAILED plugin signatures: the application jar embeds no "
+				+ EMBEDDED_CERTIFICATE
+				+ ", so the plugin zips cannot be checked the way the application checks them")),
 			run.output());
 	}
 
@@ -242,6 +263,13 @@ class VerifyInstallerTest
 
 	private byte[] applicationJar(final String version) throws IOException
 	{
+		return applicationJar(version, Map.of());
+	}
+
+	/** An application jar of the given version that also holds the given entries, by name */
+	private byte[] applicationJar(final String version, final Map<String, String> entries)
+		throws IOException
+	{
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 		try (ZipOutputStream jar = new ZipOutputStream(bytes))
 		{
@@ -250,6 +278,11 @@ class VerifyInstallerTest
 				.getBytes(StandardCharsets.UTF_8));
 			jar.putNextEntry(new ZipEntry(APPLICATION_CLASS));
 			jar.write(new byte[] { (byte)0xca, (byte)0xfe, (byte)0xba, (byte)0xbe, 0, 0, 0, 69 });
+			for (Map.Entry<String, String> entry : entries.entrySet())
+			{
+				jar.putNextEntry(new ZipEntry(entry.getKey()));
+				jar.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+			}
 		}
 		return bytes.toByteArray();
 	}

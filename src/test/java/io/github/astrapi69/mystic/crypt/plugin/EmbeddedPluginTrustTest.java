@@ -180,6 +180,29 @@ class EmbeddedPluginTrustTest
 		}
 	}
 
+	@Test
+	@DisplayName("a certificate the library cannot read is kept, and every check refuses a signed zip as one that cannot be checked")
+	void embeddedFrom_corruptCertificate_makesEveryCheckRefuse() throws Exception
+	{
+		Path resource = directory.resolve("classes").resolve(PluginTrust.EMBEDDED_CERTIFICATE);
+		Files.createDirectories(resource.getParent());
+		Files.writeString(resource, "not a certificate\n", StandardCharsets.US_ASCII);
+		OpenPGPKey signer = ThrowawayOpenPgpKeys
+			.ed25519WithSigningSubkey("signer <signer@example.invalid>");
+		Path zip = PluginZipFixtures.zipOf(directory, "demo-plugin", "a demo plugin");
+		Files.writeString(PluginZipTrust.signatureOf(zip),
+			ThrowawayOpenPgpKeys.sign(signer, Files.readAllBytes(zip)), StandardCharsets.US_ASCII);
+
+		try (URLClassLoader withACorruptCertificate = new URLClassLoader(
+			new URL[] { directory.resolve("classes").toUri().toURL() }, null))
+		{
+			PluginTrustSet embedded = PluginTrust.embeddedFrom(withACorruptCertificate);
+
+			assertEquals(1, embedded.keys().size());
+			assertEquals(Outcome.CANNOT_BE_CHECKED, PluginZipTrust.judge(zip, embedded).outcome());
+		}
+	}
+
 	private static OpenPGPCertificate certificate() throws IOException
 	{
 		return new BcOpenPGPApi().readKeyOrCertificate()

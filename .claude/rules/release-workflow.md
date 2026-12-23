@@ -146,15 +146,21 @@ Prompt triggers: "release new version", "new release".
      ship) without the tests the gate ran there, and writes a `<zip>.asc`, an existing one overwritten,
      beside each zip `install.xml` names with
      `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`, the fingerprint being
-     `plugin_subkey` in `scripts/verify-installer.sh`, the one place it is pinned (never retyped);
-     the `!` makes gpg sign with exactly that subkey, as for the installer below. The subkey was made
-     on 2026-12-23 and expires on 2028-12-22; it is renewed before then like the release subkey, and a
-     new plugin subkey changes `plugin_subkey`, `PluginTrust.PLUGIN_SIGNING_SUBKEY` and the certificate
-     the application embeds (`src/main/resources/plugin-trust/release-key.asc`) in the change that
-     publishes it, since a release trusts only the zips that subkey signed. Should `plugin_subkey`
+     `plugin_subkey` in `scripts/verify-installer.sh`, the one place the release steps pin it (never
+     retyped); the application pins the same subkey as `PluginTrust.PLUGIN_SIGNING_SUBKEY`, beside the
+     certificate it embeds (`src/main/resources/plugin-trust/release-key.asc`, byte for byte from
+     keys.openpgp.org). The `!` makes gpg sign with exactly that subkey, as for the installer below.
+     The subkey was made on 2026-12-23 and expires on 2028-12-22. An installed release judges a zip by
+     the certificate it embeds, so whatever changes the subkey reaches users only with a host release:
+     extending its expiry keeps the fingerprint, but the renewed certificate has to be embedded and
+     released before the first zip is signed after 2028-12-22; a new plugin subkey changes
+     `plugin_subkey`, `PluginTrust.PLUGIN_SIGNING_SUBKEY`, the embedded certificate, the fingerprint and
+     date in SECURITY.md and the decision record, and the dates in `EmbeddedPluginTrustTest`, which
+     fails until they are changed, all in the change that publishes it. Should `plugin_subkey`
      be the all-zero placeholder, the target refuses before it builds anything. The plugin subkey has to be on
      keys.openpgp.org, on the release key, before the installer is packed: the check below fetches the key
-     from there, and verify-installer always does (it has no `KEY_FILE`). `make izpack-installer` and
+     from there. verify-installer checks the zips against the certificate the application jar embeds
+     instead, since that is what the installed application trusts. `make izpack-installer` and
      `make izpack-installer-signed` then build no plugin zip: they pack the signed ones as they are, and
      stop first (`make check-plugin-zip-signatures`) unless every shipped zip has a `.asc` that is a good
      signature by exactly that subkey of the release key, as `scripts/release-signature.py --subkey`
@@ -166,7 +172,8 @@ Prompt triggers: "release new version", "new release".
      other target that builds plugins runs in that worktree (`plugins`, `plugins-install`, `build-full`,
      `test-e2e`, `bump-check`, `build-with-plugins`, `run`, `run-isolated`): each would rebuild the
      zips under their signatures, and the packing would then refuse. verify-installer checks the same on the zips
-     inside the installer ("plugin signatures"), together with "release version" and "development code".
+     inside the installer ("plugin signatures", against the embedded certificate), together with "release
+     version" and "development code".
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
      `git rev-parse HEAD` is the `headSha` of the four gate runs above (gradle.yml, e2e.yml, reproducible-build.yml and host-platforms.yml; the smoke run of the draft follows and checks the same commit), without the tests the gate ran
      there, from a normal terminal:

@@ -77,8 +77,9 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   2026-12-23 (`src/main/resources/plugin-trust/release-key.asc`), with its plugin signing subkey
   `1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D` pinned (`PluginTrust.PLUGIN_SIGNING_SUBKEY`), the subkey `plugin_subkey` in
   `scripts/verify-installer.sh` pins for the release. A signature by the release subkey that signs the installer, or by the
-  primary key, does not count for a plugin zip. Should the certificate be missing from the application or unreadable, the set
-  is empty and a check trusts nothing (`EmbeddedPluginTrustTest`).
+  primary key, does not count for a plugin zip. Should the certificate be missing from the application or empty, the set is
+  empty; should it be there but not a certificate the library can read, every check refuses the zip as one that cannot be
+  checked. Either way a check trusts nothing (`EmbeddedPluginTrustTest`).
 - The provider reads `development-plugin-trust.txt` (`DevelopmentTrustFile`, format version 1: a header line, then per key a
   `key <full fingerprint of the pinned signing key>` line and the armored certificate) from the configuration directory, the
   parent of the plugins directory; a damaged file holds no key, not even those before the damage. This reading of "adds the key
@@ -116,10 +117,11 @@ key alone, so it loads a plugin zip only when the plugin signing subkey signed i
   the installer cannot be built until each zip is signed, and `make verify-installer` gains three checks. "release version"
   refuses a SNAPSHOT version; "development code" refuses an application jar that holds the development source set of the plugin
   trust or its service file; "plugin signatures" pairs each plugin zip in the installer with the `.asc` that follows it
-  (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey.
+  (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey,
+  using the certificate the application jar embeds (sixth slice), so the check is the one the installed application makes.
   The maintainer made that subkey on 2026-12-23 (RSA 4096, signing only, expiring 2028-12-22) and published it on
-  keys.openpgp.org with the release key; its fingerprint is `plugin_subkey` in `scripts/verify-installer.sh`, pinned there
-  once. He signs the plugin zips with it on the signing machine before the installer is built (`make sign-plugin-zips`,
+  keys.openpgp.org with the release key; the release steps pin its fingerprint once, as `plugin_subkey` in
+  `scripts/verify-installer.sh`, and the application as `PluginTrust.PLUGIN_SIGNING_SUBKEY`. He signs the plugin zips with it on the signing machine before the installer is built (`make sign-plugin-zips`,
   release-workflow.md step 5), as he signs the installer; the installer build refuses unsigned zips.
 - The directory of the consent record and of the development trust file is one place for the window, the command line and
   the development binding: the parent of the plugins directory made absolute (`PluginTrust.configurationDirectoryOf`), so a

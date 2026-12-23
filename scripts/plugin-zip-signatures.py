@@ -12,8 +12,9 @@
       with release-signature.py (beside this script); names every zip that fails, not only the first. The public key comes from
       the key file, or else from keys.openpgp.org
 
-The two fingerprints are read from verify-installer.sh (beside this script) (release_key and plugin_subkey), the one place they are
-pinned, or from the file --pins names, which the tests use with throwaway keys. While plugin_subkey is the all-zero
+The two fingerprints are read from verify-installer.sh (beside this script) (release_key and plugin_subkey), the one place the
+release steps pin them (the application pins the plugin subkey in PluginTrust), or from the file --pins names, which the
+tests use with throwaway keys. While plugin_subkey is the all-zero
 placeholder, everything but a call without zips refuses (fail closed).
 
 Run it with python3 -I.

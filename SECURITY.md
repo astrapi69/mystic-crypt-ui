@@ -144,9 +144,12 @@ maintainer did not make from running by accident, it does not stop such a
 process. An older signed zip copied into the plugin directory loads as it is;
 only Install from Zip asks before replacing a loaded plugin with an older
 version. A revocation of the plugin signing subkey reaches an installation only
-with a new release, since the certificate is embedded. A report that shows only
-one of these describes that issue; a comment there helps more than a private
-report.
+with a new release, since the certificate is embedded. Its expiry, and a
+revocation as superseded or retired, count from their date on: whoever still
+held the subkey could date a signature before it, and it would count; only a
+revocation as compromised, or one without a reason, refuses every signature of
+the subkey. A report that shows only one of these describes that issue; a
+comment there helps more than a private report.
 
 **Still a private report.** A way for an attacker to get a file into the plugin
 directory without the user's doing - through a file the application itself
@@ -179,19 +182,25 @@ gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<versio
 `gpg` reports a good signature and prints the primary key fingerprint; compare it
 with the one above. The key that made the signature may be a subkey of it.
 
-The release key has two signing subkeys, each for one purpose: one signs the
-installer, the other signs the plugin zips. The application trusts a plugin zip
-only when the second one signed it:
+The release key has two signing subkeys, each for its own purpose: one signs the
+installer and its SBOM, the other signs the plugin zips. The application trusts
+a plugin zip only when the second one signed it:
 
 | | |
 |---|---|
 | plugin signing subkey | `1FE4 73B1 B777 570A 73CA 8C37 22E9 BA0C D1F3 5C4D`, valid until 2028-12-22 |
 
+A copy of the release key fetched before 2026-12-23 does not hold this subkey;
+fetch it again with the `--recv-keys` line above first. Then
+
 ```bash
-gpg --verify <plugin>.zip.asc <plugin>.zip
+gpg --status-fd 1 --verify <plugin>.zip.asc <plugin>.zip | grep VALIDSIG
 ```
 
-prints the primary key fingerprint above and, as the subkey fingerprint, this one.
+prints one line for a good signature. Its first fingerprint is the key that
+made the signature and its last is that key's primary key (the status `VALIDSIG`
+in GnuPG's `doc/DETAILS`): for a plugin zip, the plugin signing subkey and the
+release key above, written without spaces.
 
 From 8.19 on, an installed release can make the same check on the next one without
 `gpg`: **Plugins > Checksum > Verify OpenPGP Signature** takes the installer, its
