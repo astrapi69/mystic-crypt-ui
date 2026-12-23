@@ -3,7 +3,10 @@
 that each one carries a good signature by exactly that subkey before the installer packs it (#1093).
 
 Every key here is a throwaway key made at runtime in a temporary GnuPG home, without a passphrase: a primary key that only
-certifies, with a release signing subkey and a plugin signing subkey, the shape of the real release key. The pinned
+certifies, with a plugin signing subkey and a release signing subkey, the shape of the real release key. The release
+subkey is the newer one and the last in the key, the shape once a new release subkey replaces an expired one: given a
+subkey's fingerprint without `!`, gpg signs with the key's newest signing subkey, so here only the `!` makes the plugin
+subkey sign, and a sign command without it fails these tests. The pinned
 fingerprints are read from a pins file of the test's own (`--pins`), never from a real key, and the public key is given
 as a file, so no test reaches a key server or any real GnuPG home.
 
@@ -15,6 +18,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -22,6 +26,7 @@ SCRIPTS = Path(__file__).resolve().parent
 SCRIPT = SCRIPTS / "plugin-zip-signatures.py"
 MAKEFILE = SCRIPTS.parent / "Makefile"
 PLACEHOLDER = "0" * 40
+DAY = 24 * 60 * 60
 INSTALL_XML = "<installation>\n{entries}</installation>\n"
 
 
@@ -45,11 +50,14 @@ class PluginZipSignaturesTest(unittest.TestCase):
         cls.directory = Path(tempfile.mkdtemp())
         cls.home = cls.directory / "signer"
         cls.home.mkdir(mode=0o700)
-        gpg(cls.home, "--quick-gen-key", "Throwaway <throwaway@example.invalid>", "ed25519", "cert", "never")
+        now = int(time.time())
+        gpg(cls.home, "--faked-system-time", str(now - 20 * DAY), "--quick-gen-key",
+            "Throwaway <throwaway@example.invalid>", "ed25519", "cert", "never")
         primary = fingerprints(cls.home, "throwaway@example.invalid")[0]
-        gpg(cls.home, "--quick-add-key", primary, "ed25519", "sign", "never")
-        gpg(cls.home, "--quick-add-key", primary, "ed25519", "sign", "never")
-        cls.primary, cls.release_subkey, cls.plugin_subkey = fingerprints(cls.home, "throwaway@example.invalid")
+        gpg(cls.home, "--faked-system-time", str(now - 10 * DAY), "--quick-add-key", primary, "ed25519", "sign",
+            "never")
+        gpg(cls.home, "--faked-system-time", str(now - DAY), "--quick-add-key", primary, "ed25519", "sign", "never")
+        cls.primary, cls.plugin_subkey, cls.release_subkey = fingerprints(cls.home, "throwaway@example.invalid")
         cls.key_file = cls.directory / "key.asc"
         cls.key_file.write_text(gpg(cls.home, "--armor", "--export", cls.primary).stdout)
         cls.pins = cls.directory / "pins.sh"
@@ -107,6 +115,23 @@ class PluginZipSignaturesTest(unittest.TestCase):
             self.assertEqual(0, self.verified_by(zipped, self.plugin_subkey).returncode, zipped.name)
             self.assertNotEqual(0, self.verified_by(zipped, self.release_subkey).returncode,
                                 f"{zipped.name} must not verify as the release subkey's")
+
+    def test_theReleaseSubkeyIsTheNewerOneAndTheLastInTheKey(self):
+        listing = gpg(self.home, "--with-colons", "--list-keys", self.primary).stdout
+        created = [int(line.split(":")[5]) for line in listing.splitlines() if line.startswith("sub:")]
+
+        self.assertEqual(2, len(created), listing)
+        self.assertGreater(created[1], created[0], listing)
+        self.assertEqual([self.primary, self.plugin_subkey, self.release_subkey],
+                         fingerprints(self.home, "throwaway@example.invalid"))
+
+    def test_thePluginSubkeyWithoutAnExclamationMark_wouldSignWithTheNewerReleaseSubkey(self):
+        zipped = self.zips[0]
+        gpg(self.home, "--yes", "--armor", "--detach-sign", "--local-user", self.plugin_subkey, "--output",
+            str(zipped) + ".asc", str(zipped))
+
+        self.assertEqual(0, self.verified_by(zipped, self.release_subkey).returncode, zipped.name)
+        self.assertNotEqual(0, self.verified_by(zipped, self.plugin_subkey).returncode, zipped.name)
 
     def test_sign_isRefused_whileThePluginSubkeyIsThePlaceholder_andWritesNothing(self):
         run = self.sign(pins=self.placeholder_pins)
