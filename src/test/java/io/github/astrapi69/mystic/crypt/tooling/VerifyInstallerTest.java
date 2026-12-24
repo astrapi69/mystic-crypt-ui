@@ -134,7 +134,7 @@ class VerifyInstallerTest
 	{
 		Path missing = directory.resolve("mystic-crypt-ui-9.9-installer.jar");
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", missing.toString());
+		Run run = verify("9.9", "--installer", missing.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
 		assertTrue(run.output().contains(missing.toString()), run.output());
@@ -147,7 +147,7 @@ class VerifyInstallerTest
 	{
 		Path installer = installer(List.of(), List.of());
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+		Run run = verify("9.9", "--installer", installer.toString());
 
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
@@ -165,7 +165,7 @@ class VerifyInstallerTest
 	{
 		Path installer = installer(List.of(), List.of());
 
-		Run run = run(VERIFY.getPath(), "9.9-SNAPSHOT", "--installer", installer.toString());
+		Run run = verify("9.9-SNAPSHOT", "--installer", installer.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
 		assertTrue(run.output().lines().anyMatch(
@@ -182,7 +182,7 @@ class VerifyInstallerTest
 			List.of(applicationJar("9.9", Map.of(EMBEDDED_CERTIFICATE, "a certificate"))),
 			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+		Run run = verify("9.9", "--installer", installer.toString());
 
 		assertTrue(run.output().lines().anyMatch(
 			line -> line.equals("FAILED plugin signatures: the plugin zip checksum-plugin "
@@ -198,7 +198,7 @@ class VerifyInstallerTest
 		Path installer = installer(List.of(applicationJar("9.9")),
 			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+		Run run = verify("9.9", "--installer", installer.toString());
 
 		assertTrue(run.output().lines()
 			.anyMatch(line -> line.equals("FAILED plugin signatures: the application jar embeds no "
@@ -220,7 +220,7 @@ class VerifyInstallerTest
 		packs.remove(missing);
 		Path installer = installer(packs);
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+		Run run = verify("9.9", "--installer", installer.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
 		String expected = "FAILED " + check + ": " + installer + " holds no resources/packs/"
@@ -241,7 +241,7 @@ class VerifyInstallerTest
 		Files.writeString(Path.of(installer + ".sha512"),
 			"0".repeat(128) + "  " + installer.getFileName() + "\n");
 
-		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+		Run run = verify("9.9", "--installer", installer.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
 		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
@@ -341,10 +341,33 @@ class VerifyInstallerTest
 		return pack.toByteArray();
 	}
 
+	/**
+	 * Runs verify-installer with the given arguments and a JAVA_HOME that holds no JDK. Its step
+	 * "jar tests" starts {@code ./gradlew test} in the repository root; started from this suite,
+	 * that build would write into the results of the build that runs this suite, and once ended it
+	 * with a missing results file while the summary printed the nested run's two classes (#1093,
+	 * Java CI run 51374995627). Without a JDK the wrapper stops at once, and the steps that need
+	 * the JDK fail, which no test here asserts on.
+	 */
+	private Run verify(final String... arguments) throws Exception
+	{
+		List<String> command = new ArrayList<>(List.of(VERIFY.getPath()));
+		command.addAll(List.of(arguments));
+		return run(Map.of("JAVA_HOME", directory.resolve("no-jdk").toString()), command);
+	}
+
 	private Run run(final String... command) throws Exception
 	{
-		List<String> arguments = new ArrayList<>(List.of(command));
-		Process process = new ProcessBuilder(arguments).redirectErrorStream(true).start();
+		return run(Map.of(), List.of(command));
+	}
+
+	private Run run(final Map<String, String> environment, final List<String> command)
+		throws Exception
+	{
+		List<String> arguments = new ArrayList<>(command);
+		ProcessBuilder builder = new ProcessBuilder(arguments).redirectErrorStream(true);
+		builder.environment().putAll(environment);
+		Process process = builder.start();
 		assertTrue(process.waitFor(120, TimeUnit.SECONDS), "the command ended: " + arguments);
 		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 		return new Run(process.exitValue(), output);
