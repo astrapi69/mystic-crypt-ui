@@ -259,6 +259,81 @@ class TestPluginZips(InstallerCase):
         self.assertFalse((self.directory / "escape.zip").exists())
 
 
+SIGNATURE = b"-----BEGIN PGP SIGNATURE-----\n\nAAAA\n-----END PGP SIGNATURE-----\n"
+OTHER_SIGNATURE = b"-----BEGIN PGP SIGNATURE-----\n\nBBBB\n-----END PGP SIGNATURE-----\n"
+DEVELOPMENT_CLASS = "io/github/astrapi69/mystic/crypt/plugin/development/DevelopmentPluginTrust.class"
+DEVELOPMENT_SERVICE = "META-INF/services/io.github.astrapi69.mystic.crypt.plugin.PluginTrustContribution"
+
+
+class TestPluginSignatures(InstallerCase):
+    """plugin-signatures pairs each plugin zip with the .asc that follows it in the pack (#1093): the installer lays
+    both down, and verify-installer checks each pair against the plugin signing subkey"""
+
+    def signatures_of(self, plugins):
+        target = self.directory / "pairs"
+        return self.run_script("plugin-signatures", str(self.installer(plugins=plugins)), str(target)), target
+
+    def test_pluginSignatures_areWrittenBesideTheirZips_andTheirPathsPrinted(self):
+        first, second = plugin_zip("plugin.id=a-plugin\n"), plugin_zip("plugin.id=b-plugin\n")
+
+        run, target = self.signatures_of(streams(first, SIGNATURE, second, OTHER_SIGNATURE))
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual(first, (target / "a-plugin.zip").read_bytes())
+        self.assertEqual(SIGNATURE, (target / "a-plugin.zip.asc").read_bytes())
+        self.assertEqual(second, (target / "b-plugin.zip").read_bytes())
+        self.assertEqual(OTHER_SIGNATURE, (target / "b-plugin.zip.asc").read_bytes())
+        self.assertEqual(f"{target / 'a-plugin.zip.asc'}\n{target / 'b-plugin.zip.asc'}\n", run.stdout)
+
+    def test_pluginSignatures_areRefused_whenAZipCarriesNoSignature(self):
+        run, target = self.signatures_of(streams(plugin_zip("plugin.id=a-plugin\n"), SIGNATURE,
+                                                 plugin_zip("plugin.id=b-plugin\n")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("b-plugin", run.stderr)
+        self.assertIn("no .asc", run.stderr)
+
+    def test_pluginSignatures_areRefused_whenASignatureHasNoZipBeforeIt(self):
+        run, target = self.signatures_of(streams(SIGNATURE, plugin_zip("plugin.id=a-plugin\n")))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("no plugin zip before", run.stderr)
+
+    def test_pluginSignatures_areRefused_whenAZipIsFollowedByTwoSignatures(self):
+        run, target = self.signatures_of(streams(plugin_zip("plugin.id=a-plugin\n"), SIGNATURE, OTHER_SIGNATURE))
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn("a-plugin", run.stderr)
+        self.assertIn("two", run.stderr)
+
+
+class TestDevelopmentCode(InstallerCase):
+    """development-code fails when the application jar holds what only a development build packs (#1093)"""
+
+    def development_code_of(self, entries):
+        jar = self.directory / "app.jar"
+        jar.write_bytes(zip_of(entries))
+        return self.run_script("development-code", str(jar))
+
+    def test_developmentCode_isAbsent_inAJarThatHasNone(self):
+        run = self.development_code_of({APPLICATION_CLASS: "class", "io/github/astrapi69/mystic/crypt/plugin/PluginTrust.class": "c"})
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertIn("no development code", run.stdout)
+
+    def test_developmentCode_isRefused_whenAClassOfTheDevelopmentSourceSetIsInTheJar(self):
+        run = self.development_code_of({APPLICATION_CLASS: "class", DEVELOPMENT_CLASS: "c"})
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn(DEVELOPMENT_CLASS, run.stderr)
+
+    def test_developmentCode_isRefused_whenTheServiceFileOfTheTrustContributionIsInTheJar(self):
+        run = self.development_code_of({APPLICATION_CLASS: "class", DEVELOPMENT_SERVICE: "x"})
+
+        self.assertEqual(1, run.returncode, run.stderr)
+        self.assertIn(DEVELOPMENT_SERVICE, run.stderr)
+
+
 class TestArguments(InstallerCase):
 
     def test_usage_isPrintedOnStandardError_forArgumentsThatFitNoCommand(self):

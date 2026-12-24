@@ -148,9 +148,42 @@ class VerifyInstallerTest
 
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
-		assertEquals(List.of("archive", "sha256", "sha512", "openpgp", "application jar",
-			"signature", "class major", "mystic-crypt", "plugins", "sbom", "sbom openpgp",
-			"jar tests", "start"), reported, run.output());
+		assertEquals(
+			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "release version",
+				"signature", "class major", "development code", "mystic-crypt", "plugins",
+				"plugin signatures", "sbom", "sbom openpgp", "jar tests", "start"),
+			reported, run.output());
+	}
+
+	@Test
+	@DisplayName("a version that ends in SNAPSHOT is no release: the check names it and fails")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsTheReleaseVersion_whenTheVersionIsASnapshot() throws Exception
+	{
+		Path installer = installer(List.of(), List.of());
+
+		Run run = run(VERIFY.getPath(), "9.9-SNAPSHOT", "--installer", installer.toString());
+
+		assertNotEquals(0, run.exit(), run.output());
+		assertTrue(run.output().lines().anyMatch(
+			line -> line.startsWith("FAILED release version: ") && line.contains("9.9-SNAPSHOT")),
+			run.output());
+	}
+
+	@Test
+	@DisplayName("a plugin zip that the installer lays down without its signature fails the plugin signatures, and names the plugin")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsThePluginSignatures_whenAPluginZipHasNoSignature() throws Exception
+	{
+		Path installer = installer(List.of(),
+			List.of(zip("plugin.properties", "plugin.id=checksum-plugin\n")));
+
+		Run run = run(VERIFY.getPath(), "9.9", "--installer", installer.toString());
+
+		assertTrue(run.output().lines().anyMatch(
+			line -> line.equals("FAILED plugin signatures: the plugin zip checksum-plugin "
+				+ "has no .asc signature after it in pack-plugins")),
+			run.output());
 	}
 
 	@ParameterizedTest(name = "an installer without resources/packs/{0} fails the check {1}")
@@ -191,7 +224,8 @@ class VerifyInstallerTest
 
 		assertNotEquals(0, run.exit(), run.output());
 		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
-			"class major", "mystic-crypt", "sbom", "sbom openpgp", "jar tests", "start"))
+			"class major", "development code", "mystic-crypt", "plugin signatures", "sbom",
+			"sbom openpgp", "jar tests", "start"))
 		{
 			assertTrue(run.output().lines().anyMatch(line -> line.startsWith("FAILED " + check)),
 				check + " is not reported FAILED:\n" + run.output());

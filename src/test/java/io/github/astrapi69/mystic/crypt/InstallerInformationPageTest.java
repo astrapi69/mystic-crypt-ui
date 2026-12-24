@@ -225,13 +225,17 @@ class InstallerInformationPageTest
 		return description.substring(description.indexOf(':') + 1);
 	}
 
+	/**
+	 * The plugin zips the plugins pack installs; the signature the pack lays down beside each zip
+	 * is no plugin of its own
+	 */
 	private static long packedPluginCount() throws IOException
 	{
 		String installXml = Files.readString(INSTALL_XML, StandardCharsets.UTF_8);
 		String pack = installXml.substring(installXml.indexOf("<pack name=\"plugins\""));
 		pack = pack.substring(0, pack.indexOf("</pack>"));
-		return Pattern.compile("<singlefile src=\"\\.\\./plugins/[a-z-]+-plugin/").matcher(pack)
-			.results().count();
+		return Pattern.compile("<singlefile src=\"\\.\\./plugins/[a-z-]+-plugin/[^\"]+\\.zip\"")
+			.matcher(pack).results().count();
 	}
 
 	/**

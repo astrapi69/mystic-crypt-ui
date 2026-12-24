@@ -83,6 +83,12 @@ if python3 -I "$scripts/installer-pack.py" application-jar "$installer" "$app" "
 then ok "application jar" "$(stat -c %s "$app") bytes, Implementation-Version $version"
 else fail "application jar" "$(tail -1 "$out/application-jar.txt")"; rm -f "$app"; fi
 
+# a release is never a SNAPSHOT: the version names what was packed and signed (#1093)
+case "$version" in
+  *-SNAPSHOT) fail "release version" "$version is a SNAPSHOT, no release" ;;
+  *) ok "release version" "$version" ;;
+esac
+
 needs_app() { [ -f "$app" ] || { fail "$1" "not run, there is no application jar"; return 1; }; }
 
 if needs_app signature; then
@@ -116,6 +122,13 @@ print(" ".join(f"{major}:{count}" for major, count in sorted(c.items())))' "$app
   esac
 fi
 
+# the development source set of the plugin trust (a build with -Dmystic.crypt.ui.development) never ships (#1093)
+if needs_app "development code"; then
+  if python3 -I "$scripts/installer-pack.py" development-code "$app" > "$out/development-code.txt" 2>&1
+  then ok "development code" "$(tail -1 "$out/development-code.txt")"
+  else fail "development code" "$(tail -1 "$out/development-code.txt")"; fi
+fi
+
 if needs_app mystic-crypt; then
   lib="$(sed -n 's/^mystic-crypt-version *= *"\(.*\)"/\1/p' gradle/libs.versions.toml)"
   url="https://repo1.maven.org/maven2/io/github/astrapi69/mystic-crypt/$lib/mystic-crypt-$lib.jar"
@@ -135,12 +148,30 @@ fi
 
 # the menu designer is development tooling, built but not shipped (architecture.md)
 makefile_plugins="$(sed -n 's/^plugins: //p' Makefile | tr ' ' '\n' | sed -n 's/^plugin-\(.*\)$/\1-plugin/p' | grep -vx 'menu-designer-plugin' | sort)"
-install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort)"
+install_plugins="$(grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dist/[a-z-]+-plugin-[0-9.]+\.zip"' src/main/izpack/install.xml | sed -E 's#plugins/([a-z-]+)/.*#\1#' | sort)"
 if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$out/plugins.txt" | sort)"; then
   if [ "$install_plugins" = "$makefile_plugins" ] && [ "$packed" = "$install_plugins" ]; then
     ok plugins "$(printf '%s\n' "$packed" | wc -l) in the pack, the ones install.xml and the Makefile name"
   else fail plugins "pack [$(echo $packed)], install.xml [$(echo $install_plugins)], Makefile [$(echo $makefile_plugins)]"; fi
 else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
+
+# Every plugin zip the installer lays down comes with a detached signature by the plugin signing subkey of the release
+# key (#1093), made 2026-12-23, expiring 2028-12-22, published on keys.openpgp.org with the release key. The one place
+# its fingerprint is pinned: scripts/plugin-zip-signatures.py reads it from here. A new plugin subkey changes it in the
+# change that publishes that subkey.
+plugin_subkey="1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D"
+if pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
+  bad=""; count=0
+  curl -fsSL --retry 3 -o "$out/release-key.asc" "https://keys.openpgp.org/vks/v1/by-fingerprint/$release_key" || true
+  while IFS= read -r signature; do
+    count=$((count + 1))
+    python3 -I "$scripts/release-signature.py" verify "${signature%.asc}" "$signature" "$release_key" \
+      --key-file "$out/release-key.asc" --subkey "$plugin_subkey" > "$out/plugin-signature.txt" 2>&1 \
+      || bad="$bad $(basename "${signature%.asc}"): $(tail -1 "$out/plugin-signature.txt");"
+  done <<< "$pairs"
+  if [ -z "$bad" ]; then ok "plugin signatures" "$count plugin zips, each signed by the plugin signing subkey"
+  else fail "plugin signatures" "$bad"; fi
+else fail "plugin signatures" "$(tail -1 "$out/plugin-signatures.txt")"; fi
 
 # The SBOM of the release (#1110) lies beside the installer, signed by the same key, and names exactly the modules the
 # application jar is packed from, the jars of the plugin zips in the installer and those plugins, no more and no fewer

@@ -73,7 +73,7 @@ class InstallerPackDescriptionTest
 		.compile("<pack name=\"plugins\".*?<description>(.*?)</description>", Pattern.DOTALL);
 
 	private static final Pattern PACKED_PLUGIN = Pattern
-		.compile("<singlefile src=\"\\.\\./plugins/([a-z-]+)-plugin/");
+		.compile("<singlefile src=\"\\.\\./plugins/([a-z-]+)-plugin/[^\"]*\\.zip\"");
 
 	@Test
 	@DisplayName("the installer has one look, Radiance Nebula, for every operating system family")
