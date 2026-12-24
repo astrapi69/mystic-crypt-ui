@@ -487,6 +487,119 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Adds a node to the tree's root through the real user flow and gives it an icon in the "New
+	 * node" dialog: the name is typed, the icon is picked from the dialog's icon field, OK (#1010)
+	 *
+	 * @param shippedPath
+	 *            the resource path of one of the icons the dialog offers
+	 */
+	ApplicationSteps addNodeToTreeRootWithIcon(org.assertj.swing.fixture.FrameFixture frame,
+		String name, String shippedPath)
+	{
+		rightClickBelowTheTreeNodes(frame);
+		chooseFromShowingPopup("add node...");
+
+		DialogFixture newNodeDialog = findDialogWithTitle("New node");
+		GuiActionRunner.execute(() -> newNodeDialog.textBox().target().setText(name));
+		selectNodeDialogIcon(newNodeDialog, shippedPath);
+		clickDialogButton(newNodeDialog, "OK");
+		awaitDialogClosed(newNodeDialog, "new-node dialog");
+		return this;
+	}
+
+	/**
+	 * Sets the icon field of the "Edit node" dialog of the named node and confirms with OK (#1010)
+	 *
+	 * @param shippedPath
+	 *            the resource path of one of the icons the dialog offers, null for no icon
+	 */
+	ApplicationSteps editNodeIcon(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
+		String shippedPath)
+	{
+		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+
+		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		selectNodeDialogIcon(editNodeDialog, shippedPath);
+		clickDialogButton(editNodeDialog, "OK");
+		awaitDialogClosed(editNodeDialog, "edit-node dialog");
+		return this;
+	}
+
+	/** Opens the "Edit node" dialog of the named node and confirms with OK, touching nothing */
+	ApplicationSteps editNodeAndConfirmUntouched(org.assertj.swing.fixture.FrameFixture frame,
+		String nodeName)
+	{
+		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+
+		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		clickDialogButton(editNodeDialog, "OK");
+		awaitDialogClosed(editNodeDialog, "edit-node dialog");
+		return this;
+	}
+
+	/**
+	 * The icon item the icon field of the "Edit node" dialog of the named node shows, read with the
+	 * dialog closed again without confirming
+	 */
+	Object iconFieldOfEditDialogShows(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
+	{
+		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		Object shown = GuiActionRunner
+			.execute(() -> editNodeDialog.comboBox().target().getSelectedItem());
+		GuiActionRunner.execute(() -> editNodeDialog.target().dispose());
+		awaitDialogClosed(editNodeDialog, "edit-node dialog");
+		return shown;
+	}
+
+	private void selectNodeDialogIcon(DialogFixture nodeDialog, String shippedPath)
+	{
+		// item 0 of the icon field is "no icon", the shipped icons follow in the order of the offer
+		int item = shippedPath == null
+			? 0
+			: 1 + io.github.astrapi69.mystic.crypt.panel.dbtree.EntryIcons.choices()
+				.indexOf(shippedPath);
+		GuiActionRunner.execute(() -> nodeDialog.comboBox().target().setSelectedIndex(item));
+		robot.waitForIdle();
+		UiTestSpeed.step();
+	}
+
+	/** The element of the tree node with exactly the given name */
+	GenericTreeElement<List<MysticCryptEntryModelBean>> elementOfNode(String nodeName)
+	{
+		return nodeNamed(nodeName).getValue();
+	}
+
+	/**
+	 * The icon index a KeePass export writes for the named node (0, KeePass's default, when no
+	 * choice is stored): the node goes through the same converter the export uses
+	 */
+	Integer exportedKeePassIconIndexOfNode(String nodeName)
+	{
+		return GuiActionRunner.execute(() -> {
+			org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase database = new org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase();
+			org.linguafranca.pwdb.kdbx.jackson.KdbxGroup group = io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter
+				.toJacksonGroup(database, nodeNamed(nodeName), database.getRootGroup());
+			return group.getIcon() == null ? null : group.getIcon().getIndex();
+		});
+	}
+
+	private BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> nodeNamed(
+		String nodeName)
+	{
+		return GuiActionRunner.execute(() -> {
+			BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = MysticCryptApplicationFrame
+				.getInstance().getApplicationPanel().getSecretKeyTreeWithContentPanel()
+				.getModelObject();
+			return root.traverse().stream()
+				.filter(candidate -> candidate.getValue() != null
+					&& nodeName.equals(candidate.getValue().getName()))
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException("no node named '" + nodeName + "'"));
+		});
+	}
+
+	/**
 	 * Moves the tree node with the given display name one position up among its siblings, through
 	 * the real user flow: right-click, "Move up"
 	 */
@@ -1933,6 +2046,14 @@ final class ApplicationSteps
 	{
 		Rectangle placed = UiTestSpeed.awaitSettled(settings.target())[0];
 		boolean activeBeforeTheClick = UiTestSpeed.activate(settings.target());
+		String unmanaged = WindowManagement.unmanagedReason("Settings");
+		if (unmanaged != null)
+		{
+			WindowManagement.repair(settings.target(), unmanaged);
+			placed = UiTestSpeed.awaitSettled(settings.target())[0];
+			activeBeforeTheClick = UiTestSpeed.activate(settings.target());
+		}
+		String managementBeforeTheClick = WindowManagement.diagnostics("Settings");
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
 		settings.tabbedPane("tabSettings").selectTab(title);
 		TabClickScene afterTheClick = TabClickScene.read(tabs, title);
@@ -1963,7 +2084,11 @@ final class ApplicationSteps
 				+ (xServerAfterTheClick == null
 					? "not read, the tab was selected then"
 					: xServerAfterTheClick)
-				+ "\nThe X server after waiting:\n" + XServerScene.read(), stillAnother);
+				+ "\nThe X server after waiting:\n" + XServerScene.read()
+				+ "\nThe window manager's state of the dialog, read before the click"
+				+ (unmanaged == null ? "" : " and after the repair") + ":\n"
+				+ managementBeforeTheClick + "\nRepairs in this JVM: " + WindowManagement.repairs(),
+				stillAnother);
 		}
 	}
 

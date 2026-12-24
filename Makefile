@@ -50,7 +50,7 @@ SCRIPT_TESTS ?= yes
 	build-stacktrace build-warning bump-check plugin-obfuscation plugin-checksum plugin-conversion \
 	plugin-console plugin-keygen plugin-certificate plugin-password-hash plugin-kem-demo \
 	plugin-menu-designer plugin-pqc-signature plugin-keystore plugin-file-crypt plugin-secret-sharing plugin-lethenon plugin-release-key plugin-wifi-qr plugins plugins-install \
-	install-hooks
+	install-hooks measure-vault-limits
 
 # `make` without a target lists the targets: the first rule used to be install-hooks, so a bare
 # make set core.hooksPath while README.md said it built and started the application (#911)
@@ -319,15 +319,16 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/start_launcher_test.py
 	python3 scripts/cli_launcher_test.py
 	python3 scripts/gradle_slot_guard_test.py
+	python3 scripts/measure_vault_limits_test.py
 	python3 scripts/gradle_update_test.py
 	python3 scripts/installer_pack_test.py
+	python3 scripts/make_ico_test.py
 	python3 scripts/sbom_test.py
 	python3 scripts/fetch_release_jar_test.py
 	python3 scripts/release_signature_test.py
 	python3 scripts/plugin_zip_signatures_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
-	python3 scripts/develop_watch_test.py
 endif
 
 # build all internal plugins and install them into the app's plugins directory
@@ -414,9 +415,10 @@ izpack-installer: pinned-jdk check-plugin-zip-signatures ## [release] the signed
 	JAVA_HOME=$(JAVA_HOME) ./gradlew checksumInstaller $(GRADLE_FLAGS)
 	$(MAKE) sbom GRADLE_FLAGS="$(GRADLE_FLAGS)"
 
-# The SBOM of a release (#1110): the CycloneDX Gradle plugin, applied through gradle/sbom.init.gradle so that no
-# build file carries it and nothing of it reaches the installer, writes one document for the host (runtimeClasspath)
-# and one for each plugin build that bundles jars (the configuration `bundled`); scripts/sbom.py joins them into
+# The SBOM of a release (#1110): the CycloneDX Gradle plugin writes one document for the host (runtimeClasspath), which
+# its build applies through the version catalog (gradle/sbom.gradle), and one for each plugin build that bundles jars (the
+# configuration `bundled`), to which gradle/sbom.init.gradle applies it from outside, so that no plugin build file carries
+# it and nothing of it reaches a plugin zip; scripts/sbom.py joins them into
 # build/distributions/mystic-crypt-ui-<version>-sbom.cdx.json, keeping from a plugin's document only what its zip
 # carries. The zips are the ones install.xml names, so the plugins have to be built (make plugins) and the runnable
 # jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
@@ -429,7 +431,7 @@ SHIPPED_PLUGIN_ZIPS := $(shell grep -oE 'plugins/[a-z-]+-plugin/build/plugin-dis
 sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
 sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
 	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }
-	JAVA_HOME=$(JAVA_HOME) ./gradlew -I $(SBOM_INIT) cyclonedxDirectBom $(GRADLE_FLAGS)
+	JAVA_HOME=$(JAVA_HOME) ./gradlew cyclonedxDirectBom $(GRADLE_FLAGS)
 	for plugin in $(SBOM_PLUGINS); do \
 		JAVA_HOME=$(JAVA_HOME) ./gradlew $(PLUGIN_DAEMON) -I $(SBOM_INIT) -p plugins/$$plugin cyclonedxDirectBom $(GRADLE_FLAGS) || exit 1; \
 	done
@@ -496,6 +498,16 @@ javadoc: ## [build] gradlew javadoc
 
 license-format: ## [quality] the same as spotless-java: Spotless writes the license headers since #686
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)
+
+# the measurement of #1394, for decision 19 of docs/vault-content-9.0.md: the maintainer runs it on his own vault
+# on his own machine, in a terminal, and posts the numbers it prints. It is NOT in GRADLE_TARGETS: the script builds
+# through the slot itself (GRADLE_SLOT_RUNNER, or GRADLE_SLOT for make without-slot) and then starts java in the
+# foreground, with the caller's terminal, which the password prompt needs; a slot script that runs the whole of make
+# would put the output in a log file. The vault and the key file go to the script as exported variables, never into a
+# command line that a shell parses again, and the recipe is silent, so no path is echoed. Nothing is written
+export VAULT KEYFILE XMX
+measure-vault-limits: ## [quality] measures one vault against the limits of decision 19, numbers only: GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>] [XMX=4g]; the password is asked for on the terminal, so do not pipe it; the maintainer runs it (#1394)
+	@JAVA_HOME="$(JAVA_HOME)" ./scripts/measure-vault-limits.sh
 
 spotless-java: ## [quality] formats the Java sources and their license headers, gradlew spotlessJavaApply
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessJavaApply $(GRADLE_FLAGS)

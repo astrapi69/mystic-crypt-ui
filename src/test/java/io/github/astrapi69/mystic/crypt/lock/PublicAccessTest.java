@@ -98,6 +98,9 @@ class PublicAccessTest
 			// with nothing open (#270)
 			"global.toolbar.menu.file.new.database, true,  true,  false",
 			"global.toolbar.menu.file.new.database, false, false, true",
+			// the File menu item asks the same question as the button (the menu used to have none)
+			"global.menu.file.new.database,     true,  true,  false",
+			"global.menu.file.new.database,     false, false, true",
 			// every other entry follows its declaration, locked or not
 			"global.menu.file.save,             true,  false, false",
 			"global.menu.file.exit,             true,  true,  true",
@@ -111,11 +114,13 @@ class PublicAccessTest
 	}
 
 	@Test
-	@DisplayName("the state-dependent entries are the lock entry and the new database button, on no list")
+	@DisplayName("the state-dependent entries are the lock entry and the new database button and menu item, on no list")
 	void theStateDependentEntriesAreKnownAndOnNoList()
 	{
-		assertEquals(Set.of(MenuId.LOCK_WORKSPACE.propertiesKey(),
-			MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey()), PublicAccess.stateDependentIds());
+		assertEquals(
+			Set.of(MenuId.LOCK_WORKSPACE.propertiesKey(),
+				MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey(), MenuId.NEW_DATABASE.propertiesKey()),
+			PublicAccess.stateDependentIds());
 		PublicAccess.stateDependentIds().forEach(name -> {
 			assertFalse(PublicAccess.isPublicMenuId(name), name + " is on the public menu list");
 			assertFalse(PublicAccess.isPublicToolbarId(name),
@@ -151,6 +156,16 @@ class PublicAccessTest
 			.asList(BaseMenuId.FILE.propertiesKey(), BaseMenuId.HELP.propertiesKey(),
 				MenuId.VIEW.propertiesKey(), MenuId.PLUGINS.propertiesKey())
 			.forEach(container -> assertTrue(PublicAccess.isPublicMenuId(container), container));
+	}
+
+	@Test
+	@DisplayName("the Window items of the View menu are public: the window is no vault")
+	void theWindowItemsArePublic()
+	{
+		Arrays
+			.asList(MenuId.VIEW_WINDOW, MenuId.VIEW_WINDOW_MAXIMIZE, MenuId.VIEW_WINDOW_MINIMIZE,
+				MenuId.VIEW_WINDOW_RESTORE)
+			.forEach(id -> assertTrue(PublicAccess.isPublicMenuId(id.propertiesKey()), id.name()));
 	}
 
 	@Test

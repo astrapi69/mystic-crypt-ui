@@ -61,7 +61,7 @@ class KeePassImportWrongPasswordUiTest extends AbstractUiTest
 		String refusal = application.importKeePassDatabaseReadingTheRefusal(keePassFile,
 			TestPasswords.throwaway());
 
-		assertEquals(Messages.getString("keepass.import.failed.message", ""), refusal,
+		assertEquals(Messages.getString("keepass.import.failed.credentials", ""), refusal,
 			"the dialog says it in the bundle's words, and nothing else");
 		assertEquals(before, application.treeNodeCount(),
 			"a failed import must not add any imported group to the tree");

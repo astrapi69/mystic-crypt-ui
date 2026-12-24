@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxGroup;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxHistory;
@@ -80,6 +81,12 @@ public final class KeePassLibraryFields
 	/** {@code KdbxEntry.history}, protected */
 	public static final String HISTORY_FIELD = "history";
 
+	/**
+	 * {@code KdbxEntry.database}, package private. The library sets it on the entries of the tree
+	 * only, so the entries inside an entry's history keep {@code null}
+	 */
+	public static final String DATABASE_FIELD = "database";
+
 	private KeePassLibraryFields()
 	{
 	}
@@ -126,6 +133,7 @@ public final class KeePassLibraryFields
 		collectUnresolved(KdbxEntry.class, UUID_FIELD, unresolved);
 		collectUnresolved(KdbxEntry.class, TIMES_FIELD, unresolved);
 		collectUnresolved(KdbxEntry.class, HISTORY_FIELD, unresolved);
+		collectUnresolved(KdbxEntry.class, DATABASE_FIELD, unresolved);
 		collectUnresolved(KdbxGroup.class, UUID_FIELD, unresolved);
 		collectUnresolved(KdbxGroup.class, TIMES_FIELD, unresolved);
 		return unresolved;
@@ -237,6 +245,30 @@ public final class KeePassLibraryFields
 	public static KdbxHistory getHistory(final KdbxEntry entry)
 	{
 		return (KdbxHistory)read(KdbxEntry.class, HISTORY_FIELD, entry);
+	}
+
+	/**
+	 * Attaches an entry to a database when it has none.
+	 * <p>
+	 * A workaround for a limit of KeePassJava2 3.1.0: {@code KdbxDatabase.fixUp} sets the database
+	 * only on the groups and entries of the tree, so every entry read from an entry's
+	 * {@code <History>} keeps {@code database == null}. Everything on such a version that reads
+	 * through the database then throws a {@code NullPointerException} - its attachments
+	 * ({@code getBinaryProperty}, {@code getBinaryPropertyNames}) and its custom icon - and an
+	 * entry whose older version carried an attachment could not be imported at all. An entry that
+	 * already has a database is left as it is. Until jorabin/KeePassJava2#121 is fixed.
+	 *
+	 * @param entry
+	 *            the entry, typically a version taken from a history
+	 * @param database
+	 *            the database of the entry that owns the history
+	 */
+	public static void attachToDatabase(final KdbxEntry entry, final KdbxDatabase database)
+	{
+		if (database != null && read(KdbxEntry.class, DATABASE_FIELD, entry) == null)
+		{
+			write(KdbxEntry.class, DATABASE_FIELD, entry, database);
+		}
 	}
 
 	private static void collectUnresolved(final Class<?> owner, final String fieldName,

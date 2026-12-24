@@ -64,6 +64,25 @@ public final class StrictJsonReader
 	/** The deepest nesting of arrays and objects the reader accepts. */
 	public static final int MAX_NESTING = 255;
 
+	private static final ParseObserver NO_OBSERVER = new ParseObserver()
+	{
+
+		@Override
+		public void key(final String path, final String key)
+		{
+		}
+
+		@Override
+		public void string(final String path, final String value)
+		{
+		}
+
+		@Override
+		public void arrayElement(final String shape, final String path, final int index)
+		{
+		}
+	};
+
 	private static final char BYTE_ORDER_MARK = 0xFEFF;
 
 	private static final Pattern INTEGER_LITERAL = Pattern.compile("-?(0|[1-9][0-9]*)");
@@ -87,6 +106,23 @@ public final class StrictJsonReader
 	 */
 	public static JsonValue parseUtf8(final byte[] utf8)
 	{
+		return parseUtf8(utf8, NO_OBSERVER);
+	}
+
+	/**
+	 * Reads one JSON document from UTF-8 bytes like {@link #parseUtf8(byte[])}, and tells the
+	 * observer of every key, string and array element while the tree is built.
+	 *
+	 * @param utf8
+	 *            the bytes of the document
+	 * @param observer
+	 *            the hook, whose exceptions stop the parse
+	 * @return the tree
+	 * @throws JsonFormatException
+	 *             if the document is refused
+	 */
+	public static JsonValue parseUtf8(final byte[] utf8, final ParseObserver observer)
+	{
 		String text;
 		try
 		{
@@ -98,7 +134,7 @@ public final class StrictJsonReader
 		{
 			throw new JsonFormatException("the document is not valid UTF-8", e);
 		}
-		return parse(text);
+		return parse(text, observer);
 	}
 
 	/**
@@ -112,6 +148,23 @@ public final class StrictJsonReader
 	 */
 	public static JsonValue parse(final String text)
 	{
+		return parse(text, NO_OBSERVER);
+	}
+
+	/**
+	 * Reads one JSON document from text like {@link #parse(String)}, and tells the observer of
+	 * every key, string and array element while the tree is built.
+	 *
+	 * @param text
+	 *            the document
+	 * @param observer
+	 *            the hook, whose exceptions stop the parse
+	 * @return the tree
+	 * @throws JsonFormatException
+	 *             if the document is refused
+	 */
+	public static JsonValue parse(final String text, final ParseObserver observer)
+	{
 		if (!text.isEmpty() && text.charAt(0) == BYTE_ORDER_MARK)
 		{
 			throw new JsonFormatException(
@@ -122,7 +175,7 @@ public final class StrictJsonReader
 		{
 			reader.setStrictness(Strictness.STRICT);
 			reader.setNestingLimit(MAX_NESTING);
-			JsonValue root = readValue(reader, "$");
+			JsonValue root = readValue(reader, "$", "$", observer);
 			if (reader.peek() != JsonToken.END_DOCUMENT)
 			{
 				throw new JsonFormatException("data after the end of the document");
@@ -141,15 +194,15 @@ public final class StrictJsonReader
 		}
 	}
 
-	private static JsonValue readValue(final JsonReader reader, final String path)
-		throws IOException
+	private static JsonValue readValue(final JsonReader reader, final String path,
+		final String shape, final ParseObserver observer) throws IOException
 	{
 		JsonToken token = reader.peek();
 		return switch (token)
 		{
-			case BEGIN_OBJECT -> readObject(reader, path);
-			case BEGIN_ARRAY -> readArray(reader, path);
-			case STRING -> new JsonValue.JsonString(reader.nextString());
+			case BEGIN_OBJECT -> readObject(reader, path, shape, observer);
+			case BEGIN_ARRAY -> readArray(reader, path, shape, observer);
+			case STRING -> readString(reader, path, observer);
 			case NUMBER -> readNumber(reader.nextString(), path);
 			case BOOLEAN -> new JsonValue.JsonBoolean(reader.nextBoolean());
 			case NULL ->
@@ -161,34 +214,46 @@ public final class StrictJsonReader
 		};
 	}
 
-	private static JsonValue readObject(final JsonReader reader, final String path)
-		throws IOException
+	private static JsonValue readString(final JsonReader reader, final String path,
+		final ParseObserver observer) throws IOException
+	{
+		String value = reader.nextString();
+		observer.string(path, value);
+		return new JsonValue.JsonString(value);
+	}
+
+	private static JsonValue readObject(final JsonReader reader, final String path,
+		final String shape, final ParseObserver observer) throws IOException
 	{
 		Map<String, JsonValue> members = new TreeMap<>();
 		reader.beginObject();
 		while (reader.hasNext())
 		{
 			String name = reader.nextName();
-			String memberPath = path + "." + name;
+			observer.key(path, name);
+			String shown = PathKeys.shown(name);
+			String memberPath = path + "." + shown;
 			if (members.containsKey(name))
 			{
 				throw new JsonFormatException("duplicate key \"" + name + "\" at " + memberPath
 					+ "; RFC 7493 section 2.3 refuses it");
 			}
-			members.put(name, readValue(reader, memberPath));
+			members.put(name, readValue(reader, memberPath, shape + "." + shown, observer));
 		}
 		reader.endObject();
 		return new JsonValue.JsonObject(members);
 	}
 
-	private static JsonValue readArray(final JsonReader reader, final String path)
-		throws IOException
+	private static JsonValue readArray(final JsonReader reader, final String path,
+		final String shape, final ParseObserver observer) throws IOException
 	{
 		List<JsonValue> elements = new ArrayList<>();
 		reader.beginArray();
 		while (reader.hasNext())
 		{
-			elements.add(readValue(reader, path + "[" + elements.size() + "]"));
+			String elementPath = path + "[" + elements.size() + "]";
+			observer.arrayElement(shape, elementPath, elements.size());
+			elements.add(readValue(reader, elementPath, shape + "[]", observer));
 		}
 		reader.endArray();
 		return new JsonValue.JsonArray(elements);

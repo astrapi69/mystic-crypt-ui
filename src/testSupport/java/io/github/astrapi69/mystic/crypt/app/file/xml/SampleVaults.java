@@ -163,6 +163,28 @@ public final class SampleVaults
 	}
 
 	/**
+	 * What the sign-in's password path refuses a vault with
+	 *
+	 * @param vault
+	 *            the file
+	 * @param password
+	 *            the master password, copied and not modified
+	 * @return the refusal the sign-in shows
+	 */
+	public static SignInRefusedException refusalOf(final File vault, final char[] password)
+	{
+		try
+		{
+			open(vault, password);
+		}
+		catch (SignInRefusedException refused)
+		{
+			return refused;
+		}
+		throw new AssertionError("the vault was opened, and it was to be refused");
+	}
+
+	/**
 	 * One line per entry, in the shape the probes print, taken from the groups as the tree panel
 	 * reads them
 	 *

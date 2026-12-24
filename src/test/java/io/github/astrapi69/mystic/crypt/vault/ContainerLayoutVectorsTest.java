@@ -36,8 +36,11 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -53,8 +56,13 @@ import org.junit.jupiter.params.provider.MethodSource;
  * <p>
  * Each vector under {@code src/test/resources/vault/container-vectors/} names its verdict in a
  * {@code # verdict:} line. A small walker that follows the byte table and nothing else reads every
- * vector and must reach that verdict, so the vectors and the table cannot drift apart before the
- * reader of #865 exists; that reader runs the same vectors and must reach the same verdicts.
+ * vector and must reach that verdict, so the vectors and the table cannot drift apart; the real
+ * reader runs the same vectors in {@link ContainerReaderVectorsTest}.
+ * <p>
+ * The walker decides every verdict of the table, the checksum one included (it hashes with the
+ * JDK's SHA-256). It does not decide {@code CONTENT_REFUSED}: that verdict is the content layer's
+ * and no row of the layout table, so no vector names it. The vectors' JSON is a valid canonical 9.0
+ * document, which the walker reads with a pattern and the real reader with the content layer.
  */
 class ContainerLayoutVectorsTest
 {
@@ -71,13 +79,18 @@ class ContainerLayoutVectorsTest
 
 	private static final int LENGTH_PREFIX = Long.BYTES;
 
-	private static final Pattern INDEX_ENTRY = Pattern
-		.compile("\"offset\":(\\d+),\"length\":(\\d+)");
+	/**
+	 * One element of the index in canonical order (RFC 8785: the members sorted by UTF-16 code
+	 * unit, so {@code id}, {@code length}, {@code name}, {@code offset}, {@code sha256}); the
+	 * vectors carry no content type.
+	 */
+	private static final Pattern INDEX_ENTRY = Pattern.compile(
+		"\"id\":\"[0-9a-f-]{36}\",\"length\":(\\d+),\"name\":\"[^\"]*\",\"offset\":(\\d+),\"sha256\":\"([0-9a-f]{64})\"");
 
 	/** The verdict a reader reaches on one container. */
 	enum Verdict
 	{
-		ACCEPT, ACCEPT_READ_ONLY, WRONG_MAGIC, TRUNCATED_HEADER, NEWER_MAJOR, UNKNOWN_MAJOR, JSON_PAST_THE_END, JSON_WITH_BOM, JSON_NOT_UTF8, TRUNCATED_ATTACHMENT, INDEX_MISMATCH
+		ACCEPT, ACCEPT_READ_ONLY, WRONG_MAGIC, TRUNCATED_HEADER, NEWER_MAJOR, UNKNOWN_MAJOR, JSON_PAST_THE_END, JSON_WITH_BOM, JSON_NOT_UTF8, TRUNCATED_ATTACHMENT, INDEX_MISMATCH, CHECKSUM_MISMATCH
 	}
 
 	/** What the walker found: the verdict and, for an accepted container, the offsets it walked. */
@@ -190,15 +203,20 @@ class ContainerLayoutVectorsTest
 		{
 			return Walk.refused(Verdict.JSON_NOT_UTF8);
 		}
-		List<long[]> area = walkArea(bytes, HEADER_LENGTH + jsonLength);
+		int areaStart = HEADER_LENGTH + jsonLength;
+		List<long[]> area = walkArea(bytes, areaStart);
 		if (area == null)
 		{
 			return Walk.refused(Verdict.TRUNCATED_ATTACHMENT);
 		}
-		List<long[]> index = index(text);
+		List<IndexEntry> index = index(text);
 		if (!sameEntries(index, area))
 		{
 			return Walk.refused(Verdict.INDEX_MISMATCH);
+		}
+		if (!digestsAgree(index, bytes, areaStart))
+		{
+			return Walk.refused(Verdict.CHECKSUM_MISMATCH);
 		}
 		return new Walk(readOnly ? Verdict.ACCEPT_READ_ONLY : Verdict.ACCEPT,
 			area.stream().map(entry -> entry[0]).toList());
@@ -231,24 +249,28 @@ class ContainerLayoutVectorsTest
 		return entries;
 	}
 
+	/** One element of the index: where the blob's prefix is, its length and its SHA-256. */
+	private record IndexEntry(long offset, long length, String sha256) {
+	}
+
 	/**
-	 * The index's entries as {offset, length}, read from the compact JSON the vectors carry. A
-	 * pattern is enough for these hand-built documents and keeps a JSON library out of a test that
-	 * pins bytes; the reader of #865 parses the JSON properly.
+	 * The index's elements, read from the compact canonical JSON the vectors carry. A pattern is
+	 * enough for these documents and keeps a JSON library out of a test that pins bytes; the reader
+	 * parses the JSON properly.
 	 */
-	private static List<long[]> index(final String json)
+	private static List<IndexEntry> index(final String json)
 	{
-		List<long[]> entries = new ArrayList<>();
+		List<IndexEntry> entries = new ArrayList<>();
 		Matcher entry = INDEX_ENTRY.matcher(json);
 		while (entry.find())
 		{
-			entries
-				.add(new long[] { Long.parseLong(entry.group(1)), Long.parseLong(entry.group(2)) });
+			entries.add(new IndexEntry(Long.parseLong(entry.group(2)),
+				Long.parseLong(entry.group(1)), entry.group(3)));
 		}
 		return entries;
 	}
 
-	private static boolean sameEntries(final List<long[]> index, final List<long[]> area)
+	private static boolean sameEntries(final List<IndexEntry> index, final List<long[]> area)
 	{
 		if (index.size() != area.size())
 		{
@@ -256,12 +278,35 @@ class ContainerLayoutVectorsTest
 		}
 		for (int i = 0; i < index.size(); i++)
 		{
-			if (!Arrays.equals(index.get(i), area.get(i)))
+			if (index.get(i).offset() != area.get(i)[0] || index.get(i).length() != area.get(i)[1])
 			{
 				return false;
 			}
 		}
 		return true;
+	}
+
+	private static boolean digestsAgree(final List<IndexEntry> index, final byte[] bytes,
+		final int areaStart)
+	{
+		try
+		{
+			for (IndexEntry entry : index)
+			{
+				int from = (int)(areaStart + entry.offset() + LENGTH_PREFIX);
+				byte[] digest = MessageDigest.getInstance("SHA-256")
+					.digest(Arrays.copyOfRange(bytes, from, from + (int)entry.length()));
+				if (!HexFormat.of().formatHex(digest).equals(entry.sha256()))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+		catch (NoSuchAlgorithmException exception)
+		{
+			throw new IllegalStateException(exception);
+		}
 	}
 
 	private static Vector read(final Path file)

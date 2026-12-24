@@ -64,10 +64,16 @@ def starts_gradle(target):
     return bool(GRADLE.search(output)) or any(mentions_gradle(name, set()) for name in SCRIPT.findall(output))
 
 
+# targets whose script runs the Gradle step through the slot runner itself and then needs the caller's terminal
+# for a foreground program, which a slot script that runs the whole of make would take away; their behaviour is
+# tested in scripts/measure_vault_limits_test.py, and the guard of the Makefile does not list them
+SELF_SLOTTED = ("measure-vault-limits",)
+
+
 def sorted_targets():
     """The bypass is named in its own tests: it starts Gradle only for the target it is given"""
     targets = [target for target in declared_targets() if target != "without-slot"]
-    gradle = [target for target in targets if starts_gradle(target)]
+    gradle = [target for target in targets if starts_gradle(target) and target not in SELF_SLOTTED]
     return gradle, [target for target in targets if target not in gradle]
 
 

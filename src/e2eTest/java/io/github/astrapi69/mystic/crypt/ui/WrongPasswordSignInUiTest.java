@@ -106,6 +106,34 @@ class WrongPasswordSignInUiTest extends AbstractUiTest
 		signIn.cancel();
 	}
 
+	@Test
+	@DisplayName("a database that needs its key file, opened with the password alone, says so")
+	void keyFileDatabaseWithThePasswordAloneSaysItNeedsItsKeyFile() throws Exception
+	{
+		File databaseFile = new File(tempHome, "needs-key-database.mcrdb");
+		File keyFile = new File(tempHome, "needed-key.pem");
+		createDatabaseFileWithKeyFileHeadless(databaseFile, MASTER_PASSWORD, keyFile);
+		byte[] before = java.nio.file.Files.readAllBytes(databaseFile.toPath());
+
+		SignInDialogSteps signIn = launchApplication();
+		signIn.checkMasterPassword().typeMasterPassword(MASTER_PASSWORD)
+			.browseApplicationFile(databaseFile).requireOkEnabled().clickOk();
+
+		String shown = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Database not opened");
+
+		assertTrue(
+			shown.endsWith(
+				"<p>This database is protected with a key file. Choose its key file as well."),
+			"the user is told to choose the key file: " + shown);
+		assertNoCipherText(shown);
+		assertTrue(
+			java.util.Arrays.equals(before,
+				java.nio.file.Files.readAllBytes(databaseFile.toPath())),
+			"the database is unchanged");
+		signIn.cancel();
+	}
+
 	private static void assertNoCipherText(final String shown)
 	{
 		for (String cipherText : new String[] { "Padding error", "pad block", "Exception",

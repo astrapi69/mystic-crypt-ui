@@ -21,6 +21,7 @@ gradle-plugin-pitest-version = "1.19.0"
 log4j-version = "2.26.1"
 pitest-junit5-plugin-version = "1.2.3"
 pitest-version = "1.30.2"
+gradle-plugin-cyclonedx-version = "3.6.1"
 gradle-plugin-dependency-analysis-version = "3.21.0"
 gradle-plugin-lombok-version = "9.8.3"
 gradle-plugin-own-display-version = "1.1"
@@ -33,6 +34,7 @@ guava-version = "33.8.0-jre"
 icon-img-extensions-version = "4.2"
 id-generate-version = "1.1"
 izpack-ant-version = "5.2.7"
+jackson-databind-version = "2.23.0"
 jettison-version = "1.5.7"
 json-version = "20260719"
 jobj-core-version = "10.0"
@@ -65,7 +67,7 @@ swing-model-components-version = "1.4"
 swing-renderer-version = "3.2"
 swing-splashscreen-version = "2"
 swing-table-components-version = "4.0"
-swing-tree-component-version = "3.3"
+swing-tree-component-version = "4.0"
 swing-wizard-version = "2.1"
 test-object-version = "9.1"
 throwable-version = "3"
@@ -98,6 +100,7 @@ guava = { module = "com.google.guava:guava", version.ref = "guava-version" }
 icon-img-extensions = { module = "io.github.astrapi69:icon-img-extensions", version.ref = "icon-img-extensions-version" }
 id-generate = { module = "io.github.astrapi69:id-generate", version.ref = "id-generate-version" }
 izpack-ant = { module = "org.codehaus.izpack:izpack-ant", version.ref = "izpack-ant-version" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-databind-version" }
 jettison = { module = "org.codehaus.jettison:jettison", version.ref = "jettison-version" }
 json = { module = "org.json:json", version.ref = "json-version" }
 jobj-core = { module = "io.github.astrapi69:jobj-core", version.ref = "jobj-core-version" }
@@ -151,6 +154,7 @@ unit-testing = [
 ]
 
 [plugins]
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "gradle-plugin-cyclonedx-version" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "gradle-plugin-dependency-analysis-version" }
 gradle-izpack-plugin = { id = "com.bmuschko.izpack", version.ref = "gradle-izpack-plugin-version" }
 gradle-versions-plugin = { id = "io.github.ben-manes.versions", version.ref = "gradle-plugin-versions-version" }
