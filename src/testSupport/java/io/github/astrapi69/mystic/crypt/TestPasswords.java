@@ -52,10 +52,11 @@ public final class TestPasswords
 	public static final String KEEPASS_FIXTURE = "foo-secret-bar-1969-?";
 
 	/**
-	 * The password of two checked-in KeePassXC fixtures in {@code src/e2eKdbx/resources/kdbx}:
-	 * {@code keepassxc-2.7.10-kdbx4.kdbx} and {@code keepassxc-2.7.10-kdbx31-three-entries.kdbx}
-	 * (each checked with {@code keepassxc-cli ls}). The two protected-attachment fixtures there
-	 * take {@link #KEEPASS_FIXTURE}.
+	 * The password of three checked-in KeePassXC fixtures in {@code src/e2eKdbx/resources/kdbx}:
+	 * {@code keepassxc-2.7.10-kdbx4.kdbx}, {@code keepassxc-2.7.10-kdbx31-three-entries.kdbx} and
+	 * {@code keepassxc-2.7.10-kdbx31-history-attachment.kdbx} (each checked with
+	 * {@code keepassxc-cli ls}). The two protected-attachment fixtures there take
+	 * {@link #KEEPASS_FIXTURE}.
 	 * <p>
 	 * It cannot be made up either: KeePassXC wrote the files with it (README beside the fixtures).
 	 * They hold invented entries and guard nothing else.

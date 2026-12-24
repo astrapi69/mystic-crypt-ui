@@ -148,10 +148,9 @@ class VerifyInstallerTest
 
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
-		assertEquals(
-			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "signature",
-				"class major", "mystic-crypt", "plugins", "jar tests", "start"),
-			reported, run.output());
+		assertEquals(List.of("archive", "sha256", "sha512", "openpgp", "application jar",
+			"signature", "class major", "mystic-crypt", "plugins", "sbom", "sbom openpgp",
+			"jar tests", "start"), reported, run.output());
 	}
 
 	@ParameterizedTest(name = "an installer without resources/packs/{0} fails the check {1}")
@@ -192,7 +191,7 @@ class VerifyInstallerTest
 
 		assertNotEquals(0, run.exit(), run.output());
 		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
-			"class major", "mystic-crypt", "jar tests", "start"))
+			"class major", "mystic-crypt", "sbom", "sbom openpgp", "jar tests", "start"))
 		{
 			assertTrue(run.output().lines().anyMatch(line -> line.startsWith("FAILED " + check)),
 				check + " is not reported FAILED:\n" + run.output());
@@ -200,6 +199,8 @@ class VerifyInstallerTest
 		String noSignature = "FAILED openpgp: no " + installer.getFileName()
 			+ ".asc next to the installer";
 		assertTrue(run.output().lines().anyMatch(noSignature::equals), run.output());
+		String noSbom = "FAILED sbom: no mystic-crypt-ui-9.9-sbom.cdx.json next to the installer";
+		assertTrue(run.output().lines().anyMatch(noSbom::equals), run.output());
 		assertTrue(run.output().lines().anyMatch(line -> line.startsWith("ok archive")),
 			"the archive opens:\n" + run.output());
 		assertFalse(run.output().contains("ok sha256"), run.output());

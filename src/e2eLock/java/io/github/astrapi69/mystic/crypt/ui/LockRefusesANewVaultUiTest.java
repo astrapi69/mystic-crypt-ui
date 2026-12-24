@@ -123,6 +123,34 @@ class LockRefusesANewVaultUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("the File menu item follows the button: disabled while locked, enabled with nothing open")
+	void theMenuItemFollowsTheSameDecisionAsTheButton() throws IOException
+	{
+		File databaseFile = new File(tempHome, "menu-item-state-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		application.showMainFrame();
+
+		application.lockWorkspace();
+
+		assertFalse(newDatabaseMenuItemEnabled(),
+			"with a vault locked, creating another one is refused (#270), in the menu as on the "
+				+ "toolbar");
+	}
+
+	@Test
+	@DisplayName("with nothing open the File menu item stays available")
+	void theMenuItemStaysAvailableWithNothingOpen()
+	{
+		SignInDialogSteps signIn = launchApplication();
+		signIn.requireOkDisabled().cancel();
+		awaitApplicationInitialized();
+
+		assertTrue(newDatabaseMenuItemEnabled(),
+			"the menu item is the way to a first vault from this state, as the button is");
+	}
+
+	@Test
 	@DisplayName("with nothing open the button stays available, or there is no way to a first vault")
 	void theButtonStaysAvailableWithNothingOpen()
 	{
@@ -139,6 +167,13 @@ class LockRefusesANewVaultUiTest extends AbstractUiTest
 	{
 		return GuiActionRunner.execute(() -> robot.finder()
 			.findByName(MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey(), JButton.class, false)
+			.isEnabled());
+	}
+
+	private boolean newDatabaseMenuItemEnabled()
+	{
+		return GuiActionRunner.execute(() -> robot.finder()
+			.findByName(MenuId.NEW_DATABASE.propertiesKey(), javax.swing.JMenuItem.class, false)
 			.isEnabled());
 	}
 

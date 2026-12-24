@@ -77,12 +77,12 @@ import io.github.astrapi69.swing.menu.factory.JPopupMenuFactory;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.label.LabelModel;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
-import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTreeNodeCellRenderer;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
 import io.github.astrapi69.swing.tree.extension.JTreeExtensions;
 import io.github.astrapi69.swing.tree.factory.BaseTreeNodeFactory;
 import io.github.astrapi69.swing.tree.panel.content.BaseTreeNodeGenericTreeElementWithContentPanel;
+import io.github.astrapi69.swing.tree.panel.node.IconNodeModel;
 import io.github.astrapi69.swing.tree.panel.node.NodePanel;
 import net.miginfocom.layout.AC;
 import net.miginfocom.layout.CC;
@@ -125,7 +125,7 @@ public class SecretKeyTreeWithContentPanel
 	{
 		JTree tree = super.newTree();
 		tree.setCellRenderer(
-			new NewGenericBaseTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
+			new LookAwareTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
 		// the root is what the whole database hangs off, not something the user put there: there
 		// can only ever be one of it, it cannot be renamed away, moved or deleted, and showing it
 		// only makes every real node look like it sits one level too deep. Hidden, the nodes the
@@ -266,6 +266,7 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> root = getModelObject()
 			.getRoot();
 		getTblTreeEntryTable().setModel(newTableModel(root));
+		EntryTableColumnWidths.applyTo(getTblTreeEntryTable());
 		tree.addTreeSelectionListener(event -> onTreeSelectionChanged());
 		onInitializeKeyboardShortcuts();
 	}
@@ -981,7 +982,7 @@ public class SecretKeyTreeWithContentPanel
 		}
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = treeNodeOf(
 			parentSwingNode);
-		NodePanel panel = new NodePanel();
+		NodePanel panel = new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel()));
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
 			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getTxtName());
@@ -994,6 +995,7 @@ public class SecretKeyTreeWithContentPanel
 		String name = modelObject.getName();
 		GenericTreeElement<List<MysticCryptEntryModelBean>> treeElement = GenericTreeElement
 			.<List<MysticCryptEntryModelBean>> builder().name(name).leaf(leaf).build();
+		NodeIcons.apply(treeElement, ((IconNodeModel)modelObject).getIconPath());
 		LongIdGenerator idGenerator = MysticCryptApplicationFrame.getInstance().getIdGenerator();
 		Long nextId = idGenerator.getNextId();
 		MysticCryptApplicationFrame.getInstance().getModelObject().setLastId(nextId);
@@ -1034,32 +1036,42 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
 			selectedDefaultMutableTreeNode);
 		NodePanel panel = new NodePanel(
-			BaseModel.of(NodeModel.builder().name(selectedTreeNode.getValue().getName())
-				.leaf(selectedTreeNode.getValue().isLeaf()).build()));
+			BaseModel.<NodeModel> of(NodeIcons.modelOf(selectedTreeNode.getValue())));
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.INFORMATION_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
 			Messages.getString("dialog.edit.node.entry.title", "Edit node."), panel.getTxtName());
 		if (option == JOptionPane.OK_OPTION)
 		{
 			NodeModel modelObject = panel.getModelObject();
-			boolean leaf = modelObject.isLeaf();
 			String name = modelObject.getName();
+			int childCount = selectedTreeNode.getChildren() == null
+				? 0
+				: selectedTreeNode.getChildren().size();
+			boolean leaf = NodeLeafChoice.leafAfterEdit(modelObject.isLeaf(), childCount);
 			selectedTreeNode.setLeaf(leaf);
+			selectedTreeNode.getValue().setLeaf(leaf);
+			selectedDefaultMutableTreeNode.setAllowsChildren(!leaf);
 			selectedTreeNode.setDisplayValue(name);
-
-			if (selectedTreeNode.getValue().isLeaf() != leaf)
-			{
-				// set to leaf only if the node has no children
-				if ((leaf) || 0 == selectedDefaultMutableTreeNode.getChildCount())
-				{
-					selectedTreeNode.getValue().setLeaf(!leaf);
-				}
-			}
-
 			selectedTreeNode.getValue().setName(name);
+			NodeIcons.apply(selectedTreeNode.getValue(),
+				((IconNodeModel)modelObject).getIconPath());
 
 			reload(selectedDefaultMutableTreeNode);
+			if (NodeLeafChoice.isRefused(modelObject.isLeaf(), childCount))
+			{
+				tellThatANodeWithChildrenIsNoLeaf();
+			}
 		}
+	}
+
+	private void tellThatANodeWithChildrenIsNoLeaf()
+	{
+		DialogExtensions.showMessageDialog(SecretKeyTreeWithContentPanel.this,
+			Messages.getString("dialog.edit.node.leaf.refused.title", "Node has children"),
+			Messages.getString("dialog.edit.node.leaf.refused.message",
+				"A node with children cannot be a leaf. Remove or move its children first. "
+					+ "The other changes were applied."),
+			JOptionPane.WARNING_MESSAGE);
 	}
 
 	/**

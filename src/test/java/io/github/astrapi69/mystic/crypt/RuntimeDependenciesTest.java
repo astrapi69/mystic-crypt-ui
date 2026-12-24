@@ -60,22 +60,26 @@ import org.junit.jupiter.params.provider.ValueSource;
  * What the installer carries must not be what an advisory names (#617).
  * <p>
  * jackson and commons-beanutils are not this application's dependencies: they arrive through
- * mystic-crypt, from {@code randomizer} and {@code jobj-copy} and from {@code file-worker} and
- * {@code jobj-compare}, and the installer packages whatever the runtime class path holds. 8.10
- * shipped commons-beanutils 1.9.4 (CVE-2025-48734) that way; since mystic-crypt 13.7 the libraries
- * bring 1.11.0 and jackson 2.22.4. Dependabot cannot raise an alert for a dependency nobody
- * declares, so the floor is held here, against the runtime class path of the build, which the build
- * names to the test JVM and which is what ships: a library that brought a lower version back fails
- * it. The floors do not read the test class path, since it holds what the tests declare themselves;
- * the checks that an artifact is absent read both class paths. The same guard stands in lethenon
- * (astrapi69/lethenon#231). With file-worker 21 and gson-extensions 4 commons-beanutils is off the
- * class path altogether; the guard now holds it off.
+ * mystic-crypt, from {@code jobj-copy} (and, until swing-tree-component 4.0, from
+ * {@code randomizer}) and from {@code file-worker} and {@code jobj-compare}, and the installer
+ * packages whatever the runtime class path holds. 8.10 shipped commons-beanutils 1.9.4
+ * (CVE-2025-48734) that way; since mystic-crypt 13.7 the libraries bring 1.11.0 and jackson 2.22.4.
+ * Dependabot cannot raise an alert for a dependency nobody declares, so the floor is held here,
+ * against the runtime class path of the build, which the build names to the test JVM and which is
+ * what ships: a library that brought a lower version back fails it. The floors do not read the test
+ * class path, since it holds what the tests declare themselves; the checks that an artifact is
+ * absent read both class paths. The same guard stands in lethenon (astrapi69/lethenon#231). With
+ * file-worker 21 and gson-extensions 4 commons-beanutils is off the class path altogether; the
+ * guard now holds it off.
  * <p>
  * randomizer is not a dependency of this application either since #658, which draws its random
  * values from {@code SecureRandom}. Before 10.5 its default generator is seeded with the current
- * time (GHSA-395w-fmf5-xfj3). Since #682 no library asks for such a version: roboter 3, through
- * swing-tree-component 3.3, brings 10.7. The constraint and the floor here stay as a second guard,
- * against a library that would bring an old version back.
+ * time (GHSA-395w-fmf5-xfj3). Since #682 no library asked for such a version: roboter 3, through
+ * swing-tree-component 3.3, brought 10.7. swing-tree-component 4.0 dropped roboter, and with it
+ * randomizer left the runtime class path altogether (measured in the library gate of
+ * swing-tree-component 4.0, run 49974283861 in astrapi69/astrapi69: no randomizer in the runtime).
+ * As with commons-beanutils, the guard now holds it off the runtime, and the version constraint
+ * stays as a second guard: a library that brought it back would still ship 10.5 or later.
  * <p>
  * file-worker is a direct dependency and silly-io is held by a version constraint, and their floors
  * hold the data-loss fixes the application ships with (#720): silly-io 4.0 takes the extension from
@@ -167,8 +171,8 @@ class RuntimeDependenciesTest
 
 	@ParameterizedTest(name = "{0} is at least {1}")
 	@CsvSource({ "jackson-core, 2.22.4", "jackson-databind, 2.22.4", "jackson-annotations, 2.22",
-			"randomizer, 10.5", "jettison, 1.5.4", "silly-io, 4.0", "file-worker, 20.0",
-			"commons-collections4, 4.6.0", "json, 20260719" })
+			"jettison, 1.5.4", "silly-io, 4.0", "file-worker, 20.0", "commons-collections4, 4.6.0",
+			"json, 20260719" })
 	void transitiveDependency_isAtLeastItsPatchedRelease(final String artifact, final String floor)
 	{
 		List<String> versions = versionsInTheRuntime(artifact);
@@ -205,8 +209,8 @@ class RuntimeDependenciesTest
 	@CsvSource({ "com.fasterxml.jackson.core, jackson-core, 2.22.4",
 			"com.fasterxml.jackson.core, jackson-databind, 2.22.4",
 			"com.fasterxml.jackson.core, jackson-annotations, 2.22",
-			"io.github.astrapi69, randomizer, 10.5", "org.codehaus.jettison, jettison, 1.5.4",
-			"io.github.astrapi69, silly-io, 4.0", "io.github.astrapi69, file-worker, 20.0",
+			"org.codehaus.jettison, jettison, 1.5.4", "io.github.astrapi69, silly-io, 4.0",
+			"io.github.astrapi69, file-worker, 20.0",
 			"org.apache.commons, commons-collections4, 4.6.0", "org.json, json, 20260719" })
 	void applicationJar_carriesAtLeastThePatchedRelease(final String group, final String artifact,
 		final String floor) throws IOException
@@ -228,6 +232,23 @@ class RuntimeDependenciesTest
 			+ " is in the runtime again (#639; commons-beanutils left with file-worker 21)");
 		assertEquals(List.of(), versionsOnTheTestClassPath(artifact), artifact
 			+ " is on the test class path again (#639; commons-beanutils left with file-worker 21)");
+	}
+
+	/**
+	 * randomizer left the runtime with swing-tree-component 4.0, which dropped roboter; before 10.5
+	 * its default generator is seeded with the current time (GHSA-395w-fmf5-xfj3). The application
+	 * draws its random values from {@code SecureRandom} (#658), so a library that brings randomizer
+	 * back is a change to look at, not a dependency to ship unseen. Only the runtime is read: what
+	 * the tests declare for themselves does not ship
+	 */
+	@Test
+	@DisplayName("randomizer is not in the runtime")
+	void randomizer_isNotInTheRuntime()
+	{
+		assertEquals(List.of(), versionsInTheRuntime("randomizer"),
+			"randomizer is in the runtime again: before 10.5 it seeds its default generator with the "
+				+ "current time (GHSA-395w-fmf5-xfj3), and the version constraint in "
+				+ "gradle/dependencies.gradle is what holds its floor");
 	}
 
 	/**

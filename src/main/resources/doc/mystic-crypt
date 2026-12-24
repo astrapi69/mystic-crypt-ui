@@ -9,7 +9,8 @@
 #   mystic-crypt hash --algorithm argon2id --password-stdin
 #   mystic-crypt kem --algorithm hybrid
 # When no Java fits, the reason goes to standard error only - a terminal tool opens no dialog -
-# and the exit code is non-zero.
+# and the exit code is non-zero. A warning about a Java 25 whose Base64 decoder needs an update
+# goes to standard error too, and the command runs.
 
 # readlink -f is GNU's and macOS 12.3 and newer; a readlink without it refuses the option, and the
 # starter then follows the chain of links one step at a time with plain readlink, which every
@@ -38,6 +39,9 @@ if ! . "$DIR/find-java.sh"; then
 fi
 
 if find_java; then
+  if [ -n "$JAVA_WARNING" ]; then
+    echo "mystic-crypt: $JAVA_WARNING" >&2
+  fi
   exec "$FOUND_JAVA" "${JVM_FLAGS[@]}" -jar "$DIR/mystic-crypt-ui.jar" --cli "$@"
 fi
 

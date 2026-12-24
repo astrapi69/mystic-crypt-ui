@@ -52,9 +52,10 @@ names the key and gives the commands.
 Check the installer only after `make izpack-installer` has finished, against the file the
 checksums describe: running `checksumInstaller` runs `izPackCreateInstaller`, which writes the
 jar anew. For a release the maintainer then signs that file, `gpg --armor --detach-sign` with the
-release key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
+release key's signing subkey, named in `--local-user` by its fingerprint followed by `!` so that gpg
+cannot choose another subkey of the same key, and signs again after any later build of it. `make without-slot TARGET=verify-installer
 PREVIOUS=<last release>` runs the checks of a release on it: that it opens as an archive, both
-checksum files, the `.asc` as a good signature by the release key, the application jar's signer
+checksum files, the `.asc` as a good signature by the release key's signing subkey and by no other key, the application jar's signer
 equal to the previous release's, and more. An installer without an `.asc`, such as a developer
 build, fails that check. With `INSTALLER=<file>` it checks another file, such as the one
 downloaded from the release.
@@ -90,7 +91,7 @@ the full build with every test included.
 names the jar as `signed/@{app.name}-@{app.version}-all.jar` and the plugins as
 `../plugins/<name>-plugin/build/plugin-dist/<name>-plugin-1.0.0.zip`. The installer shows the
 panels `HelloPanel`, `HTMLInfoPanel` (with `src/main/izpack/installation.html`), `LicencePanel`,
-`TargetPanel`, `PacksPanel`, `InstallPanel` and `SimpleFinishPanel`, and offers three packs:
+`TargetPanel`, `PacksPanel`, `InstallPanel` and `FinishPanel`, and offers three packs:
 
 | Pack | Required | What it installs |
 |---|---|---|

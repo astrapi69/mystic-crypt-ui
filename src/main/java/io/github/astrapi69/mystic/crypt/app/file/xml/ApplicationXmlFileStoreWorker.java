@@ -57,8 +57,8 @@ public final class ApplicationXmlFileStoreWorker
 	 * @param applicationModelBean
 	 *            the open vault
 	 * @throws RuntimeException
-	 *             when the vault cannot be written; the caller tells the user and keeps the vault
-	 *             open
+	 *             when the vault cannot be written, or its sign-in variant is unknown; the caller
+	 *             tells the user and keeps the vault open
 	 */
 	public static void storeApplicationFile(ApplicationModelBean applicationModelBean)
 	{
@@ -69,6 +69,12 @@ public final class ApplicationXmlFileStoreWorker
 		}
 		MasterPwFileModelBean modelObject = applicationModelBean.getMasterPwFileModelBean();
 		SignInType signInType = SignInType.toSignInType(modelObject);
+		if (SignInType.UNDEFINED.equals(signInType))
+		{
+			// no branch below writes for this variant, and clearing the flags after a write that
+			// did not happen is what #424 removed
+			throw new IllegalStateException(ApplicationXmlFileFactory.UNKNOWN_SIGN_IN_VARIANT);
+		}
 		if (SignInType.PASSWORD_AND_PRIVATE_KEY.equals(signInType))
 		{
 			saveToFileWithPasswordAndPrivateKey(applicationModelBean);

@@ -1,0 +1,117 @@
+# A screenshot of the application's main window, its settings dialog and its edit-entry dialog in every look it offers,
+# so a change to the window's layout (a column's width, a clipped icon, a text that does not fit, a colour that cannot
+# be read on its background) can be judged by looking at the pictures and not only by a test's numbers. The installer's
+# counterpart is installer-screenshots.yml.
+#
+# Started by hand only, so a run is a decision and not a habit:
+#   gh workflow run application-screenshots.yml --ref <branch>
+#   gh workflow run application-screenshots.yml --ref <branch> -f language=deu
+#   gh workflow run application-screenshots.yml --ref <branch> -f look="FlatLaf Dark"
+# language is the JVM's locale of the run, eng or deu, and so the language of the application; the files are named
+# <language>-<look>-NN-<window>.png. look is all (every look the settings dialog offers, the JDK's and FlatLaf's) or
+# the name of one.
+#
+# The application is built from the checked-out commit and started in a throwaway home by the end-to-end harness
+# (src/e2eTest .../ApplicationScreenshotsUiTest), once per look: the look is written into the throwaway settings and
+# picked up by a fresh start, as a user gets it. The vault is made for the run, with groups and entries of different
+# KeePass icons. The windows are photographed with java.awt.Robot on the Xvfb with a window manager that the Test task
+# gets from the own-display plugin (gradle/application-screenshots.gradle). The pictures and report.txt, which lists what
+# was captured and the width of the entry table's icon column per look, are the artifact application-screenshots.
+# The run fails closed: a look that cannot be applied, a window that does not appear, a blank picture or fewer pictures
+# than looks times three fail it.
+
+name: Application screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: 'the locale of the run, and so the language of the application: eng or deu'
+        type: choice
+        options:
+          - eng
+          - deu
+        required: false
+        default: 'eng'
+      look:
+        description: 'all (every look the settings dialog offers) or the name of one, for example "FlatLaf Dark"'
+        type: string
+        required: false
+        default: 'all'
+
+permissions:
+  contents: read
+
+# one run per ref at a time; a second start waits, nothing is cancelled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  screenshots:
+    name: screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SCREENSHOT_LANGUAGE: ${{ inputs.language || 'eng' }}
+      SCREENSHOT_LOOK: ${{ inputs.look || 'all' }}
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Give every step a temporary directory on the runner's work disk
+        run: |
+          mkdir -p "$RUNNER_TEMP/tmp"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          distribution: 'temurin'
+      - name: Check that the JDK is the build .sdkmanrc names
+        run: python3 scripts/check_jdk_build.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Setup Gradle
+        # v5.0.2, not v6, for the reasons given in e2e.yml
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Install Xvfb and the harness's tools
+        # the same as in e2e.yml
+        run: |
+          sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
+          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
+      - name: Take the screenshots
+        run: |
+          set -euo pipefail
+          date -u +%s > "$RUNNER_TEMP/forced-run-started"
+          ./gradlew applicationScreenshotTest --rerun -PapplicationScreenshotsLanguage="$SCREENSHOT_LANGUAGE" \
+            -PapplicationScreenshotsLook="$SCREENSHOT_LOOK"
+      - name: Check that the results are from this run
+        run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/applicationScreenshotTest
+      - name: Say what was captured
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Application screenshots"
+            echo
+            echo "Commit: \`$(git rev-parse HEAD)\`, language: $SCREENSHOT_LANGUAGE, look: $SCREENSHOT_LOOK"
+            echo
+            if [ -f build/application-screenshots/report.txt ]; then
+              echo "Pictures captured: $(ls build/application-screenshots/*.png | wc -l)"
+              echo '```'
+              cat build/application-screenshots/report.txt
+              echo '```'
+            else
+              echo "No report was written."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload the screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: application-screenshots
+          path: build/application-screenshots
+          retention-days: 14
+          if-no-files-found: warn

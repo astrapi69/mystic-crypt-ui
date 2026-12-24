@@ -50,10 +50,15 @@ import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.EntryIcons;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 
 public class KeePassEntryConverterTest
 {
+
+	/** The folder icon, index 48 of the KeePass set */
+	private static final int CHOSEN_ICON = 48;
 
 	@Test
 	public void testToEntryModelBean() throws Exception
@@ -241,6 +246,40 @@ public class KeePassEntryConverterTest
 
 		assertArrayEquals(content, entry.getBinaryProperty("note.txt"),
 			"an attachment must be written as a binary property");
+	}
+
+	/**
+	 * An entry made by hand and given one of the shipped icons in the entry editor, written to a
+	 * KeePass file and read back (#1010). The export writes an icon only from the entry's KeePass
+	 * index, so what this reads back is the icon the file carries: the one chosen, since a choice
+	 * sets the index for every entry (decided by the maintainer on 2026-12-15)
+	 */
+	@Test
+	public void testAnIconChosenForAHandMadeEntryReachesTheFile() throws Exception
+	{
+		MysticCryptEntryModelBean bean = MysticCryptEntryModelBean.builder()
+			.title("made by hand".toCharArray()).build();
+		EntryIcons.choose(bean, KeePassIcons.pathOf(CHOSEN_ICON));
+
+		MysticCryptEntryModelBean readBack = writtenAndReadBack(bean);
+
+		assertEquals(Integer.valueOf(CHOSEN_ICON), readBack.getKeePassIconIndex(),
+			"the chosen icon reaches the file");
+	}
+
+	private static MysticCryptEntryModelBean writtenAndReadBack(
+		final MysticCryptEntryModelBean bean) throws Exception
+	{
+		KdbxDatabase written = new KdbxDatabase();
+		written.getRootGroup().addEntry(KeePassEntryConverter.toJacksonEntry(written, bean));
+		KdbxCredentials credentials = new KdbxCredentials(
+			TestPasswords.throwaway().getBytes(StandardCharsets.UTF_8));
+		ByteArrayOutputStream file = new ByteArrayOutputStream();
+		written.write(credentials, file);
+		KdbxEntry read = (KdbxEntry)KdbxDatabase
+			.read(credentials, new ByteArrayInputStream(file.toByteArray())).getRootGroup()
+			.getEntries().get(0);
+		return KeePassEntryConverter.toEntryModelBean(read);
 	}
 
 }

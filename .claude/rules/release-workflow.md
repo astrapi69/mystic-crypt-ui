@@ -40,19 +40,28 @@ Prompt triggers: "release new version", "new release".
    and so do major bumps of test and build dependencies, which reach no consumer and no published
    POM; a major bump of a runtime dependency gets its own session, never bundled in (#749). A change
    to the build or the release path itself is NOT bundled into a security release. The bump pull
-   requests and their `changelog.d/` fragments land before the release pull request, so a release
+   requests, and the fragments those that need one bring, land before the release pull request, so a release
    needs one gate (the maintainer's decision of 2026-11-24).
    Since the squash pilot (2026-11-11) the entries live as fragments in
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
    `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both with
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267). Commit CHANGELOG.md and the deleted fragments with
    `git commit -F ../_work/changelog-commit.txt`, the file written with the file tool and holding
-   `docs: changelog for vX.Y.Z`,
-   write the intro sentence under the version heading by hand. For an advisory published with
+   `docs: changelog for vX.Y.Z`. Write the intro sentence under the version heading by hand.
+   **Dependencies** (an exception to the family's CHANGELOG rule, decided by the maintainer on 2026-12-10
+   in #1123): from the first release after 8.18 the script also collects the subjects of the
+   `build(deps)` commits that no `RELEASE-*` tag reaches, the pull requests of the self-hosted Renovate and
+   hand-made bumps alike, into a section DEPENDENCIES after the sections the fragments fill, in the
+   subject's own words; a KNOWN ISSUES section, written by hand, stays last.
+   It skips a pull request that brought a fragment of its own and a bump that a revert undid, and refuses a
+   `build(deps)!` subject without a fragment, a fragment or a `build(deps)` subject that names an
+   unpublished advisory id, and a repository without a `RELEASE-*` tag. A `build(deps)` pull request merged
+   after the assembly and before the tag gets its bullet by hand in the release pull request.
+   For an advisory published with
    this release the release pull request carries one neutral SECURITY line, without the
    advisory's id and without a description of the defect (AG-032, AG-117); the script refuses a
-   fragment that names an advisory not yet published. The ids and the descriptions appear first
+   fragment or a `build(deps)` subject that names an advisory not yet published. The ids and the descriptions appear first
    in the advisories, published after the tag. Once an advisory is published, a docs pull
    request adds only its id to that neutral line in the version block of the release that fixed
    it and changes nothing else; the description stays in the advisory (DC-007, #1021). Nothing
@@ -78,7 +87,9 @@ Prompt triggers: "release new version", "new release".
      `test --rerun` and Spotless (license header since #686, plugin builds since #666); e2e.yml
      runs `-PreleaseGate e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun`, the property
      taking in the vault of 10,000 entries in the window, which no other run starts, and fails when
-     that test left no result (#1112). The plugins are in the gate
+     that test left no result (#1112). Forced, gradle.yml also builds the SBOM once (`make sbom`, the
+     artifact `sbom`, #1110), so a join that cannot account for a jar fails the gate and not the release;
+     the SBOM is checked against the installer only in verify-installer, below. The plugins are in the gate
      since #333: `./gradlew build` never built them, so the 54 end-to-end tests that
      install one skipped while the gate read green. Since #319 the four suites are DISJOINT source
      sets, each with its own cache key. Of the tasks the plain `./gradlew build` of the former local
@@ -121,35 +132,77 @@ Prompt triggers: "release new version", "new release".
      no result, is red. N, M and S differ from Linux's and between the two: a test whose annotation
      or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
      display (`@NeedsADisplay`) among them. The selected end-to-end tests the workflow starts after
-     the suite have no display there yet, so their step fails, is reported and is not counted: by
-     the same decision they are no part of the gate until the own-display plugin gives these runners
-     a display, and on Linux the same tests count in the e2e.yml run above.
+     the suite COUNT (the maintainer's decision of 2026-12-11, "Go für 1.1, dann zählen"): since
+     own-display 1.1 they run on the runner's display, which the step names with
+     `OWN_DISPLAY_USE_THE_RUNNERS_DISPLAY=1`. Green therefore also needs, in each job summary,
+     `e2eTest: N classes, M tests, 0 failures, 0 errors, S skipped` and
+     `e2eLockTest: N classes, M tests, 0 failures, 0 errors, S skipped`, and the step's conclusion
+     success; a red end-to-end step, or one that wrote no result, is red (measured 2026-12-15 on both
+     runners, run 49594010503 on `e9821a5a`: 1 class, 1 test and 2 classes, 10 tests, 0 skipped). The
+     step checks that each suite wrote a result, not how many tests ran, so a selection that shrinks
+     still reads green. On Linux the same tests count in
+     the e2e.yml run above.
    - **package from the state that will be tagged.** The release PR is merged FIRST; the installer
      and its checksums are built from exactly the commit the gate found green, and the tag names
      that commit. Building beforehand from the release branch ties the release to a commit the tag
      never names, unless the merge happens to be a fast-forward, which is luck, not a property
      (2026-09-09: it was, so 8.4 kept its installer).
    - **signing, packaging and verify-installer stay local** (AG-021), in a clean worktree whose
-     `git rev-parse HEAD` is the `headSha` of all four gate runs, without the tests the gate ran
+     `git rev-parse HEAD` is the `headSha` of the four gate runs above (gradle.yml, e2e.yml, reproducible-build.yml and host-platforms.yml; the smoke run of the draft follows and checks the same commit), without the tests the gate ran
      there, from a normal terminal:
      `make without-slot TARGET=izpack-installer PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`
-     (the plugin set in `install.xml` must match the Makefile `plugins:` list).
+     (the plugin set in `install.xml` must match the Makefile `plugins:` list). It ends with
+     `make sbom` (#1110), which writes the CycloneDX SBOM of what the installer ships,
+     `build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`, next to the installer: the host's
+     runtime modules and, of the two plugin builds that bundle jars, the modules of the jars their zips
+     carry, joined by `scripts/sbom.py`. Every `.jar` entry of a plugin zip, wherever it lies (not only
+     under `lib/`), needs a component of that name and version whose SHA-256 is the jar's; a jar without
+     one, a component that names no SHA-256 and a module described with two different hashes make it refuse.
    - **the maintainer signs the installer after the checksums are written**, with the release key
      (#1108); only he does, no agent touches the key:
-     `gpg --armor --detach-sign --local-user 5B2FA6B11E298BC09287F423D8C403518C49CA75 build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
-     writes the `.asc` next to it. The fingerprint is the primary key's, written without `!`: gpg then
-     signs with its signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97 10E2 BD8D`, the primary
-     key staying offline, and after a renewal of the subkey with the new one; with `!` gpg would
-     ask for the offline primary key and refuse (measured on a key of the same shape, 2026-12-05).
-     verify-installer accepts a good signature by the primary key or any of its subkeys. At once
+     `gpg --armor --detach-sign --local-user '6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D!' build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
+     writes the `.asc` next to it, on the signing machine, which holds the release key's secret subkeys
+     and only a stub of its primary key `5B2F A6B1 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75`. The
+     fingerprint is the release signing subkey's, followed by `!`, which makes gpg sign with exactly that
+     subkey (GnuPG manual, "How to specify a user ID"). Without `!` gpg chooses the key itself: given the
+     primary key's fingerprint, it signs with the newest signing subkey whose secret part it holds and
+     which is neither expired nor revoked, and once the plugin signing subkey (#1093) is in that keyring,
+     that is the plugin subkey. The primary key's fingerprint with `!` is refused there for want of the
+     secret primary key; on a machine that holds it, gpg signs with the primary key itself, which is why
+     the release is signed only on the signing machine. `ReleaseSigningCommandTest` in
+     `scripts/release_signature_test.py` measures the three commands on a throwaway key of this shape,
+     with GnuPG 2.4.8 (run 49576714692, 2026-12-15). Extending the subkey's expiry keeps its
+     fingerprint; a new release subkey changes it in the same change that publishes that subkey, in the
+     two signing commands and the expected `Subkey fingerprint` here and in `release_subkey` of
+     `scripts/verify-installer.sh`. At once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
      prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
      8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
-     7C97 10E2 BD8D`; anything else stops the release. Any later build of the installer writes a new
+     7C97 10E2 BD8D`; anything else stops the release. verify-installer checks the same: it accepts only
+     a good signature by this subkey and refuses one by the primary key or by any other subkey, the plugin
+     subkey included (`--subkey` of `scripts/release-signature.py`). Any later build of the installer writes a new
      file (next point): it needs a new signature, and verify-installer fails until it has one.
+   - **the maintainer signs the SBOM after the installer**, with the same key and the same command
+     shape (#1110); only he does, no agent touches the key:
+     `gpg --armor --detach-sign --local-user '6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D!' build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
+     writes `mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc` next to it, and at once
+     `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json.asc build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`
+     prints the same `Good signature from`, `Primary key fingerprint` and `Subkey fingerprint` as for the
+     installer; anything else stops the release. Every run of `make sbom` writes a new file, with a new
+     serial number and a new timestamp, so the SBOM is signed after the last run of `make izpack-installer`
+     or `make sbom`, and the signature of an earlier file is none for the new one.
    - **verify the installer AFTER the checksums are written**, against the file the checksums
      describe: it opens as an archive, `sha256sum -c` / `sha512sum -c` pass and the `.asc` is a good
-     signature by the release key. Verifying before the checksums verifies a file that is
+     signature by the release signing subkey. The SBOM beside it has no checksum files: its `.asc` is the only thing
+     that protects it (#1110). verify-installer checks that the file is there, that its `.asc` is a good
+     signature by the release signing subkey, that its main component is `mystic-crypt-ui` of the version being
+     checked, and that it names exactly the modules (group, artifact, version) the application jar lists
+     in its `runtime-versions.txt`, the jars of the plugin zips in the installer (by file name and
+     SHA-256) and those plugins, no more and no fewer. What it does not check: the application jar is one
+     jar into which the host's libraries are merged, so their names and versions are compared with the
+     list the build wrote, never their bytes, and the SBOM's hashes of them are taken as the plugin wrote
+     them; a non-jar binary in a plugin zip and the contents of a jar inside another jar are not looked at;
+     the licences in the SBOM are the CycloneDX plugin's reading of the POMs, not checked here. Verifying before the checksums verifies a file that is
      then replaced: `checksumInstaller` depends on `izPackCreateInstaller`, which re-runs and
      rewrites the jar (measured 2026-09-07: 81743356 bytes verified, 81743359 bytes shipped).
      `make without-slot TARGET=verify-installer PREVIOUS=<last release>` runs these checks and the
@@ -159,9 +212,64 @@ Prompt triggers: "release new version", "new release".
    - First release this way: 8.16, gate runs 45600604264 (gradle.yml) and 45600609197 (e2e.yml) on
      `0031c500`, which `RELEASE-8.16` names. The double build joined the gate on 2026-12-10, after
      8.18, and the unit suite on Windows and macOS on 2026-12-11.
-   - **the maintainer runs the release smoke by hand**: the `release smoke` subset of
-     `docs/manual-tests/testplan-mystic-crypt-ui.md` (the plan gives its duration), against the BUILT
-     installer, after the checksums are written. The tag waits for his go after this hand test
+   - **the draft release, made before the tag, carries the signed files to Actions** (#1004, the
+     maintainer's decision of 2026-12-10). After verify-installer passed, in the worktree of the gated
+     commit, with the title and the notes written with the file tool into `../_work/` from the CHANGELOG
+     entry of step 3:
+     `gh release create RELEASE-X.Y.Z --draft --target <the full 40-character headSha of the gate runs> --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc <sbom> <sbom>.asc`
+     (the six files step 8 lists). A draft creates no tag, and no workflow of this repository starts on a
+     tag. `--verify-tag` cannot be used here, since the tag does not exist yet. `--target` the gated
+     commit only matters while the tag is missing: GitHub then creates it there when the draft is
+     published. Once the tag exists the target binds nothing (measured 2026-12-16: the published
+     RELEASE-8.16, 8.17 and 8.18 report `targetCommitish` `develop`, while their tags name `0031c5007`,
+     `7fd57077f` and `a1a36c53b`). What binds the release to the gated commit is the check of step 8
+     that the tag on GitHub names the gate's commit. Signing stays local and no key reaches Actions: the
+     draft is how the signed bytes get there. The signed, not yet published installer is also a workflow
+     artifact of the smoke run, which anyone with read access to this public repository can download while
+     it exists: it is kept one day and deleted by the run's last job (the maintainer's decision of
+     2026-12-16). The agent creates the draft and starts the smoke only inside a release the maintainer
+     approved (RL-054). For a release that carries a security fix the candidate is a downloadable artifact
+     for at most the run's duration, and by then its fix is already public as the squash commit on
+     `develop` (AG-117), so the artifact adds little.
+   - **the automated release smoke runs against that draft**, in GitHub Actions (AG-021):
+     `gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`, `<ref>` the
+     branch of the gate runs, `<headSha>` the full commit of the gate runs, which is the commit to be tagged;
+     the input `commit` is required, and the run fails when its checkout is another commit. The release it
+     installs first is `previous`, by default the latest published release other than the tag: for a hotfix
+     of an older line, or a re-run after the candidate itself was published, that is not the release before
+     the candidate, so pass `-f previous=<release>` explicitly there. The release key for the `.asc` check
+     comes from keys.openpgp.org by its fingerprint (`scripts/release-signature.py`), a keyserver and no
+     package or artifact repository: a failure there is not one of the three reasons of RL-055, so it stops
+     the release and the maintainer decides. Its job `fetch` (the only one with `contents: write`,
+     which reading a draft needs, and with no project code in it) downloads the installer, `.sha256`,
+     `.sha512` and `.asc` of the draft, passes `sha256sum -c` and `sha512sum -c` and hands them on as an
+     artifact kept one day; its job `smoke` (`contents: read`) checks the `.asc` against the release signing subkey
+     with `scripts/release-signature.py`, as verify-installer does, installs the previous published
+     release and the candidate over it unattended and runs `releaseSmokeTest`, the suite `e2e.yml` runs
+     against the latest published release after every merge; its job `cleanup` (`actions: write` only, no
+     project code) then deletes the artifact and logs what it deleted. Green is the job summary's
+     `releaseSmokeTest: N classes, M tests, 0 failures, 0 errors, S skipped` with M above 0, the job
+     `smoke` green, its line "the built commit is the commit to be tagged", and the installer's sha256 in
+     its summary equal to the local installer's. A red smoke run is a gate run (Troubleshooting). A rebuilt
+     installer needs all six files replaced with `gh release upload RELEASE-X.Y.Z --clobber`, since
+     `make izpack-installer` also writes a new SBOM, which is signed again, as are the installer's checksums
+     and signature; then verify-installer, the smoke and the hand look run again on the new files. The summary and the run id go with the release's evidence.
+   - **a hotfix of a release without this workflow** (8.18 and earlier: `git ls-tree -r RELEASE-8.18 --
+     .github/workflows/release-smoke.yml gradle/release-smoke.gradle` lists neither, measured 2026-12-16)
+     has no automated smoke, since a hotfix branch runs the workflow files of the release it was cut from.
+     It runs the hand smoke as that release's own test plan carries it (the `release smoke` subset of
+     `docs/manual-tests/testplan-mystic-crypt-ui.md` at that release's tag), against the BUILT installer;
+     the draft is made as above and step 8 is unchanged.
+   - **the maintainer runs what stays by hand**, against the BUILT installer, after the smoke is green,
+     on the very file whose SHA-256 the smoke's summary records (`sha256sum` of the local installer
+     first; a different file is not the one the smoke ran against):
+     the one look at the window (layout, fonts and the rendering on the real desktop, Wayland, the
+     application menu and the icon, which Xvfb cannot show), TC-0183 (the start through the
+     installer's menu entry) and one case with his real data: he opens his real database of the previous
+     release with the installed candidate, saves it and reopens it (the real-data half of TC-0152 and
+     TC-0170; the maintainer's decision of 2026-12-16, since no run can write such a database). They are the cases of the test plan
+     (`docs/manual-tests/testplan-mystic-crypt-ui.md` and the topic files it lists) that name
+     themselves manual only for the release candidate. The tag waits for his go after this hand test
      (#948).
 6. **Tag + push**: `make without-slot TARGET=tag-release` (the target starts Gradle, so outside
    CI it runs through the slot script or deliberately without one), which is where the tag's
@@ -172,8 +280,13 @@ Prompt triggers: "release new version", "new release".
    line, but
    prefer the target: a shape retyped from prose is a shape that drifts, and this line said
    `vX.Y.Z` through three releases while every tag in the repository said otherwise (#291).
-   **A pushed tag is never deleted or moved.** If the publishing workflow it triggers
-   fails, the fix goes on the branch and the workflow is re-run on the SAME tag. A deleted
+   **Before the tag is pushed**, `git rev-parse RELEASE-X.Y.Z^{commit}` has to print the `headSha` of the
+   gate runs: `tagRelease` tags the HEAD of the tree it runs in and checks nothing else. A mismatch stops
+   here, before the push, since a pushed tag is never deleted or moved (RL-056), and step 7 pushes the tag's
+   commit onto `master` unchecked. The `ls-remote` check of step 8 is the second look.
+   **A pushed tag is never deleted or moved.** No workflow of this repository starts on a tag
+   (`git grep -n 'tags:' .github/workflows`: none); if one is added and fails, the fix goes on the
+   branch and the workflow is re-run on the SAME tag. A deleted
    or moved tag rewrites what a version means for everyone who already fetched it, to
    repair a run that can simply be repeated. Before a release depends on a publishing
    workflow that has changed, run it once manually against a snapshot target: a workflow
@@ -188,26 +301,32 @@ Prompt triggers: "release new version", "new release".
    release branch, and a reader could not tell which release it corresponded to without checking
    the tags (#248). It is a numbered step here rather than a habit for exactly that reason. Never
    the other direction: master carries nothing develop does not.
-8. **GitHub release, a draft until every station is green** (RL-083). From the CHANGELOG entry,
-   the title (`mystic-crypt-ui X.Y.Z`) and the notes each written with the file tool into
-   `../_work/`:
-
-   ```bash
-   gh release create RELEASE-X.Y.Z --draft --verify-tag --title "$(cat ../_work/release-title.txt)" --notes-file ../_work/release-notes.md <installer> <installer>.sha256 <installer>.sha512 <installer>.asc
-   ```
-
-   It uploads the installer, the checksum files `make izpack-installer` writes next to it AND the signature of
-   step 5. Checksums on the same page do not reveal a replaced installer, since whoever can replace
-   it can replace them too; the signature does, once its key is compared with the fingerprint
-   SECURITY.md publishes (#1108). `--verify-tag` refuses when the tag
-   of step 6 is not on GitHub; without it `gh` creates the tag from the head of the default branch,
-   develop. The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
+8. **Publish the draft of step 5, once every station is green** (RL-083). The release was created as a
+   draft before the tag, with its title, its notes and its six files: the installer, the checksum files
+   `make izpack-installer` writes next to it, the signature of step 5, and the SBOM with its signature
+   (#1110). Checksums on the same page do not reveal a replaced installer, since whoever can replace it
+   can replace them too; the signature does, once its key is compared with the fingerprint SECURITY.md
+   publishes (#1108). Read the notes once more against the CHANGELOG entry and edit them with
+   `gh release edit RELEASE-X.Y.Z --notes-file ../_work/release-notes.md` if the entry changed. The draft
+   was made without `--verify-tag`, so nothing in `gh` stops a tag that is missing or names another
+   commit: a missing tag would be created by GitHub at the draft's target, and a tag pushed to another
+   commit would ship files that were never smoked. So, first, the tag on GitHub names the gate's commit:
+   `git ls-remote origin 'refs/tags/RELEASE-X.Y.Z^{}'` prints the 40-character `headSha` of the gate runs
+   (the `^{}` reads the commit the annotated tag points at; the REST ref
+   `git/ref/tags/RELEASE-X.Y.Z` returns the tag object, measured on RELEASE-8.18: `593639b1c`, where the
+   commit is `a1a36c53b`), and `gh release view RELEASE-X.Y.Z --json isDraft` still says the release is a
+   draft (steps 6 and 7).
+   The draft is published (`gh release edit RELEASE-X.Y.Z --draft=false`) only when
+   - the tag names the gate's commit, and the run of `release-smoke.yml` of step 5 was green on this very draft;
    - every run of the tagged commit has concluded with success, at the latest in the one re-run
      Troubleshooting allows (`gh run list --commit <sha> --json workflowName,status,conclusion`):
      at 8.16 the release was published at 12:58:54 UTC while three runs of the push to `master` were
      still running, the last until 13:06:20 UTC;
-   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the four files,
-     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild;
+   - `gh release download RELEASE-X.Y.Z -D <a new empty directory>` gives exactly the six files,
+     each identical to the local one (`cmp`), so the set is the expected one and not a rebuild; of
+     these, the installer, `.sha256`, `.sha512` and `.asc` are the files the smoke ran against, and their
+     SHA-256 are in the summary of the job `fetch` of the run (the installer's also in `smoke`): they equal
+     the local files' (`sha256sum`). The SBOM and its `.asc` are not touched by the smoke;
    - `make without-slot TARGET=verify-installer PREVIOUS=<last release>
      INSTALLER=<that directory>/mystic-crypt-ui-X.Y.Z-installer.jar` passed (the second run of step 5).
    `gh` 2.46.0 finds a draft by its tag for `view`, `download` and `edit`, and a draft creates no
@@ -240,3 +359,13 @@ build, and no line of its package refresh read the distribution's archive (a pac
 carries is no such case). A failed test, an artifact that differs, any other red result and a second
 red attempt abort the release whatever else the log names; after step 6 that means the draft stays a
 draft, the tag stays (RL-056) and the maintainer decides what ships.
+The `release-smoke.yml` run of step 5 is a gate run: the one re-run for the three reasons applies to it as
+to every gate run, with its reason and both attempts in the release's evidence. It is re-run as a whole,
+`gh run rerun <run-id>`, never with `--failed`: `cleanup` has deleted the artifact in the first attempt, so
+a re-run of only `smoke` finds nothing to download, and the upload of the artifact overwrites a name left
+by an attempt (`overwrite: true`, an input of actions/upload-artifact, in the `action.yml` of the pinned
+commit `cf430e03`). If only `cleanup` failed, the artifact is still there and expires after one day: delete
+it by hand with the call the job makes (`gh api -X DELETE repos/astrapi69/mystic-crypt-ui/actions/artifacts/<id>`,
+the id from `gh api repos/astrapi69/mystic-crypt-ui/actions/runs/<run-id>/artifacts`), or re-run the whole run. A red smoke run of another
+cause stops the release before the tag: the draft of step 5 stays a draft and the fix goes in its own
+commit, then the release restarts.

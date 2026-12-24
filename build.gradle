@@ -13,6 +13,9 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'signing'
+    // the SBOM of the shipped runtime class path, which ShippedLicencesTest reads and `make sbom` joins into the
+    // release's document (gradle/sbom.gradle, #1110)
+    alias(libs.plugins.cyclonedx)
     // finds declared dependencies nothing uses, and a check keeps new ones out (gradle/dependency-analysis.gradle)
     alias(libs.plugins.dependency.analysis)
     alias(libs.plugins.gradle.izpack.plugin)

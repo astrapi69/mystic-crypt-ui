@@ -54,8 +54,8 @@ following steps is the wanted outcome, not an inconvenience.
 5. CLI capability goes into the mystic-crypt library first, then is consumed here.
 6. Unit + integration tests; for every user-visible UI change at least one e2e UI test
    (the `*UiTest` suites automate what the manual plan would otherwise carry; what only a
-   human can check goes into `docs/manual-tests/testplan-mystic-crypt-ui.md` as a numbered
-   case).
+   human can check goes as a numbered case into the topic file of the manual test plan that
+   `docs/manual-tests/testplan-mystic-crypt-ui.md` lists).
 7. Conventional commit, push, PR against `develop` (PR-PFLICHT).
 
 ## Order for new plugins
