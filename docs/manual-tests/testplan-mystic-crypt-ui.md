@@ -11,6 +11,10 @@ tester can work through one topic on its own.
 - **PART A** is what only a human can check, in the topic files listed below, sorted by priority.
 - **PART B** is what runs automatically, as a reference - so what is NOT covered is visible.
 
+**The acceptance test of a release** is the release smoke, which runs automatically, plus the hand part
+the maintainer runs before the tag. Both are described under "Release smoke" below. The rest of the
+plan is the catalogue they are taken from, not a round run in full for every release.
+
 Every manual case is answered with OK or BUG. On BUG: screenshot, what was done, what was
 expected, and the case number (`TC-nnnn`) - that becomes a GitHub issue.
 
