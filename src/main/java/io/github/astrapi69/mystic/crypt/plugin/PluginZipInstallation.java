@@ -120,6 +120,42 @@ public final class PluginZipInstallation
 	}
 
 	/**
+	 * Whether installing the zip would put an older version over the loaded plugin. A signature
+	 * binds neither a plugin's id nor its version, so an older zip of the same plugin, validly
+	 * signed, passes the check like the newest one: this is what lets the caller ask first. A
+	 * version that cannot be compared counts as a downgrade, since then nothing says it is not one
+	 *
+	 * @param pluginManager
+	 *            the plugin manager whose plugins are loaded
+	 * @param decision
+	 *            what {@link #decide} made of the zip
+	 * @param zip
+	 *            the chosen zip
+	 * @return true only for an update of a loaded plugin whose version is lower than the loaded
+	 *         one, or cannot be compared with it
+	 * @throws IOException
+	 *             if the zip cannot be read
+	 */
+	public static boolean isDowngrade(final PluginManager pluginManager, final Decision decision,
+		final Path zip) throws IOException
+	{
+		if (decision.kind() != Kind.UPDATE_OF_LOADED)
+		{
+			return false;
+		}
+		String zipVersion = PluginArchives.pluginVersionOf(zip);
+		String loadedVersion = decision.loaded().getDescriptor().getVersion();
+		try
+		{
+			return pluginManager.getVersionManager().compareVersions(zipVersion, loadedVersion) < 0;
+		}
+		catch (RuntimeException notComparable)
+		{
+			return true;
+		}
+	}
+
+	/**
 	 * A name that is not {@code <name>.zip} or {@code <name>.ZIP}, the forms pf4j lists and the
 	 * application unpacks at the start, would map onto the plugins directory or a jar
 	 */

@@ -200,6 +200,109 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 			"the installed zip was overwritten");
 	}
 
+	@Test
+	@DisplayName("a signed zip of an older version over a loaded plugin asks first and names both versions, and No installs nothing")
+	void anOlderZipOfALoadedPlugin_answeredWithNo_isNotInstalled() throws Exception
+	{
+		ApplicationSteps application = signedInWithTheObfuscationPlugin("older-no");
+		Path older = zipOfTheObfuscationPluginWithVersion("0.0.1");
+		byte[] installedZip = Files.readAllBytes(installedZipFile());
+		String loadedVersion = versionOfTheUnpackedPlugin();
+
+		String[] question = chooseAnOlderZipAndAnswer(application, older, "No");
+
+		assertEquals("Install an older version?", question[0], "title: " + question[1]);
+		assertTrue(question[1].contains("0.0.1") && question[1].contains(loadedVersion),
+			"the question names both versions: " + question[1]);
+		assertArrayEquals(installedZip, Files.readAllBytes(installedZipFile()),
+			"the older zip was installed although the user said No");
+	}
+
+	@Test
+	@DisplayName("answering Yes to the question about an older version installs the older zip for the next start")
+	void anOlderZipOfALoadedPlugin_answeredWithYes_isInstalled() throws Exception
+	{
+		ApplicationSteps application = signedInWithTheObfuscationPlugin("older-yes");
+		Path older = zipOfTheObfuscationPluginWithVersion("0.0.1");
+
+		String[] question = chooseAnOlderZipAndAnswer(application, older, "Yes");
+
+		assertEquals("Install an older version?", question[0], "title: " + question[1]);
+		assertArrayEquals(Files.readAllBytes(older), Files.readAllBytes(installedZipFile()),
+			"the older zip was not installed although the user said Yes");
+	}
+
+	private String versionOfTheUnpackedPlugin() throws Exception
+	{
+		return Files.readAllLines(unpackedPlugin().resolve("plugin.properties")).stream()
+			.filter(line -> line.startsWith("plugin.version=")).findFirst().orElseThrow()
+			.substring("plugin.version=".length()).strip();
+	}
+
+	/**
+	 * Chooses the zip in Settings > Install from Zip..., reads the question about an older version,
+	 * presses the named button, dismisses the notice that follows a Yes and closes the settings
+	 *
+	 * @return the title and the message of the question
+	 */
+	private String[] chooseAnOlderZipAndAnswer(final ApplicationSteps application, final Path zip,
+		final String button)
+	{
+		DialogFixture settings = application.openSettingsDialog();
+		SwingUtilities.invokeLater(() -> settings.button("btnInstallPlugin").target().doClick());
+		JFileChooser fileChooser = JFileChooserFinder.findFileChooser()
+			.withTimeout(10, TimeUnit.SECONDS).using(robot).target();
+		File zipFile = zip.toFile().getAbsoluteFile();
+		SwingUtilities.invokeLater(() -> {
+			fileChooser.setSelectedFile(zipFile);
+			fileChooser.approveSelection();
+		});
+		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
+			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		String[] titleAndMessage = GuiActionRunner.execute(() -> new String[] {
+				((JDialog)SwingUtilities.getWindowAncestor(question.target())).getTitle(),
+				String.valueOf(question.target().getMessage()) });
+		question.buttonWithText(button).click();
+		robot.waitForIdle();
+		if ("Yes".equals(button))
+		{
+			JOptionPaneFinder.findOptionPane().withTimeout(15, TimeUnit.SECONDS).using(robot)
+				.okButton().click();
+			robot.waitForIdle();
+		}
+		GuiActionRunner.execute(() -> settings.button("btnCloseSettings").target().doClick());
+		robot.waitForIdle();
+		return titleAndMessage;
+	}
+
+	/** A signed copy of the obfuscation plugin's zip whose descriptor names the given version */
+	private Path zipOfTheObfuscationPluginWithVersion(final String version) throws Exception
+	{
+		Path older = Files.createDirectories(tempHome.toPath().resolve("older-zip"))
+			.resolve(OBFUSCATION_ZIP.getFileName());
+		try (ZipFile source = new ZipFile(OBFUSCATION_ZIP.toFile());
+			OutputStream out = Files.newOutputStream(older);
+			ZipOutputStream target = new ZipOutputStream(out))
+		{
+			for (var entries = source.entries(); entries.hasMoreElements();)
+			{
+				ZipEntry entry = entries.nextElement();
+				target.putNextEntry(new ZipEntry(entry.getName()));
+				byte[] content = source.getInputStream(entry).readAllBytes();
+				if ("plugin.properties".equals(entry.getName()))
+				{
+					content = new String(content, StandardCharsets.UTF_8)
+						.replaceAll("(?m)^plugin\\.version=.*$", "plugin.version=" + version)
+						.getBytes(StandardCharsets.UTF_8);
+				}
+				target.write(content);
+				target.closeEntry();
+			}
+		}
+		signWithTheThrowawayKey(older);
+		return older;
+	}
+
 	private ApplicationSteps signedInWithTheObfuscationPlugin(final String name) throws Exception
 	{
 		installPluginRequiringItBuilt(OBFUSCATION_ZIP);
@@ -294,6 +397,7 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 				target.closeEntry();
 			}
 		}
+		signWithTheThrowawayKey(changed);
 		return changed;
 	}
 

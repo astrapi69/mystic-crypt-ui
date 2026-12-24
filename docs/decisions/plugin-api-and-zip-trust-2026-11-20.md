@@ -84,7 +84,7 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
   once per test JVM.
 
-Built in the third slice (#1093, the check at the start; waits for the maintainer's embedded certificate, since until then the
+Built in the third and fourth slices (#1093, the check at the start and Install from Zip; waits for the maintainer's embedded certificate, since until then the
 host embeds no key and trusts nothing, so a build with this change loads no plugin that no development key signed):
 
 - `PluginStartCheck` judges every `*.zip` of the plugins directory before anything is unpacked: a trusted signature loads it;
@@ -114,16 +114,41 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   loadable (`VerifiedPluginRepository`). pf4j's own repository would unpack every zip whoever signed it and load every jar and
   every directory as found, so that repository is not used: a jar in the plugins directory is therefore not loaded either (an
   assumption: the record names zips only). A manager whose check never ran loads nothing.
-- Not in this slice, and a known gap until it lands: `loadPlugin(Path)` of pf4j, which Install from Zip calls for the zip it
-  has just copied, still loads that one zip in the session it is installed in (the next start refuses it unless it passes);
-  Install from Zip neither copies the `.asc` nor asks for consent yet. The two `zipTest` suites of the lethenon and the
-  release key plugin load their zip in a plain pf4j manager of their own and are not changed. A process that can write the plugins
-  directory or the consent record after the unpacking (item 6) is outside the defence, as above.
+- Install from Zip (`PluginsSettingsPanel`, `PluginZipAdmission`) goes through the same judge. The chosen zip and the `.asc`
+  beside it (nowhere else is looked) are copied once into a temporary directory and judged there; what is installed is that
+  copy, with its signature, so the bytes installed are the bytes judged. A zip a trusted key signed, or whose SHA-256 is in
+  the consent record, installs without a question. Any other zip installs only after a dialog that shows the file name, the
+  SHA-256 and the signing key's fingerprint or "no signature", with No as the default; on Yes the host writes the SHA-256
+  into the consent record (`PluginZipConsent.accept`, the only place the application writes it) and then installs. The
+  question comes after the checks that refuse a zip outright (not a plugin zip, another plugin under that name, the plugin
+  loaded from another file) and after the "same version already installed" message, so it is never asked for a zip that would
+  be refused anyway or that changes nothing. A new plugin is then checked and unpacked as the start checks every zip
+  (`VerifiedPluginManager.admit`) and loaded; an update of a loaded plugin puts the zip and its signature beside the running
+  directory and runs from the next start, which judges it again. `loadPlugin(Path)` of pf4j loads a directory, or the directory
+  of a zip, only when the start check or `admit` passed it, and refuses anything else, so no path loads what the check did not
+  pass. The two `zipTest` suites of the lethenon and the release key plugin load their zip in a plain pf4j manager of their own
+  and are not changed. A process that can write the plugins directory or the consent record after the unpacking (item 6) is
+  outside the defence, as above.
+- Install from Zip asks before a downgrade (the maintainer's decision of 2026-12-16, after a blind review of the stack). The
+  signature covers the whole zip, `plugin.properties` with `plugin.version` included, so the version can be compared: when the
+  zip is the update of a loaded plugin and its `plugin.version` is lower than the loaded one (pf4j's `VersionManager`, which
+  reads semantic versions; a version it cannot compare counts as lower), a dialog names the plugin and both versions, with No as
+  the default, and the zip installs only on Yes; an equal or higher version installs as before. The precedent is the rollback
+  protection of The Update Framework specification. What stays outside it: the signature binds neither the plugin id, the
+  version nor the file name, so the question is asked only for a plugin that is loaded under that file name, never for a zip
+  that installs as a new plugin or for the start of the application, where an older signed zip copied into the plugins
+  directory by a process with the user's rights loads as it is; a revocation of the plugin signing subkey takes effect only
+  with a new host release, since the certificate that carries it is embedded in the host; a signature made before the key
+  expired, or before a revocation that is not a compromise, stays valid for ever (the library's contract); and a user who
+  answers Yes decides for himself.
+- The acceptance of an unsigned zip is recorded before the zip is checked in place, since that check reads it, and is taken
+  back, with the files the install put into the plugins directory, when the install fails. A consent record that cannot be read
+  counts as no consent in Install from Zip too, as at the start. A record that is corrupt is replaced by one with the new entry
+  alone at the next accept (`PluginZipConsentTest.accept_overACorruptFile_startsAgain`): the entries of the corrupt file counted
+  for nothing, so none is lost that was believed.
 
 To follow, each a change of its own (none decided differently):
 
-- the check and the consent dialog in Install from Zip (`PluginZipInstallation`, `PluginsSettingsPanel`), and "unsigned,
-  installed by you" shown at every start;
 - the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
   snapshot version) and the installer laying down the `.asc` files;
 - the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its
@@ -416,8 +441,8 @@ Not in scope, named so nobody counts on it:
   help, and `java -jar` checks none (inference);
 - a compromised release key or build machine, and a plugin that is properly signed and malicious;
 - sandboxing a loaded plugin: the JVM offers none (the SecurityManager is permanently disabled since JDK 24, JEP 486);
-- downgrade to an older signed zip: it is not prevented by a signature alone; `plugin.version` ordering and a minimum version
-  can be added later;
+- downgrade to an older signed zip: a signature alone does not prevent it. Install from Zip asks before it (the maintainer's decision
+  of 2026-12-16; the bullet on the downgrade under the third and fourth slices lists the limits that stay);
 - the user's own choice: a consent dialog is not a defence against a user who accepts everything.
 
 Honest limit: a process that may write to the user's configuration directory is, on most systems, already able to run code as

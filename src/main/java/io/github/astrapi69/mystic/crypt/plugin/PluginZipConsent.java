@@ -166,6 +166,28 @@ public final class PluginZipConsent
 	}
 
 	/**
+	 * Takes back the acceptance of the zip with this SHA-256, as when the install it was given for
+	 * failed; withdrawing what is not accepted, or over a file that is absent or corrupt, changes
+	 * nothing
+	 *
+	 * @param sha256
+	 *            the SHA-256 of the zip as 64 hex digits, in either case
+	 * @throws IllegalArgumentException
+	 *             when the argument is no SHA-256
+	 * @throws IOException
+	 *             when the file cannot be read or written
+	 */
+	public void withdraw(final String sha256) throws IOException
+	{
+		String withdrawn = normalized(sha256);
+		Set<String> entries = new LinkedHashSet<>(entries().orElse(Set.of()));
+		if (entries.remove(withdrawn))
+		{
+			write(entries);
+		}
+	}
+
+	/**
 	 * The entries of the file, empty (as {@link Optional#empty()}) when it is absent or corrupt
 	 */
 	private Optional<Set<String>> entries() throws IOException

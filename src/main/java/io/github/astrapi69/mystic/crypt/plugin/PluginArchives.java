@@ -237,6 +237,27 @@ public final class PluginArchives
 	 */
 	public static String pluginIdOf(final Path zip) throws IOException
 	{
+		return descriptorOf(zip).getPluginId();
+	}
+
+	/**
+	 * Reads the version of the plugin a zip holds, the way {@link #pluginIdOf(Path)} reads its id
+	 *
+	 * @param zip
+	 *            the plugin zip
+	 * @return the version the zip's descriptor names
+	 * @throws InvalidPluginZipException
+	 *             if the file is not a zip, or holds no plugin descriptor with an id and a version
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	public static String pluginVersionOf(final Path zip) throws IOException
+	{
+		return descriptorOf(zip).getVersion();
+	}
+
+	private static PluginDescriptor descriptorOf(final Path zip) throws IOException
+	{
 		String fileName = zip.getFileName().toString();
 		if (!Files.isRegularFile(zip))
 		{
@@ -257,7 +278,7 @@ public final class PluginArchives
 				throw new InvalidPluginZipException(fileName,
 					"its descriptor names no version, which the plugin manager requires", null);
 			}
-			return descriptor.getPluginId();
+			return descriptor;
 		}
 		catch (java.util.zip.ZipException notAZip)
 		{

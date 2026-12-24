@@ -25,11 +25,14 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 
 import org.pf4j.DefaultPluginManager;
 import org.pf4j.PluginRepository;
+import org.pf4j.PluginRuntimeException;
+import org.pf4j.PluginWrapper;
 
 /**
  * The plugin manager of the application and of the command line (#1093): pf4j's, with a plugin
@@ -37,10 +40,9 @@ import org.pf4j.PluginRepository;
  * {@link #checkBeforeLoading()} has run nothing is loadable, so a manager nobody checked loads
  * nothing: fail closed.
  * <p>
- * Limit, in this change: {@code loadPlugin(Path)} of pf4j, which the install of a zip in Settings >
- * Plugins calls for the zip it has just copied, still loads that one zip in the session it is
- * installed in; the next start refuses it unless it passes. Install from Zip gets its own check and
- * its consent dialog in a later change.
+ * {@code loadPlugin(Path)} of pf4j, which the install of a zip in Settings > Plugins calls, is held
+ * to the same rule: it loads a directory, or the directory of a zip, only when the start check or
+ * {@link #admit(Path)} passed it, and refuses anything else.
  */
 public class VerifiedPluginManager extends DefaultPluginManager
 {
@@ -91,6 +93,61 @@ public class VerifiedPluginManager extends DefaultPluginManager
 	{
 		report = PluginStartCheck.run(getPluginsRoots().getFirst(), trust, consent);
 		return report;
+	}
+
+	/**
+	 * Checks one zip that an install has put into the plugins directory, as the start checks every
+	 * zip: it is judged, unpacked when it passes, and then may be loaded
+	 *
+	 * @param zip
+	 *            the plugin zip in the plugins directory
+	 * @return what became of the zip
+	 * @throws IOException
+	 *             if the plugins directory cannot be listed
+	 */
+	public PluginStartReport.ZipStatus admit(final Path zip) throws IOException
+	{
+		PluginStartReport.ZipStatus status = PluginStartCheck.checkInPlace(zip, trust, consent);
+		report = report.with(status);
+		return status;
+	}
+
+	/**
+	 * The keys trusted to sign plugin zips
+	 *
+	 * @return the trust set
+	 */
+	public PluginTrustSet trust()
+	{
+		return trust;
+	}
+
+	/**
+	 * The zips the user accepted although no trusted key signed them
+	 *
+	 * @return the consent record
+	 */
+	public PluginZipConsent consent()
+	{
+		return consent;
+	}
+
+	/**
+	 * Loads only what passed: the path of a zip stands for its directory, which pf4j would unpack
+	 * on its own and load as it finds it
+	 */
+	@Override
+	protected PluginWrapper loadPluginFromPath(final Path pluginPath)
+	{
+		Path directory = PluginArchives.isZipName(pluginPath) && !Files.isDirectory(pluginPath)
+			? PluginArchives.directoryOf(pluginPath)
+			: pluginPath;
+		if (!report.isLoadable(directory))
+		{
+			throw new PluginRuntimeException(
+				"{} is not loaded: no check of the plugins directory passed it", pluginPath);
+		}
+		return super.loadPluginFromPath(directory);
 	}
 
 	/**
