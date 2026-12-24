@@ -72,6 +72,10 @@ public final class PublicAccess
 		BaseMenuId.FILE.propertiesKey(), BaseMenuId.HELP.propertiesKey(),
 		MenuId.VIEW.propertiesKey(), MenuId.PLUGINS.propertiesKey(),
 
+		// the window of the application is no vault: maximize, minimize and restore it
+		MenuId.VIEW_WINDOW.propertiesKey(), MenuId.VIEW_WINDOW_MAXIMIZE.propertiesKey(),
+		MenuId.VIEW_WINDOW_MINIMIZE.propertiesKey(), MenuId.VIEW_WINDOW_RESTORE.propertiesKey(),
+
 		// the way back INTO a vault, which is what #266 was about: pick a database file and sign
 		// in. Without it, cancelling the sign-in left Exit and a restart as the only moves.
 		//
@@ -146,14 +150,16 @@ public final class PublicAccess
 	 * at all, each with that decision. They are deliberately in neither list above: one name, two
 	 * answers, which a list cannot express.
 	 * <ul>
-	 * <li>the "new database" toolbar button: with nothing open the way to a first vault, with a
-	 * vault locked refused (#270)</li>
+	 * <li>the "new database" toolbar button and the File menu item "New Database...", which run the
+	 * same action: with nothing open the way to a first vault, with a vault locked refused
+	 * (#270)</li>
 	 * <li>the lock entry: with a vault locked the way back to the unlock prompt, with nothing open
 	 * nothing to do (#889)</li>
 	 * </ul>
 	 */
 	private static final Map<String, Predicate<Boolean>> STATE_DEPENDENT_IDS = Map.of(
 		MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey(), WorkspaceLockDecision::mayCreateAVault,
+		MenuId.NEW_DATABASE.propertiesKey(), WorkspaceLockDecision::mayCreateAVault,
 		MenuId.LOCK_WORKSPACE.propertiesKey(), WorkspaceLockDecision::mayOfferTheUnlock);
 
 	private PublicAccess()

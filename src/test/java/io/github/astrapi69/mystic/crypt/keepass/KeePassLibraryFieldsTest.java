@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.keepass;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -171,6 +172,18 @@ class KeePassLibraryFieldsTest
 		assertNotNull(readBack, "history has to come back out, or an export cannot write it");
 		assertEquals(1, readBack.getEntry().size());
 		assertEquals("the previous version", readBack.getEntry().get(0).getTitle());
+	}
+
+	@Test
+	@DisplayName("an entry that already has a database keeps it when it is attached to another")
+	void attachingAnEntryThatHasADatabaseChangesNothing()
+	{
+		KdbxDatabase own = new KdbxDatabase();
+		KdbxEntry entry = own.newEntry();
+
+		KeePassLibraryFields.attachToDatabase(entry, new KdbxDatabase());
+
+		assertSame(own, entry.getDatabase());
 	}
 
 	@Test

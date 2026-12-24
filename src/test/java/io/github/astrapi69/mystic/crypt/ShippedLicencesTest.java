@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,22 +38,28 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 /**
  * The licences of what the application ships (#1013, #1014): every module of the runtime class
- * path, with the licences its POM chain names, as the build's {@code runtimeLicences} task writes
- * them into {@code mystic.crypt.ui.runtime.licences}. The application is MIT licensed and ships as
- * a binary, so no module may come only under the AGPL or the GPL without the classpath exception,
- * and a module whose licence the POMs do not name is reported, not let through
+ * path, with the licences its POM chain names, as the CycloneDX SBOM of the host build lists them
+ * (#1110); the file is named by {@code mystic.crypt.ui.sbom}. The application is MIT licensed and
+ * ships as a binary, so no module may come only under the AGPL or the GPL without the classpath
+ * exception, and a module whose licence the POMs do not name is reported, not let through
  */
 class ShippedLicencesTest
 {
 
-	/** Where the build names the file of the licences */
-	private static final String RUNTIME_LICENCES = "mystic.crypt.ui.runtime.licences";
+	/** Where the build names the SBOM of the runtime class path */
+	private static final String SBOM = "mystic.crypt.ui.sbom";
 
 	private static final Pattern LESSER = Pattern.compile("lesser|lgpl|library general",
 		Pattern.CASE_INSENSITIVE);
@@ -131,15 +138,75 @@ class ShippedLicencesTest
 			&& !licence.toLowerCase(Locale.ROOT).contains("cpe");
 	}
 
+	@Test
+	@DisplayName("a component of the SBOM is read as module, licences and source, and one without a licence has a blank licence")
+	void modulesOf_readsTheLicencesOfEveryComponent()
+	{
+		String sbom = "{\"components\":["
+			+ "{\"type\":\"library\",\"group\":\"org.example\",\"name\":\"mit\",\"version\":\"1\","
+			+ "\"purl\":\"pkg:maven/org.example/mit@1\",\"licenses\":[{\"license\":{\"id\":\"MIT\"}}]},"
+			+ "{\"type\":\"library\",\"group\":\"org.example\",\"name\":\"named\",\"version\":\"2\","
+			+ "\"purl\":\"pkg:maven/org.example/named@2\",\"licenses\":[{\"license\":{\"name\":\"The GNU General Public License\","
+			+ "\"url\":\"https://example.org/gpl\"}},{\"expression\":\"Apache-2.0 OR MIT\"}]},"
+			+ "{\"type\":\"library\",\"group\":\"org.example\",\"name\":\"bare\",\"version\":\"3\","
+			+ "\"purl\":\"pkg:maven/org.example/bare@3\"}]}";
+
+		List<String[]> modules = modulesOf(sbom);
+
+		assertEquals(3, modules.size());
+		assertEquals("org.example:bare:3", modules.get(0)[0], "the modules are sorted by name");
+		assertEquals("", modules.get(0)[1]);
+		assertTrue(modules.get(0)[2].contains("no licence"), "a missing licence names its reason");
+		assertArrayEquals(
+			new String[] { "org.example:mit:1", "MIT <>", "pkg:maven/org.example/mit@1" },
+			modules.get(1));
+		assertEquals(
+			"The GNU General Public License <https://example.org/gpl> | Apache-2.0 OR MIT <>",
+			modules.get(2)[1]);
+	}
+
+	private static List<String[]> modulesOf(final String sbom)
+	{
+		JsonArray components = JsonParser.parseString(sbom).getAsJsonObject()
+			.getAsJsonArray("components");
+		return StreamSupport.stream(components.spliterator(), false)
+			.map(JsonElement::getAsJsonObject).map(ShippedLicencesTest::moduleOf)
+			.sorted((left, right) -> left[0].compareTo(right[0])).toList();
+	}
+
+	private static String[] moduleOf(final JsonObject component)
+	{
+		String group = component.has("group") ? component.get("group").getAsString() : "";
+		String id = (group.isEmpty() ? "" : group + ":") + component.get("name").getAsString() + ":"
+			+ component.get("version").getAsString();
+		List<String> licences = component.has("licenses")
+			? StreamSupport.stream(component.getAsJsonArray("licenses").spliterator(), false)
+				.map(JsonElement::getAsJsonObject).map(ShippedLicencesTest::licenceOf).toList()
+			: List.of();
+		String purl = component.has("purl") ? component.get("purl").getAsString() : id;
+		return new String[] { id, String.join(" | ", licences),
+				licences.isEmpty() ? "no licence in the SBOM for " + purl : purl };
+	}
+
+	private static String licenceOf(final JsonObject entry)
+	{
+		if (entry.has("expression"))
+		{
+			return entry.get("expression").getAsString() + " <>";
+		}
+		JsonObject licence = entry.getAsJsonObject("license");
+		String name = licence.has("id")
+			? licence.get("id").getAsString()
+			: licence.get("name").getAsString();
+		return name + " <" + (licence.has("url") ? licence.get("url").getAsString() : "") + ">";
+	}
+
 	private static List<String[]> shippedModules() throws IOException
 	{
-		String file = System.getProperty(RUNTIME_LICENCES, "");
-		assertFalse(file.isBlank(), "the build names no file of licences in " + RUNTIME_LICENCES);
-		List<String[]> modules = Files.readAllLines(Path.of(file), StandardCharsets.UTF_8).stream()
-			.filter(line -> !line.isBlank()).map(line -> line.split("\t", -1)).toList();
-		assertFalse(modules.isEmpty(), "the file of licences names no module: " + file);
-		modules.forEach(module -> assertEquals(3, module.length,
-			"a line is module, licences and source: " + String.join("\t", module)));
+		String file = System.getProperty(SBOM, "");
+		assertFalse(file.isBlank(), "the build names no SBOM in " + SBOM);
+		List<String[]> modules = modulesOf(Files.readString(Path.of(file), StandardCharsets.UTF_8));
+		assertFalse(modules.isEmpty(), "the SBOM names no module: " + file);
 		return modules;
 	}
 }

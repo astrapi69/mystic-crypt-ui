@@ -6,7 +6,7 @@ rule. Revised on 2026-11-10, the day it was merged: the acceptance's own wording
 version's choices - preservation of `extensions` moved from raw byte-equal fragments to canonical JSON
 (RFC 8785), the vault UUID and the RFC 3339 timestamp rule were added, three sync tickets were added
 (#858, #859, #860) with #855 narrowed to the rules for merging groups, and the legacy-id measurement was
-taken. Nothing of it is built yet: the binding short form will be the code of the 9.0 initiative, whose
+taken. The content layer and the container (model, reader, writer, mapper) are built in #865 and not yet wired into the application or the migration (#866); the binding short form is the code of the 9.0 initiative, whose
 issues the last section names. The measured figures below are of 2026-11-08, against `develop` at
 `1eca866f`, and were checked by a second pass against the same commit; the legacy-id measurement of
 section 6 is of 2026-11-10, against `c1b930c`, checked the same way.
@@ -108,6 +108,18 @@ legacy paths and `VaultXmlCodec` with its alias table stay in the tree permanent
 paths; the alias table is **frozen**, because nothing new is ever written in the XStream format. The write
 path writes 9.0 only. XStream therefore stays a dependency for reading; #848 (the types that reader
 admits) applies to the legacy path and is wanted independently of 9.0.
+
+**The legacy reader reads into frozen copies, never into the live model** (the maintainer, 2026-12-22, on
+#866). Every type an old vault names gets a frozen copy: this repository's `ApplicationModelBean` and
+`MysticCryptEntryModelBean`, and the library types `TreeIdNode`, `GenericTreeElement`, `KeyValuePair`,
+`KeySetPair` and `FileContentInfo`. The reader maps each old qualified name to its copy through an XStream
+alias, and a converter turns the copies into the application's model. This extends the 2026-11-28
+decision for `KeyValuePair` and `KeySetPair` (section 3) to every type. It does two things:
+
+- The live model can leave the UI packages and change shape for what 9.0 carries (#1436).
+- A library that moves a class no longer reaches the legacy path. #624 was exactly that.
+
+The alias table's names stay frozen; only their targets change, from the live classes to the copies.
 
 **Before the first conversion of a vault, the previous file is kept as a backup and the user is told
 so** - in addition to the general save backup of #847, because this one crosses a format boundary the old

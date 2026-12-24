@@ -54,7 +54,11 @@ public class PluginSettingsPanel extends JPanel
 
 	private static final long serialVersionUID = 1L;
 
-	private static final String[] COLUMNS = { "setting", "value" };
+	private static String[] columns()
+	{
+		return new String[] { Messages.getString("settings.plugin.column.setting", "setting"),
+				Messages.getString("settings.plugin.column.value", "value") };
+	}
 
 	private final transient File configurationDirectory;
 
@@ -66,7 +70,7 @@ public class PluginSettingsPanel extends JPanel
 
 	private final JMList<String> lstPluginSettings = new JMList<>(pluginNames);
 
-	private final DefaultTableModel valueModel = new DefaultTableModel(COLUMNS, 0)
+	private final DefaultTableModel valueModel = new DefaultTableModel(columns(), 0)
 	{
 		private static final long serialVersionUID = 1L;
 
@@ -128,10 +132,12 @@ public class PluginSettingsPanel extends JPanel
 
 		JPanel south = new JPanel(new BorderLayout());
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT));
-		buttons.add(button("btnApplyPluginSettings", "Apply", event -> applySelectedSettings(),
+		buttons.add(button("btnApplyPluginSettings",
+			Messages.getString("settings.button.apply", "Apply"), event -> applySelectedSettings(),
 			Messages.getString("settings.plugin.tooltip.apply.button",
 				"writes the edited values to the stored settings file")));
-		buttons.add(button("btnResetPluginSettings", "Reset to defaults",
+		buttons.add(button("btnResetPluginSettings",
+			Messages.getString("settings.plugin.button.reset", "Reset to defaults"),
 			event -> resetSelectedSettings(),
 			Messages.getString("settings.plugin.tooltip.reset.button",
 				"removes the stored settings file - destructive, the plugin's declared defaults apply again")));
@@ -145,7 +151,8 @@ public class PluginSettingsPanel extends JPanel
 		}
 		else
 		{
-			showResult("no plugin brings its own settings");
+			showResult(Messages.getString("settings.plugin.result.none",
+				"no plugin brings its own settings"));
 		}
 	}
 
@@ -226,7 +233,9 @@ public class PluginSettingsPanel extends JPanel
 		{
 			valueModel.addRow(new Object[] { entry.getKey(), entry.getValue() });
 		}
-		showResult(contribution.getDisplayName() + ": " + stored.size() + " settings");
+		showResult(
+			String.format(Messages.getString("settings.plugin.result.count", "%s: %d settings"),
+				contribution.getDisplayName(), stored.size()));
 	}
 
 	private void applySelectedSettings()
@@ -241,11 +250,15 @@ public class PluginSettingsPanel extends JPanel
 		{
 			PluginSettings.save(configurationDirectory, contribution.getPluginId(),
 				contribution.getDefaults(), getShownValues());
-			showResult("saved the settings of " + contribution.getDisplayName());
+			showResult(String.format(
+				Messages.getString("settings.plugin.result.saved", "saved the settings of %s"),
+				contribution.getDisplayName()));
 		}
 		catch (Exception exception)
 		{
-			showResult("not saved: " + exception);
+			showResult(String.format(
+				Messages.getString("settings.plugin.result.not.saved", "not saved: %s"),
+				exception));
 		}
 	}
 
@@ -261,11 +274,14 @@ public class PluginSettingsPanel extends JPanel
 		{
 			PluginSettings.reset(configurationDirectory, contribution.getPluginId());
 			showSelectedSettings();
-			showResult("the defaults of " + contribution.getDisplayName() + " apply again");
+			showResult(String.format(Messages.getString("settings.plugin.result.reset",
+				"the defaults of %s apply again"), contribution.getDisplayName()));
 		}
 		catch (Exception exception)
 		{
-			showResult("not reset: " + exception);
+			showResult(String.format(
+				Messages.getString("settings.plugin.result.not.reset", "not reset: %s"),
+				exception));
 		}
 	}
 

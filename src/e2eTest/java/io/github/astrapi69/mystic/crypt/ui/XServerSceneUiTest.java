@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -54,6 +55,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 class XServerSceneUiTest
 {
 
+	/**
+	 * The parts the window under the pointer adds to the scene: xdotool's pointer location, and
+	 * xwininfo and xprop on the window it names
+	 */
+	private static final int PARTS_OF_THE_WINDOW_UNDER_THE_POINTER = 3;
+
 	@Test
 	@DisplayName("every tool of the X server scene answers on the test's display")
 	void everyToolOfTheScene_answers()
@@ -61,7 +68,8 @@ class XServerSceneUiTest
 		String scene = XServerScene.read();
 
 		List<String> parts = List.of(scene.split("\n(?=\\$ )"));
-		assertEquals(XServerScene.COMMANDS.size(), parts.size(), "one part per command: " + scene);
+		assertEquals(XServerScene.COMMANDS.size() + PARTS_OF_THE_WINDOW_UNDER_THE_POINTER,
+			parts.size(), "one part per command: " + scene);
 		for (String part : parts)
 		{
 			for (String failure : List.of("could not run", "no answer within",
@@ -78,6 +86,22 @@ class XServerSceneUiTest
 		assertTrue(scene.contains("_NET_CLIENT_LIST(WINDOW)"),
 			"xprop names the window manager's list of windows: " + scene);
 		assertTrue(scene.contains("Root window id"), "xwininfo lists the root's windows: " + scene);
+		assertTrue(scene.contains("$ xdotool getmouselocation --shell\n"),
+			"xdotool reads where the pointer is: " + scene);
+		assertTrue(scene.contains("\nWINDOW="),
+			"xdotool names the window under the pointer: " + scene);
+		String windowInfo = partStartingWith(parts, "$ xwininfo -id ");
+		assertTrue(windowInfo.contains("Map State:"),
+			"xwininfo says whether the window under the pointer is mapped: " + scene);
+		assertTrue(windowInfo.contains("Parent window id"),
+			"xwininfo names the parent of the window under the pointer: " + scene);
+		assertTrue(partStartingWith(parts, "$ xprop -id ").contains("WM_CLASS"),
+			"xprop reads the class of the window under the pointer: " + scene);
+	}
+
+	private static String partStartingWith(final List<String> parts, final String commandLine)
+	{
+		return parts.stream().filter(part -> part.startsWith(commandLine)).findFirst().orElse("");
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -110,6 +134,33 @@ class XServerSceneUiTest
 				"read 3 times, a window vanished while it was listed\nexit code 1: " + badWindow),
 			Arguments.of("another error is not read again", 9, 2, noClientList, 1,
 				"exit code 2: " + noClientList));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("pointerLocations")
+	@DisplayName("the window under the pointer is the decimal id of xdotool's WINDOW line, and nothing without one")
+	void theWindowUnderThePointer_isTheWindowLine(final String answer, final String location,
+		final Optional<String> expectedWindow)
+	{
+		assertEquals(expectedWindow, XServerScene.windowIn(location));
+	}
+
+	private static Stream<Arguments> pointerLocations()
+	{
+		return Stream.of(
+			Arguments.of("an answer of one read", "X=884\nY=431\nSCREEN=0\nWINDOW=2254239",
+				Optional.of("2254239")),
+			Arguments.of("an answer read again while a window vanished",
+				"read 2 times, a window vanished while it was listed\nX=884\nY=431\nSCREEN=0\nWINDOW=1308",
+				Optional.of("1308")),
+			Arguments.of("a WINDOW line without an id", "X=884\nY=431\nSCREEN=0\nWINDOW=",
+				Optional.empty()),
+			Arguments.of("an error of the X server",
+				"exit code 1: X Error of failed request:  BadWindow (invalid Window parameter)",
+				Optional.empty()),
+			Arguments.of("xdotool is not installed",
+				"could not run: Cannot run program \"xdotool\": error=2, No such file or directory",
+				Optional.empty()));
 	}
 
 	@Test

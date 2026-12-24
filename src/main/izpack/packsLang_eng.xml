@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Names and descriptions of the packs of install.xml, English. The key of a name is the pack's id
+     attribute, the key of a description is "<id>.description"; the descriptions equal those in
+     install.xml (InstallerPackTranslationsTest). -->
+<izpack:langpack version="5.0"
+				 xmlns:izpack="http://izpack.org/schema/langpack"
+				 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+				 xsi:schemaLocation="http://izpack.org/schema/langpack http://izpack.org/schema/5.0/izpack-langpack-5.0.xsd">
+	<str id="executables" txt="Application"/>
+	<str id="executables.description" txt="The application with its start scripts, the icon and the licence texts"/>
+	<str id="commandline" txt="Command line"/>
+	<str id="commandline.description" txt="Command-line interface (the 'mystic-crypt' console tool)"/>
+	<str id="plugins" txt="Plugins"/>
+	<str id="plugins.description" txt="The internal plugins: obfuscation, checksums, der to pem, console, key generation, certificates, password hashing, key encapsulation demo, post-quantum signatures, key store management, file encryption, secret sharing, the Lethenon chain, the release key status and the Wi-Fi QR code"/>
+</izpack:langpack>

@@ -67,7 +67,7 @@ jobs:
       # nobody runs PIT locally to accept a new state; by hand, ratchet-mode update does the same on demand.
       - name: Mutation ratchet
         id: ratchet
-        uses: astrapi69/mutation-ratchet@3268438a9fc32d1a34a9ac7cbfd99b8d57f298d6 # v1.2.1
+        uses: astrapi69/mutation-ratchet@73b13e8e7999ef593ebf4256f7496010f63b0521 # v1.3.0
         with:
           report: build/reports/pitest/mutations.xml
           baseline: mutation-baseline.txt

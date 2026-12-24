@@ -513,7 +513,7 @@ because a copy here kept naming `vX.Y.Z` tags and a `make test` plus `make test-
 after the rules had moved on (#911). In short: capture the state and wait for confirmation, pick
 the version per SemVer, run the dependency currency check in GitHub Actions
 (`gh workflow run gradle.yml --ref develop -f dependency-updates=true`) and merge its bump pull
-requests, assemble the changelog from `changelog.d/`, bump `projectVersion`, merge the release pull
+requests, assemble the changelog from `changelog.d/` and the `build(deps)` commits of the release, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
 (`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
 double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
@@ -624,8 +624,8 @@ version-catalog-update` and `make version-catalog-format` maintain it;
 ### Configuration cache
 
 `gradle.properties` turns on caching, parallel execution, configure-on-demand, file-system
-watching and the configuration cache, and degrades configuration-cache problems to
-warnings:
+watching and the configuration cache, and lets configuration-cache problems fail the build
+(#1110):
 
 ```properties
 org.gradle.caching=true
@@ -633,11 +633,27 @@ org.gradle.parallel=true
 org.gradle.configureondemand=true
 org.gradle.vfs.watch=true
 org.gradle.configuration-cache=true
-org.gradle.configuration-cache.problems=warn
+org.gradle.configuration-cache.problems=fail
 ```
 
-The comment above the last line gives the grgit plugin as its reason, which started git processes
-at configuration time; the build no longer applies grgit (the tag task is a plain `Exec` in
-`gradle/tagging.gradle`), and whether anything else still needs the setting has not been measured.
-The other configuration-cache accommodation is the `jar.notCompatibleWithConfigurationCache(...)`
-call for signing.
+`fail` is Gradle's recommendation: in warn mode Gradle stores cache entries even when problems are
+present, which can lead to silently incorrect builds on a cache hit, while a task declared
+incompatible with the cache does not fail the build on its problems (Gradle user guide, "Debugging
+and Troubleshooting the Configuration Cache"). The setting was `warn` for the grgit plugin, which
+started git processes at configuration time; the build no longer applies grgit (the tag task is a
+plain `Exec` in `gradle/tagging.gradle`). The one task declared incompatible is `:jar`
+(`jar.notCompatibleWithConfigurationCache(...)`, because of its signing step, which is not touched); the other
+one, `:runtimeLicences`, was replaced by the CycloneDX SBOM of the host (`gradle/sbom.gradle`, #1110).
+
+Measured on `f8ad3773`, the head of the pull request that made the switch, in GitHub Actions; no run
+failed because of it. Java CI on the pull request (49770303522), forced (49770307850) and with the
+dependency-update check (49770312664), the double build (49770323363), mutation testing (49770328469)
+and the verification metadata (49770333335) all succeeded; the UI run (49770318335) wrote all three
+suites and failed one test on the lost settings-tab click of #962, which is not a configuration-cache
+problem. The Gradle invocations of the release that run only on the maintainer's machine ran on a
+throwaway branch with a keystore made for the run (49770454507): `createAllDependendiesJar
+-PcreateIzPackInstaller=true`, `checksumInstaller` and `tagRelease --dry-run` each ended in
+`BUILD SUCCESSFUL` and wrote the installer and its two checksum files. The only problems any of these
+runs reported are those of the two tasks declared incompatible then: `:runtimeLicences` (cannot serialize the
+dependency handler) and the signing step of `:jar` (`Task.project` at execution time,
+`gradle/packaging.gradle` lines 68 and 80 to 82).

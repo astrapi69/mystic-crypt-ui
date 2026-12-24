@@ -40,19 +40,28 @@ Prompt triggers: "release new version", "new release".
    and so do major bumps of test and build dependencies, which reach no consumer and no published
    POM; a major bump of a runtime dependency gets its own session, never bundled in (#749). A change
    to the build or the release path itself is NOT bundled into a security release. The bump pull
-   requests and their `changelog.d/` fragments land before the release pull request, so a release
+   requests, and the fragments those that need one bring, land before the release pull request, so a release
    needs one gate (the maintainer's decision of 2026-11-24).
    Since the squash pilot (2026-11-11) the entries live as fragments in
    `changelog.d/`, one per pull request, brought along by the change itself (see
    `changelog.d/README.md`). The release pull request runs
    `python3 scripts/assemble_changelog.py X.Y.Z --write`, which inserts the grouped version block in
-   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267); commit both with
+   the file's own shape and deletes the fragments (without `--write` it only prints the block, #1267). Commit CHANGELOG.md and the deleted fragments with
    `git commit -F ../_work/changelog-commit.txt`, the file written with the file tool and holding
-   `docs: changelog for vX.Y.Z`,
-   write the intro sentence under the version heading by hand. For an advisory published with
+   `docs: changelog for vX.Y.Z`. Write the intro sentence under the version heading by hand.
+   **Dependencies** (an exception to the family's CHANGELOG rule, decided by the maintainer on 2026-12-10
+   in #1123): from the first release after 8.18 the script also collects the subjects of the
+   `build(deps)` commits that no `RELEASE-*` tag reaches, the pull requests of the self-hosted Renovate and
+   hand-made bumps alike, into a section DEPENDENCIES after the sections the fragments fill, in the
+   subject's own words; a KNOWN ISSUES section, written by hand, stays last.
+   It skips a pull request that brought a fragment of its own and a bump that a revert undid, and refuses a
+   `build(deps)!` subject without a fragment, a fragment or a `build(deps)` subject that names an
+   unpublished advisory id, and a repository without a `RELEASE-*` tag. A `build(deps)` pull request merged
+   after the assembly and before the tag gets its bullet by hand in the release pull request.
+   For an advisory published with
    this release the release pull request carries one neutral SECURITY line, without the
    advisory's id and without a description of the defect (AG-032, AG-117); the script refuses a
-   fragment that names an advisory not yet published. The ids and the descriptions appear first
+   fragment or a `build(deps)` subject that names an advisory not yet published. The ids and the descriptions appear first
    in the advisories, published after the tag. Once an advisory is published, a docs pull
    request adds only its id to that neutral line in the version block of the release that fixed
    it and changes nothing else; the description stays in the advisory (DC-007, #1021). Nothing
@@ -297,7 +306,8 @@ Prompt triggers: "release new version", "new release".
      application menu and the icon, which Xvfb cannot show), TC-0183 (the start through the
      installer's menu entry) and one case with his real data: he opens his real database of the previous
      release with the installed candidate, saves it and reopens it (the real-data half of TC-0152 and
-     TC-0170; the maintainer's decision of 2026-12-16, since no run can write such a database). They are the cases of `docs/manual-tests/testplan-mystic-crypt-ui.md` that name
+     TC-0170; the maintainer's decision of 2026-12-16, since no run can write such a database). They are the cases of the test plan
+     (`docs/manual-tests/testplan-mystic-crypt-ui.md` and the topic files it lists) that name
      themselves manual only for the release candidate. The tag waits for his go after this hand test
      (#948).
 6. **Tag + push**: `make without-slot TARGET=tag-release` (the target starts Gradle, so outside

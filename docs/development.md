@@ -13,10 +13,12 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
   version, build or vendor than `.sdkmanrc` names is red there, since actions/setup-java reads only the first three
   numbers of its version (#920).
 - **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
-  and a window manager of its own with them and never uses the display of your desktop. The release smoke
-  (`releaseSmokeTest`) also needs **`xdotool`**: its agent types the password fields with it, on that display (#1004).
-  It runs in GitHub Actions, in `e2e.yml` against the latest published release and in `release-smoke.yml`
-  against a release candidate's draft (`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`).
+  and a window manager of its own with them and never uses the display of your desktop. The end-to-end suite
+  (`e2eTest`) and the release smoke (`releaseSmokeTest`) also need **`xdotool`**: the release smoke's agent types the
+  password fields with it, on that display (#1004), and the X server scene a lost click reports reads the window under
+  the pointer with it (#962). The release smoke runs in GitHub Actions, in `e2e.yml` against the latest published
+  release and in `release-smoke.yml` against a release candidate's draft
+  (`gh workflow run release-smoke.yml --ref <ref> -f tag=RELEASE-X.Y.Z -f commit=<headSha>`).
 - **`python3`** for the script test suites that `make plugins` runs (its rule in the `Makefile` lists
   them), and **`gpg`** for the tests of the release key plugin.
 - **`make install-hooks`**, once per clone and once per worktree: the pre-commit hook then refuses a
@@ -56,7 +58,16 @@ test builds it at run time, and a text describes its shape instead. A third part
 database does not hold is an unknown id too, even when its repository published it: a text names it without
 its id, or links the list `https://github.com/OWNER/REPO/security/advisories`, not the advisory's own page,
 whose address carries the id. One of the family's own advisories that is not published is neither named nor
-hinted at. Two places run the check:
+hinted at. The exception is the advisory's own URL with its repository,
+`https://github.com/OWNER/REPO/security/advisories/GHSA-...` (#1304): the check asks exactly that repository
+(`repos/OWNER/REPO/security-advisories/GHSA-...`), nothing else, and lets the id pass when its state is
+published or withdrawn, a third party's advisory included. A 404, a draft or other state, a failed call and
+a URL that is not exactly that shape (`http`, an extra path segment, an owner or repository name with
+characters GitHub does not allow, `.` or `..` as the repository) are refused, and a malformed URL is not
+asked at all. Only the state is read, never the content. An id named bare and as a URL passes only when
+both do, since the bare one is checked against the endpoints above. An id written with a percent escape
+(the id with a hyphen written as a percent escape), bare or in a URL, is refused and asked of nobody, and an unexpected exception of the check
+ends in exit 2, which is what blocks a tool call. Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -95,6 +106,7 @@ cloud sessions" there), and the list has to be at the path the variable names in
 | run everything CI runs, and Spotless | `make build-full` |
 | check that no declared dependency is unused, in the host and every plugin build | `make dependency-analysis` |
 | format the Java sources before a commit | `make spotless-java` |
+| measure one vault against the limits of decision 19 (the maintainer, on his own vault) | `GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` |
 | check a crypt-data or mystic-crypt candidate before it is released | `make bump-check GRADLE_FLAGS=-PuseMavenLocal` |
 | merge a pull request | `make merge-pr PR=<number>` |
 
@@ -124,6 +136,67 @@ The check covers the host's build and every plugin build, since each plugin buil
 with the host's formatter and license header: a staged `plugins/<name>/src/**/*.java` is checked in that
 plugin's build, with one Gradle run for each build the commit touches, and a refusal names the command that
 formats that build, `./gradlew -p plugins/<name> spotlessApply`.
+
+## Measuring a vault against the limits of decision 19
+
+`GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>] [XMX=4g]` is for one
+purpose: the ceilings of decision 19 in `docs/vault-content-9.0.md` (`VaultContentLimits.STARTING_VALUES`) are
+starting values, fixed only after a measurement on the maintainer's real vaults (#1394). It opens the vault the way
+the application does, for every way of signing in and every format the application reads, maps it with
+`VaultContentMapper` and prints, next to each starting value, the canonical 9.0 JSON in bytes, the longest string in
+characters and the kind of member it sits in (for example `entries[].notes`), the counts of groups, entries,
+tombstones and approved plugins, the most history versions, custom fields and attachment ids of one entry, and the
+largest attachment and all attachments together in bytes. The longest string covers group names, the entry's title,
+user name, password, URL and notes (also of history versions), custom field names and values, and attachment names
+and content types; the report says so in a line of its own.
+
+- **Only the maintainer runs it, on his own vaults, on his own machine.** No agent opens a real vault, and a real
+  vault does not go to GitHub Actions. CI proves the tool on the checked-in fixture vaults and on documents built in
+  the tests, never on a real vault.
+- **How to start it**: from a terminal, with the slot script of the machine in `GRADLE_SLOT_RUNNER` (the same variable
+  the pre-commit hook reads). The Gradle step, which builds the class path of the tool, goes through that runner and
+  so waits for a slot like every Gradle build; `java` then runs in the foreground, outside the slot, on your
+  terminal, which the password prompt needs. Do not start it through `gradle-slot.sh --make`: that runs the whole of
+  make with its output in a log file, and the tool refuses without a terminal. Without a runner,
+  `make without-slot TARGET=measure-vault-limits VAULT=<file>` builds without a slot. The target is not in
+  `GRADLE_TARGETS` for this reason: `scripts/measure-vault-limits.sh` keeps the guard's purpose itself (no Gradle
+  outside the slot) and `scripts/measure_vault_limits_test.py` pins it.
+- **The prompt needs a terminal on input and output.** Piping the output (`| tee`) or redirecting it takes the
+  terminal away, and the tool refuses (exit 3) rather than read the password from a pipe. To keep the table, copy it
+  from the terminal. There is no output file option: a file would put numbers next to a vault by default, and where
+  it goes is the maintainer's choice.
+- **Post the table only.** The recipe is silent and the tool prints no path of its arguments (a test checks the
+  tool's output and the script's), so the terminal holds the table and the prompt. Post nothing above or below it.
+  A `$` in a path is written `$$` on the make command line.
+- **It prints numbers and member kind names only**: no title, name, user name, password, URL, note, custom field name
+  or value, attachment name or content, and no path. When the mapper refuses the vault (a value that decision 21 or
+  2.6 refuses), it prints the kind of refusal from a fixed list, never the mapper's message, which can name a group
+  or a property key, and exits with 1: that is a finding to post. A vault that cannot be opened is reported by the
+  types of the failure only, exit 2.
+- **Exit codes**: 0 measured, 1 refused by the mapper or the writer, 2 not opened or failed, 3 not started (wrong
+  arguments, no terminal, no slot), 4 the JVM ran out of memory or stack (no finding about the vault), 5 the Gradle
+  step failed. GNU make reports 2 for every failed recipe, so the script prints the tool's code in a line of its own
+  ("exit code N"), above make's `Error` line.
+- **Memory**: the mapper clones every attachment and the document is built in memory, so a vault with attachments of
+  several hundred megabytes needs more than the default heap (a quarter of the memory). `XMX=4g` passes `-Xmx4g` to
+  the JVM; by default nothing is passed. An `OutOfMemoryError` is reported as "not measured" with exit 4.
+- **The password is asked for on the terminal** with `System.console().readPassword`, never taken from an argument,
+  an environment variable or a pipe: without a terminal it refuses (exit 3). With `KEYFILE`, an empty password at the
+  prompt, and a Ctrl-D, open a vault of its key file alone; a vault without a key file needs its password. `KEYFILE`
+  is a path, which is no secret. The vault and the key file reach the script as exported variables and the JVM as one
+  argument each, so no character in a name is read again by a shell.
+- **It writes nothing**, and it overwrites what it decoded once it has counted: the characters of every entry, the
+  attachments, the canonical JSON and the model. It opens through the reader methods the sign-in calls, not through
+  `ApplicationXmlFileReader.read`, which also deletes the `.bak` a save keeps beside the vault. What cannot be
+  overwritten stays in memory until the JVM ends: the copy of the password that the library path for a password
+  together with a key file makes into a `String`, the strings of the JSON tree the writer builds to prove its output
+  with its reader, and the private key of a key file, which the application's reader keeps in the model.
+- **Where it lives**: in the source set `vaultLimits` (`src/vaultLimits`, `gradle/vault-limits.gradle`), which is
+  neither in the application jar nor in the installer; the unit tests see it, like the release smoke's harness.
+  The script builds that source set through Gradle and then starts the main with `java` directly, since a Gradle
+  `JavaExec` has no console.
+
+Post the table it prints, as it is, on #1394. The values are set from it in the follow-up of that issue, not before.
 
 ## Where the development build runs
 
@@ -193,9 +266,11 @@ starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch
 `.github/workflows/develop-watch.yml` watches what those runs and the other workflows in its list leave on develop,
 since no required check looks there: while the newest push or scheduled run of a watched workflow on develop is red,
 the issue `develop is red: <workflow>` with the label `develop-red` stays open, each further red run is added to it,
-and the next green run closes it (`scripts/develop_watch.py`). A workflow that is added or renamed and runs on develop
-joins the list in the same change. `gh workflow run develop-watch.yml -f run-id=<id>` reports one run by hand, and
-what it writes says it was replayed.
+and the next green run closes it once no newer run of the workflow on develop is still running. The watch itself is
+the action `develop-watch/` of astrapi69/astrapi69, which mystic-crypt and lethenon call as well; its script and
+tests live there, and the workflow pins its commit. A workflow that is added or renamed and runs on develop joins the
+list in the same change. `gh workflow run develop-watch.yml -f run-id=<id>` reports one run by hand, and what it
+writes says it was replayed.
 
 ## The mutation ratchet
 
@@ -212,7 +287,7 @@ and such a run uploads no artifact; the job summary names the case.
 
 `gradle/verification-metadata.xml` names how every artifact the host build downloads is verified: the libraries with
 their POM and module files, the Gradle plugins, the installer compiler, the formatter Spotless brings, the POMs
-`runtimeLicences` reads the licences from and the dependency graph plugin of `dependency-submission.yml`. An artifact
+the CycloneDX plugin reads the licences from and the dependency graph plugin of `dependency-submission.yml`. An artifact
 its publisher signed is verified by its signature: the file trusts the publisher's key for the group, or for the one
 module or version, the key signed, and `gradle/verification-keyring.keys` holds the public keys. Every other artifact is
 verified by its SHA-256, one its publisher did not sign with the reason "Artifact is not signed". Gradle checks every
@@ -260,11 +335,12 @@ A pull request that changes what the build downloads writes the file again: a ve
 `gradle/libs.versions.toml`, a new dependency or Gradle plugin, and a new version of `gradle/actions`, whose
 `setup-gradle` chooses the version of the dependency graph plugin. Until it does, the required check `build` fails
 at the first artifact the file does not know and names it. A task that downloads only when it runs, as
-`spotlessCheck` and `runtimeLicences` do, is named in the workflow's invocation, because the file is written from
+`spotlessCheck` and `cyclonedxDirectBom` do, is named in the workflow's invocation, because the file is written from
 what that invocation resolves; a new task of that kind is added there. The SBOM task of a release,
-`cyclonedxDirectBom`, is one: the host's and the files of the two plugin builds that bundle jars (`lethenon-plugin`,
-`wifi-qr-plugin`) are written with `-I gradle/sbom.init.gradle`, which applies the CycloneDX Gradle plugin, so
-they hold the plugin, what it needs and the POMs it reads the licences from, and no other build's file does.
+`cyclonedxDirectBom`, is one, and it runs in the host's build and in the two plugin builds that bundle jars
+(`lethenon-plugin`, `wifi-qr-plugin`), whose files are written with `-I gradle/sbom.init.gradle`, which applies the
+CycloneDX Gradle plugin to them: these files hold the plugin, what it needs and the POMs it reads the licences from,
+and no other plugin build's file does.
 
 A verified build needs the POM and module files themselves, where a build without the file is content with what
 Gradle remembers of them. A job whose restored Gradle cache no longer holds them downloads them again, so a
@@ -279,6 +355,99 @@ A candidate of a family library that is published only to `~/.m2` is not in the 
 make bump-check GRADLE_FLAGS="-PuseMavenLocal --dependency-verification lenient"
 ```
 
+## Screenshots of the installer
+
+To compare the installer before and after a change to it, a run in GitHub Actions takes a screenshot of every page
+the IzPack installer shows on Linux. It runs only when started by hand:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build
+```
+
+`installer=build` builds the installer from the commit of `<branch>` with a keystore made for the run (nothing of
+the release keystore is used); `-f installer=<version>`, for example `8.18`, photographs the published installer of
+that release, checked against its published checksum, and is best started with the ref of that release's tag, since
+the pages the run expects come from `src/main/izpack/install.xml` of the checked-out commit in both cases. The run
+needs no display of yours: `installerScreenshotTest` (`gradle/installer-screenshots.gradle`) is a test task and gets
+its own Xvfb with a window manager like every other (`lessons-learned.md`).
+
+The installer is started in its graphical mode in a throwaway home, and a java agent in its JVM walks it through the
+language dialog (only where `install.xml` has more than one language pack, as IzPack shows it then), every panel
+`install.xml` declares for Linux, and the dialog that announces that the target directory will be created. It
+photographs each page with the window manager's frame, accepts the licence, installs into the throwaway home and ends
+the installer on its last page. The artifact `installer-screenshots` (kept 14 days) holds `NN-<page>.png`,
+`pages.txt` (what was captured), `plan.txt` (what was expected) and `installer.log`; the job summary names the
+commit or release, the installer's SHA-256 and the pages.
+
+The input `language` (`eng`, the default, or `deu`) says which language the walk selects in the language dialog:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build -f language=deu
+```
+
+With `eng` the preselected English stays, the files are named `NN-<page>.png` and nothing is checked beyond what
+every run checks. With `deu` the agent selects `deu` in the language dialog (photographed with German selected), and
+the files are named `deu-NN-<page>.png` in the same order. The run then fails closed unless every page shows German:
+its title among the labels (the titles of IzPack 5.2.7's `langpacks/installer/deu.xml`, kept in `ScreenLanguage`), the
+button text `Weiter` (`Fertig` on the last page), and on the info page a word of `installation_de.html`. A page for
+which no German title is known fails the run too, so a new panel is added to `ScreenLanguage` with its title.
+
+The run fails when a page did not appear, when fewer pages were captured than `install.xml` lists, or when a picture
+is missing, empty, under 100 pixels on a side or blank. Pages that only Windows shows (a shortcut panel limited to Windows with an `os`
+element) are not in the list and cannot be captured on Linux; a panel with a `condition` makes the run refuse to
+start, since its outcome on Linux is not decided here. The pure parts, the reading of `install.xml` and the checks
+of the pictures, have unit tests in `src/test/java/.../installerscreens/`.
+
+### The Windows shortcuts
+
+The ShortcutPanel only exists on Windows, so no Linux page shows it. To see that the Windows installer makes its
+shortcuts, start the same workflow with the input `windows`:
+
+```bash
+gh workflow run installer-screenshots.yml --ref <branch> -f installer=build -f windows=true
+```
+
+The Linux job then hands the installer it built (or fetched) to the job `windows shortcuts` as the artifact
+`installer-for-windows`, kept one day. That job runs on `windows-latest` with the JDK of `.sdkmanrc` and installs
+unattended into a directory under the runner's temporary space: `java -jar <installer> <record>`, the record being an
+`auto-install.xml` the step writes for the run (IzPack 5.2.7 `Installer.start`: a bare file argument selects the
+automated installer, which runs `ShortcutPanelAutomationHelper.runAutomated`; `-options`, which the release smoke
+uses, creates no shortcut). The record names the panels by the ids `target`, `install` and `shortcuts` that
+`install.xml` gives them, since IzPack matches the record's `id` attribute, and a test keeps those ids. The job then
+fails unless the start menu entry of the application, the uninstaller entry, the desktop shortcut, `start.bat` and the
+`.ico` are there, and unless each shortcut, read with `WScript.Shell`, points at the installed `start.bat` and the
+`.ico` (the uninstaller entry at the installing JVM's `javaw.exe`, with the arguments naming `Uninstaller\uninstaller.jar`). The job summary lists what it found. Without
+`windows` nothing of this runs. What it cannot show: the look of the ShortcutPanel page, which is not a page of the
+unattended run, and whether the console of `start.bat` stays in front.
+
+## Screenshots of the application
+
+To judge a change to the window's layout by looking at it (a column's width, a clipped icon, a text that does not fit,
+a colour that cannot be read on its background), a run in GitHub Actions takes a screenshot of the application's main
+window, its settings dialog and its edit-entry dialog in every look it offers. It runs only when started by hand:
+
+```bash
+gh workflow run application-screenshots.yml --ref <branch>
+gh workflow run application-screenshots.yml --ref <branch> -f language=deu -f look="FlatLaf Dark"
+```
+
+`applicationScreenshotTest` (`gradle/application-screenshots.gradle`) is a test task and gets its own Xvfb with a
+window manager like every other. Its test, `ApplicationScreenshotsUiTest` in `src/e2eTest`, is tagged
+`application-screenshots`, which every end-to-end suite leaves out (`gradle/testing.gradle`), so only this task runs it.
+It makes a vault without the window, two groups with eleven entries whose KeePass icons differ, and starts the
+development build once per look: the look is written into the settings of a throwaway home and picked up by a fresh
+start, which is what a user gets, not a look switched in a running window. In each start it selects a group and an
+entry and photographs the main window, then the settings dialog, then the edit-entry dialog, with `java.awt.Robot` on
+the screen bounds the window has once they have stopped moving (`UiTestSpeed.awaitSettled`): that is what the display
+shows, window manager frame included, which painting the component into an image would leave out.
+
+The input `language` (`eng` or `deu`) is the JVM's locale of the run and so the language of the application; `look` is
+`all`, the default, or the name of one look as the settings dialog lists it (the JDK's looks and FlatLaf's four). The
+artifact `application-screenshots` (kept 14 days) holds `<language>-<look>-NN-<window>.png` and `report.txt`, which
+lists the pictures with their sizes and, per look, the width of the entry table's icon column and the row height. The
+run fails when a look cannot be applied, a window does not appear, a picture is blank or under 100 pixels on a side,
+or fewer pictures were taken than looks times three.
+
 ## The SBOM of a release
 
 Every release carries `mystic-crypt-ui-<version>-sbom.cdx.json`, one CycloneDX document of what its installer ships
@@ -287,9 +456,14 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
 
 1. The CycloneDX Gradle plugin 3.6.1 (`org.cyclonedx.bom`) writes the host's document over `runtimeClasspath`, the
    modules the runnable jar is packed from, and one for each plugin build with a `bundled` configuration,
-   `lethenon-plugin` and `wifi-qr-plugin`. It is applied from outside by `gradle/sbom.init.gradle`
-   (`./gradlew -I gradle/sbom.init.gradle cyclonedxDirectBom`), so it is no dependency of any build file and nothing of
-   it reaches the installer or a plugin zip.
+   `lethenon-plugin` and `wifi-qr-plugin`. The host build applies it through the version catalog and configures the
+   task in `gradle/sbom.gradle` (`./gradlew cyclonedxDirectBom`), because its `test` task depends on the task:
+   `ShippedLicencesTest` reads the licences of every shipped module from this document and fails on a module
+   without one or one that is copyleft only (it replaced the build's own `runtimeLicences` task, which read the
+   POMs itself and could not run with the configuration cache). The plugin builds get it from outside, from
+   `gradle/sbom.init.gradle` with the same settings (`./gradlew -I $PWD/gradle/sbom.init.gradle -p plugins/<name>
+   cyclonedxDirectBom`), so it is no dependency of their build files; the plugin is a build tool of the host and
+   nothing of it reaches the installer or a plugin zip.
 2. `scripts/sbom.py join` makes one document of them. `bundled` resolves transitively and names more than a zip
    carries, in other versions too (Bouncy Castle 1.86 where the installer ships 1.87), so of a plugin's document it
    keeps only the components whose jar the zip holds: a jar `<name>-<version>.jar` (or with a classifier) is the one of

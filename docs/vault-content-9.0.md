@@ -1,8 +1,8 @@
 # The 9.0 vault content document: the fields
 
-Status: **decided by the maintainer on 2026-12-15, not yet built** (#865, "9.0 format: the model, the mapper and the container"). This
+Status: **decided by the maintainer on 2026-12-15; the model, the reader, the writer, the mapper and the container's reader and writer are built, not yet wired into the application** (#865, "9.0 format: the model, the mapper and the container"). This
 document specifies the JSON document that sits inside [the 9.0 container](vault-container-9.0.md), field by field, so
-that #865 can start once the model is specified. It builds nothing. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
+that #865 can start once the model is specified. It specifies and builds nothing itself; the status line says what has been built from it. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
 decides, this document follows it and says so; where the record is silent, the maintainer's decisions of 2026-12-15 are in
 [Decisions of the maintainer](#decisions-of-the-maintainer), numbered 1 to 22, and the tables and the example follow them.
 
@@ -206,8 +206,10 @@ vaults (record 6, record 8) and mint different ids and times; nothing in this do
 The JSON layer has none (section 1); a vault file whose key an attacker holds, such as a shared or imported one, could make
 the reader allocate without bound before any rule above runs. The record says only that attachments are held in memory with
 a size limit "whose number is set at implementation time" (record 1). Decision 19 holds the starting values, which are fixed only after a measurement. The **order of
-checks** is fixed here: first the container's own size checks (`JSON_PAST_THE_END`, `TRUNCATED_ATTACHMENT`), then the
-limit on the JSON byte count **before** the JSON is decoded, then the limits on string length and member counts **while**
+checks** is fixed here: first the container's check that the JSON lies inside it (`JSON_PAST_THE_END`), then the
+limit on the JSON byte count **before** anything of the JSON is decoded, in any form: it therefore stands before the
+container's byte order mark and UTF-8 checks, since the UTF-8 check decodes, and before the walk of the blob area
+(`TRUNCATED_ATTACHMENT`), whose rows follow in the order of [the container table](vault-container-9.0.md); then the limits on string length and member counts **while**
 the tree is built (a limit is checked when a member is read, not after the document is complete), then the structural rules
 of 2.5. A refusal names the limit and the value. A `length` above the attachment limit is refused from the index, before a
 single blob byte is read.
@@ -230,12 +232,13 @@ root and on a group. The ids and the password are made up. The text below is the
 emit it: one line, no whitespace, keys in RFC 8785 order (UTF-16 code unit order, so `lastMoveTime` comes after
 `lastModificationTime` because `d` < `v`), strings escaped as RFC 8785 section 3.2.2.2 says (`\n`, `\"`, `\t`).
 
-**This example was not produced by the 9.0 writer or by any code of this repository, since none exists yet.** It was
+**This example was not produced by the 9.0 writer or by any code of this repository; it was written before that code existed.** It was
 composed as a data structure outside the repository and serialized with Python's `json.dumps(sort_keys=True,
 separators=(",",":"), ensure_ascii=False)`, whose key order (code point) and escapes agree with RFC 8785 for this
 all-ASCII content; the attachment's `sha256` is that of the five bytes `hello`. Measured on 2026-12-15: 2669 bytes
 of UTF-8; SHA-256 of the whole document `04e3423c7aa183cd08f8e1ca95054b5913feed99adeb61fa5570affd153c040f`. The
-first test of #865 should read this text, write it back and compare byte for byte; if `CanonicalJsonWriter` and this
+tests that read this text, write it back and compare byte for byte are `VaultContentRoundTripTest` (the content layer
+alone) and `ContainerRoundTripTest.canonicalExample_insideAContainer_roundTrips` (inside a container); if `CanonicalJsonWriter` and this
 text disagree, one of the two is wrong and the disagreement is the finding.
 
 The blob area that goes with it holds one attachment, the 5 bytes `68 65 6c 6c 6f`, at offset 0.
@@ -369,7 +372,7 @@ writer defect is being fixed separately (the writer is to fail closed on `UNDEFI
 | `showPassword` | 113 | - | dropped | UI state ("displayed in plain text"); **decision 15** |
 | `resources` | 123 | `attachmentIds` and root `attachments` | mapped | see 4.4a |
 | `properties` | 133 | `customFields` | mapped | see 4.4b |
-| `dateTimesOfModification` | 137 | - | dropped | empty in the one vault the tests pin (`VaultFormatIsUnchangedTest.java:101`, a fixture built from a model, so not a measurement of an application-written vault); the only writer is the copy at `EntryEditing.java:107`; its type `KeySetPair` is not in `VAULT_TYPES` (`VaultXmlCodec.java:120-124`), so a vault holding one would not read today (inferred from that list, not run). A non-empty value makes the migration refuse (2.6) rather than drop it |
+| `dateTimesOfModification` | 137 | - | dropped | empty in the one vault the tests pin (`VaultFormatIsUnchangedTest.java:101`, a fixture built from a model, so not a measurement of an application-written vault); the only writer is the copy at `EntryEditing.java:107`; its type `KeySetPair` is not in `VAULT_TYPES` (`VaultXmlCodec.java:120-124`), so a vault holding one would not read today (inferred from that list; wrong, since `VaultContentMapperCompatVaultsTest` opens the fixtures of 8 and later, which hold one). A non-empty value makes the migration refuse (2.6) rather than drop it. The fixtures of 8 and later do hold two values under a key there, and that is the fixture writer: `scripts/fixtures/WriteWithAnOldRelease.java:374-381` fills the field on purpose (`sed -n 374,381p`; the lines come from d807a4551, `git log -S dateTimesOfModification -- scripts/fixtures/WriteWithAnOldRelease.java`), and no release code writes it besides the empty default and the copy at `EntryEditing.java:107` (`git grep -n dateTimesOfModification <tag> -- src/main` over all 26 RELEASE-* tags, measured 2026-12-16), so the refusal stands and decision 21 does not change |
 | `history` | 151 | `history` | mapped | filled by import, merge and export today and "never shown" (field Javadoc); each version -> a Version |
 | `protectedPropertyKeys` | 161 | `customFields[*].protected` | mapped | a set of names becomes a flag per field |
 
@@ -558,7 +561,7 @@ hexadecimal letters in any case, so the format must pick one for equal ids to be
 `java.util.UUID.toString` and `java.util.HexFormat.of()` write and what `sha256sum` prints (inferred). The
 `FileContentInfo.checksum` of an attachment added in the application is an MD5 (4.4a), so it is neither copied nor trusted:
 `sha256` is computed from the bytes at migration. A document-local counter is not stable across a merge of two copies. The
-container's test vectors name attachments `a1`, `a2` and change with this rule (the container page says so). Considered and
+container's test vectors carry attachment ids of this form (they named `a1` and `a2` before the container's reader and writer were built). Considered and
 not taken: any case accepted; Base64; a counter as attachment id.
 
 **11. Sign-in data inside the vault.** Rule: the document stores nothing of the sign-in. The model of a 9.0 vault is built
@@ -624,7 +627,7 @@ the reader refuses because a 9.0 file with it was written by something else. Sou
 leaf when it has no child group.
 
 **18. How the reader keeps secrets wipeable.** Rule: 9.0 keeps the guarantee of #294 for what has it today, the six
-character members of an entry (`password`, `repeat`, `title`, `userName`, `url`, `notes`) and the attachment bytes. A small
+character members of an entry (`password`, `repeat`, `title`, `userName`, `url`, `notes`; `repeat` is dropped, 4.4, so the 9.0 model holds five) and the attachment bytes. A small
 tokenizer of the project's own decodes those members from the container's byte array straight into `char[]` (and the
 attachment bytes into `byte[]`) and every temporary buffer, including the byte array, is overwritten; the rest of the tree is
 read by the Gson `JsonReader`, as decided on 2026-12-10. Facts: today a vault closes by overwriting those members and the
@@ -634,9 +637,10 @@ produces `char[]` (`VaultXmlCodec.toXml`, 138); the read side is mixed, a wipeab
 into `String`s throughout: `StrictJsonReader.parseUtf8` decodes the container JSON into a `String` (88-103), and Gson's
 `JsonReader.nextString()` returns a `String` (read with `javap` on gson 2.13.1; the build pins 2.15.0, not read), hence the
 own tokenizer for these members. Reason: no step back from a shipped, tested promise; changing what the model holds is an
-architecture change (`architecture.md`). Cost: a second reader path beside Gson's for six members, tested against the same
+architecture change (`architecture.md`). Cost: a second reader path beside Gson's for five members, tested against the same
 vectors. Custom field values and `extensions` stay Strings, as today; extending the guarantee to them is a later change of
-its own. Source: `VaultCloseSupport.java:183-200`, `VaultXmlCodec.java:40-60`, `lessons-learned.md` ("A guard that works by
+its own. State once built (#865, this holds from the merge of the pull request that adds `SecretScanner`): the own tokenizer is a scan pass beside Gson's, not a replacement of it. `SecretScanner` walks the bytes of the document, decodes each string at `$.entries[]` and `$.entries[].history[]` for `title`, `userName`, `password`, `url` and `notes` straight into a `char[]` in two passes (count, then fill, so no buffer is larger than its text), and hands Gson a copy of the bytes in which each of them is an empty string; the reader then takes the `char[]` by path, so `EntryContent` holds `char[]` and the model owns them, with `wipe()`, content-based `equals` and `hashCode`, and a `toString` that names lengths only. The writer encodes the `char[]` into a `Utf8Sink` that overwrites every buffer it leaves behind. The redacted copy is overwritten after the read, the characters on a failed read as well; the caller's input array stays the caller's, who overwrites it. The attachment bytes were already `byte[]` (`AttachmentCollector`, `MappedDocument.wipe`). `repeat` is dropped (4.4) and has no member. Custom field values and `extensions` stay Strings, as decided. Not measured: that no `String` of a secret exists anywhere in the JVM, which a heap dump would show and no test here does.
+Source: `VaultCloseSupport.java:183-200`, `VaultXmlCodec.java:40-60`, `lessons-learned.md` ("A guard that works by
 accident..."). Considered and not taken: giving the guarantee up for the document's content; extending it now to custom field
 values and `extensions`.
 

@@ -55,6 +55,12 @@ public enum MenuId
 
 
 	/**
+	 * The id for create a new mystic crypt database menu item of the File menu, the same action as
+	 * the toolbar button {@link #NEW_DATABASE_TOOL_BAR}
+	 */
+	NEW_DATABASE(MenuId.NEW_DATABASE_KEY),
+
+	/**
 	 * The id for create a new mystic crypt database toolbar menu
 	 */
 	NEW_DATABASE_TOOL_BAR(MenuId.NEW_DATABASE_TOOL_BAR_KEY),
@@ -127,7 +133,27 @@ public enum MenuId
 	 * The id for the View menu, which reorganizeMenus builds and which held this key as a literal
 	 * until the public menu list needed to name it (#232)
 	 */
-	VIEW(MenuId.VIEW_KEY);
+	VIEW(MenuId.VIEW_KEY),
+
+	/**
+	 * The id for the Window submenu of the View menu
+	 */
+	VIEW_WINDOW(MenuId.VIEW_WINDOW_KEY),
+
+	/**
+	 * The id for the Maximize item of the Window submenu
+	 */
+	VIEW_WINDOW_MAXIMIZE(MenuId.VIEW_WINDOW_MAXIMIZE_KEY),
+
+	/**
+	 * The id for the Minimize item of the Window submenu
+	 */
+	VIEW_WINDOW_MINIMIZE(MenuId.VIEW_WINDOW_MINIMIZE_KEY),
+
+	/**
+	 * The id for the Restore item of the Window submenu
+	 */
+	VIEW_WINDOW_RESTORE(MenuId.VIEW_WINDOW_RESTORE_KEY);
 
 	public static final String SAVE_APPLICATION_FILE_KEY = "global.menu.file.save";
 	public static final String SAVE_AS_APPLICATION_FILE_KEY = "global.menu.file.save.as";
@@ -144,8 +170,13 @@ public enum MenuId
 	public static final String EXPORT_KEEPASS_KEY = "global.menu.file.export.keepass";
 	public static final String SETTINGS_KEY = "global.menu.file.settings";
 	public static final String VIEW_KEY = "global.menu.view";
+	public static final String VIEW_WINDOW_KEY = "global.menu.view.window";
+	public static final String VIEW_WINDOW_MAXIMIZE_KEY = "global.menu.view.window.maximize";
+	public static final String VIEW_WINDOW_MINIMIZE_KEY = "global.menu.view.window.minimize";
+	public static final String VIEW_WINDOW_RESTORE_KEY = "global.menu.view.window.restore";
 
 
+	public static final String NEW_DATABASE_KEY = "global.menu.file.new.database";
 	public static final String NEW_DATABASE_TOOL_BAR_KEY = "global.toolbar.menu.file.new.database";
 	public static final String SAVE_APPLICATION_FILE_TOOL_BAR_KEY = "global.toolbar.menu.file.save";
 	public static final String SEARCH_TOOL_BAR_KEY = "global.toolbar.menu.file.search.database";

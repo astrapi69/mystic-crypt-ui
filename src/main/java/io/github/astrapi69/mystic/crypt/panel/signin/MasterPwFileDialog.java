@@ -52,7 +52,8 @@ public class MasterPwFileDialog extends PanelDialog<MasterPwFileModelBean>
 	/**
 	 * Gives the dialog its size and puts it in the middle: over its owner when the owner is
 	 * showing, on the screen under the pointer when it is not, which is the case at the start,
-	 * before the main window has been shown (#63).
+	 * before the main window has been shown (#63). On a Wayland desktop the desktop puts it there
+	 * ({@link ScreenPlacement#centerOverOwner}).
 	 * <p>
 	 * The place is worked out from the size the dialog has when it is shown. Placed before it got
 	 * its size, what sat in the middle of the screen was its upper left corner.

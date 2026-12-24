@@ -16,6 +16,7 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
@@ -31,6 +32,14 @@ INSTALL_XML = ROOT / "src" / "main" / "izpack" / "install.xml"
 
 ADD_OPENS = "--add-opens java.base/java.time=ALL-UNNAMED"
 UNSAFE_FLAG = "--sun-misc-unsafe-memory-access=allow"
+BASE64_FLAG = "-XX:-UseBASE64Intrinsics"
+
+# Java builds on both sides of 25.0.5.1, the first Java 25 whose Base64 decoder has the fix of CVE-2026-114938,
+# in the forms java -version prints, and a later major
+OUTDATED_BUILDS = ("25", "25-ea", "25.0.4", "25.0.5")
+CURRENT_BUILDS = ("25.0.5.1", "25.0.5.2", "25.0.6", "26")
+JAVA_BUILDS = OUTDATED_BUILDS + CURRENT_BUILDS
+NOTIFIERS = ("zenity", "notify-send")
 
 JAVA_STUB = """#!/bin/bash
 if [ "$1" = "-version" ]; then
@@ -124,6 +133,15 @@ class StartLauncherTest(unittest.TestCase):
     def calls(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
 
+    def shown(self, count=1):
+        """The dialogs and notifications, after waiting for them: the warning is shown beside the start, which
+        does not wait for it."""
+        deadline = time.time() + 30
+        while len([call for call in self.calls() if call.startswith(NOTIFIERS)]) < count \
+                and time.time() < deadline:
+            time.sleep(0.1)
+        return [call for call in self.calls() if call.startswith(NOTIFIERS)]
+
     def test_installers_java_25_wins_over_the_path(self):
         self.installer_java("25.0.5")
         self.path_java("21.0.5")
@@ -172,6 +190,58 @@ class StartLauncherTest(unittest.TestCase):
         self.assertEqual(0, completed.returncode, completed.stderr)
         self.assertTrue(self.calls()[0].startswith("run path "), self.calls())
 
+    def test_a_java_25_older_than_25_0_5_1_starts_with_a_warning_that_names_the_update(self):
+        self.notifiers(*NOTIFIERS)
+        for version in OUTDATED_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.start()
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                runs = [call for call in self.calls() if call.startswith("run installer ")]
+                self.assertEqual(1, len(runs), self.calls())
+                self.assertIn(f" {BASE64_FLAG} -jar ", runs[0])
+                for named in ("CVE-2026-114938", "25.0.5.1", f"Java {version} ",
+                              str(self.work / "installer-jdk" / "bin" / "java")):
+                    self.assertIn(named, completed.stderr)
+                shown = self.shown()
+                self.assertEqual(1, len(shown), self.calls())
+                self.assertTrue(shown[0].startswith("zenity --warning "), shown)
+                self.assertIn("CVE-2026-114938", shown[0])
+                self.assertIn("25.0.5.1", shown[0])
+
+    def test_a_current_java_starts_without_a_warning(self):
+        self.notifiers(*NOTIFIERS)
+        for version in CURRENT_BUILDS:
+            with self.subTest(version=version):
+                self.log.unlink(missing_ok=True)
+                self.installer_java(version)
+                completed = self.start()
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                runs = [call for call in self.calls() if call.startswith("run installer ")]
+                self.assertEqual(1, len(runs), self.calls())
+                self.assertIn(f" {BASE64_FLAG} -jar ", runs[0])
+                self.assertNotIn("CVE-2026-114938", completed.stderr)
+                time.sleep(0.5)
+                self.assertEqual([], [call for call in self.calls() if call.startswith(NOTIFIERS)])
+
+    def test_the_warning_reaches_notify_send_when_there_is_no_zenity(self):
+        self.installer_java("25.0.5")
+        self.notifiers("notify-send")
+        self.assertEqual(0, self.start().returncode)
+        shown = self.shown()
+        self.assertEqual(1, len(shown), self.calls())
+        self.assertTrue(shown[0].startswith("notify-send "), shown)
+        self.assertIn("CVE-2026-114938", shown[0])
+
+    def test_the_warning_is_on_standard_error_only_when_there_is_no_notifier_and_the_start_goes_on(self):
+        self.installer_java("25.0.5", exit_code=3)
+        completed = self.start()
+        self.assertEqual(3, completed.returncode)
+        self.assertIn("CVE-2026-114938", completed.stderr)
+        self.assertEqual(1, len(self.calls()), self.calls())
+        self.assertTrue(self.calls()[0].startswith("run installer "), self.calls())
+
     def test_the_path_java_25_is_used_when_the_installers_java_is_too_old(self):
         self.installer_java("21.0.5")
         self.path_java("26")
@@ -187,7 +257,7 @@ class StartLauncherTest(unittest.TestCase):
     def test_the_flags_and_the_jar_reach_java_and_the_arguments_follow(self):
         self.installer_java("25.0.5")
         self.start("--extra", "value")
-        expected = f"run installer {ADD_OPENS} {UNSAFE_FLAG} -jar {self.install}/mystic-crypt-ui.jar" \
+        expected = f"run installer {ADD_OPENS} {UNSAFE_FLAG} {BASE64_FLAG} -jar {self.install}/mystic-crypt-ui.jar" \
                    " --extra value"
         self.assertEqual([expected], self.calls())
 
@@ -216,10 +286,10 @@ class LauncherFilesTest(unittest.TestCase):
     def test_start_bat_carries_the_same_flags_before_the_jar(self):
         command = [line for line in START_BAT.read_text().splitlines() if "javaw" in line]
         self.assertEqual(1, len(command), command)
-        self.assertIn(ADD_OPENS, command[0])
-        self.assertIn(UNSAFE_FLAG, command[0])
-        self.assertLess(command[0].index(UNSAFE_FLAG), command[0].index("-jar"))
-        self.assertLess(command[0].index(ADD_OPENS), command[0].index("-jar"))
+        for flag in (ADD_OPENS, UNSAFE_FLAG, BASE64_FLAG):
+            with self.subTest(flag=flag):
+                self.assertIn(flag, command[0])
+                self.assertLess(command[0].index(flag), command[0].index("-jar"))
 
     def test_the_installer_java_home_file_holds_only_the_installers_variable(self):
         self.assertEqual("${JAVA_HOME}", INSTALLER_JAVA_HOME.read_text().strip())

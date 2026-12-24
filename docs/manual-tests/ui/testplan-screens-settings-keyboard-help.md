@@ -1,0 +1,116 @@
+# Test plan: Screens, settings, keyboard and help - PRIO 4
+
+- **PRIO**: 4
+- **Suites**: TS-0009, TS-0011, TS-0012, TS-0014
+- **Issues**: #63, #868, #885, #1097
+- **Release smoke**: none
+
+Part of the manual test plan: the rules for numbers, coverage and reporting, and the
+prerequisite before every round, are in [the overview](../testplan-mystic-crypt-ui.md).
+
+---
+
+## TS-0009 Multiple screens
+
+- [ ] TC-0090 Start the application on the second screen: the sign-in dialog appears there,
+      and the main window opens on the same screen. - manual only (the e2e harness starts one
+      Xvfb screen, so a second screen cannot be tested; the geometry alone is automated by
+      `ScreenPlacementTest#aWindowIsCentredOnTheScreenItIsGiven` and
+      `ScreenPlacementTest#aWindowThatFillsAScreenGetsExactlyTheUsableArea`, and does not show
+      where the windows land)
+- [ ] TC-0091 Open dialogs from the main window (settings, edit entry, save certificate):
+      each appears on the screen the application is on. - manual only (one Xvfb screen in the
+      harness, as for TC-0090; `ScreenPlacementTest#aWindowIsCentredOnTheScreenItIsGiven` pins
+      only the geometry; known defect, open as #63: every dialog shown through
+      `JOptionPaneExtensions.getSelectedOption`, Edit Crypt Entry among them, is centred on the
+      default screen whatever parent it is given (swing-base-components 5.2.1,
+      `JOptionPaneExtensions.java:88`; read from the code, not run on two screens))
+- [ ] TC-0185 Sign in on the second screen, then View > Window > Maximize: the window fills
+      the second screen and Maximize is greyed out. View > Window > Restore: the window becomes
+      smaller than the screen, stays centred on the SECOND screen and its title bar is reachable.
+      View > Window > Minimize: the window goes to the task bar or dock and comes back from
+      there in the state it had. After a restart the window again fills the screen, and Restore
+      makes it smaller again. - automated by
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#maximizeRestoreAndMinimize_changeTheStateOfTheWindow`
+      (the state after each item) and
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_makesAWindowThatFillsItsScreenSmaller`
+      (a window that fills its screen as at the start is made smaller), on one Xvfb screen; the
+      bounds on a second screen by
+      `WindowStateSupportTest#aWindowFillingTheSecondScreen_isRestoredSmallerAndStaysOnThatScreen`
+      (the geometry only); the second screen itself, the task bar or dock and whether the
+      window manager's title-bar buttons agree with the menu manual only (one Xvfb screen under
+      fluxbox in the harness)
+- [ ] TC-0186 On a Wayland desktop (GNOME, `echo $XDG_SESSION_TYPE` prints `wayland`) with two
+      screens: put the mouse pointer on the second screen, click there on the desktop or a
+      window of another program, and start the application without moving the pointer. The
+      sign-in dialog opens centred on the second screen; sign in, and the main window opens on
+      the same screen. Repeat with the pointer on the first screen. - automated half:
+      `ScreenPlacementOwnerTest#onWayland_theDesktopPlacesTheDialog_whenTheOwnerIsNotShowing`
+      (with `WAYLAND_DISPLAY` set, a dialog whose owner is not showing yet is left to the
+      desktop) and `ScreenPlacementOwnerTest#onX11_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing`;
+      where the desktop puts it: manual only (the harness runs Xvfb under fluxbox, no Wayland
+      compositor and one screen)
+
+## TS-0011 Settings
+
+- [ ] TC-0110 Switch the view to desktop, close the dialog: the application stands in that
+      view at once. - automated by
+      `ViewModeSwitchUiTest#theViewChosenInTheSettingsIsTheViewTheFrameIsIn`
+- [ ] TC-0111 Restart: it opens in the same view. - automated by
+      `ViewModeSwitchUiTest#theChosenViewIsTheViewTheApplicationOpensInNextTime` (the file
+      holds the view and the restart is `AbstractUiTest#shutdownApplication` plus a new
+      sign-in, in the same JVM); a real restart of the installed application: manual only
+- [ ] TC-0112 Change the look, restart: the look is still there (no window offers the language
+      since #885). - automated by
+      `LookAndFeelSurvivesRestartUiTest#theLookChosenInTheSettingsIsStillActiveAfterARestart`
+      (chosen in the settings dialog, restart in the same JVM) and
+      `SignInDialogLookAndFeelUiTest#thePersistedLookAndFeelIsAlreadyActiveOnTheSignInDialog`
+      (a persisted look is active at sign-in); a real restart of the installed application:
+      manual only
+
+## TS-0012 Keyboard
+
+- [ ] TC-0120 Sign-in dialog: the caret is in the master password field at once, Enter
+      signs in. - automated by
+      `SigninFocusUiTest#afterAPasswordSignInTheDialogOpensOnTheField` (the dialog's initial
+      component is the field once the password is switched on, as it is after an earlier
+      password sign-in) and `SigninFocusUiTest#theDialogOpensOnTheMasterPassword` (a fresh
+      profile: the box first, then the field), and
+      `SignInEnterSubmitUiTest#pressingEnterInTheMasterPasswordFieldSignsIn` (Enter is sent
+      as the field's action event, `SignInDialogSteps#enterInMasterPasswordAndAwaitSignIn`; a
+      real key press is not driven: manual only)
+- [ ] TC-0121 In the tree: Del deletes, F2 renames, Ins creates - each with its confirmation
+      where there is one. - automated by
+      `TreeShortcutsUiTest#f2RenamesTheSelectedNode` (F2, rename confirmed with OK) and
+      `TreeShortcutsUiTest#f2OpensTheSelectedNodeForEditing`,
+      `TreeShortcutsUiTest#deleteRemovesTheSelectedNodeWhenConfirmed` (Del, confirmed) and
+      `TreeShortcutsUiTest#deleteAsksBeforeItRemovesTheSelectedNode` (Cancel keeps the node),
+      `TreeShortcutsUiTest#insertAddsAChildToTheSelectedNode` (Ins); the key is looked up in
+      the tree's input map and run, not typed on a physical keyboard
+- [ ] TC-0122 Search field in the toolbar: typing jumps to the first match, Enter to the
+      next. - automated by `ToolbarSearchUiTest#typingJumpsToTheFirstMatchAndEnterToTheNext`
+      (Enter is sent as the field's action event)
+- [ ] TC-0123 After a sign-in, "add node..." from the tree's context menu: the "New node" dialog has
+      the keyboard at once, and what is typed without a click lands in its name field; Enter adds
+      the node. Once after the sign-in at the start, once after a sign-in through "File > Open
+      Database..." while the main window shows. - manual only: on the e2e display (Xvfb with fluxbox) the
+      dialog did not get the keyboard in a probe test once the sign-in dialog was centred for real,
+      while on a Wayland desktop it did (2026-11-23, #1097); a test on the e2e display would report
+      the display, not the application
+
+## TS-0014 Help buttons and the wiki
+
+- [ ] TC-0140 Every Help button in the sign-in dialogs opens a wiki page that exists, not a
+      "page does not exist" editor (#868). - automated in part: that each of the two Help
+      buttons opens the page the plan names and that the page is in `docs/wiki/` by
+      `SignInHelpButtonsUiTest#signInHelpButton_opensTheOpenExistingPage_whenClicked` and
+      `SignInHelpButtonsUiTest#createHelpButton_opensTheCreateNewPage_whenClicked` (the real button
+      is clicked, the link is recorded, no browser opens); that every page the application and its
+      documents link, the released versions' help links included, is in `docs/wiki/` by
+      `WikiLinksTest#everyLinkedPage_isInTheWikiSource` and
+      `WikiLinksTest#everyPageAReleasedVersionLinks_isInTheWikiSource`; that the Wiki button of
+      Help > Info carries the wiki address by
+      `ApplicationInfoPanelTest#theWikiButtonCarriesTheWikiAddressOfTheInfo_andTheDefaultOneIsTheWikiHome` and
+      `ApplicationInfoPanelTest#theWikiButtonCarriesTheAddressTheInfoGives_notAFixedOne`.
+      Manual only: that the published wiki, the mirror of `docs/wiki/`, serves the page (it needs
+      the network and the workflow's run), and that the browser opens it
