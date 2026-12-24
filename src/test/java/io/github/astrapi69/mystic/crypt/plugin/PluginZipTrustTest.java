@@ -59,6 +59,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureKind;
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
 
 /**
@@ -470,6 +473,32 @@ class PluginZipTrustTest
 	{
 		assertThrows(IOException.class,
 			() -> PluginZipTrust.judge(directory.resolve("absent.zip"), trust));
+	}
+
+	@Test
+	@DisplayName("a valid text signature by the pinned key is not trusted, since it does not cover line endings")
+	void judge_textSignatureByThePinnedKey_isNotTrusted() throws Exception
+	{
+		byte[] withoutLineEnding = "a file that holds no line ending at all"
+			.getBytes(StandardCharsets.US_ASCII);
+		Files.write(zip, withoutLineEnding);
+		Files.writeString(
+			PluginZipTrust.signatureOf(zip), ThrowawayOpenPgpKeys.signTextAt(trustedKey,
+				withoutLineEnding, Instant.now().minus(1, ChronoUnit.MINUTES)),
+			StandardCharsets.US_ASCII);
+		Path keyFile = Files.writeString(directory.resolve("trusted-key.asc"),
+			ThrowawayOpenPgpKeys.publicKeyOf(trustedKey), StandardCharsets.US_ASCII);
+		OpenPgpSignatureCheck library = OpenPgpSignatures.verifyDetached(zip,
+			PluginZipTrust.signatureOf(zip), keyFile);
+		assertTrue(library.valid(),
+			"the library takes the signature as valid: " + library.reason());
+		assertEquals(OpenPgpSignatureKind.TEXT, library.kind());
+
+		PluginZipVerdict verdict = PluginZipTrust.judge(zip, trust);
+
+		assertFalse(verdict.trusted(), "a text signature is no proof of the bytes: " + verdict);
+		assertEquals(Outcome.SIGNATURE_NOT_VALID, verdict.outcome());
+		assertTrue(verdict.reason().contains("line ending"), verdict.reason());
 	}
 
 	@Test

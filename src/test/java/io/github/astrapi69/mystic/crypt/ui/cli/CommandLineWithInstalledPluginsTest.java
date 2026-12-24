@@ -43,6 +43,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.ClashingContribution;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.FreeNameCommand;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.TakenNameCommand;
@@ -76,6 +77,17 @@ class CommandLineWithInstalledPluginsTest
 			System.setProperty(MysticCryptUiCli.PLUGINS_DIRECTORY_PROPERTY,
 				originalPluginsDirectory);
 		}
+	}
+
+	/**
+	 * The plugins directory of a temporary configuration directory: the trust file of a development
+	 * build is read from the directory above the plugins directory, so that one is the test's own
+	 */
+	private static File pluginsDirectoryIn(final File configurationDirectory)
+	{
+		File plugins = new File(configurationDirectory, "plugins");
+		assertTrue(plugins.mkdirs(), "the plugins directory is made");
+		return plugins;
 	}
 
 	private void pluginsLiveIn(final File directory)
@@ -150,8 +162,10 @@ class CommandLineWithInstalledPluginsTest
 	@DisplayName("an installed plugin that takes a library name does not stop the command line")
 	void anInstalledClashDoesNotStopTheCommandLine(@TempDir File directory) throws Exception
 	{
-		installTheClashingPlugin(directory);
-		pluginsLiveIn(directory);
+		File plugins = pluginsDirectoryIn(directory);
+		installTheClashingPlugin(plugins);
+		DevelopmentPluginSigner.signAndTrustAllIn(plugins.toPath());
+		pluginsLiveIn(plugins);
 
 		int[] exitCode = new int[1];
 		String output = outputOf(() -> exitCode[0] = MysticCryptUiCli.execute("hash", "--help"));
@@ -171,8 +185,10 @@ class CommandLineWithInstalledPluginsTest
 	@DisplayName("the plugin's other command still works after the clash was left out")
 	void theFreelyNamedCommandOfTheSamePluginStillWorks(@TempDir File directory) throws Exception
 	{
-		installTheClashingPlugin(directory);
-		pluginsLiveIn(directory);
+		File plugins = pluginsDirectoryIn(directory);
+		installTheClashingPlugin(plugins);
+		DevelopmentPluginSigner.signAndTrustAllIn(plugins.toPath());
+		pluginsLiveIn(plugins);
 
 		int[] exitCode = new int[1];
 		String output = outputOf(

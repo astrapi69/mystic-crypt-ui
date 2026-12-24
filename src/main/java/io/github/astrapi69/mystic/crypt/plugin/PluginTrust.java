@@ -120,4 +120,19 @@ public final class PluginTrust
 		}
 		return new PluginTrustSet(keys);
 	}
+
+	/**
+	 * The configuration directory that belongs to a plugins directory: the one place the consent
+	 * record and the development trust file are read from, for the window and the command line
+	 *
+	 * @param pluginsDirectory
+	 *            the plugins directory
+	 * @return the directory the plugins directory lies in
+	 */
+	public static Path configurationDirectoryOf(final Path pluginsDirectory)
+	{
+		Path absolute = pluginsDirectory.toAbsolutePath().normalize();
+		Path parent = absolute.getParent();
+		return parent == null ? absolute : parent;
+	}
 }

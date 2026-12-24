@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureKind;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
 
@@ -57,8 +58,9 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginZipVerdict.Outcome;
  * of two signatures by two subkeys of the same certificate, one that is not pinned before the
  * pinned one makes the zip not pinned: a refusal, never a wrongful trust. And the zip is read once
  * for its SHA-256 and once per entry for its signature, so a verdict holds for the file as it was
- * read: a process with the user's rights that replaces the zip in between, or before it is loaded,
- * is outside what this check defends, as the decision record states.
+ * read: the start check therefore judges and unpacks one private copy of the zip, and a process
+ * with the user's rights that changes the plugins directory after the unpacking is outside what
+ * this check defends, as the decision record states.
  * <p>
  * Nothing here loads, unpacks or copies a zip, and no Swing type appears.
  */
@@ -175,13 +177,31 @@ public final class PluginZipTrust
 	{
 		try
 		{
-			return new AnswerOfOneKey(key, verifiedAgainst(zip, signature, key), "");
+			return new AnswerOfOneKey(key, onlyBinary(verifiedAgainst(zip, signature, key)), "");
 		}
 		catch (IOException cannotBeChecked)
 		{
 			return new AnswerOfOneKey(key, null, Objects.toString(cannotBeChecked.getMessage(),
 				cannotBeChecked.getClass().getSimpleName()));
 		}
+	}
+
+	/**
+	 * The answer with a valid signature that is not a binary one made invalid: a text signature
+	 * covers the text and not its line endings, so it vouches for a file only up to them, and a zip
+	 * is bytes
+	 */
+	private static OpenPgpSignatureCheck onlyBinary(final OpenPgpSignatureCheck check)
+	{
+		if (!check.valid() || check.kind() == OpenPgpSignatureKind.BINARY)
+		{
+			return check;
+		}
+		return new OpenPgpSignatureCheck(false,
+			"the signature is " + check.kind().inWords() + ", and only a binary signature "
+				+ "vouches for the bytes of a zip",
+			check.kind(), check.primaryKeyFingerprint(), check.signingKeyFingerprint(),
+			check.userIds(), check.created());
 	}
 
 	/**
