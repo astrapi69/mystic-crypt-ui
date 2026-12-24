@@ -148,7 +148,8 @@ class SettingsDialogTextsInGermanUiTest
 			}
 		}
 
-		assertEquals(List.of("Plugin", "Version", "Status", "Einstellung", "Wert"), headers);
+		assertEquals(List.of("Plugin", "Version", "Status", "Vertrauen", "Einstellung", "Wert"),
+			headers);
 	}
 
 	@Test
