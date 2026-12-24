@@ -156,20 +156,31 @@ if packed="$(python3 -I "$scripts/installer-pack.py" plugins "$installer" 2> "$o
 else fail plugins "$(tail -1 "$out/plugins.txt")"; fi
 
 # Every plugin zip the installer lays down comes with a detached signature by the plugin signing subkey of the release
-# key (#1093), made 2026-12-23, expiring 2028-12-22, published on keys.openpgp.org with the release key. The one place
-# its fingerprint is pinned: scripts/plugin-zip-signatures.py reads it from here. A new plugin subkey changes it in the
-# change that publishes that subkey.
+# key (#1093), made 2026-12-23, expiring 2028-12-22, published on keys.openpgp.org with the release key. Its fingerprint
+# is pinned here for the release steps (scripts/plugin-zip-signatures.py reads it from here) and in the application,
+# beside the certificate it embeds (PluginTrust); a new plugin subkey changes both and that certificate together.
+# Each signature is checked against the certificate the application jar embeds, since that is what the installed
+# application judges the zips by: a certificate that is missing, or that does not carry the subkey that signed, fails
+# here and not on the user's machine. make check-plugin-zip-signatures checked them against keys.openpgp.org before the
+# installer was packed.
 plugin_subkey="1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D"
-if pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
+embedded_certificate="plugin-trust/release-key.asc"
+if ! needs_app "plugin signatures"; then :
+elif ! python3 -I -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as jar:
+    certificate = jar.read(sys.argv[2])
+with open(sys.argv[3], "wb") as out:
+    out.write(certificate)' "$app" "$embedded_certificate" "$out/embedded-certificate.asc" 2> "$out/embedded-certificate.txt"; then
+  fail "plugin signatures" "the application jar embeds no $embedded_certificate, so the plugin zips cannot be checked the way the application checks them"
+elif pairs="$(python3 -I "$scripts/installer-pack.py" plugin-signatures "$installer" "$out/plugin-signatures" 2> "$out/plugin-signatures.txt")"; then
   bad=""; count=0
-  curl -fsSL --retry 3 -o "$out/release-key.asc" "https://keys.openpgp.org/vks/v1/by-fingerprint/$release_key" || true
   while IFS= read -r signature; do
     count=$((count + 1))
     python3 -I "$scripts/release-signature.py" verify "${signature%.asc}" "$signature" "$release_key" \
-      --key-file "$out/release-key.asc" --subkey "$plugin_subkey" > "$out/plugin-signature.txt" 2>&1 \
+      --key-file "$out/embedded-certificate.asc" --subkey "$plugin_subkey" > "$out/plugin-signature.txt" 2>&1 \
       || bad="$bad $(basename "${signature%.asc}"): $(tail -1 "$out/plugin-signature.txt");"
   done <<< "$pairs"
-  if [ -z "$bad" ]; then ok "plugin signatures" "$count plugin zips, each signed by the plugin signing subkey"
+  if [ -z "$bad" ]; then ok "plugin signatures" "$count plugin zips, each signed by the plugin signing subkey, checked against the certificate the application embeds"
   else fail "plugin signatures" "$bad"; fi
 else fail "plugin signatures" "$(tail -1 "$out/plugin-signatures.txt")"; fi
 

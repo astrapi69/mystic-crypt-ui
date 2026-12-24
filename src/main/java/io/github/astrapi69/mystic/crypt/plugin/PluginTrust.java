@@ -24,6 +24,9 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,19 +39,74 @@ import java.util.logging.Logger;
  * The keys the host trusts to sign plugin zips (#1093): the embedded ones, and what a development
  * build adds through {@link PluginTrustContribution}. A release build has the embedded keys alone.
  * <p>
- * The embedded set is empty until the certificate of the plugin signing subkey is embedded, which
- * is the maintainer's step; with the empty set a check trusts nothing.
+ * The embedded key is the maintainer's release key, its certificate as keys.openpgp.org publishes
+ * it, with its plugin signing subkey pinned: a zip counts as signed by the maintainer only when
+ * that subkey made its signature, not the release subkey that signs the installer and not the
+ * primary key. Should the certificate be missing from the application or empty, the embedded set is
+ * empty; should it be there but not a certificate, the set holds it and every check refuses the zip
+ * as one that cannot be checked. Either way a check trusts nothing.
  */
 public final class PluginTrust
 {
 
-	/** The keys embedded in the host: none until the maintainer's certificate is embedded */
-	public static final PluginTrustSet EMBEDDED = PluginTrustSet.EMPTY;
-
 	private static final Logger LOGGER = Logger.getLogger(PluginTrust.class.getName());
+
+	/**
+	 * The fingerprint of the plugin signing subkey of the release key, made on 2026-12-23 and
+	 * expiring on 2028-12-22. {@code plugin_subkey} in {@code scripts/verify-installer.sh} pins the
+	 * same subkey for the release; a new plugin subkey changes both, and the certificate, in one
+	 * change
+	 */
+	static final String PLUGIN_SIGNING_SUBKEY = "1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D";
+
+	/**
+	 * The class path resource that holds the release key's certificate with the plugin signing
+	 * subkey, byte for byte as keys.openpgp.org served it on 2026-12-23
+	 */
+	static final String EMBEDDED_CERTIFICATE = "plugin-trust/release-key.asc";
+
+	/**
+	 * The keys embedded in the host: the release key's certificate with its plugin signing subkey
+	 * pinned, or none when that certificate is missing or empty
+	 */
+	public static final PluginTrustSet EMBEDDED = embeddedFrom(PluginTrust.class.getClassLoader());
 
 	private PluginTrust()
 	{
+	}
+
+	/**
+	 * The embedded keys as the given class loader finds the certificate; an empty set, and a logged
+	 * error, when it is missing, empty or cannot be read from the class path, since trusting
+	 * nothing is the cautious answer. Its content is not parsed here: a certificate the library
+	 * cannot read makes every check refuse the zip as one that cannot be checked
+	 *
+	 * @param loader
+	 *            where to look for {@link #EMBEDDED_CERTIFICATE}
+	 * @return the embedded keys, or none
+	 */
+	static PluginTrustSet embeddedFrom(final ClassLoader loader)
+	{
+		try (InputStream certificate = loader.getResourceAsStream(EMBEDDED_CERTIFICATE))
+		{
+			if (certificate == null)
+			{
+				LOGGER.severe(() -> "the certificate " + EMBEDDED_CERTIFICATE
+					+ " is missing from the application, so no plugin zip counts as signed by the maintainer");
+				return PluginTrustSet.EMPTY;
+			}
+			return PluginTrustSet.of(new PluginTrustSet.Key(
+				new String(certificate.readAllBytes(), StandardCharsets.US_ASCII),
+				PLUGIN_SIGNING_SUBKEY));
+		}
+		catch (IOException | IllegalArgumentException unreadable)
+		{
+			LOGGER.log(Level.SEVERE, unreadable,
+				() -> "the certificate " + EMBEDDED_CERTIFICATE
+					+ " cannot be read, so no plugin zip counts as signed by the maintainer: "
+					+ unreadable.getMessage());
+			return PluginTrustSet.EMPTY;
+		}
 	}
 
 	/**

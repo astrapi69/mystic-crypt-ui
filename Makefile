@@ -399,8 +399,8 @@ pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where
 
 # The plugin zips the installer packs are the ones `make plugins` built and `make sign-plugin-zips` signed: the installer
 # targets do not build them again, and refuse a zip whose signature is missing or is not a good one by the plugin signing
-# subkey (#1093). The subkey's fingerprint is pinned once, as plugin_subkey in scripts/verify-installer.sh; should it be the
-# all-zero placeholder, both targets refuse.
+# subkey (#1093). The release steps pin the subkey's fingerprint once, as plugin_subkey in scripts/verify-installer.sh (the
+# application pins it in PluginTrust); should it be the all-zero placeholder, both targets refuse.
 plugin-subkey-set: ## [release] fails while the plugin signing subkey is not set in scripts/verify-installer.sh
 	python3 -I scripts/plugin-zip-signatures.py pins
 

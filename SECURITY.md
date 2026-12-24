@@ -126,17 +126,29 @@ Features ship as internal plugins, and the application loads them from a plugin
 directory on the user's machine. A plugin runs in the same process as the vault:
 there is no sandbox between them.
 
-**A known limit, tracked in public.** The application does not check where a
-plugin zip comes from. A zip with a plugin descriptor the plugin manager can read
-is unpacked, loaded and started with the application's rights, whether the user
-installs it from the plugin settings or it lies in the plugin directory when the
-application starts, and the zips the installer lays down are treated the same
-way. The checksum recorded when a zip is unpacked (#998) notices that the zip
-changed since; it does not say who made it. This is
-[#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093), where checking
-the origin of plugin zips is being worked out. A report that shows only this - a
-zip the user installs, or a file that someone who can already write to the
-user's plugin directory puts there, being loaded - describes that issue; a
+**Plugin zips are checked for their origin, from 8.19 on.** The application
+loads a plugin zip only when a detached signature `<zip>.asc` beside it was made
+by the plugin signing subkey of the release key (below), or when the user
+accepted exactly that zip, by its SHA-256, in the dialog of the plugin settings.
+Any other zip is neither unpacked nor loaded, and the plugin settings say why;
+this holds for a zip installed from the plugin settings, for one that lies in
+the plugin directory when the application starts, and for the zips the
+installer lays down, which are signed. The certificate is embedded in the
+application, so the check does not depend on a key server.
+
+**Known limits, tracked in public**
+([#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093)). A process
+that can already write to the user's configuration directory runs as the user:
+it can record an acceptance as well as copy a zip, so the check keeps a zip the
+maintainer did not make from running by accident, it does not stop such a
+process. An older signed zip copied into the plugin directory loads as it is;
+only Install from Zip asks before replacing a loaded plugin with an older
+version. A revocation of the plugin signing subkey reaches an installation only
+with a new release, since the certificate is embedded. Its expiry, and a
+revocation as superseded or retired, count from their date on: whoever still
+held the subkey could date a signature before it, and it would count; only a
+revocation as compromised, or one without a reason, refuses every signature of
+the subkey. A report that shows only one of these describes that issue; a
 comment there helps more than a private report.
 
 **Still a private report.** A way for an attacker to get a file into the plugin
@@ -169,6 +181,26 @@ gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<versio
 
 `gpg` reports a good signature and prints the primary key fingerprint; compare it
 with the one above. The key that made the signature may be a subkey of it.
+
+The release key has two signing subkeys, each for its own purpose: one signs the
+installer and its SBOM, the other signs the plugin zips. The application trusts
+a plugin zip only when the second one signed it:
+
+| | |
+|---|---|
+| plugin signing subkey | `1FE4 73B1 B777 570A 73CA 8C37 22E9 BA0C D1F3 5C4D`, valid until 2028-12-22 |
+
+A copy of the release key fetched before 2026-12-23 does not hold this subkey;
+fetch it again with the `--recv-keys` line above first. Then
+
+```bash
+gpg --status-fd 1 --verify <plugin>.zip.asc <plugin>.zip | grep VALIDSIG
+```
+
+prints one line for a good signature. Its first fingerprint is the key that
+made the signature and its last is that key's primary key (the status `VALIDSIG`
+in GnuPG's `doc/DETAILS`): for a plugin zip, the plugin signing subkey and the
+release key above, written without spaces.
 
 From 8.19 on, an installed release can make the same check on the next one without
 `gpg`: **Plugins > Checksum > Verify OpenPGP Signature** takes the installer, its

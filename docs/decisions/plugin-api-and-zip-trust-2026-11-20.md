@@ -1,7 +1,7 @@
 # A plugin API of its own, and trust in plugin zips
 
-Status: **Part 2 decided on 2026-12-10 and partly built (the support layer, 2026-12-11); Part 1 decided on 2026-12-10, not built
-yet**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
+Status: **Part 2 decided on 2026-12-10 and built (the last slice, the embedded certificate, with #1444); its allow-list
+inside the vault (2.7) withdrawn on 2026-12-24 and not built; Part 1 decided on 2026-12-10, not built yet**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
 [#1092](https://github.com/astrapi69/mystic-crypt-ui/issues/1092) (Part 1) and
 [#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093) (Part 2). The analysis below is the state of 2026-11-20 and is kept as
 the reasoning behind the decisions; "State of Part 2" says what holds now. Figures are measured on `develop` at `a80d9c54`
@@ -26,7 +26,9 @@ Decided by the maintainer on 2026-12-10 (comment on #1093), each as the recommen
    jar does not contain, `make run` makes a throwaway key for the isolated profile and adds it to the trust set, and
    `make verify-installer` checks that the development class is absent and that the version is no snapshot.
 5. The allow-list inside the vault (2.7): signatures first; the list becomes an optional field of the 9.0 format later,
-   nothing changes in MCRDB2, and the field joins the scope of #865 when it is specified.
+   nothing changes in MCRDB2, and the field joins the scope of #865 when it is specified. **Withdrawn by the maintainer on
+   2026-12-24** (comment on #1093): the plugins are the project's own and plugins by other developers are not a goal, so the
+   work on plugin trust ends with the signatures; the list is not built and is no part of the 9.0 format.
 
 Decided by the maintainer on 2026-12-15 (comment on #1093):
 
@@ -35,7 +37,8 @@ Decided by the maintainer on 2026-12-15 (comment on #1093):
    unpacking at the start write only into `plugins/`, so neither writes the consent, and a zip copied into `plugins/` by hand
    brings none with it. The record holds for the application whichever vault is open, and for `--cli`, which loads plugins
    without a vault; the sign-in runs before the plugins load, but they stay loaded when another vault is opened later. The
-   limit of item 2 stays: a program running as the user can write that directory too; the authenticated list is item 5.
+   limit of item 2 stays: a program running as the user can write that directory too; the authenticated list of item 5 was
+   withdrawn, so this limit is accepted.
 7. The format of the consent record as built in the first slice (below). Tests for a zip signed by a revoked and by an expired
    signing key come before the wiring; they are written (below).
 
@@ -73,7 +76,13 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   source set in the packaging script sits inside `if (!releaseVersion)`. The host asks every `PluginTrustContribution` the class
   path offers through `ServiceLoader` (`PluginTrust.forHost`); the one provider, `DevelopmentPluginTrust`, is in the
   development source set, so a release jar has none and trusts its embedded keys alone, whatever a file or a property says.
-  The embedded set (`PluginTrust.EMBEDDED`) is empty until the maintainer's certificate is embedded.
+  The embedded set (`PluginTrust.EMBEDDED`) is the release key's certificate, byte for byte as keys.openpgp.org served it on
+  2026-12-23 (`src/main/resources/plugin-trust/release-key.asc`), with its plugin signing subkey
+  `1FE473B1B777570A73CA8C3722E9BA0CD1F35C4D` pinned (`PluginTrust.PLUGIN_SIGNING_SUBKEY`), the subkey `plugin_subkey` in
+  `scripts/verify-installer.sh` pins for the release. A signature by the release subkey that signs the installer, or by the
+  primary key, does not count for a plugin zip. Should the certificate be missing from the application or empty, the set is
+  empty; should it be there but not a certificate the library can read, every check refuses the zip as one that cannot be
+  checked. Either way a check trusts nothing (`EmbeddedPluginTrustTest`).
 - The provider reads `development-plugin-trust.txt` (`DevelopmentTrustFile`, format version 1: a header line, then per key a
   `key <full fingerprint of the pinned signing key>` line and the armored certificate) from the configuration directory, the
   parent of the plugins directory; a damaged file holds no key, not even those before the damage. This reading of "adds the key
@@ -84,8 +93,8 @@ Built in the second slice (#1093, the development binding of 2.6; still nothing 
   so every start signs with a key of its own; the end-to-end suites call the same class from `AbstractUiTest` with a key made
   once per test JVM.
 
-Built in the third and fourth slices (#1093, the check at the start and Install from Zip; waits for the maintainer's embedded certificate, since until then the
-host embeds no key and trusts nothing, so a build with this change loads no plugin that no development key signed):
+Built in the third and fourth slices (#1093, the check at the start and Install from Zip; a release build trusts the embedded
+key alone, so it loads a plugin zip only when the plugin signing subkey signed it or the user accepted exactly that zip):
 
 - `PluginStartCheck` judges every `*.zip` of the plugins directory before anything is unpacked: a trusted signature loads it;
   a zip nobody signed but whose SHA-256 is in the consent record (`PluginZipConsent`, read from the parent of the plugins
@@ -111,10 +120,11 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   the installer cannot be built until each zip is signed, and `make verify-installer` gains three checks. "release version"
   refuses a SNAPSHOT version; "development code" refuses an application jar that holds the development source set of the plugin
   trust or its service file; "plugin signatures" pairs each plugin zip in the installer with the `.asc` that follows it
-  (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey.
+  (`installer-pack.py plugin-signatures`) and verifies each against the release key with exactly the plugin signing subkey,
+  using the certificate the application jar embeds (sixth slice), so the check is the one the installed application makes.
   The maintainer made that subkey on 2026-12-23 (RSA 4096, signing only, expiring 2028-12-22) and published it on
-  keys.openpgp.org with the release key; its fingerprint is `plugin_subkey` in `scripts/verify-installer.sh`, pinned there
-  once. He signs the plugin zips with it on the signing machine before the installer is built (`make sign-plugin-zips`,
+  keys.openpgp.org with the release key; the release steps pin its fingerprint once, as `plugin_subkey` in
+  `scripts/verify-installer.sh`, and the application as `PluginTrust.PLUGIN_SIGNING_SUBKEY`. He signs the plugin zips with it on the signing machine before the installer is built (`make sign-plugin-zips`,
   release-workflow.md step 5), as he signs the installer; the installer build refuses unsigned zips.
 - The directory of the consent record and of the development trust file is one place for the window, the command line and
   the development binding: the parent of the plugins directory made absolute (`PluginTrust.configurationDirectoryOf`), so a
@@ -156,14 +166,12 @@ host embeds no key and trusts nothing, so a build with this change loads no plug
   alone at the next accept (`PluginZipConsentTest.accept_overACorruptFile_startsAgain`): the entries of the corrupt file counted
   for nothing, so none is lost that was believed.
 
-To follow, each a change of its own (none decided differently):
+Built since, each a change of its own (none decided differently): the checks of `make verify-installer` and the installer
+laying down the `.asc` files (fifth slice, above); the embedded certificate of the real plugin signing subkey (sixth slice):
+the maintainer made the subkey on 2026-12-23 and published it, and signs the zips; no agent touches the key, so the tests read
+the embedded certificate and sign only with throwaway keys.
 
-- the checks of `make verify-installer` (every shipped `.asc` verifies against the embedded key, no development class, no
-  snapshot version) and the installer laying down the `.asc` files;
-- the embedded certificate of the real plugin signing subkey, which is the maintainer's step: making the subkey, publishing its
-  certificate and signing the zips are his, and no agent touches the key. Until it exists the host embeds no key and trusts
-  nothing, so the wiring above is built and tested with throwaway keys only;
-- the allow-list of 2.7, with the 9.0 format.
+Nothing follows: the allow-list of 2.7 was withdrawn on 2026-12-24 (item 5).
 
 Tested in the first slice, with keys made at run time: an untrusted key, a tampered zip, a signature of another zip, a missing,
 empty, corrupt and oversize signature file, an unpinned key, a pin that stands beside another certificate, two signatures of

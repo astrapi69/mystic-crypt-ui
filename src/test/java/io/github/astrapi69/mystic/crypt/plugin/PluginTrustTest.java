@@ -33,6 +33,7 @@ import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -112,7 +113,9 @@ class PluginTrustTest
 			throw new IllegalStateException("broken contribution");
 		}, directory -> PluginTrustSet.of(key)), configurationDirectory);
 
-		assertEquals(List.of(key), trust.keys());
+		List<PluginTrustSet.Key> expected = new ArrayList<>(PluginTrust.EMBEDDED.keys());
+		expected.add(key);
+		assertEquals(expected, trust.keys());
 	}
 
 	@Test

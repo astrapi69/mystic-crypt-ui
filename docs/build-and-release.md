@@ -192,9 +192,12 @@ except the menu designer, each with a detached signature `<zip>.asc` by the plug
 maintainer runs, on the signing machine; `make izpack-installer` and `make izpack-installer-signed`
 build neither, they pack the signed zips as they are, and stop at `check-plugin-zip-signatures` when
 a zip, a signature, or a good signature by that subkey is missing, so a rebuilt zip cannot slip in
-under the signature of another. The subkey's fingerprint is pinned once, as `plugin_subkey` in
-`scripts/verify-installer.sh` (made 2026-12-23, expires 2028-12-22); should it be the all-zero
-placeholder, signing and packing refuse.
+under the signature of another. The release steps pin the subkey's fingerprint once, as
+`plugin_subkey` in `scripts/verify-installer.sh` (made 2026-12-23, expires 2028-12-22); should it
+be the all-zero placeholder, signing and packing refuse. The application pins the same subkey in
+`PluginTrust`, beside the certificate it embeds, and judges the installed zips by that certificate
+alone; `make verify-installer` checks the zips in the installer against the certificate in the
+application jar.
 The installer targets also need the release keystore; see
 [Building the installer](#building-the-installer).
 
