@@ -108,6 +108,20 @@ class HardenedChildCommandTest
 		assertTrue(command.subList(0, main).contains("-Dpicocli.ansi=false"), command.toString());
 	}
 
+	/**
+	 * The parent reads the answer as UTF-8, and a child whose output does not go to a terminal
+	 * writes in the platform's encoding, Cp1252 on a Windows in German or English
+	 */
+	@Test
+	void theChildAnswersInUtf8()
+	{
+		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		int main = command.indexOf(StartMysticCryptApplication.class.getName());
+
+		assertTrue(command.subList(0, main).containsAll(
+			List.of("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")), command.toString());
+	}
+
 	@Test
 	void aGnuPgHomeIsNamedWithItsOwnOption()
 	{

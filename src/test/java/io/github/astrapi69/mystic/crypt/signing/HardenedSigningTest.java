@@ -27,8 +27,10 @@ package io.github.astrapi69.mystic.crypt.signing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -138,6 +140,23 @@ class HardenedSigningTest
 		assertTrue(answer.detail().startsWith("signed: "), answer.toString());
 		assertTrue(OpenPgpSignatures.verifyDetached(file, signature(), publicKeyFile).valid(),
 			"the signature the child wrote is valid for the key");
+	}
+
+	@Test
+	void aFileWhoseNameHasAnUmlautIsSignedAndNamedInTheAnswer() throws IOException
+	{
+		assumeTrue(Charset.forName(System.getProperty("sun.jnu.encoding")).newEncoder()
+			.canEncode('\u00fc'), "this platform's file names can hold an umlaut");
+		Path withUmlaut = Files.writeString(directory.resolve("Pr\u00fcfung.txt"),
+			"what is signed\n", StandardCharsets.UTF_8);
+		SigningRequest request = new SigningRequest(withUmlaut,
+			KeySource.secretKeyFile(secretKeyFile), fingerprint,
+			directory.resolve("Pr\u00fcfung.txt.asc"));
+
+		SigningAnswer answer = HardenedSigning.sign(request, passphrase.toCharArray());
+
+		assertEquals(SigningAnswer.Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertTrue(answer.detail().contains("Pr\u00fcfung.txt.asc"), answer.toString());
 	}
 
 	@Test
