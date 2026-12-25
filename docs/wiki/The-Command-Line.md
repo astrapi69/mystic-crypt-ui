@@ -86,12 +86,14 @@ the library and does not change with its version.
 
 ### Passwords, passphrases and other secrets
 
-Seven commands need a secret: `hash` and `verify` (a password), `checksum --hmac` (a MAC key),
-`encrypt` and `decrypt` (a passphrase), `keystore` (the key store password) and `share split` (the
-secret to split). Each takes it in one of two ways that keep it off the command line.
+Eight commands need a secret: `hash` and `verify` (a password), `checksum --hmac` (a MAC key),
+`encrypt` and `decrypt` (a passphrase), `keystore` (the key store password), `share split` (the
+secret to split) and `sign-openpgp` (the passphrase of the secret key). Each takes it in one of two
+ways that keep it off the command line.
 
 **Asked for in the terminal.** Leave the secret out, and the command asks for it without echoing
-what you type: `password: `, `MAC key: `, `passphrase: `, `key store password: ` or `secret: `.
+what you type: `password: `, `MAC key: `, `passphrase: `, `key store password: `, `secret: ` or
+`key passphrase: `.
 
 ```
 $ mystic-crypt hash
@@ -109,9 +111,9 @@ inside a Java stack trace and ended with 1 on the `--cli` path.
 
 **From standard input, for scripts.** Each of those commands has a `-stdin` option that reads the
 secret from the first line of standard input: `--password-stdin` (`hash`, `verify`, `keystore`),
-`--key-stdin` (`checksum`), `--passphrase-stdin` (`encrypt`, `decrypt`) and `--secret-stdin`
-(`share split`). In bash, read the secret once into a variable and hand it over with `printf`,
-which is built into the shell and therefore never shows up in the process list:
+`--key-stdin` (`checksum`), `--passphrase-stdin` (`encrypt`, `decrypt`, `sign-openpgp`) and
+`--secret-stdin` (`share split`). In bash, read the secret once into a variable and hand it over
+with `printf`, which is built into the shell and therefore never shows up in the process list:
 
 ```
 read -rs -p 'key store password: ' STORE_PASSWORD; echo
