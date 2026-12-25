@@ -24,8 +24,10 @@
  */
 package io.github.astrapi69.mystic.crypt.signing;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -50,12 +52,17 @@ final class HardenedChildCommand
 	private static final Set<String> JVM_OPTION_VARIABLES = Set.of("JAVA_TOOL_OPTIONS",
 		"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH");
 
+	/** The answer is shown in a window, where picocli's colour codes would be part of the text */
+	private static final String WITHOUT_COLOUR_CODES = "-Dpicocli.ansi=false";
+
 	private HardenedChildCommand()
 	{
 	}
 
 	/**
-	 * The child that signs as the request says
+	 * The child that signs as the request says. It answers in UTF-8, which is what
+	 * {@link HardenedSigning} reads; without the two properties an output that is no terminal is
+	 * written in the platform's encoding
 	 *
 	 * @param request
 	 *            what to sign with which key
@@ -71,11 +78,13 @@ final class HardenedChildCommand
 			"-XX:+DisableAttachMechanism", "-XX:-CreateCoredumpOnCrash",
 			"-XX:ErrorFile=" + workDirectory.resolve("hs_err_pid%p.log"),
 			"--enable-native-access=ALL-UNNAMED", "-D" + HardenedCli.HARDENED_PROPERTY + "=true",
-			"-cp", System.getProperty("java.class.path"),
-			StartMysticCryptApplication.class.getName(), MysticCryptUiCli.CLI_ARGUMENT,
-			"sign-openpgp", "--in", request.file().toString(), request.keySource().kind().option(),
-			request.keySource().path().toString(), "--key", request.fingerprint(), "--signature",
-			request.signature().toString(), "--passphrase-stdin");
+			WITHOUT_COLOUR_CODES, "-Dstdout.encoding=" + StandardCharsets.UTF_8,
+			"-Dstderr.encoding=" + StandardCharsets.UTF_8, "-cp",
+			System.getProperty("java.class.path"), StartMysticCryptApplication.class.getName(),
+			MysticCryptUiCli.CLI_ARGUMENT, "sign-openpgp", "--in", request.file().toString(),
+			request.keySource().kind().option(), request.keySource().path().toString(), "--key",
+			request.fingerprint(), "--signature", request.signature().toString(),
+			"--passphrase-stdin");
 		ProcessBuilder builder = new ProcessBuilder(command)
 			.redirectError(workDirectory.resolve(ERROR_OUTPUT).toFile());
 		Map<String, String> environment = builder.environment();
@@ -87,7 +96,8 @@ final class HardenedChildCommand
 
 	/**
 	 * The environment of the child: the given one without the variables a JVM takes options or
-	 * classes from, since an option there could load an agent into the child
+	 * classes from, since an option there could load an agent into the child. Their names are
+	 * compared without regard to case, as Windows finds them
 	 *
 	 * @param parent
 	 *            the environment of this process
@@ -95,8 +105,8 @@ final class HardenedChildCommand
 	 */
 	static Map<String, String> childEnvironment(final Map<String, String> parent)
 	{
-		return parent.entrySet().stream()
-			.filter(variable -> !JVM_OPTION_VARIABLES.contains(variable.getKey()))
+		return parent.entrySet().stream().filter(
+			variable -> !JVM_OPTION_VARIABLES.contains(variable.getKey().toUpperCase(Locale.ROOT)))
 			.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 }
