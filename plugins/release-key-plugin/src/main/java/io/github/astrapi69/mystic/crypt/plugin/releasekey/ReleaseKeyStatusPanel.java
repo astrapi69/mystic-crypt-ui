@@ -26,14 +26,10 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.event.ActionListener;
-import java.io.File;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
-import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -131,15 +127,16 @@ public class ReleaseKeyStatusPanel extends JPanel
 			ToolForm.INTRO_ROW);
 		add(new JLabel(ReleaseKeyMessages.getString("releasekey.label.home", "GnuPG home:")));
 		add(txtGnuPgHome, ToolForm.FIELD + ", split 2");
-		add(button("btnBrowse", "...", event -> onBrowse(),
+		add(ReleaseKeyForms.button("btnBrowse", "...",
+			event -> ReleaseKeyForms.chooseGnuPgHome(this, txtGnuPgHome),
 			ReleaseKeyMessages.getString("releasekey.tooltip.browse", "choose the GnuPG home")));
 		add(new JLabel(
 			ReleaseKeyMessages.getString("releasekey.label.release.key", "Release key:")));
 		add(txtReleaseKey, ToolForm.FIELD);
-		add(ToolForm.buttons(
-			button("btnRead", ReleaseKeyMessages.getString("releasekey.button.read", "Read"),
-				event -> onRead(), ReleaseKeyMessages.getString("releasekey.tooltip.read",
-					"reads the GnuPG home above again"))),
+		add(ToolForm.buttons(ReleaseKeyForms.button("btnRead",
+			ReleaseKeyMessages.getString("releasekey.button.read", "Read"), event -> onRead(),
+			ReleaseKeyMessages.getString("releasekey.tooltip.read",
+				"reads the GnuPG home above again"))),
 			ToolForm.BUTTON_ROW);
 		JScrollPane tableScrollPane = new JScrollPane(tblKeys);
 		tableScrollPane.setPreferredSize(PREFERRED_TABLE_SIZE);
@@ -147,23 +144,6 @@ public class ReleaseKeyStatusPanel extends JPanel
 			.setMinimumSize(new Dimension(ToolForm.MINIMUM_FIELD_WIDTH, MINIMUM_TABLE_HEIGHT));
 		add(tableScrollPane, ToolForm.GROWING);
 		add(lblResult, ToolForm.RESULT_LINE);
-	}
-
-	private void onBrowse()
-	{
-		JFileChooser chooser = new JFileChooser(
-			ReleaseKeySettingsContribution.homeOf(modelObject.getGnuPgHomePath()).toFile());
-		chooser
-			.setDialogTitle(ReleaseKeyMessages.getString("releasekey.chooser.title", "GnuPG home"));
-		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		// ~/.gnupg is a hidden directory, and a chooser that hides it cannot choose it
-		chooser.setFileHidingEnabled(false);
-		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			File chosen = chooser.getSelectedFile();
-			modelObject.setGnuPgHomePath(chosen.getAbsolutePath());
-			txtGnuPgHome.setText(modelObject.getGnuPgHomePath());
-		}
 	}
 
 	private void onRead()
@@ -178,15 +158,5 @@ public class ReleaseKeyStatusPanel extends JPanel
 			keyModel.addRow(row.toArray());
 		}
 		lblResult.setText(report.message());
-	}
-
-	private static JButton button(final String name, final String text,
-		final ActionListener listener, final String tooltip)
-	{
-		JButton button = new JButton(text);
-		button.setName(name);
-		button.addActionListener(listener);
-		button.setToolTipText(tooltip);
-		return button;
 	}
 }

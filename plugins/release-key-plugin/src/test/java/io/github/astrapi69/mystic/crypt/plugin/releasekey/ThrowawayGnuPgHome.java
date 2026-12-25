@@ -131,6 +131,33 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		throw new IOException("gpg names no keygrip for " + fingerprint);
 	}
 
+	/**
+	 * The passphrase every protected key of this home has
+	 *
+	 * @return a fresh array, so that a caller may overwrite it
+	 */
+	char[] passphrase()
+	{
+		return passphrase.toCharArray();
+	}
+
+	/**
+	 * Lets gpg write an armored detached signature, the way the tests' stand-ins for the signing
+	 * process sign
+	 */
+	void detachSign(final String fingerprint, final Path file, final Path signature)
+		throws IOException
+	{
+		gpg(passphrase, "--armor", "--local-user", fingerprint + "!", "--output",
+			signature.toString(), "--detach-sign", file.toString());
+	}
+
+	/** Lets gpg check a detached signature, and fails with gpg's answer when it refuses it */
+	void verify(final Path signature, final Path file) throws IOException
+	{
+		run(null, "--verify", signature.toString(), file.toString());
+	}
+
 	/** The public part of the key with the given fingerprint, as gpg exports it */
 	byte[] exportPublicKey(final String fingerprint) throws IOException
 	{

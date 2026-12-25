@@ -44,9 +44,10 @@ import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
- * only read: the status of a GnuPG home, and what an offline medium holds. The plugin keeps the
- * default of {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is
- * where the primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
+ * file with a key of a GnuPG home (#1447). The plugin keeps the default of
+ * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
+ * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -73,7 +74,12 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		offlineMedia.addActionListener(event -> open(
 			ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
 			OfflineMediaPanel::new));
-		return List.of(status, offlineMedia);
+		JMenuItem signFile = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.sign", "Sign a file..."));
+		signFile.addActionListener(
+			event -> open(ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
+				SignFilePanel::new));
+		return List.of(status, offlineMedia, signFile);
 	}
 
 	@Override
