@@ -102,7 +102,8 @@ one-line descriptions cannot say:
 Mutation testing has no Make target and never runs locally: `mutation.yml` runs it in CI
 (`gh workflow run mutation.yml --ref <branch>`). Its scope is configured in
 `gradle/mutation-testing.gradle` and is deliberately limited to headless logic classes (menu,
-lock, vault, KeePass converters, settings), never the Swing UI.
+lock, vault, KeePass converters, settings, the hardened child's report and start command), never the
+Swing UI.
 
 Test configuration worth knowing (from `gradle/testing.gradle` and `build.gradle`):
 

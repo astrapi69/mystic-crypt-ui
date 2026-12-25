@@ -467,8 +467,12 @@ targetClasses = [
         "io.github.astrapi69.mystic.crypt.vault.*",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverter",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter",
+        "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings",
-        "io.github.astrapi69.mystic.crypt.settings.PluginSettings"
+        "io.github.astrapi69.mystic.crypt.settings.PluginSettings",
+        "io.github.astrapi69.mystic.crypt.hardened.Hardening",
+        "io.github.astrapi69.mystic.crypt.hardened.ProcessHardening",
+        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand"
 ]
 // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests
 targetTests = [
@@ -477,8 +481,13 @@ targetTests = [
         "io.github.astrapi69.mystic.crypt.vault.*",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassEntryConverterTest",
         "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverterTest",
+        "io.github.astrapi69.mystic.crypt.keepass.KeePassExportFieldCollisionsTest",
+        "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNamesTest",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettingsTest",
-        "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest"
+        "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest",
+        "io.github.astrapi69.mystic.crypt.hardened.HardeningTest",
+        "io.github.astrapi69.mystic.crypt.hardened.ProcessHardeningTest",
+        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest"
 ]
 threads = 4
 outputFormats = ["HTML", "XML"]
@@ -498,6 +507,11 @@ The reasons, all recorded in that file:
   now because their tests depend on a security provider and on fixtures another test class
   prepares, so they pass in a full suite run but not in PIT's own forked JVM. That is a
   real coupling in those tests, which PIT simply made visible.
+* Of the hardened child that signs with OpenPGP (#1447), the report it gives, the detection of
+  agent options and the command that starts it are measured. `HardenedSigning` is out because
+  each of its tests starts a real JVM, and `LinuxProcessCalls` because it runs only inside that
+  JVM, where PIT cannot mutate; the mutants of `ProcessHardening.applyToThisProcess` show as not
+  covered for the same reason. Their tests drive the real child.
 * One surviving mutant in `MenuLayoutSupport.harvestActions` is documented as equivalent:
   turning `index < menuBar.getMenuCount()` into `<=` makes `getMenu(count)` return null,
   which the null guard below already handles.
@@ -566,7 +580,8 @@ stack frame of a failure.
 
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
 pull requests against `master`, `develop` or a hotfix branch **only** when paths under
-`src/main/java/.../menu|lock|vault|keepass|settings`, the matching test paths,
+`src/main/java/.../menu|lock|vault|keepass|settings|hardened`, `HardenedChildCommand` in
+`.../signing`, the matching test paths,
 `gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
 workflow, no display needed because the UI is out of scope.
 
