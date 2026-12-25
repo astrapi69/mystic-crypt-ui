@@ -3,6 +3,32 @@
 # mutation-ratchet (https://github.com/astrapi69/mutation-ratchet) fails when the detected mutants of a run
 # are not these lines. Do not edit by hand. Rewrite with:
 # mutation-ratchet.py update <mutations.xml> <this file>
+# io.github.astrapi69.mystic.crypt.hardened.Hardening
+io.github.astrapi69.mystic.crypt.hardened.Hardening | lambda$toReportLine$0 | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/hardened/Hardening::lambda$toReportLine$0
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::missingProtection
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::missingProtection
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::missingProtection
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::missingProtection
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::missingProtection
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | missingProtection | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | parse | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/Hardening::parse
+io.github.astrapi69.mystic.crypt.hardened.Hardening | parse | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | parse | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | toReportLine | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/hardened/Hardening::toReportLine
+io.github.astrapi69.mystic.crypt.hardened.Hardening | warnings | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/hardened/Hardening::warnings
+io.github.astrapi69.mystic.crypt.hardened.Hardening | warnings | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/hardened/Hardening::warnings
+io.github.astrapi69.mystic.crypt.hardened.Hardening | warnings | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.Hardening | warnings | NegateConditionalsMutator | negated conditional
+# io.github.astrapi69.mystic.crypt.hardened.ProcessHardening
+io.github.astrapi69.mystic.crypt.hardened.ProcessHardening | agentOptions | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/hardened/ProcessHardening::agentOptions
+io.github.astrapi69.mystic.crypt.hardened.ProcessHardening | lambda$agentOptions$0 | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/hardened/ProcessHardening::lambda$agentOptions$0
+io.github.astrapi69.mystic.crypt.hardened.ProcessHardening | lambda$agentOptions$0 | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/hardened/ProcessHardening::lambda$agentOptions$0
 # io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames
 io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/keepass/EntryFieldNames::problemOf
 io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames | problemOf | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/keepass/EntryFieldNames::problemOf
@@ -274,6 +300,14 @@ io.github.astrapi69.mystic.crypt.settings.PluginSettings | reset | BooleanFalseR
 io.github.astrapi69.mystic.crypt.settings.PluginSettings | reset | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/settings/PluginSettings::reset
 io.github.astrapi69.mystic.crypt.settings.PluginSettings | save | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.settings.PluginSettings | save | VoidMethodCallMutator | removed call to java/util/Properties::store
+# io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | childEnvironment | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::childEnvironment
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | forSigning | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::forSigning
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | lambda$childEnvironment$0 | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::lambda$childEnvironment$0
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | lambda$childEnvironment$0 | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | withChildEnvironment | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::withChildEnvironment
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | withChildEnvironment | VoidMethodCallMutator | removed call to java/util/Map::clear
+io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | withChildEnvironment | VoidMethodCallMutator | removed call to java/util/Map::putAll
 # io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach
