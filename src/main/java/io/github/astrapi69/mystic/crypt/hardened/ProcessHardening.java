@@ -24,14 +24,24 @@
  */
 package io.github.astrapi69.mystic.crypt.hardened;
 
+import java.lang.management.ManagementFactory;
 import java.util.List;
+import java.util.Locale;
+
+import com.sun.management.HotSpotDiagnosticMXBean;
 
 /**
  * Hardens the running process before it holds a passphrase, and measures what it achieved
- * (mystic-crypt-ui#1447)
+ * (mystic-crypt-ui#1447): the two JVM switches and the absence of an agent are read from the JVM,
+ * and on Linux the process sets its core file size to zero and makes itself not dumpable, both read
+ * back from the kernel, and tries to lock its memory
  */
 public final class ProcessHardening
 {
+
+	/** The beginnings of the JVM options that load an agent */
+	private static final List<String> AGENT_OPTIONS = List.of("-javaagent:", "-agentlib:",
+		"-agentpath:", "-Xrun");
 
 	private ProcessHardening()
 	{
@@ -44,7 +54,21 @@ public final class ProcessHardening
 	 */
 	public static Hardening applyToThisProcess()
 	{
-		throw new UnsupportedOperationException("not built yet (#1447)");
+		boolean attachMechanismDisabled = vmOptionIs("DisableAttachMechanism", "true");
+		boolean noAgentLoaded = agentOptions(
+			ManagementFactory.getRuntimeMXBean().getInputArguments()).isEmpty();
+		boolean crashDumpDisabled = vmOptionIs("CreateCoredumpOnCrash", "false");
+		if (!isLinux())
+		{
+			return new Hardening(attachMechanismDisabled, noAgentLoaded, crashDumpDisabled, false,
+				false, false, false, 0);
+		}
+		LinuxProcessCalls calls = new LinuxProcessCalls();
+		boolean coreLimitZero = calls.setCoreFileSizeToZero();
+		boolean notDumpable = calls.makeNotDumpable();
+		int memoryLockErrno = calls.lockAllMemory();
+		return new Hardening(attachMechanismDisabled, noAgentLoaded, crashDumpDisabled, true,
+			coreLimitZero, notDumpable, memoryLockErrno == 0, memoryLockErrno);
 	}
 
 	/**
@@ -56,6 +80,23 @@ public final class ProcessHardening
 	 */
 	static List<String> agentOptions(final List<String> inputArguments)
 	{
-		throw new UnsupportedOperationException("not built yet (#1447)");
+		return inputArguments.stream()
+			.filter(argument -> AGENT_OPTIONS.stream().anyMatch(argument::startsWith)).toList();
+	}
+
+	/**
+	 * Whether a HotSpot option has the given value; a JVM without the diagnostic bean reads as not
+	 * having it, so a protection that cannot be read counts as missing
+	 */
+	private static boolean vmOptionIs(final String name, final String value)
+	{
+		HotSpotDiagnosticMXBean diagnostics = ManagementFactory
+			.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+		return diagnostics != null && value.equals(diagnostics.getVMOption(name).getValue());
+	}
+
+	private static boolean isLinux()
+	{
+		return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux");
 	}
 }

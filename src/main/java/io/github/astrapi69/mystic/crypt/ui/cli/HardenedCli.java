@@ -24,10 +24,19 @@
  */
 package io.github.astrapi69.mystic.crypt.ui.cli;
 
+import java.util.List;
+import java.util.Optional;
+
+import io.github.astrapi69.mystic.crypt.hardened.Hardening;
+import io.github.astrapi69.mystic.crypt.hardened.ProcessHardening;
 import picocli.CommandLine;
 
 /**
- * The command line of the hardened child (mystic-crypt-ui#1447)
+ * The command line of the hardened child (mystic-crypt-ui#1447): it hardens the process first,
+ * writes what it measured as the first line of standard output, and refuses with
+ * {@value #NOT_HARDENED_EXIT_CODE} before it reads anything when a required protection is missing.
+ * Otherwise it runs the library's commands only, without loading a plugin, since a plugin is code
+ * that would run next to the passphrase
  */
 public final class HardenedCli
 {
@@ -49,19 +58,30 @@ public final class HardenedCli
 	 */
 	public static boolean isRequested()
 	{
-		throw new UnsupportedOperationException("not built yet (#1447)");
+		return Boolean.getBoolean(HARDENED_PROPERTY);
 	}
 
 	/**
-	 * Hardens this process, reports it and runs the command
+	 * Hardens this process, reports it and runs the command when every required protection holds
 	 *
 	 * @param args
 	 *            the command and its options
-	 * @return the exit code
+	 * @return the command's exit code, or {@value #NOT_HARDENED_EXIT_CODE} when a required
+	 *         protection is missing
 	 */
 	public static int execute(final String... args)
 	{
-		throw new UnsupportedOperationException("not built yet (#1447)");
+		Hardening hardening = ProcessHardening.applyToThisProcess();
+		System.out.println(hardening.toReportLine());
+		System.out.flush();
+		Optional<String> missing = hardening.missingProtection();
+		if (missing.isPresent())
+		{
+			System.err.println(
+				"error: " + missing.get() + "; nothing was signed and no passphrase was read");
+			return NOT_HARDENED_EXIT_CODE;
+		}
+		return run(MysticCryptUiCli.newCommandLine(List.of()), args);
 	}
 
 	/**
@@ -76,6 +96,16 @@ public final class HardenedCli
 	 */
 	static int run(final CommandLine commandLine, final String... args)
 	{
-		throw new UnsupportedOperationException("not built yet (#1447)");
+		try
+		{
+			return commandLine.execute(args);
+		}
+		catch (OutOfMemoryError outOfMemory)
+		{
+			System.err.println("error: the hardened child ran out of memory ("
+				+ outOfMemory.getMessage()
+				+ "); a key protected with Argon2 needs as much memory as its protection names");
+			return CommandLine.ExitCode.USAGE;
+		}
 	}
 }
