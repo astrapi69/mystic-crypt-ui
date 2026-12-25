@@ -190,6 +190,43 @@ JDK_JAVA_OPTIONS='-Dmystic.crypt.ui.plugins.dir=/path/to/plugins' mystic-crypt -
 Without an installation, the long form (see "Without an installation" above) takes the property directly:
 `java -Dmystic.crypt.ui.plugins.dir=/path/to/plugins -jar mystic-crypt-ui.jar --cli --help`.
 
+### The hardened mode
+
+For signing with OpenPGP the command line has a hardened mode, a process of its own that takes the
+passphrase only from standard input or a prompt and refuses to work while another process could
+look into its JVM (#1447). The system property `mystic.crypt.ui.cli.hardened=true` turns it on:
+
+```
+java -XX:+DisableAttachMechanism -XX:-CreateCoredumpOnCrash --enable-native-access=ALL-UNNAMED \
+  -Dmystic.crypt.ui.cli.hardened=true -jar mystic-crypt-ui.jar --cli sign-openpgp \
+  --in notes.txt --secret-key key-secret.asc --key <fingerprint> --passphrase-stdin
+```
+
+Before it reads anything, the hardened mode checks that the JVM runs with
+`-XX:+DisableAttachMechanism` and `-XX:-CreateCoredumpOnCrash` and that no agent is loaded
+(`-javaagent:`, `-agentlib:`, `-agentpath:`, `-Xrun`). On Linux it also sets its core file size
+limit to zero and makes itself not dumpable, reads both back from the kernel, and tries to lock
+its memory, so that it is not swapped out. The first line of standard output says what it
+measured:
+
+```
+hardening: attach-disabled=true no-agent=true crash-dump-disabled=true linux=true core-limit-zero=true not-dumpable=true memory-locked=false memory-lock-errno=12
+```
+
+When a required protection is missing, it names it in an `error:` line on standard error and ends
+with exit code 3 without reading the passphrase. Required everywhere are the two switches and no
+agent, on Linux also the core file size of zero and a process that is not dumpable. Locking the
+memory is best effort: it needs a limit for locked memory that holds the whole JVM, or the
+capability `CAP_IPC_LOCK`, and without them the line says `memory-locked=false` with the error
+number. On Windows and macOS only the switches and the agent check apply, and the line says
+`linux=false`. Otherwise the exit codes are those of the command, and a process that runs out of
+memory ends with 2 and an `error:` line: a key protected with Argon2 needs as much memory as its
+protection names.
+
+In this mode the command line loads no plugin, since a plugin is code that would run next to the
+passphrase. Start it without the environment variables `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`,
+`JDK_JAVA_OPTIONS` and `CLASSPATH`, from which a JVM takes further options and classes.
+
 ## 2. Where the commands come from
 
 **Every command on the command line comes from the mystic-crypt library.** Password hashing, key

@@ -116,7 +116,9 @@ public final class MysticCryptUiCli
 	}
 
 	/**
-	 * Runs a command and returns its exit code
+	 * Runs a command and returns its exit code. Started as the hardened child
+	 * ({@value HardenedCli#HARDENED_PROPERTY}), it runs the library's commands only, after
+	 * {@link HardenedCli} has hardened the process (mystic-crypt-ui#1447)
 	 *
 	 * @param args
 	 *            the command and its options, without the {@value #CLI_ARGUMENT} switch
@@ -126,6 +128,10 @@ public final class MysticCryptUiCli
 	{
 		SecurityProviderSupport.ensureBouncyCastle();
 		configureCliLogging();
+		if (HardenedCli.isRequested())
+		{
+			return HardenedCli.execute(args);
+		}
 		Path pluginsDirectory = pluginsDirectory();
 		if (!Files.exists(pluginsDirectory))
 		{
