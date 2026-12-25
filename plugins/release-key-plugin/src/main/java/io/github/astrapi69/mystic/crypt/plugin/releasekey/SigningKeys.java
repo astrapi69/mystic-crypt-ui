@@ -24,14 +24,10 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
-import io.github.astrapi69.mystic.crypt.gnupg.SecretPart;
-import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * The keys of a GnuPG home a file can be signed with, and the line that says what was read
@@ -62,31 +58,7 @@ public record SigningKeys(List<SigningKey> keys, String message) {
 	 */
 	static SigningKeys in(final Path home)
 	{
-		String shownHome = PrintableText.neutralize(home.toString());
-		List<SigningKey> keys;
-		try
-		{
-			keys = of(GnuPgHome.read(home));
-		}
-		catch (IOException exception)
-		{
-			return new SigningKeys(List.of(),
-				String.format(
-					ReleaseKeyMessages.getString("releasekey.result.unreadable",
-						"Could not read the GnuPG home %s: %s"),
-					shownHome, FileSigning.reasonOf(exception)));
-		}
-		if (keys.isEmpty())
-		{
-			return new SigningKeys(keys,
-				String.format(
-					ReleaseKeyMessages.getString("releasekey.sign.keys.none",
-						"No key in %s is marked for signing and has its secret part there"),
-					shownHome));
-		}
-		return new SigningKeys(keys, String.format(
-			ReleaseKeyMessages.getString("releasekey.sign.keys.found", "%d signing key(s) in %s"),
-			keys.size(), shownHome));
+		return new SigningKeys(List.of(), "");
 	}
 
 	/**
@@ -100,10 +72,6 @@ public record SigningKeys(List<SigningKey> keys, String message) {
 	 */
 	static List<SigningKey> of(final List<KeyRingState> rings)
 	{
-		return rings.stream()
-			.flatMap(ring -> ring.keys().stream()
-				.filter(key -> key.usage().contains(SIGNS) && key.secret() != SecretPart.OFFLINE)
-				.map(key -> SigningKey.of(ring, key)))
-			.toList();
+		return List.of();
 	}
 }

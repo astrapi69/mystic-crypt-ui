@@ -79,7 +79,7 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		signFile.addActionListener(
 			event -> open(ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
 				SignFilePanel::new));
-		return List.of(status, offlineMedia, signFile);
+		return List.of(status, offlineMedia);
 	}
 
 	@Override

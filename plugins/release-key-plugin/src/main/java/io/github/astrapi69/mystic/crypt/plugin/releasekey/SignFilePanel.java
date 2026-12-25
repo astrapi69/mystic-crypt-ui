@@ -31,7 +31,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -285,35 +284,7 @@ public class SignFilePanel extends JPanel
 
 	private void onSign()
 	{
-		SigningRequest request;
-		try
-		{
-			request = FileSigning.requestFor(modelObject.getFile(), modelObject.getGnuPgHomePath(),
-				modelObject.getChosenKey());
-		}
-		catch (IllegalArgumentException refusal)
-		{
-			show(SigningReport.notSigned(refusal.getMessage()));
-			return;
-		}
-		if (FileSigning.replacesASignature(request)
-			&& !questions.mayReplace(this, request.signature()))
-		{
-			show(SigningReport.notSigned(ReleaseKeyMessages.getString("releasekey.sign.kept",
-				"the signature that was there is kept")));
-			return;
-		}
-		Optional<char[]> passphrase = questions.passphrase(this, request);
-		if (passphrase.isEmpty())
-		{
-			show(SigningReport.notSigned(ReleaseKeyMessages.getString("releasekey.sign.cancelled",
-				"no passphrase was given")));
-			return;
-		}
-		btnSign.setEnabled(false);
-		show(new SigningReport(false, ReleaseKeyMessages.getString("releasekey.sign.running",
-			"Signing, this takes a few seconds"), ""));
-		new SigningWorker(request, passphrase.get()).execute();
+		// nothing yet
 	}
 
 	private void showFailure(final Throwable failure)

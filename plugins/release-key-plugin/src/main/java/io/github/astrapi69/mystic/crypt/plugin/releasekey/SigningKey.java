@@ -30,7 +30,6 @@ import java.time.ZoneOffset;
 
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyState;
-import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * A key of a GnuPG home that can be chosen for signing, a primary key or a subkey
@@ -75,12 +74,7 @@ public record SigningKey(String fingerprint, boolean primary, String algorithm, 
 	 */
 	String label(final LocalDate today)
 	{
-		String kind = primary
-			? ReleaseKeyMessages.getString("releasekey.sign.key.primary", "primary key")
-			: ReleaseKeyMessages.getString("releasekey.sign.key.subkey", "subkey");
-		String line = KeyRows.grouped(fingerprint) + ", " + algorithm + " " + kind + ", "
-			+ expiry(today);
-		return userId.isEmpty() ? line : line + ", " + PrintableText.neutralize(userId);
+		return "";
 	}
 
 	private String expiry(final LocalDate today)

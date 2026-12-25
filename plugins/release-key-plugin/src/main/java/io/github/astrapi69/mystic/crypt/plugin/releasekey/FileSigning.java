@@ -26,19 +26,16 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
 import io.github.astrapi69.mystic.crypt.signing.KeySource;
 import io.github.astrapi69.mystic.crypt.signing.SigningAnswer;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
@@ -97,27 +94,8 @@ final class FileSigning
 	static SigningRequest requestFor(final String file, final String gnuPgHomePath,
 		final SigningKey key)
 	{
-		if (file == null || file.isBlank())
-		{
-			throw new IllegalArgumentException(ReleaseKeyMessages
-				.getString("releasekey.sign.refusal.file", "choose the file to sign"));
-		}
-		Path toSign = Path.of(file.trim()).toAbsolutePath();
-		if (!Files.isRegularFile(toSign))
-		{
-			throw new IllegalArgumentException(
-				String.format(ReleaseKeyMessages.getString("releasekey.sign.refusal.not.a.file",
-					"%s is not a file"), PrintableText.neutralize(toSign.toString())));
-		}
-		if (key == null)
-		{
-			throw new IllegalArgumentException(ReleaseKeyMessages
-				.getString("releasekey.sign.refusal.key", "choose the key that signs"));
-		}
-		return new SigningRequest(toSign,
-			KeySource
-				.gnupgHome(ReleaseKeySettingsContribution.homeOf(gnuPgHomePath).toAbsolutePath()),
-			key.fingerprint(), Path.of(signatureNameOf(toSign.toString())));
+		return new SigningRequest(Path.of(file), KeySource.gnupgHome(Path.of(gnuPgHomePath)), "",
+			Path.of(file));
 	}
 
 	/**
@@ -129,7 +107,7 @@ final class FileSigning
 	 */
 	static String signatureNameOf(final String file)
 	{
-		return file.trim() + SIGNATURE_EXTENSION;
+		return "";
 	}
 
 	/**
@@ -142,7 +120,7 @@ final class FileSigning
 	 */
 	static boolean replacesASignature(final SigningRequest request)
 	{
-		return Files.exists(request.signature(), LinkOption.NOFOLLOW_LINKS);
+		return false;
 	}
 
 	/**
@@ -154,9 +132,7 @@ final class FileSigning
 	 */
 	static String reasonOf(final Throwable failure)
 	{
-		return printable(failure.getMessage() == null
-			? failure.getClass().getSimpleName()
-			: failure.getMessage());
+		return "";
 	}
 
 	/**
@@ -175,21 +151,8 @@ final class FileSigning
 	static SigningReport sign(final SigningRequest request, final char[] passphrase,
 		final Signer signer) throws IOException
 	{
-		SigningAnswer answer = signer.sign(request, passphrase);
-		if (answer.outcome() == Outcome.NOT_HARDENED)
-		{
-			return SigningReport.notSigned(
-				String.format(ReleaseKeyMessages.getString("releasekey.sign.not.hardened",
-					"The signing process is not protected as it has to be, so it was not given the "
-						+ "passphrase: %s"),
-					printable(answer.detail())));
-		}
-		List<String> notes = answer.hardening().map(Hardening::warnings).orElse(List.of());
-		if (answer.outcome() != Outcome.SIGNED)
-		{
-			return SigningReport.notSigned(withNotes(printable(answer.detail()), notes));
-		}
-		return checkedReport(request, notes);
+		signer.sign(request, passphrase);
+		return SigningReport.notSigned("");
 	}
 
 	/**
