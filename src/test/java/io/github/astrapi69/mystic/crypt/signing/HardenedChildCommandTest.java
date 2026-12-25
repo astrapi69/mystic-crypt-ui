@@ -95,6 +95,19 @@ class HardenedChildCommandTest
 			command.subList(main + 1, command.size()));
 	}
 
+	/**
+	 * What the child answers is shown in a window: on Windows picocli takes the environment for a
+	 * terminal with colours although the output goes to a file, and the codes ended up in the text
+	 */
+	@Test
+	void theChildAnswersWithoutColourCodes()
+	{
+		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		int main = command.indexOf(StartMysticCryptApplication.class.getName());
+
+		assertTrue(command.subList(0, main).contains("-Dpicocli.ansi=false"), command.toString());
+	}
+
 	@Test
 	void aGnuPgHomeIsNamedWithItsOwnOption()
 	{
@@ -128,6 +141,20 @@ class HardenedChildCommandTest
 
 		assertEquals(Map.of("PATH", "/usr/bin", "LANG", "C.UTF-8"),
 			HardenedChildCommand.childEnvironment(parent));
+	}
+
+	/**
+	 * Windows finds a variable whatever the case of its name, so a JVM there takes options from
+	 * {@code Java_Tool_Options} too
+	 */
+	@Test
+	void theVariablesAreRecognizedWhateverTheCaseOfTheirNames()
+	{
+		Map<String, String> parent = Map.of("Path", "C:\\Windows", "Java_Tool_Options",
+			"-javaagent:agent.jar", "_java_options", "-Xmx1g", "jdk_java_options",
+			"-javaagent:other.jar", "ClassPath", "extra.jar");
+
+		assertEquals(Map.of("Path", "C:\\Windows"), HardenedChildCommand.childEnvironment(parent));
 	}
 
 	@Test

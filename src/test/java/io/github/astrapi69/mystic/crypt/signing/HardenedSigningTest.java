@@ -85,7 +85,10 @@ class HardenedSigningTest
 
 	private Path publicKeyFile;
 
+	/** The fingerprint of the subkey, the only key of the throwaway that is marked for signing */
 	private String fingerprint;
+
+	private String primaryKeyFingerprint;
 
 	@BeforeEach
 	void writeAFileAndAThrowawayKey() throws IOException, PGPException
@@ -97,7 +100,8 @@ class HardenedSigningTest
 			key.toAsciiArmoredString(), StandardCharsets.US_ASCII);
 		publicKeyFile = Files.writeString(directory.resolve("key-public.asc"),
 			key.toCertificate().toAsciiArmoredString(), StandardCharsets.US_ASCII);
-		fingerprint = fingerprintOf(key);
+		fingerprint = hexOf(key.getSigningKeys().getFirst().getKeyIdentifier().getFingerprint());
+		primaryKeyFingerprint = hexOf(key.getFingerprint());
 	}
 
 	private OpenPGPKey protectedKey(final String userId) throws PGPException
@@ -110,15 +114,14 @@ class HardenedSigningTest
 			.addUserId(userId).build(passphrase.toCharArray());
 	}
 
-	private static String fingerprintOf(final OpenPGPKey key)
+	private static String hexOf(final byte[] keyFingerprint)
 	{
-		return HexFormat.of().withUpperCase().formatHex(key.getFingerprint());
+		return HexFormat.of().withUpperCase().formatHex(keyFingerprint);
 	}
 
 	private SigningRequest request()
 	{
-		return new SigningRequest(file, KeySource.secretKeyFile(secretKeyFile), fingerprint,
-			signature());
+		return requestWithKey(fingerprint);
 	}
 
 	private Path signature()
@@ -142,27 +145,39 @@ class HardenedSigningTest
 	{
 		Files.writeString(secretKeyFile, protectedWithArgon2(secretKeyFile).toAsciiArmoredString(),
 			StandardCharsets.US_ASCII);
+		assertEquals(S2K.ARGON_2, signingKeyOf(secretKeyRingOf(secretKeyFile)).getS2K().getType(),
+			"the key that signs is the one protected with Argon2");
 
 		SigningAnswer answer = HardenedSigning.sign(request(), passphrase.toCharArray());
 
 		assertEquals(SigningAnswer.Outcome.SIGNED, answer.outcome(), answer.toString());
 	}
 
-	/** The key of the file with its primary key, which signs here, protected with Argon2 */
+	/** The key of the file with its signing subkey protected with Argon2 */
 	private OpenPGPKey protectedWithArgon2(final Path keyFile) throws IOException, PGPException
 	{
-		PGPSecretKeyRing secretKeys = new BcOpenPGPApi().readKeyOrCertificate()
-			.parseKey(Files.readString(keyFile, StandardCharsets.US_ASCII)).getPGPSecretKeyRing();
-		PGPSecretKey primaryKey = secretKeys.getSecretKey();
-		PGPSecretKey withArgon2 = PGPSecretKey.copyWithNewPassword(primaryKey,
+		PGPSecretKeyRing secretKeys = secretKeyRingOf(keyFile);
+		PGPSecretKey signingKey = signingKeyOf(secretKeys);
+		PGPSecretKey withArgon2 = PGPSecretKey.copyWithNewPassword(signingKey,
 			new BcPBESecretKeyDecryptorBuilder(new BcPGPDigestCalculatorProvider())
 				.build(passphrase.toCharArray()),
 			new BcAEADSecretKeyEncryptorBuilder(AEADAlgorithmTags.OCB,
 				SymmetricKeyAlgorithmTags.AES_256,
 				new S2K.Argon2Params(1, 4, KIBIBYTES_OF_256_MEBIBYTES_AS_POWER_OF_TWO,
 					new SecureRandom())).build(passphrase.toCharArray(),
-						primaryKey.getPublicKey().getPublicKeyPacket()));
+						signingKey.getPublicKey().getPublicKeyPacket()));
 		return new OpenPGPKey(PGPSecretKeyRing.insertSecretKey(secretKeys, withArgon2));
+	}
+
+	private static PGPSecretKeyRing secretKeyRingOf(final Path keyFile) throws IOException
+	{
+		return new BcOpenPGPApi().readKeyOrCertificate()
+			.parseKey(Files.readString(keyFile, StandardCharsets.US_ASCII)).getPGPSecretKeyRing();
+	}
+
+	private PGPSecretKey signingKeyOf(final PGPSecretKeyRing secretKeys)
+	{
+		return secretKeys.getSecretKey(HexFormat.of().parseHex(fingerprint));
 	}
 
 	@Test
@@ -180,8 +195,9 @@ class HardenedSigningTest
 	{
 		char[] given = passphrase.toCharArray();
 
-		HardenedSigning.sign(request(), given);
+		SigningAnswer answer = HardenedSigning.sign(request(), given);
 
+		assertEquals(SigningAnswer.Outcome.SIGNED, answer.outcome(), answer.toString());
 		assertTrue(zeroFilled(given), "the passphrase was overwritten with zeros");
 	}
 
@@ -219,9 +235,11 @@ class HardenedSigningTest
 	 *            the passphrase given, made from the key's one
 	 * @param expected
 	 *            the outcome
+	 * @param reason
+	 *            what the answer says, so a case is not passed by another reason than its own
 	 */
 	record NotSigned(String name, Function<HardenedSigningTest, SigningRequest> request,
-		Function<String, String> passphrase, SigningAnswer.Outcome expected) {
+		Function<String, String> passphrase, SigningAnswer.Outcome expected, String reason) {
 		@Override
 		public String toString()
 		{
@@ -233,22 +251,33 @@ class HardenedSigningTest
 	{
 		return Stream.of(
 			new NotSigned("a wrong passphrase is refused", HardenedSigningTest::request,
-				right -> TestPasswords.throwaway(), SigningAnswer.Outcome.REFUSED),
+				right -> TestPasswords.throwaway(), SigningAnswer.Outcome.REFUSED,
+				"the passphrase does not open the secret key"),
 			new NotSigned("an empty passphrase is refused", HardenedSigningTest::request,
-				right -> "", SigningAnswer.Outcome.REFUSED),
+				right -> "", SigningAnswer.Outcome.REFUSED,
+				"the passphrase does not open the secret key"),
 			new NotSigned("a fingerprint the key file does not hold is refused",
-				test -> new SigningRequest(test.file, KeySource.secretKeyFile(test.secretKeyFile),
-					"0123456789ABCDEF0123456789ABCDEF01234567", test.signature()),
-				right -> right, SigningAnswer.Outcome.REFUSED),
+				test -> test.requestWithKey("0123456789ABCDEF0123456789ABCDEF01234567"),
+				right -> right, SigningAnswer.Outcome.REFUSED, "holds no key with the fingerprint"),
+			new NotSigned("a primary key that is not marked for signing is refused",
+				test -> test.requestWithKey(test.primaryKeyFingerprint), right -> right,
+				SigningAnswer.Outcome.REFUSED, "is not marked for signing"),
 			new NotSigned("a file that does not exist fails",
 				test -> new SigningRequest(test.directory.resolve("missing.txt"),
 					KeySource.secretKeyFile(test.secretKeyFile), test.fingerprint,
 					test.signature()),
-				right -> right, SigningAnswer.Outcome.FAILED),
+				right -> right, SigningAnswer.Outcome.FAILED, "is not a file"),
 			new NotSigned("a passphrase with a line feed is not sent", HardenedSigningTest::request,
-				right -> right + "\nsecond line", SigningAnswer.Outcome.FAILED),
+				right -> right + "\nsecond line", SigningAnswer.Outcome.FAILED, "line break"),
 			new NotSigned("a passphrase that ends with a carriage return is not sent",
-				HardenedSigningTest::request, right -> right + "\r", SigningAnswer.Outcome.FAILED));
+				HardenedSigningTest::request, right -> right + "\r", SigningAnswer.Outcome.FAILED,
+				"line break"));
+	}
+
+	private SigningRequest requestWithKey(final String keyFingerprint)
+	{
+		return new SigningRequest(file, KeySource.secretKeyFile(secretKeyFile), keyFingerprint,
+			signature());
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -259,7 +288,9 @@ class HardenedSigningTest
 			notSigned.passphrase().apply(passphrase).toCharArray());
 
 		assertEquals(notSigned.expected(), answer.outcome(), answer.toString());
-		assertFalse(answer.detail().isBlank(), answer.toString());
+		assertTrue(answer.detail().contains(notSigned.reason()), answer.toString());
+		assertFalse(answer.detail().contains("\u001b"),
+			"the reason is shown in a window, so it has no colour codes: " + answer);
 		assertFalse(Files.exists(signature()), "no signature was written");
 	}
 
