@@ -25,6 +25,13 @@
 // when PIT runs them in its own forked JVM. That is a real coupling in those tests, not a PIT
 // problem - PIT just makes it visible.
 //
+// Of the hardened child (#1447) three classes are measured: Hardening, which decides whether the child may have the
+// passphrase, ProcessHardening, for the options that load an agent, and HardenedChildCommand, the command that starts
+// the child. HardenedSigning is left out because each of its tests starts a real JVM, and PIT would repeat them for
+// every mutant. What runs only inside that JVM is out of PIT's reach, since PIT mutates the test JVM and not a process
+// it starts: LinuxProcessCalls is left out for that, and the mutants of ProcessHardening.applyToThisProcess and its
+// helpers show as not covered. HardenedSigningTest and HardenedChildOnLinuxTest test all of it on the real child.
+//
 // IdleLockWatchdog keeps a handful of surviving mutants in start() and stop(), and they stay:
 // what is left there is a javax.swing.Timer and a Toolkit listener registration, which is the
 // same Swing wiring this scope excludes everywhere else. Its DECISION is measured -
@@ -54,7 +61,10 @@ pitest {
             "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter",
             "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames",
             "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings",
-            "io.github.astrapi69.mystic.crypt.settings.PluginSettings"
+            "io.github.astrapi69.mystic.crypt.settings.PluginSettings",
+            "io.github.astrapi69.mystic.crypt.hardened.Hardening",
+            "io.github.astrapi69.mystic.crypt.hardened.ProcessHardening",
+            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand"
     ]
     // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests, and
     // excludes the root-package PluginMenuOrderTest, which is deliberately a DesktopMenu/JMenu
@@ -68,7 +78,10 @@ pitest {
             "io.github.astrapi69.mystic.crypt.keepass.KeePassExportFieldCollisionsTest",
             "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNamesTest",
             "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettingsTest",
-            "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest"
+            "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest",
+            "io.github.astrapi69.mystic.crypt.hardened.HardeningTest",
+            "io.github.astrapi69.mystic.crypt.hardened.ProcessHardeningTest",
+            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest"
     ]
     threads = 4
     // the set is named, not left to PIT, because a run that does not say which set it used cannot be
