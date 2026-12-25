@@ -34,7 +34,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
@@ -57,7 +59,8 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
  * password path (#1188, #1005). The fixtures are the ones 7.2, 7.3, 8 and 8.1.1 wrote with a key
  * file, alone and with a password; their outer layer is the key file's, a serialized envelope whose
  * length is no multiple of the cipher's block size, so the password path meets the block size
- * before anything else.
+ * before anything else. A database whose length happens to be a multiple of it gets as far as the
+ * padding check, and is refused with the same text.
  */
 class KeyFileDatabaseOpenedWithThePasswordAloneTest
 {
@@ -65,6 +68,9 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 	private static final String NEEDS_ITS_KEY_FILE = "This database is protected with a key file. Choose its key file as well.";
 
 	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+
+	/** The block size of DES, the cipher of the password format before the marker */
+	private static final int OLD_FORMAT_BLOCK_SIZE = 8;
 
 	/** The first four bytes of a Java serialization stream */
 	private static final byte[] STREAM_HEADER = { (byte)0xAC, (byte)0xED, 0x00, 0x05 };
@@ -87,7 +93,7 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 		assertArrayEquals(before, Files.readAllBytes(vault.toPath()), "the file is unchanged");
 	}
 
-	@ParameterizedTest(name = "a vault of today's writer, {0}: refused as protected with a key file")
+	@ParameterizedTest(name = "a vault of today''s writer, {0}: refused as protected with a key file")
 	@ValueSource(strings = { "with a password and a key file", "with a key file alone" })
 	@DisplayName("a key-file vault of today's writer starts with a serialization header and is refused the same way")
 	void aKeyFileVaultOfTodaysWriter_openedWithThePasswordAlone_isRefused(final String kind,
@@ -98,7 +104,8 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 			KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA, 2048).getPrivate(), keyFile);
 		File vault = new File(directory, "today.mcrdb");
 		char[] password = TestPasswords.throwaway().toCharArray();
-		savedWithTodaysWriter(vault, keyFile, password, kind.contains("password"));
+		savedWithTodaysWriter(SampleVaults.aVaultWith(entry -> {
+		}), vault, keyFile, password, kind.contains("password"));
 		byte[] before = Files.readAllBytes(vault.toPath());
 
 		assertArrayEquals(STREAM_HEADER, Arrays.copyOf(before, STREAM_HEADER.length),
@@ -107,6 +114,56 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 
 		assertRefusedAsNeedingItsKeyFile(refused);
 		assertArrayEquals(before, Files.readAllBytes(vault.toPath()), "the file is unchanged");
+	}
+
+	@Test
+	@DisplayName("a key-file vault whose length is a multiple of the old password format's block size is refused the same way")
+	void aKeyFileVaultOfAFullNumberOfBlocks_openedWithThePasswordAlone_isRefused(
+		@TempDir final File directory) throws Exception
+	{
+		File keyFile = new File(directory, "key.pem");
+		PrivateKeyWriter.writeInPemFormat(
+			KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA, 2048).getPrivate(), keyFile);
+		File vault = new File(directory, "blocks.mcrdb");
+		char[] password = TestPasswords.throwaway().toCharArray();
+		saveUntilItsLengthIsAFullNumberOfBlocks(vault, keyFile, password);
+
+		SignInRefusedException refused = SampleVaults.refusalOf(vault, password);
+
+		assertRefusedAsNeedingItsKeyFile(refused);
+	}
+
+	/** Saves the vault with notes one character longer each time until its length fits */
+	private static void saveUntilItsLengthIsAFullNumberOfBlocks(final File vault,
+		final File keyFile, final char[] password)
+	{
+		List<Long> lengths = new ArrayList<>();
+		for (int noteLength = 1; noteLength <= 8 * OLD_FORMAT_BLOCK_SIZE; noteLength++)
+		{
+			char[] notes = "n".repeat(noteLength).toCharArray();
+			savedWithTodaysWriter(SampleVaults.aVaultWith(entry -> entry.setNotes(notes)), vault,
+				keyFile, password, false);
+			if (vault.length() % OLD_FORMAT_BLOCK_SIZE == 0)
+			{
+				return;
+			}
+			lengths.add(vault.length());
+		}
+		throw new AssertionError(
+			"no vault had a multiple of " + OLD_FORMAT_BLOCK_SIZE + " bytes: " + lengths);
+	}
+
+	@ParameterizedTest(name = "{0} bytes: refused as protected with a key file")
+	@ValueSource(ints = { 8, 40, 48, 4096 })
+	@DisplayName("a file with the serialization header is refused the same way whatever a multiple of the block size it has")
+	void aFileWithTheStreamHeaderOfAFullNumberOfBlocks_isRefusedAsNeedingItsKeyFile(
+		final int length, @TempDir final File directory) throws IOException
+	{
+		File file = new File(directory, "blocks.mcrdb");
+		Files.write(file.toPath(), Arrays.copyOf(STREAM_HEADER, length));
+
+		assertRefusedAsNeedingItsKeyFile(
+			SampleVaults.refusalOf(file, TestPasswords.throwaway().toCharArray()));
 	}
 
 	@Test
@@ -165,11 +222,9 @@ class KeyFileDatabaseOpenedWithThePasswordAloneTest
 		assertFalse(refused.getMessage().contains("Wrong master"), refused.getMessage());
 	}
 
-	private static void savedWithTodaysWriter(final File vault, final File keyFile,
-		final char[] password, final boolean withPassword)
+	private static void savedWithTodaysWriter(final ApplicationModelBean model, final File vault,
+		final File keyFile, final char[] password, final boolean withPassword)
 	{
-		ApplicationModelBean model = SampleVaults.aVaultWith(entry -> {
-		});
 		model.setMasterPwFileModelBean(
 			MasterPwFileModelBean.builder().applicationFileInfo(FileInfo.toFileInfo(vault))
 				.selectedApplicationFilePath(vault.getAbsolutePath())
