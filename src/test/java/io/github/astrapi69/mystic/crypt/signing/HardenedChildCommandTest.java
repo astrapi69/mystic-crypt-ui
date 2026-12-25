@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.signing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
@@ -169,6 +170,20 @@ class HardenedChildCommandTest
 			"-javaagent:other.jar", "ClassPath", "extra.jar");
 
 		assertEquals(Map.of("Path", "C:\\Windows"), HardenedChildCommand.childEnvironment(parent));
+	}
+
+	@Test
+	void aVariableAJvmTakesOptionsFromIsTakenOutOfTheProcessBuilder()
+	{
+		ProcessBuilder builder = new ProcessBuilder("java");
+		builder.environment().put("JAVA_TOOL_OPTIONS", "-javaagent:agent.jar");
+		builder.environment().put("KEPT", "as it was");
+
+		Map<String, String> environment = HardenedChildCommand.withChildEnvironment(builder)
+			.environment();
+
+		assertFalse(environment.containsKey("JAVA_TOOL_OPTIONS"), environment.keySet().toString());
+		assertEquals("as it was", environment.get("KEPT"));
 	}
 
 	@Test

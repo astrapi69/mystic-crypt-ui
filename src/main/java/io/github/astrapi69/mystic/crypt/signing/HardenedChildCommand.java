@@ -85,8 +85,19 @@ final class HardenedChildCommand
 			request.keySource().kind().option(), request.keySource().path().toString(), "--key",
 			request.fingerprint(), "--signature", request.signature().toString(),
 			"--passphrase-stdin");
-		ProcessBuilder builder = new ProcessBuilder(command)
-			.redirectError(workDirectory.resolve(ERROR_OUTPUT).toFile());
+		return withChildEnvironment(new ProcessBuilder(command)
+			.redirectError(workDirectory.resolve(ERROR_OUTPUT).toFile()));
+	}
+
+	/**
+	 * Replaces the environment a process builder inherited from this process by the child's
+	 *
+	 * @param builder
+	 *            the process builder
+	 * @return the same process builder, with {@link #childEnvironment(Map)} of what it had
+	 */
+	static ProcessBuilder withChildEnvironment(final ProcessBuilder builder)
+	{
 		Map<String, String> environment = builder.environment();
 		Map<String, String> filtered = childEnvironment(environment);
 		environment.clear();
