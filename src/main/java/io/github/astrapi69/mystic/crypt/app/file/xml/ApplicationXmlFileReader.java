@@ -481,11 +481,8 @@ public class ApplicationXmlFileReader
 		catch (IllegalBlockSizeException failure)
 		{
 			// a block size no password database has is no database, except for the envelope of a
-			// key file: that database needs its key file as well, and the password cannot read it
-			if (isAKeyFileEnvelope(Files.readAllBytes(applicationFile.toPath())))
-			{
-				throw new VaultNeedsItsKeyFileException();
-			}
+			// key file
+			refuseAKeyFileEnvelope(applicationFile);
 			throw failure;
 		}
 		finally
@@ -495,8 +492,29 @@ public class ApplicationXmlFileReader
 				SecretBuffers.wipe(xml);
 			}
 		}
+		// a key file's envelope whose length is a multiple of the block size ends at the padding
+		// check, and is no wrong password either
+		refuseAKeyFileEnvelope(applicationFile);
 		// the password did not decrypt the database (#1188)
 		throw new VaultNotDecryptedException();
+	}
+
+	/**
+	 * Refuses the envelope of a key file, which a password alone did not decrypt: that database
+	 * needs its key file as well. Asked only after the password failed, so that a database of the
+	 * password alone which begins with the same four bytes by chance still opens
+	 *
+	 * @param applicationFile
+	 *            the database file
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	private static void refuseAKeyFileEnvelope(final File applicationFile) throws IOException
+	{
+		if (isAKeyFileEnvelope(Files.readAllBytes(applicationFile.toPath())))
+		{
+			throw new VaultNeedsItsKeyFileException();
+		}
 	}
 
 	/**
