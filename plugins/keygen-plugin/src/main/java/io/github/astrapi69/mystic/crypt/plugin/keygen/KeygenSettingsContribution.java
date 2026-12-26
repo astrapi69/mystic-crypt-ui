@@ -61,7 +61,7 @@ public class KeygenSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Key Generation";
+		return KeygenMessages.getString("keygen.menu.name", "Key Generation");
 	}
 
 	@Override
@@ -79,7 +79,8 @@ public class KeygenSettingsContribution implements PluginSettingsContribution
 		return switch (key)
 		{
 			case KEY_ALGORITHM -> offeredAlgorithmNames();
-			case KEY_KEY_SIZE -> "one of the KeySize constants, such as KEYSIZE_4096";
+			case KEY_KEY_SIZE -> KeygenMessages.getString("keygen.settings.key.size",
+				"one of the KeySize constants, such as KEYSIZE_4096");
 			default -> null;
 		};
 	}
@@ -119,8 +120,8 @@ public class KeygenSettingsContribution implements PluginSettingsContribution
 	private static String offeredAlgorithmNames()
 	{
 		List<String> names = KeygenSupport.OFFERED_ALGORITHMS.stream().map(Enum::name).toList();
-		return String.join(", ", names.subList(0, names.size() - 1)) + " or "
-			+ names.get(names.size() - 1);
+		return KeygenMessages.format("keygen.settings.algorithm", "{0} or {1}",
+			String.join(", ", names.subList(0, names.size() - 1)), names.get(names.size() - 1));
 	}
 
 	/**
