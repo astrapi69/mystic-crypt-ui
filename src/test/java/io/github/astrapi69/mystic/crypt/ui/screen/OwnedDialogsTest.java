@@ -29,23 +29,30 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.awt.Container;
 import java.awt.Window;
+import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import javax.swing.JDesktopPane;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JInternalFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicHTML;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 
@@ -156,6 +163,88 @@ class OwnedDialogsTest
 		SwingUtilities.invokeAndWait(toolWindow::dispose);
 
 		assertNull(asking(questionPane()).get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	@Test
+	@DisplayName("a message belongs to the caller's window, shows a name as it is written and is disposed then")
+	void theMessage_showsANameAsItIsWritten() throws Exception
+	{
+		String name = "<html><b>bold</b>.txt";
+		openAToolWindow();
+		SwingUtilities.invokeLater(() -> OwnedDialogs.tell(asker, "not read:\n" + name, "told",
+			JOptionPane.WARNING_MESSAGE));
+
+		JDialog dialog = awaitDialog("told");
+		JLabel line = labelIn(dialog, name);
+		assertSame(frame, dialog.getOwner(), "the dialog belongs to the caller's window");
+		assertNull(line.getClientProperty(BasicHTML.propertyKey), "the name was taken as markup");
+		SwingUtilities.invokeAndWait(() -> optionPaneOf(dialog).setValue(JOptionPane.OK_OPTION));
+		SwingUtilities.invokeAndWait(() -> assertFalse(dialog.isDisplayable()));
+	}
+
+	@ParameterizedTest(name = "{0} -> {1}")
+	@CsvSource({ "replace, 0", "keep, 1" })
+	@DisplayName("a question gives the index of the answer chosen")
+	void theQuestionWithAnswers_givesTheIndexOfTheAnswerChosen(final String chosen,
+		final int expected) throws Exception
+	{
+		FutureTask<Integer> asking = askingWhatToDo(new Object[] { "replace", "keep" });
+		JDialog dialog = awaitDialog("asked");
+
+		SwingUtilities.invokeAndWait(() -> optionPaneOf(dialog).setValue(chosen));
+
+		assertEquals(expected, asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	@Test
+	@DisplayName("a question without answers of its own gives the option chosen")
+	void theQuestionWithoutAnswers_givesTheOptionChosen() throws Exception
+	{
+		FutureTask<Integer> asking = askingWhatToDo(null);
+		JDialog dialog = awaitDialog("asked");
+
+		SwingUtilities.invokeAndWait(() -> optionPaneOf(dialog).setValue(JOptionPane.NO_OPTION));
+
+		assertEquals(JOptionPane.NO_OPTION, asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	@Test
+	@DisplayName("a question closed with its window button gives no answer")
+	void theQuestionThatIsClosed_givesNoAnswer() throws Exception
+	{
+		FutureTask<Integer> asking = askingWhatToDo(new Object[] { "replace", "keep" });
+		JDialog dialog = awaitDialog("asked");
+
+		SwingUtilities.invokeAndWait(
+			() -> dialog.dispatchEvent(new WindowEvent(dialog, WindowEvent.WINDOW_CLOSING)));
+
+		assertEquals(JOptionPane.CLOSED_OPTION, asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	private FutureTask<Integer> askingWhatToDo(final Object[] answers) throws Exception
+	{
+		openAToolWindow();
+		FutureTask<Integer> asking = new FutureTask<>(
+			() -> OwnedDialogs.ask(asker, "replace it?", "asked", JOptionPane.YES_NO_OPTION,
+				JOptionPane.QUESTION_MESSAGE, answers, answers == null ? null : answers[1]));
+		SwingUtilities.invokeLater(asking);
+		return asking;
+	}
+
+	private static JLabel labelIn(final Container container, final String text) throws Exception
+	{
+		FutureTask<JLabel> found = new FutureTask<>(() -> labelsIn(container)
+			.filter(label -> text.equals(label.getText())).findFirst().orElseThrow());
+		SwingUtilities.invokeAndWait(found);
+		return found.get();
+	}
+
+	private static Stream<JLabel> labelsIn(final Container container)
+	{
+		return Arrays.stream(container.getComponents())
+			.flatMap(child -> child instanceof JLabel label
+				? Stream.of(label)
+				: child instanceof Container inner ? labelsIn(inner) : Stream.empty());
 	}
 
 	/** A window on a desktop, as a plugin's, which locking the workspace closes */

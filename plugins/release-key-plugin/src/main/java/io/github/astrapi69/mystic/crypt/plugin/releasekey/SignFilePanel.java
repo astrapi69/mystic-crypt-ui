@@ -53,6 +53,7 @@ import javax.swing.event.DocumentListener;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.mystic.crypt.write.OverwriteDecision;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -91,8 +92,8 @@ public class SignFilePanel extends JPanel
 	private final JMTextField txtSignatureTarget = new JMTextField(40);
 	private final JMTextField txtSigningHome = new JMTextField(40);
 	private final JMComboBox<SigningKey, ComboBoxModel<SigningKey>> cmbSigningKey = new JMComboBox<>();
-	private final JLabel lblSigningKeys = new JLabel(" ");
-	private final JLabel lblSigningResult = new JLabel(" ");
+	private final JLabel lblSigningKeys = TextAsWritten.label(" ");
+	private final JLabel lblSigningResult = TextAsWritten.label(" ");
 	private final JMTextArea txtSigningDetails = new JMTextArea(5, 40);
 
 	/** Held as a field, because it is off while a signing runs */
@@ -155,7 +156,7 @@ public class SignFilePanel extends JPanel
 			"the GnuPG home with the key that signs, for example ~/.gnupg; it is read, never "
 				+ "changed"));
 		cmbSigningKey.setName("cmbSigningKey");
-		cmbSigningKey.setRenderer(new SigningKeyRenderer());
+		cmbSigningKey.setRenderer(TextAsWritten.on(new SigningKeyRenderer()));
 		cmbSigningKey.setToolTipText(ReleaseKeyMessages.getString("releasekey.sign.tooltip.key",
 			"the keys of the home that are marked for signing and have their secret part there"));
 		lblSigningKeys.setName("lblSigningKeys");

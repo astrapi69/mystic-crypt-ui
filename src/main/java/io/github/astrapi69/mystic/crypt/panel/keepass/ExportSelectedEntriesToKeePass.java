@@ -170,7 +170,7 @@ public final class ExportSelectedEntriesToKeePass
 				database.write(KeePassCredentials.of(panel.getDestination().getPassword(),
 					panel.getDestination().getSelectedKeyFile()), outputStream);
 			}
-			JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(caller),
+			OwnedDialogs.tell(OwnedDialogs.ownerOf(caller),
 				Messages.getString("keepass.export.selected.done", "Entries exported: ")
 					+ entries.size() + " - " + file.getName(),
 				Messages.getString("keepass.export.selected.done.title", "Export successful"),
@@ -178,7 +178,7 @@ public final class ExportSelectedEntriesToKeePass
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(caller),
+			OwnedDialogs.tell(OwnedDialogs.ownerOf(caller),
 				KeePassExportRefusal.messageFor(exception), title(), JOptionPane.ERROR_MESSAGE);
 		}
 	}

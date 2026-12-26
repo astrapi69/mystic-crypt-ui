@@ -35,6 +35,7 @@ import java.util.Optional;
 import javax.swing.*;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -93,7 +94,7 @@ public class SecretSharingPanel extends JPanel
 	private final JMTextArea txtShares = new JMTextArea(8, 62);
 	private final JMTextArea txtRebuilt = new JMTextArea(3, 62);
 	private final JMTextField txtRebuiltFile = new JMTextField(34);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	public SecretSharingPanel()
 	{

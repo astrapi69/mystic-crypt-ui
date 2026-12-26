@@ -29,6 +29,8 @@ import java.nio.file.Path;
 
 import javax.swing.JOptionPane;
 
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+
 /**
  * The question before a chain file of lethenon 0.5.0 or earlier is converted (#581): what happens
  * to the file, what stays, and what older versions can still read. Nothing is converted unless the
@@ -55,9 +57,9 @@ final class ChainConversionDialog
 		String convert = LethenonMessages.getString("lethenon.convert.button.convert", "Convert");
 		String cancel = LethenonMessages.getString("lethenon.convert.button.cancel", "Cancel");
 		Object[] options = { convert, cancel };
-		int chosen = JOptionPane.showOptionDialog(parent, message(chainFile),
+		int chosen = OwnedDialogs.ask(parent, message(chainFile),
 			LethenonMessages.getString("lethenon.convert.title", "Convert the chain file?"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, options, cancel);
+			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, options, cancel);
 		return chosen == 0;
 	}
 

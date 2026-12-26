@@ -29,6 +29,7 @@ import javax.swing.*;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.pw.PasswordEncryptor;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -64,7 +65,7 @@ public class PasswordHashPanel extends JPanel
 	private final JMPasswordField txtPassword = new JMPasswordField(24);
 	private final JMTextArea txtHash = new JMTextArea(3, 40);
 	private final JMPasswordField txtVerifyPassword = new JMPasswordField(24);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 	private final JLabel lblAbout = new JLabel(" ");
 
 	public PasswordHashPanel()

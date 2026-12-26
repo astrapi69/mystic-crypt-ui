@@ -38,6 +38,7 @@ import javax.swing.*;
 import io.github.astrapi69.crypt.data.key.PrivateKeyExtensions;
 import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -85,7 +86,7 @@ public class PqcSignaturePanel extends JPanel
 	private final JMTextField txtSignatureFile = new JMTextField(40);
 	private final JMTextArea txtPublicKey = new JMTextArea(4, 60);
 	private final JMTextArea txtSignature = new JMTextArea(5, 60);
-	private final JLabel lblResult = new JLabel(NO_RESULT_YET);
+	private final JLabel lblResult = TextAsWritten.label(NO_RESULT_YET);
 
 	/**
 	 * Held as a field because it is switched off while an algorithm is chosen that this tool cannot

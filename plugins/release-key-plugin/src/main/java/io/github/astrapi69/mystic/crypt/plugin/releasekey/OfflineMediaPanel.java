@@ -40,6 +40,7 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -80,9 +81,9 @@ public class OfflineMediaPanel extends JPanel
 			return false;
 		}
 	};
-	private final JTable tblMediumKeys = new JTable(keyModel);
-	private final JLabel lblMediumResult = new JLabel(" ");
-	private final JLabel lblWorkingCopies = new JLabel(" ");
+	private final JTable tblMediumKeys = TextAsWritten.inTheCellsOf(new JTable(keyModel));
+	private final JLabel lblMediumResult = TextAsWritten.label(" ");
+	private final JLabel lblWorkingCopies = TextAsWritten.label(" ");
 
 	/**
 	 * Builds the view for the home of the user who runs the application

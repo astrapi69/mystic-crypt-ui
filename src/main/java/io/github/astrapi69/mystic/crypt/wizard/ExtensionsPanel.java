@@ -39,6 +39,7 @@ import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMach
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ExtensionInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -112,7 +113,7 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		lblHeader = new JLabel("Extensions");
 
 		tableModel = new DefaultTableModel(new Object[] { "Extension ID", "Critical", "Value" }, 0);
-		tblExtensions = new JTable(tableModel);
+		tblExtensions = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 		// JTable defaults preferredViewportSize to a fixed 450x400 regardless of row count - an
 		// empty table would otherwise reserve that much room before a single extension is added
 		tblExtensions.setPreferredScrollableViewportSize(
@@ -297,8 +298,8 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		}
 		catch (IllegalArgumentException exception)
 		{
-			showErrorDialog("This extension cannot be built",
-				"<html><body width='420'>" + exception.getMessage() + "</body></html>");
+			showErrorDialog("This extension cannot be built", "<html><body width='420'>"
+				+ TextAsWritten.inMarkup(exception.getMessage()) + "</body></html>");
 			return false;
 		}
 	}

@@ -47,6 +47,7 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTableStateMachine;
 import io.github.astrapi69.mystic.crypt.ui.attachment.AttachmentContent;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
@@ -91,7 +92,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 			getModelObject().setResources(new ArrayList<>());
 		}
 		attachmentTableModel.setData(getModelObject().getResources());
-		tblFiles = new GenericJTable<>(attachmentTableModel);
+		tblFiles = TextAsWritten.inTheCellsOf(new GenericJTable<>(attachmentTableModel));
 		// set only single selection
 		tblFiles.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		btnAdd = new JButton();
@@ -204,7 +205,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 	 */
 	protected void showRefusal(final String message)
 	{
-		JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(this), message,
+		OwnedDialogs.tell(OwnedDialogs.ownerOf(this), message,
 			Messages.getString("dialog.attachment.name.refused.title", "Attachment not added"),
 			JOptionPane.WARNING_MESSAGE);
 	}

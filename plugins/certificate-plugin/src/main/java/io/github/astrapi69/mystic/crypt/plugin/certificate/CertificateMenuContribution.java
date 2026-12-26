@@ -48,6 +48,7 @@ import io.github.astrapi69.crypt.data.key.writer.CertificateWriter;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardContentPanel;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardPanel;
@@ -107,7 +108,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(frame,
+			OwnedDialogs.tell(frame,
 				"Could not initialize the certificate wizard: " + exception.getMessage(),
 				"Certificate wizard failed", JOptionPane.ERROR_MESSAGE);
 			return;
@@ -237,9 +238,8 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(dialog,
-				"Could not create the certificate: " + exception.getMessage(), "Certificate failed",
-				JOptionPane.ERROR_MESSAGE);
+			OwnedDialogs.tell(dialog, "Could not create the certificate: " + exception.getMessage(),
+				"Certificate failed", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
