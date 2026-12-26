@@ -182,7 +182,7 @@ public class ApplicationXmlFileReader
 		}
 		catch (Exception exception)
 		{
-			throw notOpened(Factors.PASSWORD_AND_KEY_FILE, exception);
+			throw notOpened(Factors.PASSWORD_AND_KEY_FILE, applicationFile, exception);
 		}
 	}
 
@@ -208,7 +208,7 @@ public class ApplicationXmlFileReader
 		}
 		catch (Exception exception)
 		{
-			throw notOpened(Factors.KEY_FILE, exception);
+			throw notOpened(Factors.KEY_FILE, applicationFile, exception);
 		}
 		return applicationModelBean;
 	}
@@ -225,7 +225,7 @@ public class ApplicationXmlFileReader
 		}
 		catch (Exception exception)
 		{
-			throw notOpened(Factors.PASSWORD, exception);
+			throw notOpened(Factors.PASSWORD, applicationFile, exception);
 		}
 	}
 
@@ -238,26 +238,35 @@ public class ApplicationXmlFileReader
 		PASSWORD_AND_KEY_FILE("both", "dialog.signin.both",
 			"Authentication with Password or key file",
 			"Password or key file or both are not valid",
-			"The master password or the key file is wrong."), KEY_FILE("key.file",
-				"dialog.signin.key.file", "Authentication with key file", "Key file is not valid",
-				"This key file does not unlock this database."), PASSWORD("password",
-					"dialog.signin.password", "Authentication with Password",
-					"Password is not valid", "Wrong master password.");
+			"The master password or the key file is wrong.",
+			"If both are right, the file may be damaged. A backup with the extension .bak lies "
+				+ "beside it."), KEY_FILE("key.file", "dialog.signin.key.file",
+					"Authentication with key file", "Key file is not valid",
+					"This key file does not unlock this database.",
+					"If it is the right key file, the database may be damaged. A backup with the "
+						+ "extension .bak lies beside the database."), PASSWORD("password",
+							"dialog.signin.password", "Authentication with Password",
+							"Password is not valid", "Wrong master password.",
+							"If the password is right, the file may be damaged. A backup with the "
+								+ "extension .bak lies beside it.");
 
 		private final String unlockKeySuffix;
 		private final String signInKeyPrefix;
 		private final String defaultTitle;
 		private final String defaultReason;
 		private final String defaultWrong;
+		private final String defaultBackup;
 
 		Factors(final String unlockKeySuffix, final String signInKeyPrefix,
-			final String defaultTitle, final String defaultReason, final String defaultWrong)
+			final String defaultTitle, final String defaultReason, final String defaultWrong,
+			final String defaultBackup)
 		{
 			this.unlockKeySuffix = unlockKeySuffix;
 			this.signInKeyPrefix = signInKeyPrefix;
 			this.defaultTitle = defaultTitle;
 			this.defaultReason = defaultReason;
 			this.defaultWrong = defaultWrong;
+			this.defaultBackup = defaultBackup;
 		}
 
 		String title()
@@ -270,9 +279,16 @@ public class ApplicationXmlFileReader
 			return Messages.getString(signInKeyPrefix + ".reason", defaultReason);
 		}
 
-		String wrong()
+		/**
+		 * That a factor is wrong. A damaged database fails the same check, so the text goes on with
+		 * the backup when a save left one beside the database
+		 */
+		String wrong(final File applicationFile)
 		{
-			return Messages.getString("unlock.failed." + unlockKeySuffix, defaultWrong);
+			String wrong = Messages.getString("unlock.failed." + unlockKeySuffix, defaultWrong);
+			return VaultFileWriter.hasBackup(applicationFile)
+				? wrong + "<p>" + Messages.getString(signInKeyPrefix + ".backup", defaultBackup)
+				: wrong;
 		}
 	}
 
@@ -284,24 +300,28 @@ public class ApplicationXmlFileReader
 	 * them being taken for a wrong password or key file. A file the format reader refuses as no
 	 * database (an {@link IllegalArgumentException}, or a block size no password database has) says
 	 * that, and a failed decryption says in the unlock prompt's words that the password or the key
-	 * file is wrong (#1005). A decryption that authenticates nothing whose padding check refused
-	 * the key, or let it through with content a wrong key could leave, is such a failed decryption,
-	 * not a database that was decrypted ({@link VaultNotDecryptedException}, #1188). A database of
-	 * the key file alone, opened with a password as well, says that it opens with its key file
-	 * alone, and a file that starts with the header of a serialization stream, which is how the
-	 * layer of a key file begins, opened with the password alone, says that it is protected with a
-	 * key file ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown,
-	 * and the log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only
-	 * a failure that carries a message written for the user, such as a missing key file, keeps
+	 * file is wrong (#1005), and names the backup when one lies beside the database. A decryption
+	 * that authenticates nothing whose padding check refused the key, or let it through with
+	 * content a wrong key could leave, is such a failed decryption, not a database that was
+	 * decrypted ({@link VaultNotDecryptedException}, #1188). A database of the key file alone,
+	 * opened with a password as well, says that it opens with its key file alone, and a file that
+	 * starts with the header of a serialization stream, which is how the layer of a key file
+	 * begins, opened with the password alone, says that it is protected with a key file
+	 * ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown, and the
+	 * log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only a
+	 * failure that carries a message written for the user, such as a missing key file, keeps
 	 * showing it.
 	 *
 	 * @param factors
 	 *            what the sign-in asked for
+	 * @param applicationFile
+	 *            the database file
 	 * @param exception
 	 *            what opening threw
 	 * @return the exception to throw
 	 */
-	private static RuntimeException notOpened(final Factors factors, final Exception exception)
+	private static RuntimeException notOpened(final Factors factors, final File applicationFile,
+		final Exception exception)
 	{
 		VaultNotDecryptedException notDecrypted = causeOf(exception,
 			VaultNotDecryptedException.class);
@@ -309,7 +329,7 @@ public class ApplicationXmlFileReader
 		{
 			// logged as it is: it has no cause, and its message is fixed
 			log.log(Level.SEVERE, notDecrypted.getMessage(), notDecrypted);
-			return refusal(factors.title(), factors.wrong(), exception);
+			return refusal(factors.title(), factors.wrong(applicationFile), exception);
 		}
 		VaultOpensWithTheKeyFileAloneException keyFileAlone = causeOf(exception,
 			VaultOpensWithTheKeyFileAloneException.class);
@@ -371,7 +391,7 @@ public class ApplicationXmlFileReader
 		if (causeOf(exception, GeneralSecurityException.class) != null
 			|| causeOf(exception, SecurityException.class) != null)
 		{
-			return refusal(factors.title(), factors.wrong(), exception);
+			return refusal(factors.title(), factors.wrong(applicationFile), exception);
 		}
 		return refusal(factors.title(), factors.reason(), exception);
 	}

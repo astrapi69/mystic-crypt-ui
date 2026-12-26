@@ -103,8 +103,8 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       sign-in uses, then the `.bak` copied over it and opened through the same reader) and,
       through the sign-in dialog, by
       `BackupFileUiTest#aTruncatedDatabaseIsRefused_andItsBackupOpensWithThePreviousState` (the
-      dialog refuses the cut file with "Wrong master password.", since a cut file and a wrong
-      password fail the same authentication, and stays open; the `.bak` is untouched and, copied
+      dialog refuses the cut file with "Wrong master password." and names the `.bak` beside it,
+      since a cut file and a wrong password fail the same authentication, and stays open; the `.bak` is untouched and, copied
       over the database, opens in the same dialog with the state before the last save)
 
 ## TS-0003 Moving the database

@@ -59,6 +59,9 @@ dialog, and the sign-in dialog stays open so you can correct what you typed:
 | Key file only | Authentication with key file | This key file does not unlock this database. |
 | Both | Authentication with Password or key file | The master password or the key file is wrong. |
 
+A damaged database looks to the application like a wrong password. When a backup lies beside the
+database, the message says so; [[The-Database-File]] says how to use it.
+
 A file that is not a mystic-crypt database at all, or whose content this version cannot read, is
 not blamed on your password: the dialog is titled **Database not opened** and names the reason.
 A database written by a newer version of the application opens read-only; [[The-Database-File]]
