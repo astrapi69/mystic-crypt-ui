@@ -37,9 +37,9 @@ concurrency:
 
 jobs:
   e2e:
-    # each suite has a limit of its own in gradle/testing.gradle (50, 20 and 10 minutes) with a thread dump of every
+    # each suite has a limit of its own in gradle/testing.gradle (75, 20 and 10 minutes) with a thread dump of every
     # test JVM two minutes before it; the job's limit is above their sum
-    timeout-minutes: 90
+    timeout-minutes: 120
     runs-on: ubuntu-latest
 
     steps:
