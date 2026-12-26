@@ -153,7 +153,7 @@ public class LockWorkspaceAction extends AbstractAction
 		}
 		UnlockFields fields = unlockFields(frame, credentials);
 		int option = OwnedDialogs.selectedOption(frame, fields.panel(), JOptionPane.PLAIN_MESSAGE,
-			JOptionPane.OK_CANCEL_OPTION, UNLOCK_PROMPT_TITLE,
+			JOptionPane.DEFAULT_OPTION, UNLOCK_PROMPT_TITLE,
 			fields.password() != null ? fields.password() : fields.keyFile());
 		if (option != JOptionPane.OK_OPTION)
 		{

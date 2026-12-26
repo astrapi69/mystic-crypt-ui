@@ -142,6 +142,14 @@ public final class VaultXmlCodec
 			throw new IllegalStateException(whyItIsReadOnly(applicationModelBean));
 		}
 		applicationModelBean.setFormatVersion(FORMAT_VERSION);
+		if (applicationModelBean.getRootTreeAsMap() != null)
+		{
+			applicationModelBean.getRootTreeAsMap().values().stream()
+				.filter(
+					node -> node.getValue() != null && node.getValue().getDefaultContent() != null)
+				.forEach(node -> node.getValue().getDefaultContent()
+					.forEach(entry -> entry.setHistory(null)));
+		}
 		WipingCharWriter writer = new WipingCharWriter(INITIAL_CAPACITY);
 		try
 		{

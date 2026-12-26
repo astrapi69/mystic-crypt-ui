@@ -94,7 +94,7 @@ public class SearchToolbarPanel extends BasePanel<SearchToolbarModelBean>
 				onSearchTermChanged();
 			}
 		});
-		txtToolbarSearch.addActionListener(actionEvent -> onNextMatch());
+		txtToolbarSearch.addActionListener(actionEvent -> onSearchTermChanged());
 		// the field clears itself when it is switched off: locking the workspace disables it, and
 		// a search term left standing in a locked application is content on display
 		txtToolbarSearch.addPropertyChangeListener("enabled", changeEvent -> {

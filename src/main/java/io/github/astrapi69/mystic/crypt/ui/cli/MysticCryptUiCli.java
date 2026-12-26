@@ -128,6 +128,11 @@ public final class MysticCryptUiCli
 	{
 		SecurityProviderSupport.ensureBouncyCastle();
 		configureCliLogging();
+		if (args.length == 0)
+		{
+			System.err.println("no command");
+			return 2;
+		}
 		if (HardenedCli.isRequested())
 		{
 			return HardenedCli.execute(args);

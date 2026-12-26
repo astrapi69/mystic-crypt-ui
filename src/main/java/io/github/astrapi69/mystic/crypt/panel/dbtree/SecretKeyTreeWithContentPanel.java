@@ -995,7 +995,7 @@ public class SecretKeyTreeWithContentPanel
 		NodePanel panel = new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel()));
 		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
-			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getTxtName());
+			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getCmbIconPath());
 		if (option != JOptionPane.OK_OPTION)
 		{
 			return;

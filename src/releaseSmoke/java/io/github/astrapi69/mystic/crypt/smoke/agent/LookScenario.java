@@ -77,6 +77,11 @@ final class LookScenario
 		JButton ok = signIn.button(dialog, "btnOk");
 		report.seen(SCENARIO, "sign-in dialog " + look.ofTheButton(ok));
 		report.seen(SCENARIO, "sign-in dialog " + PaintedLook.of(dialog.target()));
+		GuiActionRunner.execute(() -> {
+			javax.swing.JDialog second = new javax.swing.JDialog((Frame)null, "Plugins not loaded");
+			second.setSize(200, 100);
+			second.setVisible(true);
+		});
 		report.seen(SCENARIO, "windows at the sign-in " + windowsShowing());
 		if (Files.exists(plan.database()))
 		{
