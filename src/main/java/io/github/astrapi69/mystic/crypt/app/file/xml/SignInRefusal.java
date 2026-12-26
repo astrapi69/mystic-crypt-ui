@@ -24,6 +24,9 @@
  */
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 
@@ -78,17 +81,18 @@ public final class SignInRefusal
 
 	/**
 	 * The dialog of a refusal as the sign-in shows it: the title as its heading, then the text
+	 * paragraph by paragraph
 	 *
 	 * @param title
 	 *            the title
-	 * @param text
-	 *            the text
+	 * @param paragraphs
+	 *            the paragraphs of the text
 	 * @return the html of the dialog
 	 */
-	static String asTheDialogShowsIt(final String title, final String text)
+	static String asTheDialogShowsIt(final String title, final String... paragraphs)
 	{
 		return "<html><body width='350'><h2>" + TextAsWritten.inMarkup(title) + "</h2><p>"
-			+ TextAsWritten.inMarkup(text);
+			+ Stream.of(paragraphs).map(TextAsWritten::inMarkup).collect(Collectors.joining("<p>"));
 	}
 
 	/**
