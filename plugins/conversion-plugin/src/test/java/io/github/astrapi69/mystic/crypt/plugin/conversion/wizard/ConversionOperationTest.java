@@ -37,6 +37,8 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import io.github.astrapi69.crypt.api.key.PemType;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
@@ -112,6 +114,25 @@ class ConversionOperationTest
 		ConversionSupport.FileKind kind = ConversionSupport.kindOf(notes);
 
 		assertFalse(ConversionOperation.DER_TO_PEM.isValidFor(kind, notes));
+	}
+
+	/** The tool names such a file and converts none, so offering a conversion ends in a refusal */
+	@ParameterizedTest
+	@EnumSource(ConversionOperation.class)
+	void noOperationIsValidForAnOpenPgpFile(ConversionOperation operation, @TempDir File directory)
+		throws Exception
+	{
+		File export = new File(directory, "public_key.asc");
+		java.nio.file.Files.writeString(export.toPath(), """
+			-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+			mDMEZs9wLhYJKwYBBAHaRw8BAQdA0000000000000000000000000000000000000
+			=aB3d
+			-----END PGP PUBLIC KEY BLOCK-----
+			""");
+		ConversionSupport.FileKind kind = ConversionSupport.kindOf(export);
+
+		assertFalse(operation.isValidFor(kind, export));
 	}
 
 	@Test
