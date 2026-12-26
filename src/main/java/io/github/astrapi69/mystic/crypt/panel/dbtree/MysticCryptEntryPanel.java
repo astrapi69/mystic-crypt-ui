@@ -157,24 +157,24 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		txtUrl.setPropertyModel(LambdaModel.of(this::readUrl, this::writeUrl));
 		txtNotes.setPropertyModel(LambdaModel.of(this::readNotes, this::writeNotes));
 
-		lblEntryName.setText("Entry name");
+		lblEntryName.setText(Messages.getString("entry.label.title", "Entry name"));
 
-		lblUsername.setText("Username");
+		lblUsername.setText(Messages.getString("entry.label.username", "Username"));
 
-		lblPassword.setText("Password");
+		lblPassword.setText(Messages.getString("entry.label.password", "Password"));
 
-		lblRepeat.setText("Repeat");
+		lblRepeat.setText(Messages.getString("entry.label.repeat", "Repeat"));
 
-		lblUrl.setText("Url");
+		lblUrl.setText(Messages.getString("entry.label.url", "Url"));
 
-		lblNotes.setText("Notes");
+		lblNotes.setText(Messages.getString("entry.label.notes", "Notes"));
 
 		lblIcon.setText(Messages.getString("entry.label.icon", "Icon"));
 
 		txtNotes.setColumns(20);
 		txtNotes.setRows(5);
 		srcNotes.setViewportView(txtNotes);
-		cbxExpirable.setText("Expires");
+		cbxExpirable.setText(Messages.getString("entry.label.expires", "Expires"));
 
 		btnShowPassword.setText("***");
 		btnShowPassword.setToolTipText(Messages.getString("entry.tooltip.show.password",
@@ -182,7 +182,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 
 		btnShowPassword.addActionListener(this::onShowPassword);
 
-		btnGeneratePassword.setText("Generate");
+		btnGeneratePassword.setText(Messages.getString("entry.button.generate", "Generate"));
 		btnGeneratePassword.addActionListener(this::onGeneratePassword);
 
 		cbxExpirable
@@ -303,7 +303,8 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 		passwordModel = BaseModel.of(GeneratePasswordModelBean.builder().passwordLength(20)
 			.lowercase(true).uppercase(true).digits(true).special(true).build());
 		GeneratePasswordDialog dialog = new GeneratePasswordDialog(
-			MysticCryptApplicationFrame.getInstance(), "Generate Password", true, passwordModel)
+			MysticCryptApplicationFrame.getInstance(), GeneratePasswordDialog.dialogTitle(), true,
+			passwordModel)
 		{
 			@Override
 			protected void onOk()

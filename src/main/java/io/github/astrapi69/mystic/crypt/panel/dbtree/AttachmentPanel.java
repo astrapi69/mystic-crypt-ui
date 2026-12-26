@@ -116,11 +116,11 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 
 		srcFiles.setViewportView(tblFiles);
 
-		btnAdd.setText("Add File");
+		btnAdd.setText(Messages.getString("attachment.button.add", "Add File"));
 
-		btnRemove.setText("Remove");
+		btnRemove.setText(Messages.getString("attachment.button.remove", "Remove"));
 
-		btnSaveTo.setText("Save to");
+		btnSaveTo.setText(Messages.getString("attachment.button.save.to", "Save to"));
 
 
 		btnAdd.addActionListener(this::onAdd);
