@@ -37,5 +37,4 @@ final class FrozenTreeElement
 	boolean leaf;
 	boolean withText;
 	String iconPath;
-	String selectedIconPath;
 }

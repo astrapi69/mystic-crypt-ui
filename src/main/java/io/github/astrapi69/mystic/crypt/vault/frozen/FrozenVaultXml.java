@@ -53,7 +53,6 @@ public final class FrozenVaultXml
 		"io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean",
 		FrozenEntry.class, "io.github.astrapi69.gen.tree.TreeIdNode", FrozenTreeNode.class,
 		"io.github.astrapi69.swing.renderer.tree.GenericTreeElement", FrozenTreeElement.class,
-		"io.github.astrapi69.swing.tree.GenericTreeElement", FrozenTreeElement.class,
 		"io.github.astrapi69.collection.pair.KeyValuePair", FrozenProperty.class,
 		"io.github.astrapi69.file.create.model.FileContentInfo", FrozenAttachment.class,
 		"io.github.astrapi69.file.create.FileContentInfo", FrozenAttachment.class);

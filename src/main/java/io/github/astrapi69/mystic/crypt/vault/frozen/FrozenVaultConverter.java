@@ -140,7 +140,6 @@ public final class FrozenVaultConverter
 			to.setLeaf(from.leaf);
 			to.setWithText(from.withText);
 			to.setIconPath(from.iconPath);
-			to.setSelectedIconPath(from.selectedIconPath);
 		});
 	}
 
@@ -159,7 +158,6 @@ public final class FrozenVaultConverter
 		{
 			case List<?> list -> list(list, this::propertyOfAGroup);
 			case FrozenEntry entry -> entry(entry);
-			case FrozenProperty property -> property(property);
 			case FrozenAttachment attachment -> attachment(attachment);
 			case FrozenTreeElement group -> group(group);
 			case FrozenTreeNode node -> node(node);
@@ -195,7 +193,6 @@ public final class FrozenVaultConverter
 			to.setResources(list(from.resources, this::attachment));
 			to.setProperties(list(from.properties, this::property));
 			to.setDateTimesOfModification(modificationTimes(from.dateTimesOfModification));
-			to.setHistory(entries(from.history));
 			to.setProtectedPropertyKeys(from.protectedPropertyKeys);
 		});
 	}
@@ -257,7 +254,7 @@ public final class FrozenVaultConverter
 		{
 			return null;
 		}
-		if (converted.containsKey(copy))
+		if (converted.containsKey(copy) && copy instanceof String)
 		{
 			// each copy is converted by one method, so what it became has that method's type
 			return (M)converted.get(copy);
