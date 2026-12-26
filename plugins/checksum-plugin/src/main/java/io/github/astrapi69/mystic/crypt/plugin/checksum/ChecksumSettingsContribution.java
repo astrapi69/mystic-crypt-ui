@@ -58,7 +58,7 @@ public class ChecksumSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Checksum";
+		return ChecksumMessages.getString("checksum.settings.name", "Checksum");
 	}
 
 	@Override
@@ -75,7 +75,8 @@ public class ChecksumSettingsContribution implements PluginSettingsContribution
 	{
 		if (KEY_ALGORITHM.equals(key))
 		{
-			return "one of the ChecksumAlgorithm constants, such as SHA_256";
+			return ChecksumMessages.getString("checksum.settings.algorithm",
+				"one of the ChecksumAlgorithm constants, such as SHA_256");
 		}
 		return KEY_DIGEST.equals(key) ? String.join(", ", ChecksumSupport.DIGESTS) : null;
 	}

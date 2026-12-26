@@ -72,7 +72,8 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 {
 
 	/** The message shown in the result field before anything was compared */
-	private static final String NOTHING_COMPARED_YET = "Checksum Match Result";
+	private static final String NOTHING_COMPARED_YET = ChecksumMessages
+		.getString("checksum.result.nothing.compared", "Checksum Match Result");
 
 	/** The colour the result field takes when the two checksums are the same */
 	private static final Color MATCH_COLOR = new Color(0, 255, 0);
@@ -200,30 +201,34 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 		EnableButtonBehavior.builder().buttonModel(btnClearOpenFile.getModel())
 			.document(txtGeneratedChecksum.getDocument()).build();
 
-		btnOpenFile.setText("Open File to check");
-		btnClearOpenFile.setText("Clear");
+		btnOpenFile
+			.setText(ChecksumMessages.getString("checksum.button.open.file", "Open File to check"));
+		btnClearOpenFile.setText(ChecksumMessages.getString("checksum.button.clear", "Clear"));
 
 
-		lblGeneratedChecksum.setText("Generated checksum");
+		lblGeneratedChecksum.setText(
+			ChecksumMessages.getString("checksum.label.generated.checksum", "Generated checksum"));
 
 		txtGeneratedChecksum.setColumns(20);
 		txtGeneratedChecksum.setRows(3);
 		srcGeneratedChecksum.setViewportView(txtGeneratedChecksum);
 
 		btnCopyGeneratedChecksum.setName("btnCopyGeneratedChecksum");
-		btnCopyGeneratedChecksum.setText("Copy");
+		btnCopyGeneratedChecksum
+			.setText(ChecksumMessages.getString("checksum.button.copy", "Copy"));
 		btnCopyGeneratedChecksum.addActionListener(this::onCopyGeneratedChecksum);
 		// nothing to copy before a checksum was generated
 		EnableButtonBehavior.builder().buttonModel(btnCopyGeneratedChecksum.getModel())
 			.document(txtGeneratedChecksum.getDocument()).build();
 
-		lblOwnersChecksum.setText("Checksum from owner");
+		lblOwnersChecksum.setText(
+			ChecksumMessages.getString("checksum.label.owners.checksum", "Checksum from owner"));
 
 		txtOwnersChecksum.setColumns(20);
 		txtOwnersChecksum.setRows(3);
 
 		btnCopyOwnersChecksum.setName("btnCopyOwnersChecksum");
-		btnCopyOwnersChecksum.setText("Copy");
+		btnCopyOwnersChecksum.setText(ChecksumMessages.getString("checksum.button.copy", "Copy"));
 		btnCopyOwnersChecksum.addActionListener(this::onCopyOwnersChecksum);
 		// nothing to copy before the owner's checksum was typed or loaded
 		EnableButtonBehavior.builder().buttonModel(btnCopyOwnersChecksum.getModel())
@@ -234,12 +239,14 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 		EnableButtonBehavior.builder().buttonModel(btnClearChecksumFile.getModel())
 			.document(txtOwnersChecksum.getDocument()).build();
 
-		btnOpenChecksumFile.setText("Open Checksum File");
-		btnClearChecksumFile.setText("Clear");
+		btnOpenChecksumFile.setText(
+			ChecksumMessages.getString("checksum.button.open.checksum.file", "Open Checksum File"));
+		btnClearChecksumFile.setText(ChecksumMessages.getString("checksum.button.clear", "Clear"));
 
 		srcOwnersChecksum.setViewportView(txtOwnersChecksum);
 
-		lblChecksumAlgorithm.setText("Checksum algorithm");
+		lblChecksumAlgorithm
+			.setText(ChecksumMessages.getString("checksum.label.algorithm", "Checksum algorithm"));
 
 		// the tool starts with what the user configured in the settings dialog; the model carries
 		// it into the combo box when the components are bound
@@ -251,7 +258,7 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 			configuredAlgorithm, Set.of(ChecksumAlgorithm.UNKNOWN)));
 		cbxChecksumAlgorithm.addActionListener(this::onChangeChecksumAlgorithm);
 
-		btnCompare.setText("Compare");
+		btnCompare.setText(ChecksumMessages.getString("checksum.button.compare", "Compare"));
 		btnCompare.addActionListener(this::onCompare);
 
 		getModelObject().setChecksumMatchResult(NOTHING_COMPARED_YET);
@@ -374,7 +381,8 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 		}
 		else
 		{
-			showChecksumMatchResult("Given checksum file is invalid", NO_MATCH_COLOR);
+			showChecksumMatchResult(ChecksumMessages.getString("checksum.result.invalid.file",
+				"Given checksum file is invalid"), NO_MATCH_COLOR);
 		}
 	}
 
@@ -519,11 +527,13 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 		String generatedChecksumText = getModelObject().getGeneratedChecksum();
 		if (ChecksumSupport.matches(ownersChecksumText, generatedChecksumText))
 		{
-			showChecksumMatchResult("Match", MATCH_COLOR);
+			showChecksumMatchResult(ChecksumMessages.getString("checksum.result.match", "Match"),
+				MATCH_COLOR);
 		}
 		else
 		{
-			showChecksumMatchResult("No Match", NO_MATCH_COLOR);
+			showChecksumMatchResult(
+				ChecksumMessages.getString("checksum.result.no.match", "No Match"), NO_MATCH_COLOR);
 		}
 	}
 

@@ -30,6 +30,7 @@ import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.text.MessageFormat;
 import java.util.HexFormat;
 import java.util.List;
 
@@ -197,8 +198,8 @@ public final class ChecksumSupport
 	{
 		if (key == null || key.isEmpty())
 		{
-			throw new IllegalArgumentException(
-				"a message authentication code needs a key - that is what makes it one");
+			throw new IllegalArgumentException(ChecksumMessages.getString("checksum.refusal.no.key",
+				"a message authentication code needs a key - that is what makes it one"));
 		}
 		Mac mac = Mac.getInstance(algorithm);
 		mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), algorithm));
@@ -209,7 +210,8 @@ public final class ChecksumSupport
 	{
 		if (file == null || !file.isFile())
 		{
-			throw new IllegalArgumentException("'" + file + "' is not a file that could be read");
+			throw new IllegalArgumentException(MessageFormat.format(ChecksumMessages.getString(
+				"checksum.refusal.not.a.file", "''{0}'' is not a file that could be read"), file));
 		}
 	}
 
@@ -283,8 +285,10 @@ public final class ChecksumSupport
 		requireFile(file);
 		if (checksum == null || checksum.isBlank())
 		{
-			throw new IllegalArgumentException(
-				"there is no checksum to write for '" + file.getName() + "' - compute one first");
+			throw new IllegalArgumentException(MessageFormat.format(
+				ChecksumMessages.getString("checksum.refusal.nothing.to.write",
+					"there is no checksum to write for ''{0}'' - compute one first"),
+				file.getName()));
 		}
 		File target = checksumFileFor(file, algorithm);
 		Files.writeString(target.toPath(), checksum.trim() + "  " + file.getName() + "\n",
