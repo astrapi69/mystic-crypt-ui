@@ -59,9 +59,11 @@ public class PqcSignatureMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem signAndVerify = new JMenuItem("Sign and Verify");
+		String signAndVerifyText = SignatureMessages.getString("signature.menu.sign.and.verify",
+			"Sign and Verify");
+		JMenuItem signAndVerify = new JMenuItem(signAndVerifyText);
 		signAndVerify.addActionListener(
-			event -> openInternalFrame("Sign and Verify", new PqcSignaturePanel()));
+			event -> openInternalFrame(signAndVerifyText, new PqcSignaturePanel()));
 		return List.of(signAndVerify);
 	}
 
@@ -74,7 +76,7 @@ public class PqcSignatureMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Signatures";
+		return SignatureMessages.getString("signature.menu.name", "Signatures");
 	}
 
 	private void openInternalFrame(String title, Component panel)
