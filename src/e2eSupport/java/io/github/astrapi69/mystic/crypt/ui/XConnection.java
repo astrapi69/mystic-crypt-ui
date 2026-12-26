@@ -61,6 +61,9 @@ final class XConnection implements AutoCloseable
 	/** {@code SubstructureNotifyMask | SubstructureRedirectMask} of {@code <X11/X.h>} */
 	private static final long SUBSTRUCTURE_MASKS = 1L << 19 | 1L << 20;
 
+	/** How long the window manager runs between two holds: a small part of what framing takes */
+	private static final long SLICE_NANOS = 20_000;
+
 	/** {@code XEvent} of {@code <X11/Xlib.h>}: a union padded to 24 longs */
 	private static final long EVENT_BYTES = 24 * JAVA_LONG.byteSize();
 
@@ -177,39 +180,67 @@ final class XConnection implements AutoCloseable
 	}
 
 	/**
-	 * Ends this connection, and with it its window, the moment the X server reports that the window
-	 * manager has put the window into a frame
+	 * Ends this connection, and with it its window, while the window manager puts the window into a
+	 * frame. The window manager runs in slices of {@link #SLICE_NANOS} and is held after each, so
+	 * the window ends before the window manager goes on, however slow this JVM is. Closing at the
+	 * event alone was too late on a runner for as long as the JVM had not compiled the way to it:
+	 * 200 windows in a row (#962)
 	 *
+	 * @param windowManager
+	 *            the window manager, which goes on when this returns
 	 * @param limit
 	 *            how long the window manager may take
 	 * @throws AssertionError
 	 *             if the window was not put into a frame in time
 	 */
-	void closeOnceFramed(final Duration limit)
+	void closeWhileFramed(final WindowManagerProcess windowManager, final Duration limit)
 	{
 		long deadline = System.nanoTime() + limit.toNanos();
 		try (Arena arena = Arena.ofConfined())
 		{
 			MemorySegment event = arena.allocate(EVENT_BYTES, JAVA_LONG.byteAlignment());
-			boolean framed = false;
-			while (!framed && System.nanoTime() < deadline)
+			while (open && System.nanoTime() < deadline)
 			{
-				if ((int)PENDING.invokeExact(display) > 0)
+				windowManager.hold();
+				try
 				{
-					int read = (int)NEXT_EVENT.invokeExact(display, event);
-					framed = (int)TYPE.get(event, 0L) == REPARENT_NOTIFY;
+					if (isReported(REPARENT_NOTIFY, event))
+					{
+						close();
+					}
+				}
+				finally
+				{
+					windowManager.goOn();
+				}
+				long sliceEnd = System.nanoTime() + SLICE_NANOS;
+				while (System.nanoTime() < sliceEnd)
+				{
+					Thread.onSpinWait();
 				}
 			}
-			close();
-			if (!framed)
-			{
-				throw new AssertionError(
-					"the window manager put the window into no frame within " + limit);
-			}
 		}
-		catch (AssertionError notFramed)
+		if (open)
 		{
-			throw notFramed;
+			close();
+			throw new AssertionError(
+				"the window manager put the window into no frame within " + limit);
+		}
+	}
+
+	/** Whether the X server has sent an event of the type; the events before it are taken off */
+	private boolean isReported(final int type, final MemorySegment event)
+	{
+		try
+		{
+			int synchronised = (int)SYNC.invokeExact(display, 0);
+			boolean reported = false;
+			while (!reported && (int)PENDING.invokeExact(display) > 0)
+			{
+				int read = (int)NEXT_EVENT.invokeExact(display, event);
+				reported = (int)TYPE.get(event, 0L) == type;
+			}
+			return reported;
 		}
 		catch (Throwable failed)
 		{

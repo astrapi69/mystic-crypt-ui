@@ -47,10 +47,10 @@ class DeadWindowsUiTest extends AbstractUiTest
 {
 
 	/**
-	 * How many windows are shown at most until one is kept: about every third is, measured on
-	 * 2026-12-26 (137 of 421)
+	 * How many windows are shown at most until one is kept. Measured on 2026-12-26: 151 of 160
+	 * were, and 48 of 80 with twice as many busy processes as processors
 	 */
-	private static final int WINDOWS = 200;
+	private static final int WINDOWS = 50;
 
 	private static final Duration LIMIT = Duration.ofSeconds(5);
 
@@ -109,9 +109,9 @@ class DeadWindowsUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * Ends windows in the moment they are put into a frame, until the window manager keeps one.
-	 * Swing opens its own two connections first, the second one for a Robot, so that they do not
-	 * take over the range of ids this window came from
+	 * Ends windows while they are put into a frame, until the window manager keeps one. Swing opens
+	 * its own two connections first, the second one for a Robot, so that they do not take over the
+	 * range of ids this window came from
 	 *
 	 * @return the id of the window that is kept
 	 * @throws AWTException
@@ -120,12 +120,13 @@ class DeadWindowsUiTest extends AbstractUiTest
 	private static String keepADeadWindow() throws AWTException
 	{
 		new Robot();
+		WindowManagerProcess windowManager = WindowManagerProcess.ofThisDisplay();
 		List<String> dead = DeadWindows.listed();
 		for (int shown = 0; dead.isEmpty() && shown < WINDOWS; shown++)
 		{
 			XConnection connection = new XConnection();
 			connection.showAWindow();
-			connection.closeOnceFramed(LIMIT);
+			connection.closeWhileFramed(windowManager, LIMIT);
 			// what the window manager still has to read about the end of the window
 			Pause.pause(100);
 			dead = DeadWindows.listed();
