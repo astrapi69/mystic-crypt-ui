@@ -120,7 +120,7 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 		JDesktopPanePanel<ApplicationModelBean> desktopPanePanel = instance.getDesktopPanePanel();
 		for (JInternalFrame existing : desktopPanePanel.getDesktopPane().getAllFrames())
 		{
-			if (DATABASE_TREE_FRAME_TITLE.equals(existing.getTitle()))
+			if (isDatabaseTreeFrame(existing))
 			{
 				bringToFront(existing);
 				return;
@@ -149,7 +149,7 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 		}
 		for (JInternalFrame existing : desktopPanePanel.getDesktopPane().getAllFrames())
 		{
-			if (DATABASE_TREE_FRAME_TITLE.equals(existing.getTitle()))
+			if (isDatabaseTreeFrame(existing))
 			{
 				existing.getContentPane().removeAll();
 				existing.setVisible(false);
@@ -159,6 +159,18 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 		}
 		desktopPanePanel.getDesktopPane().revalidate();
 		desktopPanePanel.getDesktopPane().repaint();
+	}
+
+	/**
+	 * Whether the window is the one that shows the open database
+	 *
+	 * @param internalFrame
+	 *            a window on the desktop
+	 * @return true for the database window
+	 */
+	public static boolean isDatabaseTreeFrame(final JInternalFrame internalFrame)
+	{
+		return DATABASE_TREE_FRAME_TITLE.equals(internalFrame.getTitle());
 	}
 
 	private static void newDatabaseTreeFrame(final MysticCryptApplicationFrame instance,

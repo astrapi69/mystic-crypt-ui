@@ -524,9 +524,11 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		choices.add(new javax.swing.JLabel("Save as:"));
 		choices.add(cmbSaveFormat, ToolForm.FIELD);
 
-		JPanel workingAreas = new JPanel(new java.awt.GridLayout(2, 1, 0, 8));
-		workingAreas.add(cryptographyPanel);
-		workingAreas.add(enDecryptPanel);
+		// each area gets the height it needs, and the keys what the window has beyond that: two
+		// rows of the same height left empty space under the lower one
+		JPanel workingAreas = new JPanel(new java.awt.BorderLayout(0, 8));
+		workingAreas.add(cryptographyPanel, java.awt.BorderLayout.CENTER);
+		workingAreas.add(enDecryptPanel, java.awt.BorderLayout.SOUTH);
 
 		setLayout(new java.awt.BorderLayout(0, 8));
 		add(choices, java.awt.BorderLayout.NORTH);
