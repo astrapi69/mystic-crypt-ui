@@ -25,10 +25,16 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import java.awt.Component;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import javax.swing.Icon;
 import javax.swing.JMenu;
@@ -108,6 +114,37 @@ final class PluginMenuEntries
 			}
 			return iconByPlugin;
 		});
+	}
+
+	/**
+	 * Whether a plugin brings a menu: one of its classes implements {@code PluginMenuContribution}.
+	 * A plugin without one offers only an action on an entry (#1120), which has no submenu here
+	 *
+	 * @param plugin
+	 *            the name of the plugin's directory under {@code plugins/}
+	 * @return whether its sources bring a menu
+	 */
+	static boolean bringsAMenu(final String plugin)
+	{
+		Pattern implementing = Pattern
+			.compile("\\bclass\\s+\\w+\\s+implements\\s+[^{]*\\bPluginMenuContribution\\b");
+		try (Stream<Path> sources = Files.walk(Path.of("plugins", plugin, "src/main/java")))
+		{
+			return sources.filter(path -> path.toString().endsWith(".java")).anyMatch(path -> {
+				try
+				{
+					return implementing.matcher(Files.readString(path)).find();
+				}
+				catch (IOException exception)
+				{
+					throw new UncheckedIOException(exception);
+				}
+			});
+		}
+		catch (IOException exception)
+		{
+			throw new UncheckedIOException(exception);
+		}
 	}
 
 	/**

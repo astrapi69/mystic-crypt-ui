@@ -63,41 +63,13 @@ The window is built for trying out, so that is how it is tested.
 The canonical inventory is the `plugins:` target in the Makefile.
 
 - [ ] TC-0130 Open and close every tool window once without the application freezing. -
-      opening is automated for one tool of each plugin, each in a session of its own, by
-      `PluginLoadingUiTest#internalPluginsLoadFromZipAndContributeTheirMenuItems` (the entries
-      exist), `ObfuscationPluginUiTest#simpleObfuscationObfuscatesAndDisentanglesThroughTheUi`,
-      `ChecksumPluginUiTest#verifyChecksumComputesTheFileChecksumThroughTheUi`,
-      `ConversionPluginUiTest#convertDerToPemWritesTheKeyAsPemThroughTheWizard`,
-      `ConsolePluginUiTest#consoleCapturesStandardOutputThroughTheUi`,
-      `KeygenPluginUiTest#keyGenerationGeneratesAndRoundTripsEncryptionThroughTheUi`,
-      `CertificateWizardUiTest#certificateWizardOpensAndClosesWithoutKillingTheApp`,
-      `PasswordHashPluginUiTest#hashesAndVerifiesAPasswordThroughTheUi`,
-      `KemDemoPluginUiTest#runsAKeyEncapsulationExchangeThroughTheUi`,
-      `KeyExchangeUiTest#carriesAMessageBetweenTheTwoSidesThroughTheUi`,
-      `PqcSignaturePluginUiTest#signsAndVerifiesAndRejectsATamperedMessageThroughTheUi`,
-      `KeyStorePluginUiTest#managesAKeyStoreThroughTheUi`,
-      `FileCryptTextUiTest#encryptsAndDecryptsATextThroughTheUi`,
-      `SecretSharingUiTest#splitsASecretAndRebuildsItFromEnoughSharesThroughTheUi`,
-      `LethenonPluginUiTest#thePlugin_verifiesAChainFile` and
-      `ReleaseKeyPluginUiTest#showsTheStateOfAKeyThatGpgWrote`; a close with a check after it is
-      driven for the certificate wizard
-      (`CertificateWizardUiTest#certificateWizardOpensAndClosesWithoutKillingTheApp`, a dispose by
-      the test), the conversion wizard's Finish
-      (`ConversionPluginUiTest#convertDerToPemWritesTheKeyAsPemThroughTheWizard`) and the
-      lethenon window (`LethenonPluginUiTest#thePlugin_remembersTheChainAndTheWalletThatWorked`),
-      the console
-      (`ASecondConsoleBringsTheOpenOneToFrontUiTest#aSecondConsoleClick_leavesOneConsoleOpen`,
-      `doDefaultCloseAction`, then `System.out` is the stream from before) and the key store
-      wizard's Finish
-      (`CreateKeyStoreWizardUiTest#finishWithoutAKeyPairCreatesAnEmptyReadableStore`, the wizard
-      is no longer showing);
-      the checksum and obfuscation windows are only closed as cleanup
-      (`ApplicationSteps#closeInternalFrame` in `ChecksumFileWritingUiTest`,
-      `ObfuscationRefusesWithoutAKeyUiTest` and `ObfuscationImportRefusesAForeignTypeUiTest`),
-      with nothing checked after; the closing of the other tools and the whole round over every
-      tool in one session manual only (the tools open in different ways, as dialogs, internal
-      frames or a docked console, and no test walks them as one round; a first generic attempt
-      found no common signal to wait for)
+      automated by
+      `EveryPluginToolOpensAndClosesUiTest#everyToolOpensAWindowAndClosesIt_inOneSession` (every
+      shipped plugin installed, every entry of the Plugins menu clicked in menu order in one
+      session, then the four tools only the Lethenon wallet window opens; each opens one window,
+      which its close button closes with nothing left behind, the application answers after the
+      open and after the close, no tool throws, and the Plugins menu and the open database are
+      as before the round). What a tool does in its window is driven by the plugin's own tests
 - [ ] TC-0131 The order of the plugin menu entries is the same after a reinstall. -
       automated by
       `PluginMenuOrderSurvivesPluginToggleUiTest#aSavedPluginsMenuOrder_isTheSameAfterAReinstallAndARestart`
@@ -114,11 +86,10 @@ The canonical inventory is the `plugins:` target in the Makefile.
 - [ ] TC-0133 Set "Lock after idle minutes" to 1, wait until the workspace locks, unlock:
       every plugin entry is offered again, and a plugin tool opens from its entry (#1006). -
       automated by `EverySignInOffersThePluginEntriesUiTest#everyWayBackOffersThePluginEntriesAgain`
-      (case "the application's own idle lock, then unlock": the setting changed to 1 minute
-      while the application runs, the frame's own timer on the system clock, about 60 s of real
-      time; and, over a test clock, the case "the automatic lock, then unlock"); the spinner of
-      the setting in the settings dialog manual only: the test saves the value into the running
-      application's settings file, as the dialog does
+      (case "the application's own idle lock, then unlock": the spinner in the settings dialog
+      set to 1 minute while the application runs and the dialog closed, the frame's own timer on
+      the system clock, about 60 s of real time; and, over a test clock, the case "the
+      automatic lock, then unlock")
 - [ ] TC-0134 With a database open, open a second one with File > Open Database...: every
       plugin entry is offered again, and a plugin tool opens from its entry (#1006). -
       automated by `EverySignInOffersThePluginEntriesUiTest#everyWayBackOffersThePluginEntriesAgain`
@@ -163,4 +134,10 @@ The canonical inventory is the `plugins:` target in the Makefile.
 - [ ] TC-0160 `--cli` answers with the library's root command help, no stack trace. -
       automated by `MysticCryptUiCliTest`
 - [ ] TC-0161 One hash and one checksum command against a real file; verify the checksum
-      against `sha256sum`. - manual only (another program checks the output)
+      against `sha256sum`. - automated by
+      `CommandLineHashAndChecksumTest#theChecksumOfAFile_isTheOneTheCoreutilsProgramComputes`
+      (`sha256sum --check` and `sha512sum --check` accept the printed checksum of a file and
+      refuse it once the file changed) and
+      `CommandLineHashAndChecksumTest#theHashOfAPassword_matchesThatPasswordAndNoOther_inARunOfItsOwn`
+      (the printed hash handed to `verify` in a second run), every run a JVM of its own started
+      with `--cli`
