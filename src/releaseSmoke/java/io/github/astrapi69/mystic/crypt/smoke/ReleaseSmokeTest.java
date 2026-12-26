@@ -85,6 +85,12 @@ class ReleaseSmokeTest
 	/** How S9 says whether the desktop view is on */
 	private static final String IN_A_WINDOW = "the database stands in a window of the desktop view ";
 
+	/** How S8 names the windows it finds, and the titles of the two that belong there */
+	private static final String AT_THE_SIGN_IN = "windows at the sign-in ";
+	private static final String AFTER_THE_SIGN_IN = "windows after the sign-in ";
+	private static final String SIGN_IN_TITLE = "Enter your credentials";
+	private static final String MAIN_TITLE = "mystic-crypt-ui";
+
 	/** What {@code PaintedLook} of the agent writes about a window */
 	private static final Pattern PAINTED = Pattern
 		.compile("painted (?<most>\\p{XDigit}{6}) on (?<share>\\d+) percent, the look's background "
@@ -166,6 +172,7 @@ class ReleaseSmokeTest
 		List<String> foldersExpected = RoundTripData.FOLDERS.stream().map(RoundTripData::nodeLine)
 			.toList();
 		assertAll(() -> build.assertEnded(), () -> verify.assertEnded(),
+			() -> assertNoStackTrace(build), () -> assertNoStackTrace(verify),
 			() -> assertTrue(databaseBytes > 0,
 				"the first process wrote the database file, " + databaseBytes + " bytes\n"
 					+ build.evidence()),
@@ -335,14 +342,16 @@ class ReleaseSmokeTest
 		List<String> seen = run.seen("S8");
 		assertAll(() -> assertFalse(profileBefore, "the profile did not exist before the start"),
 			() -> assertTrue(Files.isDirectory(profile), "the start made its profile"),
-			() -> assertEquals(5, seen.size(),
-				"the sign-in dialog, the main window, each as painted, and the windows\n"
+			() -> assertEquals(6, seen.size(),
+				"the sign-in dialog, the main window, each as painted, with the windows showing\n"
 					+ run.evidence()),
 			() -> assertTheLook(seen.get(0), "sign-in dialog ", LookData.DEFAULT, run),
 			() -> assertPainted(seen.get(1), "sign-in dialog ", LookData.DEFAULT, run),
-			() -> assertTheLook(seen.get(2), "main window ", LookData.DEFAULT, run),
-			() -> assertPainted(seen.get(3), "main window ", LookData.DEFAULT, run),
-			() -> assertNoErrorWindow(seen.get(4), run), () -> assertNoStackTrace(run));
+			() -> assertTheOnlyWindow(SIGN_IN_TITLE, seen.get(2), AT_THE_SIGN_IN, run),
+			() -> assertTheLook(seen.get(3), "main window ", LookData.DEFAULT, run),
+			() -> assertPainted(seen.get(4), "main window ", LookData.DEFAULT, run),
+			() -> assertTheOnlyWindow(MAIN_TITLE, seen.get(5), AFTER_THE_SIGN_IN, run),
+			() -> assertNoStackTrace(run));
 	}
 
 	@Test
@@ -367,15 +376,17 @@ class ReleaseSmokeTest
 			run.assertEnded();
 			List<String> seen = run.seen("S8");
 			assertAll(name + ", saved " + saved.menuText(),
-				() -> assertEquals(next == null ? 5 : 6, seen.size(), run.evidence()),
+				() -> assertEquals(next == null ? 6 : 7, seen.size(), run.evidence()),
 				() -> assertTheLook(seen.get(0), "sign-in dialog ", saved, run),
 				() -> assertPainted(seen.get(1), "sign-in dialog ", saved, run),
-				() -> assertTheLook(seen.get(2), "main window ", saved, run),
-				() -> assertPainted(seen.get(3), "main window ", saved, run),
-				() -> assertNoErrorWindow(seen.get(4), run), () -> assertNoStackTrace(run), () -> {
+				() -> assertTheOnlyWindow(SIGN_IN_TITLE, seen.get(2), AT_THE_SIGN_IN, run),
+				() -> assertTheLook(seen.get(3), "main window ", saved, run),
+				() -> assertPainted(seen.get(4), "main window ", saved, run),
+				() -> assertTheOnlyWindow(MAIN_TITLE, seen.get(5), AFTER_THE_SIGN_IN, run),
+				() -> assertNoStackTrace(run), () -> {
 					if (next != null)
 					{
-						assertTheLook(seen.get(5), "chose " + next.menuText() + " ", next, run);
+						assertTheLook(seen.get(6), "chose " + next.menuText() + " ", next, run);
 					}
 				});
 		}
@@ -510,11 +521,16 @@ class ReleaseSmokeTest
 				"the components of the window were looked at"));
 	}
 
-	private static void assertNoErrorWindow(final String windows, final Run run)
+	/**
+	 * One window is showing and no other: whatever the application has to say about its start, a
+	 * plugin that did not load or a file it could not read, it says in a window of its own
+	 */
+	private static void assertTheOnlyWindow(final String title, final String line,
+		final String prefix, final Run run)
 	{
-		assertTrue(windows.startsWith("windows showing "), windows);
-		assertFalse(windows.toLowerCase(java.util.Locale.ROOT).contains("error"),
-			"a window that reports an error is showing: " + windows + "\n" + run.evidence());
+		assertTrue(
+			line.startsWith(prefix) && !line.contains(" | ") && line.endsWith(" '" + title + "'"),
+			"'" + title + "' is the only window: " + line + "\n" + run.evidence());
 	}
 
 	private static void assertNoStackTrace(final Run run)
