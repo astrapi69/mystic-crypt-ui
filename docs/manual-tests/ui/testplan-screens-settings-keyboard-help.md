@@ -59,14 +59,19 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
 - [ ] TC-0111 Restart: it opens in the same view. - automated by
       `ViewModeSwitchUiTest#theChosenViewIsTheViewTheApplicationOpensInNextTime` (the file
       holds the view and the restart is `AbstractUiTest#shutdownApplication` plus a new
-      sign-in, in the same JVM); a real restart of the installed application: manual only
+      sign-in, in the same JVM) and
+      `ReleaseSmokeTest#aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart`
+      (the installed release, ended and started again as a process: the desktop view, then the
+      panel view)
 - [ ] TC-0112 Change the look, restart: the look is still there (no window offers the language
       since #885). - automated by
       `LookAndFeelSurvivesRestartUiTest#theLookChosenInTheSettingsIsStillActiveAfterARestart`
       (chosen in the settings dialog, restart in the same JVM) and
       `SignInDialogLookAndFeelUiTest#thePersistedLookAndFeelIsAlreadyActiveOnTheSignInDialog`
-      (a persisted look is active at sign-in); a real restart of the installed application:
-      manual only
+      (a persisted look is active at sign-in) and
+      `ReleaseSmokeTest#aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart`
+      (the installed release, ended and started again as a process: a dark look, then the light
+      one, read off the sign-in dialog and off the main window)
 
 ## TS-0012 Keyboard
 
@@ -77,8 +82,10 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       password sign-in) and `SigninFocusUiTest#theDialogOpensOnTheMasterPassword` (a fresh
       profile: the box first, then the field), and
       `SignInEnterSubmitUiTest#pressingEnterInTheMasterPasswordFieldSignsIn` (Enter is sent
-      as the field's action event, `SignInDialogSteps#enterInMasterPasswordAndAwaitSignIn`; a
-      real key press is not driven: manual only)
+      as the field's action event, `SignInDialogSteps#enterInMasterPasswordAndAwaitSignIn`) and
+      `ReleaseSmokeTest#aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart`
+      (the installed release: nothing gives the field the focus, the password and Enter come
+      from the keyboard of the X display)
 - [ ] TC-0121 In the tree: Del deletes, F2 renames, Ins creates - each with its confirmation
       where there is one. - automated by
       `TreeShortcutsUiTest#f2RenamesTheSelectedNode` (F2, rename confirmed with OK) and

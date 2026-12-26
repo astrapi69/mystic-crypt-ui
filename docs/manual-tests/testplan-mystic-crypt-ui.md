@@ -69,7 +69,10 @@ that says `ReleaseSmokeTest` or `ReleaseSmokeUpgradeTest` in its `automated by` 
 and the same suite runs against the latest published release in `e2e.yml` after every merge and every
 night. They stand in [database](database/testplan-database.md) (TS-0001, TS-0017),
 [lock](lock/testplan-lock-and-protected-values.md) (TS-0004, TS-0005) and
-[installer](installer/testplan-installer-and-start.md) (TS-0015, TS-0018).
+[installer](installer/testplan-installer-and-start.md) (TS-0015, TS-0018). Three single cases of
+[screens and keyboard](ui/testplan-screens-settings-keyboard-help.md) run there too, without the marker:
+TC-0111 and TC-0112 (the view and the look after a real restart) and TC-0120 (the sign-in with the
+keyboard alone).
 
 What the maintainer does by hand before the tag, against the BUILT installer (release-workflow.md
 step 5): **one look at the window** (layout, fonts, the rendering on the real desktop, which Xvfb
