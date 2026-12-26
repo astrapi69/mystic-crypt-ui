@@ -57,7 +57,8 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       key generator writes PKCS#1")
 - [ ] TC-0045 Cancel in the unlock prompt: the workspace stays locked, and
       "Unlock workspace..." brings the prompt back (#915). - automated by
-      `LockCancelUnlockUiTest#cancellingUnlockKeepsWorkspaceLocked` (stays locked) and
+      `LockCancelUnlockUiTest#cancellingUnlockKeepsWorkspaceLocked` (the Cancel button of the
+      prompt pressed, stays locked) and
       `LockCancelUnlockUiTest#afterCancel_unlockWorkspaceBringsThePromptBack` (the entry brings
       the prompt back)
 - [ ] TC-0046 Locked and waited past "Close a locked database after minutes": the database
