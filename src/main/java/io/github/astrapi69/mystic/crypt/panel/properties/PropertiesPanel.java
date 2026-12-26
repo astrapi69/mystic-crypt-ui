@@ -42,6 +42,7 @@ import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTable
 import io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
@@ -88,7 +89,7 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 			: new ArrayList<>();
 
 		properties.forEach(property -> tableModel.add(new PropertyEntry(property)));
-		tblProperties = new GenericJTable<>(getTableModel());
+		tblProperties = TextAsWritten.inTheCellsOf(new GenericJTable<>(getTableModel()));
 		// set only single selection
 		tblProperties.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
@@ -185,7 +186,7 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 	 */
 	protected void showRefusal(final String message)
 	{
-		JOptionPane.showMessageDialog(OwnedDialogs.ownerOf(this), message,
+		OwnedDialogs.tell(OwnedDialogs.ownerOf(this), message,
 			Messages.getString("dialog.crypt.properties.name.refused.title", "Name not possible"),
 			JOptionPane.WARNING_MESSAGE);
 	}

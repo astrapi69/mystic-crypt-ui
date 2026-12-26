@@ -133,9 +133,10 @@ On a COPY of a real vault created with an earlier release, never the original.
 - [ ] TC-0170 Open the copy, change an entry, save, lock, unlock, close, reopen: the change
       is there and nothing else moved. - automated by
       `AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest#theChange_survivesTheWholeChain_andNothingElseMoves`
-      (cases "8.14" and "7.3": sign in through the dialog, change title and password of one
-      entry, save, lock, unlock, close, reopen; a SHA-256 per entry over all fields,
-      attachments and properties after the unlock and after the reopen); opening and migrating
+      (cases "8.14", "8.14-keepass-import", "8.14-lethenon-wallet" and "7.3": sign in through the
+      dialog, change title and password of one entry, save, lock, unlock, close, reopen; a SHA-256
+      per entry over all fields, the times, attachments, properties, which of them are protected,
+      and the history, after the unlock and after the reopen); opening and migrating
       other fixture vaults: `VaultsOfEightWithAKeyFileSignInUiTest#aVaultOfEight_withAKeyFile_signsIn_andIsSavedInThisVersionsFormat`
       and `LegacyDatabaseMigrationUiTest#anOldDatabaseOpensAndMigratesWhenItIsSaved`; in the
       installed candidate on the database the previous release wrote by

@@ -39,6 +39,7 @@ import javax.swing.SwingWorker;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -71,7 +72,7 @@ public class SignatureCheckPanel extends JPanel
 	private final JMTextField txtKeyFile = new JMTextField(38);
 	private final JMTextField txtExpectedFingerprint = new JMTextField(52);
 	private final JMTextArea txtSigner = new JMTextArea(7, 52);
-	private final JLabel lblSignatureResult = new JLabel();
+	private final JLabel lblSignatureResult = TextAsWritten.label("");
 
 	/** Held as a field, because it is off while a check runs */
 	private final JButton btnVerifySignature = ChecksumForms.button("btnVerifySignature",

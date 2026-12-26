@@ -51,6 +51,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
 import lombok.extern.java.Log;
 
 /**
@@ -58,7 +59,8 @@ import lombok.extern.java.Log;
  * editing menus and toolbar, then requires the factors the database was opened with - its master
  * password, its key file read from the disk again, or both (#880) - before the content is shown
  * again. The open database stays in memory, so unlocking restores it without reopening the file.
- * Clicking the action again while locked re-opens the unlock prompt.
+ * Clicking the action again while locked re-opens the unlock prompt. A dialog that is open waits
+ * covered and comes back with the unlock ({@link WindowsBehindTheLock}).
  */
 @Log
 public class LockWorkspaceAction extends AbstractAction
@@ -108,6 +110,7 @@ public class LockWorkspaceAction extends AbstractAction
 			persistPendingChanges(frame.getModelObject());
 			forgetTheKeyMaterial(frame.getModelObject().getMasterPwFileModelBean());
 			frame.getModelObject().setSignedIn(false);
+			WindowsBehindTheLock.cover(frame, () -> promptForUnlock(frame));
 			closeTheWindowsOnTheDesktop(frame);
 			frame.switchToDesktopPane();
 			((DesktopMenu)frame.getMenu()).onEnableByPublic();
@@ -181,7 +184,7 @@ public class LockWorkspaceAction extends AbstractAction
 				completeTheUnlock(frame, credentials, entered, keyFile, outcome);
 				return;
 			}
-			JOptionPane.showMessageDialog(frame, refusalOf(outcome, fields),
+			OwnedDialogs.tell(frame, refusalOf(outcome, fields),
 				Messages.getString("unlock.failed.title", "Unlock failed"),
 				JOptionPane.ERROR_MESSAGE);
 			SwingUtilities.invokeLater(() -> promptForUnlock(frame));
@@ -368,6 +371,7 @@ public class LockWorkspaceAction extends AbstractAction
 		}
 		forgetTheKeyFileVerifier(credentials);
 		frame.getModelObject().setSignedIn(true);
+		WindowsBehindTheLock.uncover();
 		ClipboardAtTheLock.forget();
 		// back into the view the user chose, not always into the panel view: locking switched
 		// to the desktop pane to hide the content, and unlocking has to undo exactly that

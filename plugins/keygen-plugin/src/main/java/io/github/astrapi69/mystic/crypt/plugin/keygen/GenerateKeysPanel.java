@@ -46,6 +46,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -634,7 +635,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		final Exception reason)
 	{
 		log.log(Level.SEVERE, reason.getLocalizedMessage(), reason);
-		JOptionPane.showMessageDialog(this, whatFailed + ": " + reason.getMessage(), title,
+		OwnedDialogs.tell(this, whatFailed + ": " + reason.getMessage(), title,
 			JOptionPane.ERROR_MESSAGE);
 	}
 

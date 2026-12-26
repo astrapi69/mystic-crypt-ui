@@ -56,6 +56,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.pf4j.DefaultPluginManager;
 import org.pf4j.Plugin;
@@ -214,6 +215,22 @@ class CommandLineStandardErrorTest
 
 		assertEquals(0, run.exitCode(), run.err());
 		assertEquals("", run.err(), "the application added this to a successful run");
+	}
+
+	/** The test plan's TC-0160: {@code --cli} with nothing after it */
+	@ParameterizedTest(name = "plugins: {0}")
+	@EnumSource(Plugins.class)
+	void withoutACommand_theCommandLineAnswersWithTheHelpOfTheRootCommand(Plugins plugins,
+		@TempDir Path out) throws Exception
+	{
+		Run run = cli(home(plugins), false, call("no command", ""), out);
+
+		assertEquals(0, run.exitCode(), run.err());
+		assertEquals("", run.err(), "no stack trace and nothing else on standard error");
+		assertEquals(cli(home(plugins), false, call("help", "", "help"), out).out(), run.out(),
+			"the same help the help command prints");
+		assertTrue(run.out().startsWith("Usage: "), run.out());
+		assertTrue(run.out().contains("keystore"), run.out());
 	}
 
 	@Test

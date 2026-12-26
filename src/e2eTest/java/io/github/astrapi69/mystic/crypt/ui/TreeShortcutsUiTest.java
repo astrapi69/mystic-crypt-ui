@@ -45,8 +45,8 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * opens the selected node for editing and renames it once confirmed, Delete asks before removing it
  * and removes it once confirmed, Insert adds a child to the selected node. Driven through the real
  * tree, because what a key does depends on the focus and the selection, which no headless test can
- * stand in for. The key is looked up in the tree's input map and its action run; a physical key
- * press is not driven.
+ * stand in for. The key is looked up in the tree's input map and its action run; the keys
+ * themselves are pressed in {@link TheKeyboardWorksTheTreeAndTheSearchUiTest}.
  */
 class TreeShortcutsUiTest extends AbstractUiTest
 {
@@ -170,7 +170,8 @@ class TreeShortcutsUiTest extends AbstractUiTest
 	 * the event thread in its modal loop, which fits such a miss. Waiting for the dialog to be the
 	 * active window was measured to fail and is not used: it timed out in 26 of 80 waits of run
 	 * 45589362420 while the click on the unchanged test worked, because the active window stays the
-	 * main frame. The click is not repeated, which would hide the defect.
+	 * main frame ({@link WindowManagement#passTheTime} says why). The click is not repeated, which
+	 * would hide the defect.
 	 *
 	 * @param dialog
 	 *            the dialog to confirm

@@ -276,10 +276,17 @@ final class ScriptedChild extends Process
 		return exitCode;
 	}
 
-	/** Does not wait: a child that never ends by itself is reported as still running at once */
+	/**
+	 * Does not wait: a child that never ends by itself is reported as still running at once. An
+	 * interrupted thread is told so, as by a real child
+	 */
 	@Override
-	public boolean waitFor(final long timeout, final TimeUnit unit)
+	public boolean waitFor(final long timeout, final TimeUnit unit) throws InterruptedException
 	{
+		if (Thread.interrupted())
+		{
+			throw new InterruptedException();
+		}
 		if (waitedFor == null)
 		{
 			waitedFor = Duration.of(timeout, unit.toChronoUnit());

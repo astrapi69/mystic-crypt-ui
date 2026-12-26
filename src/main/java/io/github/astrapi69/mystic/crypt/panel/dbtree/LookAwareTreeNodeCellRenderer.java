@@ -26,8 +26,13 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import java.awt.Color;
 
+import javax.swing.JLabel;
+import javax.swing.JTree;
 import javax.swing.UIManager;
 
+import io.github.astrapi69.gen.tree.BaseTreeNode;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTreeNodeCellRenderer;
 
 /**
@@ -36,7 +41,8 @@ import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTree
  * {@link NewGenericBaseTreeNodeCellRenderer} draws the selected label in {@code Color.blue} and the
  * others in {@code Color.black} whatever the look, which is unreadable on the dark backgrounds of
  * FlatLaf Dark and Darcula. The colours are read from the {@link UIManager} each time a label is
- * drawn, so a look applied after the renderer was made is followed too.
+ * drawn, so a look applied after the renderer was made is followed too. The name of a node is shown
+ * as it is written, whatever characters it holds.
  * <p>
  * TODO(#1429): remove this class when swing-renderer returns the look's colours itself
  * (astrapi69/swing-renderer#29); the library's renderer is then used again.
@@ -48,6 +54,30 @@ import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTree
  */
 public class LookAwareTreeNodeCellRenderer<T, K> extends NewGenericBaseTreeNodeCellRenderer<T, K>
 {
+
+	/** What the library puts into the label instead of the name, which follows as it is written */
+	private static final String NAMELESS = " ";
+
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * The library makes a label of its own for every row and puts the name into it at once, so it
+	 * gets a copy of the node without the name, and the name follows into a label that shows it as
+	 * it is written. A node shown by its icon alone keeps its label without a text
+	 */
+	@Override
+	protected JLabel initialize(final JTree tree, final BaseTreeNode<GenericTreeElement<T>, K> node,
+		final boolean selected, final boolean expanded, final boolean leaf, final int row,
+		final boolean hasFocus)
+	{
+		JLabel label = super.initialize(tree, node.toBuilder().displayValue(NAMELESS).build(),
+			selected, expanded, leaf, row, hasFocus);
+		if (NAMELESS.equals(label.getText()))
+		{
+			TextAsWritten.on(label).setText(node.getDisplayValue());
+		}
+		return label;
+	}
 
 	/** {@inheritDoc} */
 	@Override

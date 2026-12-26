@@ -172,6 +172,9 @@ and the tools that declare that they work without a database (Checksum and Passw
 - The content is switched away for the neutral desktop pane, so nothing of the database is on
   screen any more. Tool windows open on the desktop are closed, and the toolbar's search field is
   emptied.
+- A dialog that is open, for example **Edit Crypt Entry** when the workspace locks by itself, stays
+  open and keeps what you typed. It shows "The workspace is locked." and the button **Unlock...**
+  until you unlock, and then comes back as it was.
 - The clipboard is cleared, so a password copied before the lock cannot be pasted afterwards.
 - The menus and toolbar buttons that belong to a signed-in session are disabled, the
   application behaves as if nobody were signed in: what stays enabled is the same short list as

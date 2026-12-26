@@ -62,6 +62,7 @@ import javax.swing.SwingUtilities;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -1540,7 +1541,7 @@ public class LethenonWalletPanel extends JPanel
 
 	private DefaultListCellRenderer walletRenderer()
 	{
-		return new DefaultListCellRenderer()
+		return TextAsWritten.on(new DefaultListCellRenderer()
 		{
 			private static final long serialVersionUID = 1L;
 
@@ -1552,7 +1553,7 @@ public class LethenonWalletPanel extends JPanel
 				return super.getListCellRendererComponent(list, shown, index, isSelected,
 					cellHasFocus);
 			}
-		};
+		});
 	}
 
 	/**

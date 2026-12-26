@@ -37,6 +37,7 @@ import javax.swing.text.JTextComponent;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -93,7 +94,7 @@ public class KeyExchangePanel extends JPanel
 	private final JMTextArea txtEncryptedOut = new JMTextArea(3, 54);
 	private final JLabel lblMyFingerprint = new JLabel("-");
 	private final JLabel lblTheirFingerprint = new JLabel("-");
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 	private final JTabbedPane tabs = new JTabbedPane();
 
 	public KeyExchangePanel()

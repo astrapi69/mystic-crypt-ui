@@ -39,6 +39,7 @@ import javax.swing.table.DefaultTableModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.swing.model.component.JMList;
 
 /**
@@ -82,7 +83,7 @@ public class PluginSettingsPanel extends JPanel
 		}
 	};
 
-	private final JTable tblPluginSettings = new JTable(valueModel)
+	private final JTable tblPluginSettings = TextAsWritten.inTheCellsOf(new JTable(valueModel)
 	{
 		private static final long serialVersionUID = 1L;
 
@@ -92,9 +93,9 @@ public class PluginSettingsPanel extends JPanel
 			String description = descriptionOfRow(rowAtPoint(event.getPoint()));
 			return description != null ? description : super.getToolTipText(event);
 		}
-	};
+	});
 
-	private final JLabel lblPluginSettingsResult = new JLabel(modelObject.getResultText());
+	private final JLabel lblPluginSettingsResult = TextAsWritten.label(modelObject.getResultText());
 
 	public PluginSettingsPanel(File configurationDirectory,
 		List<PluginSettingsContribution> contributions)

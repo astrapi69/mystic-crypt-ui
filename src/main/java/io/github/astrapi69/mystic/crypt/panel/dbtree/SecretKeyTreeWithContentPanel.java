@@ -68,6 +68,7 @@ import io.github.astrapi69.mystic.crypt.panel.keepass.ExportSelectedEntriesToKee
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryModel;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryPanel;
 import io.github.astrapi69.mystic.crypt.plugin.vault.EntryActions;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
 import io.github.astrapi69.swing.dialog.DialogExtensions;
@@ -222,7 +223,7 @@ public class SecretKeyTreeWithContentPanel
 	protected GenericJTable<MysticCryptEntryModelBean> newJTable()
 	{
 		GenericTableModel<MysticCryptEntryModelBean> tableModel = new MysticCryptEntryTableModel();
-		return new GenericJTable<>(tableModel)
+		return TextAsWritten.inTheCellsOf(new GenericJTable<>(tableModel)
 		{
 
 			protected void onSingleLeftClick(MouseEvent event)
@@ -255,7 +256,7 @@ public class SecretKeyTreeWithContentPanel
 			{
 				SecretKeyTreeWithContentPanel.this.onTableDoubleRightClick(event);
 			}
-		};
+		});
 	}
 
 	@Override
@@ -867,7 +868,7 @@ public class SecretKeyTreeWithContentPanel
 		targetChooser.setName("cmbMoveTarget");
 		targetChooser.setToolTipText(Messages.getString("dbtree.move.tooltip.target",
 			"the node the selected one is moved under"));
-		targetChooser.setRenderer(new DefaultListCellRenderer()
+		targetChooser.setRenderer(TextAsWritten.on(new DefaultListCellRenderer()
 		{
 			private static final long serialVersionUID = 1L;
 
@@ -879,7 +880,7 @@ public class SecretKeyTreeWithContentPanel
 				return super.getListCellRendererComponent(list, node != null ? pathOf(node) : "",
 					index, isSelected, cellHasFocus);
 			}
-		});
+		}));
 		targetChooser.setPropertyModel(
 			LambdaModel.of(panelModelObject::getMoveTarget, panelModelObject::setMoveTarget));
 		return targetChooser;

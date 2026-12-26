@@ -30,7 +30,9 @@ import java.io.File;
 import javax.swing.*;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -97,7 +99,7 @@ public class ChecksumAndMacPanel extends JPanel
 	private final JMTextArea txtMac = new JMTextArea(2, 52);
 	private final JMTextField txtMacExpected = new JMTextField(52);
 
-	private final JLabel lblResult = new JLabel();
+	private final JLabel lblResult = TextAsWritten.label("");
 	private final JTabbedPane tabs = new JTabbedPane();
 
 	public ChecksumAndMacPanel()
@@ -348,11 +350,11 @@ public class ChecksumAndMacPanel extends JPanel
 	 */
 	private boolean confirmOverwrite(final File target)
 	{
-		int choice = JOptionPane.showConfirmDialog(this,
+		int choice = OwnedDialogs.ask(this,
 			ChecksumSaveDecision.overwriteQuestion(target.getName()),
 			ChecksumMessages.getString("checksum.and.mac.save.overwrite.title",
 				"Replace the checksum file?"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+			JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null, null);
 		return choice == JOptionPane.YES_OPTION;
 	}
 

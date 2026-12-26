@@ -13,18 +13,13 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
 ## TS-0009 Multiple screens
 
 - [ ] TC-0090 Start the application on the second screen: the sign-in dialog appears there,
-      and the main window opens on the same screen. - manual only (the e2e harness starts one
-      Xvfb screen, so a second screen cannot be tested; the geometry alone is automated by
-      `ScreenPlacementTest#aWindowIsCentredOnTheScreenItIsGiven` and
-      `ScreenPlacementTest#aWindowThatFillsAScreenGetsExactlyTheUsableArea`, and does not show
-      where the windows land)
+      and the main window opens on the same screen. - automated by
+      `TheSecondScreenUiTest#theApplication_opensOnTheScreenOfThePointer` (two screens side by
+      side on X11, the pointer on the one and on the other)
 - [ ] TC-0091 Open dialogs from the main window (settings, edit entry, save certificate):
-      each appears on the screen the application is on. - manual only (one Xvfb screen in the
-      harness, as for TC-0090; `ScreenPlacementTest#aWindowIsCentredOnTheScreenItIsGiven` pins
-      only the geometry; known defect, open as #63: every dialog shown through
-      `JOptionPaneExtensions.getSelectedOption`, Edit Crypt Entry among them, is centred on the
-      default screen whatever parent it is given (swing-base-components 5.2.1,
-      `JOptionPaneExtensions.java:88`; read from the code, not run on two screens))
+      each appears on the screen the application is on. - automated by
+      `TheSecondScreenUiTest#everyDialog_opensOnTheScreenOfTheMainWindow` (the main window on
+      the second screen; the settings and the certificate with the pointer on the first)
 - [ ] TC-0185 Sign in on the second screen, then View > Window > Maximize: the window fills
       the second screen and Maximize is greyed out. View > Window > Restore: the window becomes
       smaller than the screen, stays centred on the SECOND screen and its title bar is reachable.
@@ -34,12 +29,13 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#maximizeRestoreAndMinimize_changeTheStateOfTheWindow`
       (the state after each item) and
       `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_makesAWindowThatFillsItsScreenSmaller`
-      (a window that fills its screen as at the start is made smaller), on one Xvfb screen; the
-      bounds on a second screen by
-      `WindowStateSupportTest#aWindowFillingTheSecondScreen_isRestoredSmallerAndStaysOnThatScreen`
-      (the geometry only); the second screen itself, the task bar or dock and whether the
-      window manager's title-bar buttons agree with the menu manual only (one Xvfb screen under
-      fluxbox in the harness)
+      (a window that fills its screen as at the start is made smaller), on one screen, and by
+      `TheSecondScreenUiTest#theWindowMenu_actsOnTheScreenOfTheMainWindow` (Maximize, greyed
+      out afterwards, Restore and Minimize, on each of two screens); that a start fills the
+      screen, whatever the window was before, by
+      `TheSecondScreenUiTest#theApplication_opensOnTheScreenOfThePointer`; coming back from the task
+      bar or dock and whether the window manager's title-bar buttons agree with the menu manual
+      only (the harness runs fluxbox)
 - [ ] TC-0186 On a Wayland desktop (GNOME, `echo $XDG_SESSION_TYPE` prints `wayland`) with two
       screens: put the mouse pointer on the second screen, click there on the desktop or a
       window of another program, and start the application without moving the pointer. The
@@ -49,14 +45,17 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       (with `WAYLAND_DISPLAY` set, a dialog whose owner is not showing yet is left to the
       desktop) and `ScreenPlacementOwnerTest#onX11_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing`;
       where the desktop puts it: manual only (the harness runs Xvfb under fluxbox, no Wayland
-      compositor and one screen)
+      compositor)
 - [ ] TC-0188 On a screen of 1366x768, open each tool of the Plugins menu: its window lies
       within the application's window, and what does not fit is reached by a scroll bar. The tab
       key moves to a control below the edge: the window scrolls to it. - automated by
       `ToolWindowsOnASmallScreenUiTest#everythingIsWithinReach_whenTheScreenIsSmall`,
       `ToolWindowsOnASmallScreenInGermanUiTest#everythingIsWithinReach_whenTheScreenIsSmall`
       (every shipped plugin, the main window as large as on that screen) and
-      `ToolWindowsOnASmallScreenUiTest#theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge`
+      `ToolWindowsOnASmallScreenUiTest#theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge`.
+      The certificate wizards open in windows of their own, not within the application's; their
+      size is capped to the screen by `WizardWindowSizeTest#theWindowStaysOnTheScreen` (the
+      calculation), and how they look on a screen that small is manual only
 
 ## TS-0011 Settings
 
@@ -95,22 +94,27 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       from the keyboard of the X display)
 - [ ] TC-0121 In the tree: Del deletes, F2 renames, Ins creates - each with its confirmation
       where there is one. - automated by
-      `TreeShortcutsUiTest#f2RenamesTheSelectedNode` (F2, rename confirmed with OK) and
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theKeysOfTheTree_workOnTheNodeAClickSelected`
+      (the keys pressed on the display after a click on the node: F2 and a new name, Ins and the
+      name of the child, Del and Enter in the question);
       `TreeShortcutsUiTest#f2OpensTheSelectedNodeForEditing`,
-      `TreeShortcutsUiTest#deleteRemovesTheSelectedNodeWhenConfirmed` (Del, confirmed) and
-      `TreeShortcutsUiTest#deleteAsksBeforeItRemovesTheSelectedNode` (Cancel keeps the node),
-      `TreeShortcutsUiTest#insertAddsAChildToTheSelectedNode` (Ins); the key is looked up in
-      the tree's input map and run, not typed on a physical keyboard
+      `TreeShortcutsUiTest#deleteAsksBeforeItRemovesTheSelectedNode` (closing the question keeps
+      the node) and `DeleteNodeCancelUiTest#cancellingNodeDeletionKeepsTheNode` (Cancel)
 - [ ] TC-0122 Search field in the toolbar: typing jumps to the first match, Enter to the
-      next. - automated by `ToolbarSearchUiTest#typingJumpsToTheFirstMatchAndEnterToTheNext`
-      (Enter is sent as the field's action event)
+      next. - automated by
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#typingInTheSearchField_jumpsToTheFirstMatch_andEnterToTheNext`
+      (a click into the field, the keys pressed on the display) and
+      `ToolbarSearchUiTest#typingJumpsToTheFirstMatchAndEnterToTheNext` (and around again)
 - [ ] TC-0123 After a sign-in, "add node..." from the tree's context menu: the "New node" dialog has
       the keyboard at once, and what is typed without a click lands in its name field; Enter adds
       the node. Once after the sign-in at the start, once after a sign-in through "File > Open
-      Database..." while the main window shows. - manual only: on the e2e display (Xvfb with fluxbox) the
-      dialog did not get the keyboard in a probe test once the sign-in dialog was centred for real,
-      while on a Wayland desktop it did (2026-11-23, #1097); a test on the e2e display would report
-      the display, not the application
+      Database..." while the main window shows. - automated by
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theNewNodeDialog_hasTheKeyboardAtOnce_afterTheSignInAtTheStart`
+      and
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theNewNodeDialog_hasTheKeyboardAtOnce_afterASignInFromTheMainWindow`.
+      The window manager of the test display, fluxbox, needs the current time told before the dialog
+      opens, or it leaves the keyboard with the main window (measured 2026-12-26, 10 of 12 times);
+      other window managers manual only
 
 ## TS-0014 Help buttons and the wiki
 

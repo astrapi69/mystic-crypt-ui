@@ -38,6 +38,7 @@ import javax.swing.JOptionPane;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import lombok.extern.java.Log;
 
 /**
@@ -107,7 +108,7 @@ public final class EntryActions
 		final Component parent)
 	{
 		perform(action, entry, parent,
-			message -> JOptionPane.showMessageDialog(parent, message,
+			message -> OwnedDialogs.tell(parent, message,
 				Messages.getString("entry.action.failed.title", "Plugin action failed"),
 				JOptionPane.ERROR_MESSAGE));
 	}

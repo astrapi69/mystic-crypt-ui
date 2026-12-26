@@ -33,19 +33,21 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       the latest published release; against the release candidate by `release-smoke.yml` on its draft, before the tag
 - [ ] TC-0152 Open a real database created with the previous release. - automated half:
       `AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest#theChange_survivesTheWholeChain_andNothingElseMoves`
-      (case "8.14": the previous release's fixture signs in through the dialog),
+      (the three cases of 8.14, an earlier release: its fixtures sign in through the dialog),
       `VaultOfEightFourteenOpensTest#aVaultOfEightFourteen_opens_withItsKeyValuePairProperty`
       and `WhatEightFourteenStoresOpensTest#anEntryEightFourteenImportedFromKeePass_opensAsEightFourteenReadsIt`
       (at model level); in the installed releases by
       `ReleaseSmokeUpgradeTest#aDatabaseOfThePreviousReleaseOpensInTheCandidate` (scenarios S6 and
       S7: the release before the latest is installed and writes a database through its own windows,
       a folder with two entries and a KeePass import, the latest release is installed over that
-      installation and signs in to it in the same profile; every folder, entry, custom field and
-      attachment read in both is identical), against the latest published release and the one
+      installation and signs in to it in the same profile; read in both releases, the folders,
+      the entries with title, user name, password, URL and notes, the custom fields as the
+      "Properties" tab shows them, a protected one masked, and the names of the attachments are
+      identical), against the latest published release and the one
       before it in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag, and a real database of the previous
       release manual only (it holds data and shapes no run writes; the fixtures of
-      `compat/vaults` are written by fixed old releases, not by the previous one, and stay for
-      the model-level cases above)
+      `compat/vaults` are written by fixed old releases, not by the previous one; they are where
+      the bytes of an attachment, a protected value and the history are compared)
 
 ## TS-0018 The start (release smoke)
 
@@ -73,8 +75,9 @@ covers #1075 as it covers the other changes of 8.16).
       `ReleaseSmokeTest#aFirstStartInAProfileThatDoesNotExistComesUpInTheDefaultLook` (scenario
       S8: a home whose `.config/mystic-crypt-ui` does not exist, the installed launcher, the
       sign-in dialog in `FlatLightLaf` with every UI class it reports drawn by FlatLaf, a database
-      made through New..., the main window in the same look, no window with "error" in its title
-      showing, and no line with "Exception" in the application's output), against the latest
+      made through New..., the main window in the same look, the sign-in dialog and then the main
+      window each the only window showing, and no line with "Exception" in the application's
+      output), against the latest
       published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag; that the dialog is on a
       real screen: manual only (Xvfb has no real screen)
 - [ ] TC-0181 Start with a saved FlatLaf look: choose View > Look and Feel > FlatLaf Dark, end
@@ -91,8 +94,8 @@ covers #1075 as it covers the other changes of 8.16).
       per look, each chosen in View > Look and Feel and applied by the next start, FlatLaf Dark,
       FlatLaf Light, Nimbus and Metal in turn; at each start the sign-in dialog and the main
       window report the look and feel class and the UI classes of a button, the menu bar and the
-      tree, which all have to come from the package of that look, the windows showing hold none
-      with "error" in its title and the output holds no "Exception"; both windows are also read as
+      tree, which all have to come from the package of that look, each of the two is the only
+      window showing at its time and the output holds no "Exception"; both windows are also read as
       painted, from the pixels of the test's display: the background of the look is the most
       frequent colour and covers more than half of the window, a dark look is dark and a light one
       light, and no component in them, the entries of the menus included, is one another look
@@ -119,7 +122,11 @@ covers #1075 as it covers the other changes of 8.16).
       `src/main/izpack/installation.html`), start it from there, not from a terminal. It starts
       the INSTALLED version (Help > Info names the released version), and the sign-in dialog
       opens in the look the settings hold. Run it once with the look of TC-0181 saved, so the
-      menu entry's start is also a start with a saved look. - manual only (the desktop
-      environment's menu and the generated launcher run no test; `make verify-installer`
-      (`scripts/verify-installer.sh`) starts the application jar only headless with `--cli
-      --version`, not the window, and not through the menu entry)
+      menu entry's start is also a start with a saved look. - automated half, in the installed
+      release: `ReleaseSmokeTest#theInstalledReleaseStartsNamesItsVersionAndEnds` (scenario S0: the
+      application starts with the `Exec` line of the desktop entry the installer wrote, and Help >
+      Info names the released version) and
+      `ReleaseSmokeTest#aLookChosenInTheViewMenuIsTheLookOfTheNextStart` (scenario S8: the same
+      start with a saved look), against the latest published release in `e2e.yml`; against the
+      release candidate by `release-smoke.yml` on its draft, before the tag. Manual only: finding
+      the entry, with its icon, in the application menu of a real desktop and starting it there

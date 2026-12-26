@@ -45,10 +45,11 @@ import org.assertj.swing.fixture.DialogFixture;
 
 /**
  * S8 of the release smoke, TS-0018 "The start" (TC-0180 to TC-0182, #1004): a start in a profile of
- * its own. It reads the look the sign-in dialog comes up in, creates the database when there is
- * none and signs in, reads the look of the main window and the windows showing, and, when the plan
- * names a look, chooses it in View &gt; Look and Feel, so that the next start has it saved. How a
- * look is read stands at {@link LookReader}, how what is painted is read at {@link PaintedLook}.
+ * its own. It reads the look the sign-in dialog comes up in and the windows showing, creates the
+ * database when there is none and signs in, reads the look of the main window and the windows
+ * showing, and, when the plan names a look, chooses it in View &gt; Look and Feel, so that the next
+ * start has it saved. How a look is read stands at {@link LookReader}, how what is painted is read
+ * at {@link PaintedLook}.
  */
 final class LookScenario
 {
@@ -76,6 +77,7 @@ final class LookScenario
 		JButton ok = signIn.button(dialog, "btnOk");
 		report.seen(SCENARIO, "sign-in dialog " + look.ofTheButton(ok));
 		report.seen(SCENARIO, "sign-in dialog " + PaintedLook.of(dialog.target()));
+		report.seen(SCENARIO, "windows at the sign-in " + windowsShowing());
 		if (Files.exists(plan.database()))
 		{
 			signIn.signIn(dialog, plan.database(), plan.masterPassword());
@@ -88,7 +90,7 @@ final class LookScenario
 		report.seen(SCENARIO, "main window " + look.ofTheMainWindow());
 		report.seen(SCENARIO, "main window "
 			+ PaintedLook.of(SwingUtilities.getWindowAncestor(new VaultSteps(robot).tree())));
-		report.seen(SCENARIO, "windows showing " + windowsShowing());
+		report.seen(SCENARIO, "windows after the sign-in " + windowsShowing());
 		String choice = plan.lookChoice();
 		if (!choice.isEmpty())
 		{
@@ -96,18 +98,21 @@ final class LookScenario
 		}
 	}
 
-	/** The class and title of every window that is showing, sorted, joined with a bar */
+	/**
+	 * The class and title of every frame and dialog that is showing, sorted, joined with a bar. A
+	 * plain window is left out: that is a tool tip or a menu, and it has no title to say anything
+	 */
 	private static String windowsShowing()
 	{
 		return GuiActionRunner.execute(() -> {
 			List<String> windows = new ArrayList<>();
 			for (Window window : Window.getWindows())
 			{
-				if (window.isShowing())
+				if (window.isShowing() && (window instanceof Dialog || window instanceof Frame))
 				{
 					String title = window instanceof Dialog dialog
 						? dialog.getTitle()
-						: window instanceof Frame frame ? frame.getTitle() : "";
+						: ((Frame)window).getTitle();
 					windows.add(window.getClass().getSimpleName() + " '" + title + "'");
 				}
 			}

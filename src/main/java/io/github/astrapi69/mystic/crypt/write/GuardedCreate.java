@@ -36,6 +36,7 @@ import javax.swing.JOptionPane;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileFactory;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import lombok.extern.java.Log;
 
 /**
@@ -133,7 +134,8 @@ public final class GuardedCreate
 					+ "<div>File: %1$s</div><div>Reason: %2$s</div>"
 					+ "<div>Nothing was written. Correct the input and press OK again, or cancel."
 					+ "</div></body></html>"),
-			GuardedSave.pathOf(masterPwFileModelBean), GuardedSave.reasonOf(failure));
+			TextAsWritten.inMarkup(GuardedSave.pathOf(masterPwFileModelBean)),
+			TextAsWritten.inMarkup(GuardedSave.reasonOf(failure)));
 		JOptionPane.showMessageDialog(parent, message,
 			Messages.getString("dialog.create.failed.title", "The database could not be created"),
 			JOptionPane.ERROR_MESSAGE);

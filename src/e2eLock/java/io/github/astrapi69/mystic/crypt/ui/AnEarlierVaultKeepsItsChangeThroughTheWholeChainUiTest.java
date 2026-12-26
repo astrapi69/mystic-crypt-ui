@@ -70,35 +70,47 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * nothing else moved (TS-0017, TC-0170).
  * <p>
  * "Nothing else moved" is a fingerprint, not a count of titles: per entry one SHA-256 over every
- * content field, the attachments' names and bytes and the properties, taken from the groups the
- * tree panel holds. The fingerprint of the entries that were not touched is the same after the
- * unlock and after the reopen as before the change, and the file the save wrote is in this
- * version's format. The fixtures were written by the releases themselves, see
- * {@code src/testSupport/resources/compat/vaults/README.md}; a vault of the maintainer's own stays
- * a manual case. A message names the group, the index and a release, never a value.
+ * content field, the times, the attachments' names and bytes, the properties and which of them are
+ * protected, and the history, taken from the groups the tree panel holds. The fingerprint of the
+ * entries that were not touched is the same after the unlock and after the reopen as before the
+ * change, and the file the save wrote is in this version's format. The fixtures were written by the
+ * releases themselves, see {@code src/testSupport/resources/compat/vaults/README.md}; a vault of
+ * the maintainer's own stays a manual case. A message names the group, the index and a release,
+ * never a value.
  */
 class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiTest
 {
 
 	private static final String CHANGED_TITLE = "the mail, changed";
 
+	/** The key of the entry the chain changes, in {@link #fingerprint()} */
+	private static final String THE_CHANGED_ENTRY = "mykeys#0";
+
+	/**
+	 * The fixtures and the number of their entries: the plain vaults of two releases, and the two
+	 * of 8.14 with what only an import and a plugin write, an entry with a history, a protected key
+	 * and times, and a lethenon wallet with its sealed file
+	 */
 	static Stream<Arguments> fixtures()
 	{
-		return Stream.of(Arguments.of("8.14", TestPasswords.VAULT_OF_8_14_FIXTURE),
-			Arguments.of("7.3", TestPasswords.VAULTS_OF_7X_FIXTURE));
+		return Stream.of(Arguments.of("8.14", TestPasswords.VAULT_OF_8_14_FIXTURE, 2),
+			Arguments.of("8.14-keepass-import", TestPasswords.VAULT_OF_8_14_FIXTURE, 3),
+			Arguments.of("8.14-lethenon-wallet", TestPasswords.VAULT_OF_8_14_FIXTURE, 3),
+			Arguments.of("7.3", TestPasswords.VAULTS_OF_7X_FIXTURE, 2));
 	}
 
 	@ParameterizedTest(name = "a vault of {0}: change, save, lock, unlock, close, reopen")
 	@DisplayName("the change survives the whole chain on a vault of an earlier release, and nothing else moves")
 	@MethodSource("fixtures")
 	void theChange_survivesTheWholeChain_andNothingElseMoves(final String release,
-		final String password) throws Exception
+		final String password, final int entries) throws Exception
 	{
 		File vault = copyOfTheFixture(release);
 		ApplicationSteps application = signInWithExistingDatabase(vault, password);
 		FrameFixture frame = application.showMainFrame();
 		Map<String, String> asOpened = fingerprint();
-		assertEquals(2, asOpened.size(), release + ": the precondition: both entries are there");
+		assertEquals(entries, asOpened.size(),
+			release + ": the precondition: every entry is there");
 		assertEquals("1 attachment, 1 property", whatTheBankCarries(),
 			release + ": the precondition: the release's own content is read, not only compared");
 		String newPassword = TestPasswords.throwaway();
@@ -109,9 +121,9 @@ class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiT
 		Map<String, String> afterTheChange = fingerprint();
 		assertTrue(application.entryExistsWithTitle(CHANGED_TITLE),
 			release + ": the change is in the model");
-		assertNotEquals(asOpened.get("mykeys#0"), afterTheChange.get("mykeys#0"),
+		assertNotEquals(asOpened.get(THE_CHANGED_ENTRY), afterTheChange.get(THE_CHANGED_ENTRY),
 			release + ": the precondition: the edit changed the entry's fingerprint");
-		assertEquals(asOpened.get("root#0"), afterTheChange.get("root#0"),
+		assertEquals(theUntouched(asOpened), theUntouched(afterTheChange),
 			release + ": the edit touched nothing else");
 
 		application.saveDatabase();
@@ -125,9 +137,9 @@ class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiT
 		Map<String, String> reopened = fingerprint();
 		assertEquals(afterTheChange, reopened,
 			release + ": after the close and the reopen every entry reads as saved");
-		assertEquals(asOpened.get("root#0"), reopened.get("root#0"),
-			release + ": the entry nobody touched, with its attachment and property, is as the "
-				+ "release wrote it");
+		assertEquals(theUntouched(asOpened), theUntouched(reopened),
+			release + ": the entries nobody touched, with their attachments, properties, history "
+				+ "and times, are as the release wrote them");
 		assertTrue(application.entryExistsWithTitle(CHANGED_TITLE),
 			release + ": the change is there after the reopen");
 		assertEquals("1 attachment, 1 property", whatTheBankCarries(),
@@ -201,6 +213,14 @@ class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiT
 		});
 	}
 
+	/** The digests of every entry but the one the chain changes */
+	private static Map<String, String> theUntouched(final Map<String, String> digests)
+	{
+		Map<String, String> untouched = new LinkedHashMap<>(digests);
+		untouched.remove(THE_CHANGED_ENTRY);
+		return untouched;
+	}
+
 	/**
 	 * What the first entry of the group "root" carries, counted from the model. The fingerprints
 	 * compare the vault with itself as it was read, so a reader that dropped a field would drop it
@@ -235,6 +255,8 @@ class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiT
 		fields.add(text(entry.getNotes()));
 		fields.add(entry.isExpirable() + "|" + entry.getExpires() + "|" + entry.getIcon() + "|"
 			+ entry.getKeePassIconIndex() + "|" + entry.isShowPassword());
+		fields.add(entry.getCreationTime() + "|" + entry.getLastAccessTime() + "|"
+			+ entry.getLastModificationTime() + "|" + entry.getPreciseExpiryTime());
 		fields.add("resources " + (entry.getResources() == null ? "null" : "listed"));
 		for (FileContentInfo resource : orEmpty(entry.getResources()))
 		{
@@ -246,6 +268,11 @@ class AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest extends AbstractUiT
 		{
 			fields.add("property " + property.getKey() + "=" + property.getValue());
 		}
+		fields.add("protected " + entry.getProtectedPropertyKeys());
+		fields.add("history " + (entry.getHistory() == null
+			? "null"
+			: entry.getHistory().stream()
+				.map(AnEarlierVaultKeepsItsChangeThroughTheWholeChainUiTest::digestOf).toList()));
 		try
 		{
 			MessageDigest digest = MessageDigest.getInstance("SHA-256");

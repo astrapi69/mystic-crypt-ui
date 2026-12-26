@@ -280,15 +280,16 @@ public class ApplicationXmlFileReader
 		}
 
 		/**
-		 * That a factor is wrong. A damaged database fails the same check, so the text goes on with
-		 * the backup when a save left one beside the database
+		 * That a factor is wrong. A damaged database fails the same check, so a second paragraph
+		 * names the backup when a save left one beside the database
 		 */
-		String wrong(final File applicationFile)
+		String[] wrong(final File applicationFile)
 		{
 			String wrong = Messages.getString("unlock.failed." + unlockKeySuffix, defaultWrong);
 			return VaultFileWriter.hasBackup(applicationFile)
-				? wrong + "<p>" + Messages.getString(signInKeyPrefix + ".backup", defaultBackup)
-				: wrong;
+				? new String[] { wrong,
+						Messages.getString(signInKeyPrefix + ".backup", defaultBackup) }
+				: new String[] { wrong };
 		}
 	}
 
@@ -329,7 +330,7 @@ public class ApplicationXmlFileReader
 		{
 			// logged as it is: it has no cause, and its message is fixed
 			log.log(Level.SEVERE, notDecrypted.getMessage(), notDecrypted);
-			return refusal(factors.title(), factors.wrong(applicationFile), exception);
+			return refusal(factors.title(), exception, factors.wrong(applicationFile));
 		}
 		VaultOpensWithTheKeyFileAloneException keyFileAlone = causeOf(exception,
 			VaultOpensWithTheKeyFileAloneException.class);
@@ -378,7 +379,7 @@ public class ApplicationXmlFileReader
 		if (causeOf(exception, KeyFileUnavailableException.class) != null)
 		{
 			logByItsTypes(exception);
-			return refusal(factors.title(), exception.getMessage(), exception);
+			return refusal(factors.title(), exception, exception.getMessage());
 		}
 		if (isNoDatabase(factors, exception))
 		{
@@ -391,9 +392,9 @@ public class ApplicationXmlFileReader
 		if (causeOf(exception, GeneralSecurityException.class) != null
 			|| causeOf(exception, SecurityException.class) != null)
 		{
-			return refusal(factors.title(), factors.wrong(applicationFile), exception);
+			return refusal(factors.title(), exception, factors.wrong(applicationFile));
 		}
-		return refusal(factors.title(), factors.reason(), exception);
+		return refusal(factors.title(), exception, factors.reason());
 	}
 
 	/**
@@ -414,11 +415,11 @@ public class ApplicationXmlFileReader
 				&& causeOf(exception, IllegalBlockSizeException.class) != null;
 	}
 
-	private static RuntimeException refusal(final String title, final String html,
-		final Exception exception)
+	private static RuntimeException refusal(final String title, final Exception exception,
+		final String... paragraphs)
 	{
-		return new SignInRefusedException(title, SignInRefusal.asTheDialogShowsIt(title, html),
-			exception);
+		return new SignInRefusedException(title,
+			SignInRefusal.asTheDialogShowsIt(title, paragraphs), exception);
 	}
 
 	/**

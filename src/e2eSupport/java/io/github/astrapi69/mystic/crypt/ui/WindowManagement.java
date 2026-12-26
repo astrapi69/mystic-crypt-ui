@@ -73,8 +73,34 @@ final class WindowManagement
 
 	private static final int MANAGED_READ_INTERVAL_MILLIS = 100;
 
+	private static final String TIME_PROPERTY = "_MYSTIC_CRYPT_UI_TEST_TIME";
+
+	private static final List<String> SET_THE_TIME_PROPERTY = List.of("xprop", "-root", "-format",
+		TIME_PROPERTY, "32c", "-set", TIME_PROPERTY, "1");
+
 	private WindowManagement()
 	{
+	}
+
+	/**
+	 * Lets the window manager know the current time of the display, for a test in which the next
+	 * window has to have the keyboard.
+	 * <p>
+	 * fluxbox 1.3.7 asks a new window to take the focus with the time of the last event that
+	 * carried one, and a click inside a window is not such an event. When the main window got the
+	 * focus after that time, the X server ignores the request, and the dialog stands there without
+	 * the keyboard. Measured on 2026-12-26 with the "New node" dialog after a sign-in: 10 of 12
+	 * times without this, 0 of 12 with a current time. The change of a property of the root window
+	 * carries the time, and the window manager reads it before it hears of the next window
+	 */
+	static void passTheTime()
+	{
+		String answer = XServerScene.output(SET_THE_TIME_PROPERTY);
+		if (!answer.isEmpty())
+		{
+			throw new IllegalStateException(
+				String.join(" ", SET_THE_TIME_PROPERTY) + " answered: " + answer);
+		}
 	}
 
 	/**

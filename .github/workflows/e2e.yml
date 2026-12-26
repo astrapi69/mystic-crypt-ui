@@ -73,10 +73,11 @@ jobs:
         # the same as in gradle.yml: the refresh may fail on a third-party repository of the runner image, the
         # install is the gate (#293); fluxbox, wmctrl, x11-utils and iproute2 are what the own-display plugin's
         # harness needs (#505, #597, #741); xdotool types the password fields of the release smoke (#1004) and reads
-        # the window under the pointer for the X server scene a lost click reports (#962)
+        # the window under the pointer for the X server scene a lost click reports (#962); xrandr, in
+        # x11-xserver-utils, makes the two screens of TheSecondScreenUiTest (#1427)
         run: |
           sudo apt-get update || echo "apt-get update reported errors; continuing to the install"
-          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils iproute2 openssl xdotool
+          sudo apt-get install -y xvfb fluxbox wmctrl x11-utils x11-xserver-utils iproute2 openssl xdotool
       - name: Install KeePassXC
         # the KDBX round trip of e2eKdbxTest is measured with the program a user opens these files with (#384); a
         # missing keepassxc-cli fails that test rather than skipping it. keepassxc-minimal 2.7.10 wrote the fixture;

@@ -27,6 +27,8 @@ package io.github.astrapi69.mystic.crypt.smoke.agent;
 import java.awt.Dialog;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -76,6 +78,16 @@ final class SmokeScenarios implements Runnable
 	static final String EXIT_ITEM = "global.menu.file.exit";
 	static final int FAILED = 3;
 
+	/**
+	 * Ten seconds after a window appeared AssertJ Swing takes it as ready, in a timer task that
+	 * reads a private field of {@code java.util.TimerTask}. The installed start line does not open
+	 * that package, so each of these tasks logs an exception of its own into the application's
+	 * output, where the tests look for the application's exceptions. Held here, since a logger
+	 * nobody holds loses its level
+	 */
+	private static final Logger WINDOW_TIMER_OF_THE_ROBOT = Logger
+		.getLogger("org.assertj.swing.monitor.ProtectingTimerTask");
+
 	private final SmokeReport report;
 	private final SmokePlan plan;
 
@@ -93,6 +105,7 @@ final class SmokeScenarios implements Runnable
 	{
 		try
 		{
+			WINDOW_TIMER_OF_THE_ROBOT.setLevel(Level.OFF);
 			Robot robot = BasicRobot.robotWithCurrentAwtHierarchy();
 			switch (plan.scenario())
 			{

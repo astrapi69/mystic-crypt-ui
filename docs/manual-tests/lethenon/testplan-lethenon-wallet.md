@@ -39,14 +39,19 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       clipboard before the paste and nothing after it),
       `WordGridClipboardTest#aPasteNotFromTheClipboard_leavesTheClipboardAlone` and
       `ClipboardClearWatchdogTest#clearNowIfStillHolding_leavesTheClipboard_whenItHoldsSomethingElse`
-      (something else on the clipboard stays)
+      (something else on the clipboard stays); an address copied after the paste is on the
+      clipboard in `LethenonWalletUiTest#aPhrasePastedWithNumbers_restoresTheWallet` too. Manual
+      only: a desktop with a clipboard manager, which keeps a history of its own, and Wayland
 - [ ] TC-0083 Backup check with one wrong word: "One is wrong or two are swapped", the date
       of the last successful check stays (#804). - automated by
       `LethenonBackupPanelBindingTest#aCheckThatDoesNotMatch_saysWhatToLookFor` (the cases "en" and "de":
       the whole sentence; the words of another wallet),
       `LethenonBackupPanelBindingTest#aCheckWithOneWrongWord_keepsTheDateOfTheLastSuccessfulOne`
-      (the case as written, through the panel: one wrong word of the own wallet after a
-      successful check, the sentence and the unchanged date),
+      (one wrong word of the own wallet after a successful check, the sentence and the unchanged
+      date; the words set in the panel's model),
+      `LethenonWalletUiTest#aBackupCheckWithOneWrongWord_saysSo_andKeepsTheDayOfTheLastSuccess`
+      (the case as written, in the window: "Check my backup", the 24 fields, "Check", the sentence
+      and the unchanged day, then the right words, which record today),
       `BackupAssistantTest#aSuccessfulCheckRecordsItsDateAndAFailedOneChangesNothing` (one wrong
       word, the date of the last success stays; at backup level, no panel) and
       `LethenonVaultBackupTest#aCheck_recordsItsDayOnlyWhenItMatches` (vault level: another
