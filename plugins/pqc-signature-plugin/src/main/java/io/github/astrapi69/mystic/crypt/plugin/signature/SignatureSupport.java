@@ -196,7 +196,14 @@ public final class SignatureSupport
 
 	private static KeyPairGeneratorAlgorithm parse(final String name)
 	{
-		return KeyPairGeneratorAlgorithm.valueOf(name.trim().toUpperCase().replace('-', '_'));
+		String parameterSet = name.trim().toUpperCase(java.util.Locale.ROOT).replace('_', '-');
+		if (!canGenerateKeyPair(parameterSet))
+		{
+			// a key agreement key, for example, which reaches this from a key file
+			throw new IllegalArgumentException(
+				"'" + name + "' is not a signature algorithm this tool knows");
+		}
+		return KeyPairGeneratorAlgorithm.valueOf(parameterSet.replace('-', '_'));
 	}
 
 	/**

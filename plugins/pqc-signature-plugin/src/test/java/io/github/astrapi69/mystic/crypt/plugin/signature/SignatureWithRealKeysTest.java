@@ -93,6 +93,22 @@ class SignatureWithRealKeysTest
 		assertTrue(SignatureSupport.verify(algorithm, keyPair.getPublic(), DATA, signature));
 	}
 
+	/** The public half of each of them is read back from a PEM file, and still says what it is */
+	@ParameterizedTest
+	@MethodSource("generatableAlgorithms")
+	void readsThePublicKeyOfEveryGeneratableAlgorithmFromAPemFile(String algorithm,
+		@TempDir File directory) throws Exception
+	{
+		PublicKey publicKey = SignatureSupport.newKeyPair(algorithm).getPublic();
+		File publicKeyFile = new File(directory, "public.pem");
+		PublicKeyWriter.writeInPemFormat(publicKey, publicKeyFile);
+
+		PublicKey readBack = SignatureSupport.readPublicKey(publicKeyFile);
+
+		assertArrayEquals(publicKey.getEncoded(), readBack.getEncoded());
+		assertEquals(algorithm, SignatureSupport.algorithmFor(readBack));
+	}
+
 	/** And the classical ones, which only work with a key that came from somewhere else */
 	@ParameterizedTest
 	@CsvSource({ "RSA,SHA256withRSA", "RSA,SHA512withRSA", "EC,SHA256withECDSA",
