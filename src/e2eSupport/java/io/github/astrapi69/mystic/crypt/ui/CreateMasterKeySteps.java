@@ -164,6 +164,31 @@ final class CreateMasterKeySteps
 	 */
 	CreateMasterKeySteps createKeyFile(String fileName)
 	{
+		org.assertj.swing.fixture.DialogFixture keyDialog = generateAKeyNamed(fileName);
+
+		SwingUtilities.invokeLater(() -> keyDialog.button("btnSave").target().doClick());
+		Pause.pause(new Condition("create-new-private-key dialog is closed")
+		{
+			@Override
+			public boolean test()
+			{
+				return !keyDialog.target().isShowing();
+			}
+		}, 15000);
+		UiTestSpeed.step();
+		return this;
+	}
+
+	/**
+	 * Opens "Create key file...", names the file and generates a key, up to the point where Save
+	 * would write it
+	 *
+	 * @param fileName
+	 *            the name of the key file in the configuration directory
+	 * @return the open "Create new private key" dialog
+	 */
+	org.assertj.swing.fixture.DialogFixture generateAKeyNamed(String fileName)
+	{
 		SwingUtilities.invokeLater(() -> dialog.button("btnCreateKeyFile").target().doClick());
 
 		org.assertj.swing.fixture.DialogFixture keyDialog = org.assertj.swing.finder.WindowFinder
@@ -198,18 +223,7 @@ final class CreateMasterKeySteps
 			}
 		}, 30000);
 		UiTestSpeed.step();
-
-		SwingUtilities.invokeLater(() -> keyDialog.button("btnSave").target().doClick());
-		Pause.pause(new Condition("create-new-private-key dialog is closed")
-		{
-			@Override
-			public boolean test()
-			{
-				return !keyDialog.target().isShowing();
-			}
-		}, 15000);
-		UiTestSpeed.step();
-		return this;
+		return keyDialog;
 	}
 
 	/** Clicks Cancel and waits for this dialog to close - the flow-ending button of an abort */
