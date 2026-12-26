@@ -1126,6 +1126,99 @@ io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | parse | NegateCondit
 io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | parse | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | parse | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultTimes::parse
 io.github.astrapi69.mystic.crypt.vault.content.VaultTimes | truncate | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/content/VaultTimes::truncate
+# io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | attachment | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::attachment
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | entries | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::entries
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | entry | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::entry
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | file | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::file
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | fillTheFile | VoidMethodCallMutator | removed call to io/github/astrapi69/file/create/model/FileInfo::setDirectory
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | fillTheFile | VoidMethodCallMutator | removed call to io/github/astrapi69/file/create/model/FileInfo::setName
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | fillTheFile | VoidMethodCallMutator | removed call to io/github/astrapi69/file/create/model/FileInfo::setPath
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | group | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::group
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$attachment$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/file/create/model/FileContentInfo::setChecksum
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$attachment$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/file/create/model/FileContentInfo::setContent
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$attachment$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::fillTheFile
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setCreationTime
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setDateTimesOfModification
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setExpirable
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setExpires
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setHistory
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setIcon
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setId
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setKeePassIconIndex
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setLastAccessTime
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setLastModificationTime
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setNotes
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setPassword
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setPreciseExpiryTime
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setProperties
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setProtectedPropertyKeys
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setRepeat
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setResources
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setShowPassword
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setTitle
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setUrl
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$entry$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setUserName
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setIconPath
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setLeaf
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setName
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setProperties
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setSelectedIconPath
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$group$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setWithText
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$list$0 | VoidMethodCallMutator | removed call to java/util/List::forEach
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$map$0 | VoidMethodCallMutator | removed call to java/util/Map::forEach
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$modificationTimes$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/collection/pair/KeySetPair::setKey
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$modificationTimes$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/collection/pair/KeySetPair::setValues
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setChildrenIds
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setDisplayValue
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setId
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setLeaf
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setParentId
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$node$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setValue
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$property$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/collection/pair/KeyValuePair::setKey
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$property$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/collection/pair/KeyValuePair::setValue
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setApplicationFileInfo
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setApplicationFilePaths
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setKeyFileInfo
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setKeyFilePaths
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setMinPasswordLength
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setNewApplicationFile
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setSelectedApplicationFilePath
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setSelectedKeyFilePath
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setShowMasterPw
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setWithKeyFile
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$signIn$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/signin/MasterPwFileModelBean::setWithMasterPw
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setDataOfNodes
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setDirty
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setFormatVersion
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setLastId
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setMasterPwFileModelBean
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setRootTreeAsMap
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setShowSplash
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | lambda$vault$0 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setSignedIn
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | list | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::list
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | map | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::map
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | modificationTimes | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::modificationTimes
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | node | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::node
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | once | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | once | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | once | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::once
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | once | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::once
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | once | VoidMethodCallMutator | removed call to java/util/function/BiConsumer::accept
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | property | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::property
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | propertyOfAGroup | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::propertyOfAGroup
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | signIn | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::signIn
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | toModel | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::toModel
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultConverter | vault | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultConverter::vault
+# io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | lambda$newXStream$0 | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::alias
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | lambda$newXStream$0 | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::allowTypes
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/frozen/FrozenVaultXml::newXStream
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::addPermission
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::allowTypes
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::ignoreUnknownElements
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | VoidMethodCallMutator | removed call to com/thoughtworks/xstream/XStream::useAttributeFor
+io.github.astrapi69.mystic.crypt.vault.frozen.FrozenVaultXml | newXStream | VoidMethodCallMutator | removed call to java/util/Map::forEach
 # io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.json.CanonicalJsonWriter | append | NegateConditionalsMutator | negated conditional

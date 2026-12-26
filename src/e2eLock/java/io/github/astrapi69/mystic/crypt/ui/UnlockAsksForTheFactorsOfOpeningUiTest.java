@@ -36,6 +36,8 @@ import java.nio.file.Files;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
@@ -121,6 +123,46 @@ class UnlockAsksForTheFactorsOfOpeningUiTest extends AbstractUiTest
 		application.unlockWorkspaceWith(password, null);
 
 		assertTrue(signedIn(), "the same factors unlock once the key file is back");
+	}
+
+	/**
+	 * A key file on a drive that comes back under another path, as a USB stick does: it is chosen
+	 * with the button of the unlock prompt, and from then on it is the key file of the open
+	 * database, for the save as for the next lock. The path of the opening is not there any more
+	 */
+	@ParameterizedTest(name = "a database with a master password: {0}")
+	@ValueSource(booleans = { true, false })
+	@DisplayName("a key file that is in another place after the lock is chosen with the button of the prompt, and the next save and the next lock go by it")
+	void aKeyFileInAnotherPlace_isChosenInThePrompt_andTheNextSaveGoesByIt(
+		final boolean withAMasterPassword) throws Exception
+	{
+		String password = withAMasterPassword ? TestPasswords.throwaway() : null;
+		File keyFile = signInWithANewDatabase(password);
+		ApplicationSteps application = new ApplicationSteps(robot).awaitSignedIn();
+		File drive = new File(tempHome, "another-mount-point");
+		File sameKeyFile = new File(drive, KEY_FILE_NAME);
+
+		application.lockWorkspace();
+		Files.createDirectory(drive.toPath());
+		Files.move(keyFile.toPath(), sameKeyFile.toPath());
+		application.unlockWorkspaceWithTheKeyFileChosen(password, sameKeyFile);
+		assertTrue(signedIn(), "the precondition: the key file unlocks from its new place");
+		application.addNodeToTreeRoot(application.showMainFrame(), "AfterTheUnlock");
+		application.saveDatabase();
+
+		assertFalse(isDirty(), "the change made after the unlock is saved");
+		assertFalse(keyFile.exists(), "nothing was created where the key file was");
+		application.lockWorkspace();
+		assertEquals(sameKeyFile.getAbsolutePath(), application.unlockPromptKeyFile(),
+			"the next prompt is preset with the key file chosen in the last one");
+		application.unlockWorkspaceWith(password, null);
+		assertTrue(signedIn());
+	}
+
+	private static boolean isDirty()
+	{
+		return GuiActionRunner
+			.execute(() -> MysticCryptApplicationFrame.getInstance().getModelObject().isDirty());
 	}
 
 	private static String missingKeyFileMessage(final File keyFile)

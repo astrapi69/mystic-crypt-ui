@@ -1938,6 +1938,31 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Unlocks like {@link #unlockWorkspaceWith(String, File)}, with the key file chosen through
+	 * "Choose key file..." of the prompt instead of typed into its field
+	 *
+	 * @param password
+	 *            the master password, null for a database without one
+	 * @param keyFile
+	 *            the key file to choose
+	 * @return this, for the next step
+	 */
+	ApplicationSteps unlockWorkspaceWithTheKeyFileChosen(String password, File keyFile)
+	{
+		DialogFixture unlockDialog = findDialogWithTitle("Unlock workspace");
+		browseAndPickFile(unlockDialog, "btnUnlockKeyFile", keyFile);
+		Pause.pause(new Condition("the prompt shows the key file chosen")
+		{
+			@Override
+			public boolean test()
+			{
+				return keyFile.getAbsolutePath().equals(unlockPromptKeyFile());
+			}
+		}, 10000);
+		return unlockWorkspaceWith(password, null);
+	}
+
+	/**
 	 * Fills the unlock prompt like {@link #unlockWorkspaceWith(String, File)}, expects it to be
 	 * refused, and closes the "Unlock failed" message - the workspace stays locked and the prompt
 	 * comes back
