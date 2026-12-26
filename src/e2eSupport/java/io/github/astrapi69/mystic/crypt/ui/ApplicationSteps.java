@@ -232,8 +232,6 @@ final class ApplicationSteps
 	ApplicationSteps importKeePassCancel()
 	{
 		clickMenuItem(MenuId.IMPORT_KEEPASS.propertiesKey());
-		// cancel through the option pane's value (locale-independent: the button reads "Abbrechen"
-		// under the app's German locale, not "Cancel")
 		cancelOptionPaneDialog(KeePassDialogTexts.importTitle());
 		return this;
 	}
@@ -1489,16 +1487,15 @@ final class ApplicationSteps
 		awaitDialogClosed(confirmDialog, "'" + title + "' dialog");
 	}
 
-	/** Cancels the option-pane dialog with the given title by setting CANCEL_OPTION as its value */
+	/**
+	 * Presses the Cancel button of the option-pane dialog with the given title. The button is found
+	 * by the text Swing has for it in the running locale, "Abbrechen" in German
+	 */
 	private void cancelOptionPaneDialog(String title)
 	{
 		DialogFixture confirmDialog = findDialogWithTitle(title);
-		GuiActionRunner.execute(() -> {
-			javax.swing.JOptionPane optionPane = (javax.swing.JOptionPane)robot.finder()
-				.findByType(confirmDialog.target(), javax.swing.JOptionPane.class);
-			optionPane.setValue(javax.swing.JOptionPane.CANCEL_OPTION);
-		});
-		UiTestSpeed.step();
+		clickDialogButton(confirmDialog, GuiActionRunner
+			.execute(() -> javax.swing.UIManager.getString("OptionPane.cancelButtonText")));
 		awaitDialogClosed(confirmDialog, "'" + title + "' dialog");
 	}
 
@@ -1904,8 +1901,6 @@ final class ApplicationSteps
 	/** Cancels the "Unlock workspace" dialog - the workspace stays locked */
 	ApplicationSteps cancelUnlock()
 	{
-		// cancel through the option pane's value (locale-independent: the button reads "Abbrechen"
-		// under the app's German locale, not "Cancel")
 		cancelOptionPaneDialog("Unlock workspace");
 		return this;
 	}

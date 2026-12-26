@@ -34,6 +34,7 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,6 +88,12 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 	/** The property of the wallet's entry that holds the 24 words, when they are stored */
 	private static final String WORDS = "lethenon.mnemonic";
+
+	/** The property of the wallet's entry that holds the address */
+	private static final String ADDRESS = "lethenon.address";
+
+	/** The property of the wallet's entry that holds the day of the last successful check */
+	private static final String CHECKED_ON = "lethenon.backupVerified";
 
 	@Test
 	@DisplayName("a wallet created in the wallet window goes through the three backup steps, is an entry of the vault shown with its address, and every window shows its network")
@@ -460,7 +467,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		robot.waitForIdle();
 		Pause.pause(shown(tool, "txtChecksum"), 10000);
 
-		assertEquals(addressOnTheEntry(),
+		assertEquals(onTheEntry(ADDRESS),
 			WalletFile.read(proposed.toPath(), walletPassword.toCharArray()).address().toText(),
 			"the file is the wallet of the overview, sealed with its password");
 		click(tool, "btnDone");
@@ -527,7 +534,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		click(tool, "btnDone");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 		String foreign = Wallet.create().address().toText();
-		recordTheAddress(foreign);
+		recordOnTheEntry(ADDRESS, foreign);
 
 		JOptionPaneFixture warning = openTheWords(tool, walletPassword);
 		assertEquals("The address in this entry does not belong to its wallet",
@@ -543,7 +550,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 			"Close is the default");
 		warning.buttonWithText("Close").click();
 		robot.waitForIdle();
-		assertEquals(foreign, addressOnTheEntry(), "Close changes nothing");
+		assertEquals(foreign, onTheEntry(ADDRESS), "Close changes nothing");
 
 		// after Close the words show, as asked for; leaving them keeps the wallet
 		Pause.pause(new Condition("the words are shown after Close")
@@ -584,7 +591,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		confirmation.buttonWithText("Replace").click();
 		robot.waitForIdle();
 
-		assertEquals(actual, addressOnTheEntry(),
+		assertEquals(actual, onTheEntry(ADDRESS),
 			"the confirmed replacement wrote the wallet's address");
 	}
 
@@ -599,24 +606,24 @@ class LethenonWalletUiTest extends AbstractUiTest
 		return awaitOptionPane();
 	}
 
-	/** Writes another address on the wallet's entry, through the plugin's own vault access */
-	private static void recordTheAddress(final String address)
+	/** Writes a value on the wallet's entry, through the plugin's own vault access */
+	private static void recordOnTheEntry(final String property, final String recorded)
 	{
 		GuiActionRunner.execute(() -> {
 			MarkedEntryAccess access = new MarkedEntryAccess(WALLET_MARKER,
 				new ModelVaultState(MysticCryptApplicationFrame.getInstance().getModelObject()));
 			MysticCryptEntryModelBean entry = access.entries().get(0);
 			Map<String, String> values = new LinkedHashMap<>(VaultEntryProperties.valuesOf(entry));
-			values.put("lethenon.address", address);
+			values.put(property, recorded);
 			VaultEntryProperties.replace(entry, values,
 				VaultEntryProperties.protectedNamesOf(entry));
 			access.change(entry);
 		});
 	}
 
-	private static String addressOnTheEntry()
+	private static String onTheEntry(final String property)
 	{
-		return VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get("lethenon.address");
+		return VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get(property);
 	}
 
 	/** Types the words step 2 asks for, read from the positions its labels name */
@@ -631,6 +638,48 @@ class LethenonWalletUiTest extends AbstractUiTest
 			GuiActionRunner.execute(() -> tool.textBox(field).target().setText(word));
 		}
 		UiTestSpeed.step();
+	}
+
+	/** The test plan's TC-0083 through the window: the 24 fields, the button and the sentence */
+	@Test
+	@DisplayName("a backup check with one wrong word says so and leaves the day of the last successful check, the right words record today")
+	void aBackupCheckWithOneWrongWord_saysSo_andKeepsTheDayOfTheLastSuccess() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-backup-check.mcrdb");
+		Wallet wallet = Wallet.create();
+		restore(tool, wallet);
+		String lastSuccess = LocalDate.now().minusDays(3).toString();
+		recordOnTheEntry(CHECKED_ON, lastSuccess);
+		List<String> words = List.of(wallet.phrase().split(" "));
+		List<String> oneWrong = new ArrayList<>(words);
+		oneWrong.set(6, "abandon".equals(words.get(6)) ? "ability" : "abandon");
+
+		click(tool, "btnBackupCheck");
+		checkTheWords(tool, oneWrong);
+
+		Pause.pause(containing(tool, "txtCheckResult", "One is wrong or two are swapped."), 20000);
+		assertEquals(
+			"The words do not match this wallet. One is wrong or two are swapped. The date "
+				+ "of the last successful check stays.",
+			shownTextOf(tool, "txtCheckResult"));
+		assertEquals(lastSuccess, onTheEntry(CHECKED_ON));
+
+		checkTheWords(tool, words);
+
+		Pause.pause(containing(tool, "txtCheckResult", "These words match your wallet."), 20000);
+		assertEquals(LocalDate.now().toString(), onTheEntry(CHECKED_ON));
+	}
+
+	private void checkTheWords(final JInternalFrameFixture tool, final List<String> words)
+	{
+		GuiActionRunner.execute(() -> {
+			for (int position = 1; position <= words.size(); position++)
+			{
+				tool.textBox("txtCheckWords" + position).target().setText(words.get(position - 1));
+			}
+		});
+		UiTestSpeed.step();
+		click(tool, "btnCheckConfirmed");
 	}
 
 	@Test
