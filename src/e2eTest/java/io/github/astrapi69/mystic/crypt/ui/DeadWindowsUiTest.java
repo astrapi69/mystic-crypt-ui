@@ -80,6 +80,22 @@ class DeadWindowsUiTest extends AbstractUiTest
 		}
 	}
 
+	@Test
+	@DisplayName("a window that is there stays on the window manager's list (#962)")
+	void aWindowThatIsThereStaysOnTheList()
+	{
+		try (XConnection living = new XConnection())
+		{
+			String id = "0x" + Long.toHexString(living.showAWindow());
+			assertTrue(isFramedInTime(id), "the window " + id + " is not put into a frame");
+
+			assertEquals(List.of(), DeadWindows.takeOffTheList(), "no window is gone");
+
+			assertTrue(WindowManagement.isFramed(id),
+				"the window " + id + " is there and was taken out of its frame");
+		}
+	}
+
 	private static boolean isFramedInTime(final String id)
 	{
 		long deadline = System.nanoTime() + LIMIT.toNanos();

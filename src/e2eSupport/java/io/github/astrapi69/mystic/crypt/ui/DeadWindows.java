@@ -29,6 +29,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.assertj.swing.timing.Pause;
+
 /**
  * Windows that are gone and that the window manager still keeps (#962).
  * <p>
@@ -44,6 +46,12 @@ final class DeadWindows
 {
 
 	private static final Pattern WINDOW_ID = Pattern.compile("0x[0-9a-f]+");
+
+	private static final int MILLIS_TO_READ_THE_END = 200;
+
+	private static final int MILLIS_BETWEEN_READS = 20;
+
+	private static final long OFF_TIMEOUT_MILLIS = 5000;
 
 	private DeadWindows()
 	{
@@ -68,5 +76,51 @@ final class DeadWindows
 			}
 		}
 		return dead;
+	}
+
+	/**
+	 * Takes the windows that are gone off the window manager's list, with the event it missed, and
+	 * writes how many there were to the test output
+	 *
+	 * @return the ids of the windows taken off
+	 * @throws AssertionError
+	 *             if the window manager still keeps one of them afterwards
+	 */
+	static List<String> takeOffTheList()
+	{
+		if (listed().isEmpty())
+		{
+			return List.of();
+		}
+		// a window that ended just now is gone before the window manager has read that
+		Pause.pause(MILLIS_TO_READ_THE_END);
+		List<String> dead = listed();
+		if (!dead.isEmpty())
+		{
+			try (XConnection connection = new XConnection())
+			{
+				dead.forEach(id -> connection.sayThatItIsGone(Long.decode(id)));
+			}
+			requireOff(dead);
+			System.out.println("[962 dead windows] " + dead
+				+ " were gone and still on the window manager's list; they are off it now");
+		}
+		return dead;
+	}
+
+	private static void requireOff(final List<String> dead)
+	{
+		long deadline = System.currentTimeMillis() + OFF_TIMEOUT_MILLIS;
+		List<String> kept = listed();
+		while (kept.stream().anyMatch(dead::contains) && System.currentTimeMillis() < deadline)
+		{
+			Pause.pause(MILLIS_BETWEEN_READS);
+			kept = listed();
+		}
+		if (kept.stream().anyMatch(dead::contains))
+		{
+			throw new AssertionError("the window manager keeps the windows " + kept
+				+ ", which are gone, after it was told so (#962)");
+		}
 	}
 }
