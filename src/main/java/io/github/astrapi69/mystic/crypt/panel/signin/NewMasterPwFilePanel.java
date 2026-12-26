@@ -393,7 +393,8 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		passwordModel = BaseModel.of(GeneratePasswordModelBean.builder().passwordLength(20)
 			.lowercase(true).uppercase(true).digits(true).special(true).build());
 		GeneratePasswordDialog dialog = new GeneratePasswordDialog(
-			MysticCryptApplicationFrame.getInstance(), "Generate Password", true, passwordModel)
+			MysticCryptApplicationFrame.getInstance(), GeneratePasswordDialog.dialogTitle(), true,
+			passwordModel)
 		{
 			@Override
 			protected void onOk()
