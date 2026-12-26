@@ -39,7 +39,6 @@ import javax.swing.SwingUtilities;
 import org.assertj.swing.core.GenericTypeMatcher;
 import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.finder.WindowFinder;
 import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.JCheckBoxFixture;
@@ -133,14 +132,10 @@ class GeneratePasswordUiTest extends AbstractUiTest
 
 		SwingUtilities.invokeLater(() -> generatorDialog
 			.button(JButtonMatcher.withText("Generate Password")).target().doClick());
-		JOptionPaneFixture noSetChosen = JOptionPaneFinder.findOptionPane()
-			.withTimeout(10, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture noSetChosen = awaitOptionPane();
 		noSetChosen.requireTitle("No characters chosen");
 		noSetChosen.requireMessage("Choose at least one set of characters for the password.");
 		UiTestSpeed.step();
-		// the message is a new dialog too: 32 of the 1600 repetitions of #1205 failed at this click
-		UiTestSpeed.awaitSettled(
-			GuiActionRunner.execute(() -> SwingUtilities.getWindowAncestor(noSetChosen.target())));
 		noSetChosen.okButton().click();
 
 		assertTrue(GuiActionRunner.execute(() -> generatorDialog.target().isShowing()),

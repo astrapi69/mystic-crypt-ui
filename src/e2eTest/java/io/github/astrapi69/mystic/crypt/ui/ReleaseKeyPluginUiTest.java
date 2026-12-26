@@ -48,7 +48,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.timing.Condition;
@@ -197,8 +196,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			assertEquals(signature.toString(), frame.textBox("txtSignatureTarget").text());
 
 			SwingUtilities.invokeLater(() -> frame.button("btnSign").target().doClick());
-			JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-				.withTimeout(20, TimeUnit.SECONDS).using(robot);
+			JOptionPaneFixture question = awaitOptionPane();
 			question.requireTitle("Key passphrase");
 			GuiActionRunner.execute(() -> robot.finder()
 				.findByName(question.target(), "txtAskedPassphrase", JTextComponent.class, false)
@@ -213,8 +211,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 
 			String written = Files.readString(signature);
 			SwingUtilities.invokeLater(() -> frame.button("btnSign").target().doClick());
-			JOptionPaneFixture replace = JOptionPaneFinder.findOptionPane()
-				.withTimeout(20, TimeUnit.SECONDS).using(robot);
+			JOptionPaneFixture replace = awaitOptionPane();
 			replace.requireTitle("Replace the existing file?");
 			replace.noButton().click();
 			awaitTheLabel(frame, "Not signed");
@@ -257,8 +254,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			});
 			robot.waitForIdle();
 			SwingUtilities.invokeLater(() -> frame.button("btnSign").target().doClick());
-			JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-				.withTimeout(20, TimeUnit.SECONDS).using(robot);
+			JOptionPaneFixture question = awaitOptionPane();
 			question.requireTitle("Key passphrase");
 			JTextComponent field = robot.finder().findByName(question.target(),
 				"txtAskedPassphrase", JTextComponent.class, false);
