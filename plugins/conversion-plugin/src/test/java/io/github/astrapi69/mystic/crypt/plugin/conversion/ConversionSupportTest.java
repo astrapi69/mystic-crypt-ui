@@ -28,10 +28,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.math.BigInteger;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.Security;
@@ -411,5 +413,55 @@ class ConversionSupportTest
 			ConversionSupport.kindOf(signature).description(),
 			"the header names what it is, so the message says what it is rather than listing the "
 				+ "blocks somebody thought of");
+	}
+
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	/**
+	 * A converted private key is a file of its owner, on each of the four ways
+	 */
+	@Test
+	void aConvertedPrivateKeyIsAFileOfItsOwner(@TempDir final File directory) throws Exception
+	{
+		File source = writePrivateKeyPem(directory, "RSA", "source.pem");
+		File der = new File(directory, "converted.der");
+		File pem = new File(directory, "converted.pem");
+		File pkcs8 = new File(directory, "converted.pkcs8");
+		File pkcs1 = new File(directory, "converted.pkcs1");
+
+		ConversionSupport.toPkcs8(source, pkcs8);
+		ConversionSupport.pemToDer(pkcs8, der);
+		ConversionSupport.derToPem(der, pem);
+		ConversionSupport.toPkcs1(source, pkcs1);
+
+		for (File converted : new File[] { der, pem, pkcs8, pkcs1 })
+		{
+			assertEquals("rw-------", permissionsOf(converted), converted.getName());
+			assertEquals(AnyKeyFileReader.readPrivateKey(source),
+				AnyKeyFileReader.readPrivateKey(converted), converted.getName());
+		}
+	}
+
+	/**
+	 * A certificate is for others and gets the permissions any file gets
+	 */
+	@Test
+	void aConvertedCertificateGetsThePermissionsOfAnyFile(@TempDir final File directory)
+		throws Exception
+	{
+		File source = writeCertificatePem(directory);
+		File der = new File(directory, "certificate.der");
+		File pem = new File(directory, "again.pem");
+
+		ConversionSupport.pemToDer(source, der);
+		ConversionSupport.derToPem(der, pem);
+
+		assertEquals(permissionsOf(source), permissionsOf(der));
+		assertEquals(permissionsOf(source), permissionsOf(pem));
 	}
 }

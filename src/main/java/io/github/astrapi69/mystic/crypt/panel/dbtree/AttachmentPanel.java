@@ -49,6 +49,7 @@ import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTable
 import io.github.astrapi69.mystic.crypt.ui.attachment.AttachmentContent;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.throwable.RuntimeExceptionDecorator;
@@ -262,6 +263,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 		{
 			return;
 		}
+		RuntimeExceptionDecorator.decorate(() -> OwnersFile.createIfAbsent(fileToSave.toPath()));
 		RuntimeExceptionDecorator
 			.decorate(() -> StoreFileExtensions.toFile(fileToSave, fileContentInfo.getContent()));
 		if (notice.isPresent())

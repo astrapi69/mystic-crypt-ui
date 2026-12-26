@@ -26,8 +26,6 @@ package io.github.astrapi69.mystic.crypt.action;
 
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.util.List;
 
 import javax.swing.AbstractAction;
@@ -42,6 +40,7 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassCredentials;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassExportFile;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassExportRefusal;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
@@ -117,10 +116,7 @@ public class ExportKeePassDatabaseAction extends AbstractAction
 				"Exported from mystic-crypt-ui"));
 			KeePassTreeConverter.fillDatabase(database, root);
 
-			try (OutputStream outputStream = new FileOutputStream(file))
-			{
-				database.write(credentials, outputStream);
-			}
+			KeePassExportFile.write(database, credentials, file);
 			JOptionPane.showMessageDialog(instance, KeePassDialogTexts.exportDone(),
 				KeePassDialogTexts.exportDoneTitle(), JOptionPane.INFORMATION_MESSAGE);
 		}

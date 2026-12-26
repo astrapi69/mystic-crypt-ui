@@ -29,10 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.SecureRandom;
 import java.security.Security;
 import java.util.Arrays;
@@ -320,5 +322,24 @@ class FileCryptSupportTest
 				Files.readAllBytes(FileCryptSupport
 					.decryptFile(written, new File(directory, "again.txt"), PASSPHRASE).toPath()),
 				StandardCharsets.UTF_8));
+	}
+
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	@Test
+	void aDecryptedFileIsAFileOfItsOwner(@TempDir File directory) throws Exception
+	{
+		File source = newFileOfSize(directory, "report.pdf", 32);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		Files.delete(source.toPath());
+
+		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE);
+
+		assertEquals("rw-------", permissionsOf(decrypted));
 	}
 }

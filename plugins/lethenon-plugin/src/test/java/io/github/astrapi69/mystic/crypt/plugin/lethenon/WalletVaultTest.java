@@ -29,11 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -392,6 +394,27 @@ class WalletVaultTest
 		catch (IOException unreadable)
 		{
 			throw new IllegalStateException("cannot list " + folder, unreadable);
+		}
+	}
+
+	private static String permissionsOf(final Path file) throws Exception
+	{
+		assumeTrue(file.getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file));
+	}
+
+	@Test
+	@DisplayName("an exported wallet is a file of its owner")
+	void anExportedWalletIsAFileOfItsOwner() throws Exception
+	{
+		try (CreatedWallet created = WalletVault.create("testnet", PASSWORD))
+		{
+			Path target = directory.resolve("backup.lethwf");
+
+			WalletVault.export(created.entry(), target, ExportConsent.GIVEN_AFTER_WARNING);
+
+			assertEquals("rw-------", permissionsOf(target));
 		}
 	}
 }

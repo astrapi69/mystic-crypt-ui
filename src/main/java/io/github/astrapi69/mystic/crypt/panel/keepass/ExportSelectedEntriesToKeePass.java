@@ -26,8 +26,6 @@ package io.github.astrapi69.mystic.crypt.panel.keepass;
 
 import java.awt.Component;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.util.List;
 
 import javax.swing.JOptionPane;
@@ -40,6 +38,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.action.ExportKeePassDatabaseAction;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassCredentials;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassExportFile;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassExportRefusal;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
@@ -165,11 +164,10 @@ public final class ExportSelectedEntriesToKeePass
 				"Exported from mystic-crypt-ui"));
 			database.getRootGroup().setName(ExportKeePassDatabaseAction.vaultNameOf(frame));
 			KeePassTreeConverter.fillDatabaseWith(database, entries, panel.choice());
-			try (OutputStream outputStream = new FileOutputStream(file))
-			{
-				database.write(KeePassCredentials.of(panel.getDestination().getPassword(),
-					panel.getDestination().getSelectedKeyFile()), outputStream);
-			}
+			KeePassExportFile.write(database,
+				KeePassCredentials.of(panel.getDestination().getPassword(),
+					panel.getDestination().getSelectedKeyFile()),
+				file);
 			OwnedDialogs.tell(OwnedDialogs.ownerOf(caller),
 				Messages.getString("keepass.export.selected.done", "Entries exported: ")
 					+ entries.size() + " - " + file.getName(),

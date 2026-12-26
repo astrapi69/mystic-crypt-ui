@@ -37,6 +37,7 @@ import javax.swing.*;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMSpinner;
@@ -254,6 +255,7 @@ public class SecretSharingPanel extends JPanel
 					"there is nothing to save - split a secret first");
 			}
 			File target = requireNewFile(modelObject.getSecretFile(), ".shares.txt");
+			OwnersFile.createNew(target.toPath());
 			Files.writeString(target.toPath(), modelObject.getShares(), StandardCharsets.UTF_8);
 			return "wrote the shares to " + target.getName()
 				+ " - they belong apart, not in one file";
@@ -292,6 +294,7 @@ public class SecretSharingPanel extends JPanel
 				throw new IllegalArgumentException(
 					"'" + target + "' already exists - pick another name or remove it first");
 			}
+			OwnersFile.createNew(target.toPath());
 			Files.write(target.toPath(),
 				modelObject.getRebuiltSecret().getBytes(StandardCharsets.UTF_8));
 			return "wrote the secret to " + target.getName();

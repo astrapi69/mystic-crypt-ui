@@ -36,6 +36,7 @@ import java.util.function.BooleanSupplier;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseFileFormat;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * Encrypting and decrypting a file or a piece of text with a passphrase, without any user
@@ -216,7 +217,9 @@ public final class FileCryptSupport
 		File decryptedFile = target != null ? target : defaultDecryptedFile(source);
 		byte[] decrypted = open(Files.readAllBytes(source.toPath()), passphrase);
 		requireNotCancelled(cancelled);
-		writeNewFile(decryptedFile.toPath(), decrypted);
+		requireNew(decryptedFile.toPath());
+		OwnersFile.createNew(decryptedFile.toPath());
+		Files.write(decryptedFile.toPath(), decrypted);
 		return decryptedFile;
 	}
 
@@ -327,11 +330,16 @@ public final class FileCryptSupport
 	 */
 	private static void writeNewFile(final Path target, final byte[] content) throws Exception
 	{
+		requireNew(target);
+		Files.write(target, content);
+	}
+
+	private static void requireNew(final Path target)
+	{
 		if (Files.exists(target))
 		{
 			throw new IllegalArgumentException(
 				"'" + target + "' already exists - pick another name or remove it first");
 		}
-		Files.write(target, content);
 	}
 }

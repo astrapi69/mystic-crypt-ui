@@ -27,7 +27,6 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -39,6 +38,7 @@ import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * A lethenon wallet in the vault (docs/decisions/lethenon-wallet-in-vault-2026-10-30.md): the
@@ -148,7 +148,8 @@ final class WalletVault
 				+ ": the export was not confirmed after the warning. " + EXPORT_WARNING);
 		}
 		requireWallet(entry);
-		Files.write(target, entry.sealed(), StandardOpenOption.CREATE_NEW);
+		OwnersFile.createNew(target);
+		Files.write(target, entry.sealed());
 		return sha256(Files.readAllBytes(target));
 	}
 

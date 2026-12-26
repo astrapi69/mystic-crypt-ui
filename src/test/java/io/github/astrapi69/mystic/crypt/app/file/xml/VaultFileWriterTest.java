@@ -30,11 +30,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.Security;
 import java.util.Arrays;
 
@@ -43,6 +46,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -277,5 +282,69 @@ class VaultFileWriterTest
 			.selectedApplicationFilePath(vault.getAbsolutePath())
 			.masterPw(MASTER_PASSWORD.toCharArray()).withMasterPw(true).withKeyFile(false)
 			.minPasswordLength(6).build();
+	}
+
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	/**
+	 * A new database through the way the application saves one, which first creates the empty file
+	 */
+	@Test
+	@DisplayName("a new database is a file of its owner")
+	void aNewDatabaseIsAFileOfItsOwner(@TempDir File directory) throws Exception
+	{
+		File vault = new File(directory, "new.mcrdb");
+
+		ApplicationXmlFileFactory.newApplicationFileWithPassword(credentialsFor(vault));
+
+		assertEquals("rw-------", permissionsOf(vault));
+	}
+
+	/**
+	 * A save writes a new file and moves it onto the database; what its owner has set is still set
+	 * afterwards, on the database and on the backup
+	 */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "rw-------", "rw-r-----", "rw-rw-r--", "r--------" })
+	@DisplayName("a save leaves the permissions of the database as they are")
+	void aSaveLeavesThePermissionsAsTheyAre(final String permissions, @TempDir File directory)
+		throws Exception
+	{
+		File vault = new File(directory, "kept.mcrdb");
+		Files.writeString(vault.toPath(), "the previous database");
+		permissionsOf(vault);
+		Files.setPosixFilePermissions(vault.toPath(), PosixFilePermissions.fromString(permissions));
+
+		VaultFileWriter.write(vault, "the new database".getBytes(StandardCharsets.UTF_8));
+
+		assertEquals("the new database", Files.readString(vault.toPath()));
+		assertEquals(permissions, permissionsOf(vault));
+		assertEquals(permissions,
+			permissionsOf(new File(directory, "kept.mcrdb" + VaultFileWriter.BACKUP_SUFFIX)));
+	}
+
+	/**
+	 * A file a broken off save has left behind is not written into: it is replaced
+	 */
+	@Test
+	@DisplayName("a file an earlier save left behind gives nothing to the new database")
+	void aLeftoverGivesNothingToTheNewDatabase(@TempDir File directory) throws Exception
+	{
+		File vault = new File(directory, "leftover.mcrdb");
+		Path leftover = Files.writeString(
+			directory.toPath().resolve("leftover.mcrdb" + VaultFileWriter.WORK_IN_PROGRESS_SUFFIX),
+			"half of a database");
+		permissionsOf(leftover.toFile());
+		Files.setPosixFilePermissions(leftover, PosixFilePermissions.fromString("rw-rw-rw-"));
+
+		VaultFileWriter.write(vault, "whole".getBytes(StandardCharsets.UTF_8));
+
+		assertEquals("whole", Files.readString(vault.toPath()));
+		assertEquals("rw-------", permissionsOf(vault));
 	}
 }
