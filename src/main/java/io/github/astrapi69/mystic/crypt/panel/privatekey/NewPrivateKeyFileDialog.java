@@ -33,10 +33,21 @@ import io.github.astrapi69.awt.window.adapter.CloseWindow;
 import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.screen.CentredPanelDialog;
 
 public class NewPrivateKeyFileDialog extends CentredPanelDialog<NewPrivateKeyModelBean>
 {
+	/**
+	 * The title of this dialog, in the language of the run
+	 *
+	 * @return the title
+	 */
+	public static String dialogTitle()
+	{
+		return Messages.getString("private.key.dialog.title", "Create new private key");
+	}
+
 	public NewPrivateKeyFileDialog(Frame owner, String title, boolean modal,
 		IModel<NewPrivateKeyModelBean> model)
 	{

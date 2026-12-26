@@ -24,7 +24,9 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
-import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.panel.privatekey.NewPrivateKeyFileDialog;
+import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileDialog;
+import io.github.astrapi69.mystic.crypt.panel.signin.NewMasterPwFileDialog;
 
 /**
  * The titles of the dialogs that open or create a database, in the language of the run, so that the
@@ -40,18 +42,18 @@ final class SignInTitles
 	/** The sign-in dialog */
 	static String signIn()
 	{
-		return Messages.getString("signin.dialog.title", "Enter your credentials");
+		return MasterPwFileDialog.dialogTitle();
 	}
 
 	/** The dialog that "New..." of the sign-in dialog leads to */
 	static String newDatabase()
 	{
-		return Messages.getString("signin.create.dialog.title", "Create your master key");
+		return NewMasterPwFileDialog.dialogTitle();
 	}
 
 	/** The dialog that "Create key file..." opens */
 	static String newKeyFile()
 	{
-		return Messages.getString("private.key.dialog.title", "Create new private key");
+		return NewPrivateKeyFileDialog.dialogTitle();
 	}
 }
