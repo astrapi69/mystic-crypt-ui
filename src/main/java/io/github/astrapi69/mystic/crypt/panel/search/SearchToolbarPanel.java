@@ -33,6 +33,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.ApplicationPanel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.SecretKeyTreeWithContentPanel;
@@ -82,8 +83,8 @@ public class SearchToolbarPanel extends BasePanel<SearchToolbarModelBean>
 		super.onInitializeComponents();
 		txtToolbarSearch = new JMTextField(18);
 		txtToolbarSearch.setName("txtToolbarSearch");
-		txtToolbarSearch.setToolTipText(
-			"Search the database: typing jumps to the first match, Enter to the next");
+		txtToolbarSearch.setToolTipText(Messages.getString("global.toolbar.tooltip.search",
+			"Search the database: typing jumps to the first match, Enter to the next"));
 		txtToolbarSearch.setPropertyModel(LambdaModel.of(() -> getModelObject().getSearchTerm(),
 			getModelObject()::setSearchTerm));
 		txtToolbarSearch.getDocument().addDocumentListener(new DocumentListenerAdapter()

@@ -186,7 +186,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	{
 		// @formatter:on
 		// File
-		final JMenu fileMenu = MenuItemInfo.builder().text("File")
+		final JMenu fileMenu = MenuItemInfo.builder()
+			.text(Messages.getString(BaseMenuId.FILE.propertiesKey(), "File"))
 			.name(BaseMenuId.FILE.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('F')).build()
 			.toJMenu();
 		// New Database: the same action as the toolbar button, so both ways behave alike - the file
@@ -205,7 +206,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// the way INTO a vault: pick a database file and sign in. Separate from the entry below,
 		// which only re-shows a vault that is already open - after cancelling the sign-in that one
 		// is disabled and there was nothing left but Exit and a restart (#266)
-		JMenuItem openDatabaseFileMenuItem = MenuItemInfo.builder().text("Open Database...")
+		JMenuItem openDatabaseFileMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.OPEN_DATABASE_FILE_KEY, "Open Database..."))
 			.name(MenuId.OPEN_DATABASE_FILE.propertiesKey())
 			.mnemonic(MenuExtensions.toMnemonic('O'))
 			.keyStrokeInfo(
@@ -216,7 +218,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 
 		// re-shows the open vault's view. Its text says so since #266 added the entry above; the
 		// component name is unchanged, so a persisted menu arrangement still finds it
-		JMenuItem openDatabaseMenuItem = MenuItemInfo.builder().text("Show Database View")
+		JMenuItem openDatabaseMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.OPEN_DATABASE_KEY, "Show Database View"))
 			.name(MenuId.OPEN_DATABASE.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('D'))
 			.keyStrokeInfo(
 				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("ctrl pressed D")))
@@ -224,7 +227,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.add(openDatabaseMenuItem);
 
 		// Close the open database
-		JMenuItem closeDatabaseMenuItem = MenuItemInfo.builder().text("Close Database")
+		JMenuItem closeDatabaseMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.CLOSE_DATABASE_KEY, "Close Database"))
 			.name(MenuId.CLOSE_DATABASE.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('C'))
 			.keyStrokeInfo(
 				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("ctrl pressed W")))
@@ -232,7 +236,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.add(closeDatabaseMenuItem);
 
 		// Search the open database
-		JMenuItem searchMenuItem = MenuItemInfo.builder().text("Search...")
+		JMenuItem searchMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.SEARCH_KEY, "Search..."))
 			.name(MenuId.SEARCH.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('F'))
 			.keyStrokeInfo(
 				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("ctrl pressed F")))
@@ -240,7 +245,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.add(searchMenuItem);
 
 		// Save application file
-		JMenuItem saveApplicationFileMenuItem = MenuItemInfo.builder().text("Save")
+		JMenuItem saveApplicationFileMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.SAVE_APPLICATION_FILE_KEY, "Save"))
 			.name(MenuId.SAVE_APPLICATION_FILE.propertiesKey())
 			.mnemonic(MenuExtensions.toMnemonic('S'))
 			.keyStrokeInfo(
@@ -250,7 +256,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.add(saveApplicationFileMenuItem);
 
 		// Save as a new database file
-		JMenuItem saveAsApplicationFileMenuItem = MenuItemInfo.builder().text("Save As...")
+		JMenuItem saveAsApplicationFileMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.SAVE_AS_APPLICATION_FILE_KEY, "Save As..."))
 			.name(MenuId.SAVE_AS_APPLICATION_FILE.propertiesKey())
 			.mnemonic(MenuExtensions.toMnemonic('A'))
 			.keyStrokeInfo(KeyStrokeInfo
@@ -262,14 +269,16 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.addSeparator();
 
 		// Import from KeePass
-		JMenuItem importKeePassMenuItem = MenuItemInfo.builder().text("Import from KeePass...")
+		JMenuItem importKeePassMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.IMPORT_KEEPASS_KEY, "Import from KeePass..."))
 			.name(MenuId.IMPORT_KEEPASS.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('I'))
 			.actionListener(new ImportKeePassDatabaseAction("Import from KeePass")).build()
 			.toJMenuItem();
 		fileMenu.add(importKeePassMenuItem);
 
 		// Export to KeePass
-		JMenuItem exportKeePassMenuItem = MenuItemInfo.builder().text("Export to KeePass...")
+		JMenuItem exportKeePassMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.EXPORT_KEEPASS_KEY, "Export to KeePass..."))
 			.name(MenuId.EXPORT_KEEPASS.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('X'))
 			.actionListener(new ExportKeePassDatabaseAction("Export to KeePass")).build()
 			.toJMenuItem();
@@ -289,7 +298,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// @formatter:off
 		// Main secret key menu
 		// @formatter:on
-		final JMenu keyMenu = MenuItemInfo.builder().text("Secret key")
+		final JMenu keyMenu = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.SECRET_KEY_KEY, "Secret key"))
 			.name(MenuId.SECRET_KEY.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('K'))
 			.build().toJMenu();
 		fileMenu.add(keyMenu);
@@ -299,7 +309,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// it now ships as the internal keygen plugin (plugins/keygen-plugin) and appears under the
 		// "Plugins" menu
 		// Open private key
-		JMenuItem openPrivateKeyMenuItem = MenuItemInfo.builder().text("Open private key")
+		JMenuItem openPrivateKeyMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.OPEN_PRIVATE_KEY_KEY, "Open private key"))
 			.name(MenuId.OPEN_PRIVATE_KEY.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('P'))
 			.keyStrokeInfo(
 				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("ctrl pressed P")))
@@ -316,7 +327,9 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// the "Plugins" menu
 
 		// Fullscreen
-		JMenuItem toggleFullscreenMenuItem = MenuItemInfo.builder().text("Toggle Fullscreen")
+		JMenuItem toggleFullscreenMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(BaseMenuId.TOGGLE_FULLSCREEN.propertiesKey(),
+				"Toggle Fullscreen"))
 			.name(BaseMenuId.TOGGLE_FULLSCREEN.propertiesKey())
 			.mnemonic(MenuExtensions.toMnemonic('T'))
 			.keyStrokeInfo(
@@ -337,13 +350,15 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// (plugins/certificate-plugin) and appears under the "Plugins" menu
 
 		// Settings (plugins management + general preferences); always available
-		JMenuItem settingsMenuItem = MenuItemInfo.builder().text("Settings...")
+		JMenuItem settingsMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(MenuId.SETTINGS_KEY, "Settings..."))
 			.name(MenuId.SETTINGS.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('G'))
 			.actionListener(new NewSettingsFrameAction("Settings")).build().toJMenuItem();
 		fileMenu.add(settingsMenuItem);
 
 		// Exit
-		JMenuItem exitMenuItem = MenuItemInfo.builder().text("Exit")
+		JMenuItem exitMenuItem = MenuItemInfo.builder()
+			.text(Messages.getString(BaseMenuId.EXIT.propertiesKey(), "Exit"))
 			.name(BaseMenuId.EXIT.propertiesKey()).mnemonic(MenuExtensions.toMnemonic('E'))
 			.keyStrokeInfo(
 				KeyStrokeInfo.toKeyStrokeInfo(KeyStrokeExtensions.getKeyStroke("alt pressed F4")))
@@ -351,6 +366,30 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		fileMenu.add(exitMenuItem);
 		// @formatter:off
 		return fileMenu;
+	}
+
+	@Override
+	protected String newLabelTextHelp()
+	{
+		return Messages.getString(BaseMenuId.HELP.propertiesKey(), "Help");
+	}
+
+	@Override
+	protected String newLabelTextDonate()
+	{
+		return Messages.getString(BaseMenuId.HELP_DONATE.propertiesKey(), "Donate");
+	}
+
+	@Override
+	protected String newLabelTextLicence()
+	{
+		return Messages.getString(BaseMenuId.HELP_LICENSE.propertiesKey(), "Licence");
+	}
+
+	@Override
+	protected String newLabelTextInfo()
+	{
+		return Messages.getString(BaseMenuId.HELP_INFO.propertiesKey(), "Info");
 	}
 
 	/**
@@ -395,7 +434,7 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 			Messages.getString("InfoJPanel.copyright.value", "2016 Asterios Raptis").trim(),
 			Messages.getString("InfoJPanel.license.information.value",
 				"This Software is licensed under the MIT License"));
-		final JButton closeButton = new JButton("Close");
+		final JButton closeButton = new JButton(Messages.getString("InfoJPanel.button.close", "Close"));
 		closeButton.addActionListener(event -> dialog.dispose());
 		final JPanel buttonRow = new JPanel();
 		buttonRow.add(closeButton);
@@ -499,6 +538,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	protected JMenu newLookAndFeelMenu()
 	{
 		final JMenu menu = super.newLookAndFeelMenu();
+		menu.setText(
+			Messages.getString(BaseMenuId.LOOK_AND_FEEL.propertiesKey(), "Look and Feel"));
 		menu.addSeparator();
 		for (final FlatLafTheme theme : FlatLafTheme.values())
 		{
@@ -599,7 +640,7 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	public void reorganizeMenus()
 	{
 		JMenuBar menubar = getMenubar();
-		JMenu viewMenu = MenuItemInfo.builder().text("View").name(MenuId.VIEW.propertiesKey())
+		JMenu viewMenu = MenuItemInfo.builder().text(Messages.getString(MenuId.VIEW_KEY, "View")).name(MenuId.VIEW.propertiesKey())
 			.mnemonic(MenuExtensions.toMnemonic('V')).build().toJMenu();
 
 		// move the top-level Look and Feel menu under View
