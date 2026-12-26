@@ -80,7 +80,8 @@ reports what the last button did.
    ready to select and copy.
 10. **Add a symmetric key**: give an **Alias:** and press **Add secret key**. An AES key of the
     configured length is generated and stored: `added the 256 bit AES key 'the-secret'`.
-11. **Remove an entry**: select its row and press **Delete alias**. Result: `deleted 'trusted'`.
+11. **Remove an entry**: select its row and press **Delete alias**. Result: `deleted 'trusted'`. An
+    alias the store does not hold is refused: `not deleted: 'trusty' does not exist in server.p12`.
 
 An alias that is already taken is refused by **Add key pair**, **Import key + certificate**,
 **Import certificate** and **Add secret key** alike, for example `not added: 'server' already
@@ -212,10 +213,6 @@ PEM** and **Details...** work on the selected row, and fall back to whatever sta
 **Alias:** when nothing is selected. Since the table is rebuilt after each button press, the
 selection is cleared exactly when you are most likely to reach for Delete next, and the Alias
 field then decides. Re-select the row you mean, or clear the Alias field.
-
-**Delete alias does not work on a JCEKS store.** It fails with
-`not deleted: Invalid keystore format`, whatever the file really is; PKCS12 and JKS stores delete
-fine. For a JCEKS store use `mystic-crypt keystore delete`, which handles all three types.
 
 **A JKS store cannot hold a symmetric key.** **Add secret key** on one ends with
 `not added: Cannot store non-PrivateKeys`. PKCS12 and JCEKS accept it.
