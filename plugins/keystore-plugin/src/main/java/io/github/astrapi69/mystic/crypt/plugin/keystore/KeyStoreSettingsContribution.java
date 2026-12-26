@@ -71,7 +71,7 @@ public class KeyStoreSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Key Store";
+		return KeyStoreMessages.getString("keystore.settings.name", "Key Store");
 	}
 
 	@Override
@@ -93,12 +93,19 @@ public class KeyStoreSettingsContribution implements PluginSettingsContribution
 	{
 		return switch (key)
 		{
-			case KEY_STORE_TYPE -> "PKCS12, JKS or JCEKS";
-			case KEY_ALGORITHM -> "RSA, EC or ML_DSA_65";
-			case KEY_DISTINGUISHED_NAME -> "the subject of a generated certificate";
-			case KEY_KEY_SIZE -> "only used by the size based algorithms such as RSA";
-			case KEY_DAYS_VALID -> "how long a generated certificate is valid";
-			case KEY_SECRET_KEY_SIZE -> "the length of a generated AES key: 128, 192 or 256";
+			case KEY_STORE_TYPE -> KeyStoreMessages.getString("keystore.settings.store.type",
+				"PKCS12, JKS or JCEKS");
+			case KEY_ALGORITHM -> KeyStoreMessages.getString("keystore.settings.key.algorithm",
+				"RSA, EC or ML_DSA_65");
+			case KEY_DISTINGUISHED_NAME -> KeyStoreMessages.getString(
+				"keystore.settings.distinguished.name", "the subject of a generated certificate");
+			case KEY_KEY_SIZE -> KeyStoreMessages.getString("keystore.settings.key.size",
+				"only used by the size based algorithms such as RSA");
+			case KEY_DAYS_VALID -> KeyStoreMessages.getString("keystore.settings.days.valid",
+				"how long a generated certificate is valid");
+			case KEY_SECRET_KEY_SIZE -> KeyStoreMessages.getString(
+				"keystore.settings.secret.key.size",
+				"the length of a generated AES key: 128, 192 or 256");
 			default -> null;
 		};
 	}
