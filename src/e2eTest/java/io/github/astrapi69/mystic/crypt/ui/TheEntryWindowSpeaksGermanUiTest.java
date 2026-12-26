@@ -90,8 +90,7 @@ class TheEntryWindowSpeaksGermanUiTest extends AbstractUiTest
 			"Speichern unter", "Name", "Pfad", "Prüfsumme"));
 		assertEquals(List.of(),
 			missingIn(tabs.getComponentAt(2), "Eigenschaft hinzufügen", "Entfernen", "Bearbeiten"));
-		assertEquals(List.of(),
-			GuiActionRunner.execute(() -> CutOffContent.of(entryWindow.target())));
+		assertEquals(List.of(), CutOffContent.onceLaidOut(entryWindow.target()));
 	}
 
 	@Test
@@ -109,8 +108,7 @@ class TheEntryWindowSpeaksGermanUiTest extends AbstractUiTest
 				"Ziffern (123...)", "Unterstrich (_)", "Sonderzeichen (#@$%^&*?!)",
 				"Weitere (°§=~.:,;µ|€²³^)", "Klammern ({}[]()...)", "Leerzeichen", "Minus (-)",
 				"Plus (+)", "Passwort erzeugen", "Abbrechen"));
-		assertEquals(List.of(),
-			GuiActionRunner.execute(() -> CutOffContent.of(generator.target())));
+		assertEquals(List.of(), CutOffContent.onceLaidOut(generator.target()));
 	}
 
 	private static List<String> missingIn(final Component shown, final String... texts)

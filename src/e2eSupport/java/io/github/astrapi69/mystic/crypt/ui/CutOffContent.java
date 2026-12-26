@@ -27,7 +27,9 @@ package io.github.astrapi69.mystic.crypt.ui;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
+import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,9 +42,13 @@ import javax.swing.JLayeredPane;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JViewport;
+import javax.swing.RootPaneContainer;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
+
+import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.timing.Pause;
 
 /**
  * What a user cannot read or reach in a window as it is laid out: a component that ends outside the
@@ -56,8 +62,57 @@ import javax.swing.text.View;
 final class CutOffContent
 {
 
+	private static final long LAID_OUT_TIMEOUT_MILLIS = 5000;
+
+	private static final int READ_INTERVAL_MILLIS = 50;
+
 	private CutOffContent()
 	{
+	}
+
+	/**
+	 * Every defect of a window of the desktop, read once it stands still and its content is laid
+	 * out for the size it has. The window manager can give a window that was just shown another
+	 * size; the window has that size at once and lays its content out in a later step of the event
+	 * dispatch thread. A reading between the two finds a content larger than its window, which
+	 * nobody gets to see (#1496)
+	 *
+	 * @param window
+	 *            the window, showing
+	 * @return the defects, empty when everything is readable and reachable
+	 * @throws AssertionError
+	 *             if the window does not stand still, or its content is not laid out in time
+	 */
+	static List<String> onceLaidOut(final Window window)
+	{
+		UiTestSpeed.awaitSettled(window);
+		long deadline = System.currentTimeMillis() + LAID_OUT_TIMEOUT_MILLIS;
+		while (System.currentTimeMillis() < deadline)
+		{
+			List<String> defects = GuiActionRunner
+				.execute(() -> isLaidOut(window) ? of(window) : null);
+			if (defects != null)
+			{
+				return defects;
+			}
+			Pause.pause(READ_INTERVAL_MILLIS);
+		}
+		throw new AssertionError(
+			"the content of " + nameOf(window) + " was not laid out for " + window.getWidth() + "x"
+				+ window.getHeight() + " within " + LAID_OUT_TIMEOUT_MILLIS + " ms");
+	}
+
+	/** Whether the root pane, which holds everything in the window, fills it */
+	private static boolean isLaidOut(final Window window)
+	{
+		if (!(window instanceof RootPaneContainer container))
+		{
+			return true;
+		}
+		Insets frame = window.getInsets();
+		return container.getRootPane().getBounds().equals(
+			new Rectangle(frame.left, frame.top, window.getWidth() - frame.left - frame.right,
+				window.getHeight() - frame.top - frame.bottom));
 	}
 
 	/**
