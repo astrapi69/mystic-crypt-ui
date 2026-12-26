@@ -77,6 +77,27 @@ public final class HardenedSigning
 	/** Where the work directory goes when there is a file system in memory */
 	private static final Path SHARED_MEMORY = Path.of("/dev/shm");
 
+	/**
+	 * Starts the child that signs, {@link HardenedChildCommand} in the application
+	 */
+	@FunctionalInterface
+	interface ChildStart
+	{
+
+		/**
+		 * Starts the child
+		 *
+		 * @param request
+		 *            what to sign with which key
+		 * @param workDirectory
+		 *            the private directory of this signing
+		 * @return the started child
+		 * @throws IOException
+		 *             if it could not be started
+		 */
+		Process start(SigningRequest request, Path workDirectory) throws IOException;
+	}
+
 	private HardenedSigning()
 	{
 	}
@@ -95,6 +116,26 @@ public final class HardenedSigning
 	public static SigningAnswer sign(final SigningRequest request, final char[] passphrase)
 		throws IOException
 	{
+		return sign(request, passphrase, (signing, workDirectory) -> HardenedChildCommand
+			.forSigning(signing, workDirectory).start());
+	}
+
+	/**
+	 * Signs as the request says, in the child that is started here
+	 *
+	 * @param request
+	 *            what to sign with which key
+	 * @param passphrase
+	 *            the passphrase of the key, overwritten with zeros before this returns
+	 * @param childStart
+	 *            starts the child
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the child could not be started or talked to
+	 */
+	static SigningAnswer sign(final SigningRequest request, final char[] passphrase,
+		final ChildStart childStart) throws IOException
+	{
 		try
 		{
 			if (containsALineBreak(passphrase))
@@ -108,7 +149,7 @@ public final class HardenedSigning
 			Path workDirectory = newWorkDirectory();
 			try
 			{
-				return signInAChild(request, passphrase, workDirectory);
+				return signInAChild(request, passphrase, workDirectory, childStart);
 			}
 			finally
 			{
@@ -164,9 +205,10 @@ public final class HardenedSigning
 	}
 
 	private static SigningAnswer signInAChild(final SigningRequest request, final char[] passphrase,
-		final Path workDirectory) throws IOException, InterruptedException
+		final Path workDirectory, final ChildStart childStart)
+		throws IOException, InterruptedException
 	{
-		Process child = HardenedChildCommand.forSigning(request, workDirectory).start();
+		Process child = childStart.start(request, workDirectory);
 		try (BufferedReader output = new BufferedReader(
 			new InputStreamReader(child.getInputStream(), StandardCharsets.UTF_8)))
 		{
