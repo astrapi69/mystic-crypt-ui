@@ -30,11 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.Security;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -82,6 +84,9 @@ class SignInRefusalTextTest
 	File directory;
 
 	private final char[] passwordOfTheVault = TestPasswords.throwaway().toCharArray();
+
+	/** What the backup beside the database holds when it is opened; without it there is none */
+	private Optional<String> besideTheDatabase = Optional.empty();
 
 	@BeforeAll
 	static void registerBouncyCastle()
@@ -188,25 +193,25 @@ class SignInRefusalTextTest
 
 	static Stream<Arguments> everyWrongFactor()
 	{
-		return Stream.of(Arguments.of("a wrong password", "vault.mcrdb",
-			(Attempt)test -> test.openWithAWrongPassword("vault.mcrdb"), MESSAGE_FOR_A_WRONG_MASTER,
+		return Stream.of(Arguments.of("a wrong password",
+			(Attempt)test -> test.open(test.writtenWithPassword(), null,
+				TestPasswords.throwaway().toCharArray()),
+			MESSAGE_FOR_A_WRONG_MASTER,
 			"If the password is right, the file may be damaged. A backup with the extension .bak lies beside it."),
-			Arguments.of("a foreign key file, password and key file", "both.mcrdb",
+			Arguments.of("a foreign key file, password and key file",
 				(Attempt)test -> test.openBothWith(test.pem(2048)), WRONG_BOTH,
 				"If both are right, the file may be damaged. A backup with the extension .bak lies beside it."),
-			Arguments.of("a foreign key file, key file alone", "key-only.mcrdb",
-				(Attempt)test -> test.openKeyAloneNamed("key-only.mcrdb"), WRONG_KEY,
+			Arguments.of("a foreign key file, key file alone",
+				(Attempt)test -> test.openKeyAloneWith(test.pem(2048)), WRONG_KEY,
 				"If it is the right key file, the database may be damaged. A backup with the extension .bak lies beside the database."));
 	}
 
 	@ParameterizedTest(name = "{0}: the refusal names the backup beside the database")
 	@MethodSource("everyWrongFactor")
-	void aWrongFactor_namesTheBackupBesideTheDatabase(final String caseName,
-		final String databaseName, final Attempt attempt, final String wrong, final String backup)
-		throws Exception
+	void aWrongFactor_namesTheBackupBesideTheDatabase(final String caseName, final Attempt attempt,
+		final String wrong, final String backup) throws Exception
 	{
-		Files.writeString(new File(directory, databaseName + ".bak").toPath(), "kept by a save",
-			StandardCharsets.UTF_8);
+		besideTheDatabase = Optional.of("kept by a save");
 
 		RuntimeException refused = attempt.refusal(this);
 
@@ -214,14 +219,13 @@ class SignInRefusalTextTest
 			refused.getMessage());
 	}
 
-	@ParameterizedTest(name = "{0}: without a backup the refusal names none")
+	/** The first save of a new database keeps the empty file it was made with */
+	@ParameterizedTest(name = "{0}: an empty file is no backup the refusal names")
 	@MethodSource("everyWrongFactor")
-	void aWrongFactor_namesNoBackup_whenNoneIsThere(final String caseName,
-		final String databaseName, final Attempt attempt, final String wrong, final String backup)
-		throws Exception
+	void aWrongFactor_namesNoBackup_whenItIsEmpty(final String caseName, final Attempt attempt,
+		final String wrong, final String backup) throws Exception
 	{
-		Files.writeString(new File(directory, "another.mcrdb.bak").toPath(), "of another database",
-			StandardCharsets.UTF_8);
+		besideTheDatabase = Optional.of("");
 
 		RuntimeException refused = attempt.refusal(this);
 
@@ -265,7 +269,14 @@ class SignInRefusalTextTest
 	}
 
 	private RuntimeException open(final File vault, final File keyFile, final char[] password)
+		throws IOException
 	{
+		File backup = new File(vault.getPath() + ".bak");
+		Files.deleteIfExists(backup.toPath());
+		if (besideTheDatabase.isPresent())
+		{
+			Files.writeString(backup.toPath(), besideTheDatabase.get(), StandardCharsets.UTF_8);
+		}
 		MasterPwFileModelBean.MasterPwFileModelBeanBuilder credentials = MasterPwFileModelBean
 			.builder().applicationFileInfo(FileInfo.toFileInfo(vault))
 			.selectedApplicationFilePath(vault.getAbsolutePath()).masterPw(password)
@@ -282,22 +293,6 @@ class SignInRefusalTextTest
 	{
 		return SampleVaults.save(SampleVaults.aVaultWith(entry -> {
 		}), directory, passwordOfTheVault);
-	}
-
-	/** Opens a database of the given name in the directory of the test with a wrong password */
-	private RuntimeException openWithAWrongPassword(final String databaseName) throws Exception
-	{
-		File vault = new File(directory, databaseName);
-		Files.move(writtenWithPassword().toPath(), vault.toPath());
-		return open(vault, null, TestPasswords.throwaway().toCharArray());
-	}
-
-	/** Opens a database of the key file alone, of the given name, with a foreign key file */
-	private RuntimeException openKeyAloneNamed(final String databaseName) throws Exception
-	{
-		File vault = new File(directory, databaseName);
-		Files.move(writtenWithKeyAlone(newKey(2048)).toPath(), vault.toPath());
-		return open(vault, pem(2048), null);
 	}
 
 	private File truncatedVault() throws Exception
