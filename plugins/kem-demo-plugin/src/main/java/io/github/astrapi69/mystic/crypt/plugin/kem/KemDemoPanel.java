@@ -118,7 +118,8 @@ public class KemDemoPanel extends JPanel
 		lblResult.setToolTipText(KemDemoMessages.getString("kemdemo.tooltip.result",
 			"whether the two derived secrets matched, or what went wrong"));
 
-		JButton btnRun = new JButton("Run key exchange");
+		JButton btnRun = new JButton(
+			KemDemoMessages.getString("kemdemo.button.run", "Run key exchange"));
 		btnRun.setName("btnRun");
 		btnRun.setToolTipText(KemDemoMessages.getString("kemdemo.tooltip.run.button",
 			"runs the whole exchange: generates a key pair, encapsulates a shared secret against it, decapsulates it back, and shows both sides"));
@@ -132,17 +133,20 @@ public class KemDemoPanel extends JPanel
 		lblIntro.setName("lblIntro");
 
 		add(lblIntro, ToolForm.INTRO_ROW);
-		add(new JLabel("Algorithm:"));
+		add(new JLabel(KemDemoMessages.getString("kemdemo.label.algorithm", "Algorithm:")));
 		add(cmbAlgorithm, ToolForm.FIELD);
 		add(ToolForm.buttons(btnRun), ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Ciphertext (sender to recipient):"), AREA_LABEL);
+		add(new JLabel(KemDemoMessages.getString("kemdemo.label.ciphertext",
+			"Ciphertext (sender to recipient):")), AREA_LABEL);
 		add(ToolForm.scrolled(txtCiphertext), CIPHERTEXT_ROW);
 		add(ToolForm.buttons(
 			CopyButtons.copyButton("btnCopyCiphertext", txtCiphertext, KemDemoMessages.getString(
 				"kemdemo.tooltip.copy.ciphertext", "copies the ciphertext to the clipboard"))),
 			ToolForm.BUTTON_ROW);
-		add(new JLabel("Sender shared secret:"), AREA_LABEL);
+		add(new JLabel(
+			KemDemoMessages.getString("kemdemo.label.sender.secret", "Sender shared secret:")),
+			AREA_LABEL);
 		add(ToolForm.scrolled(txtSenderSecret), SECRET_ROW);
 		add(ToolForm
 			.buttons(
@@ -150,7 +154,8 @@ public class KemDemoPanel extends JPanel
 					KemDemoMessages.getString("kemdemo.tooltip.copy.sender.secret",
 						"copies the sender's shared secret to the clipboard"))),
 			ToolForm.BUTTON_ROW);
-		add(new JLabel("Recipient shared secret:"), AREA_LABEL);
+		add(new JLabel(KemDemoMessages.getString("kemdemo.label.recipient.secret",
+			"Recipient shared secret:")), AREA_LABEL);
 		add(ToolForm.scrolled(txtRecipientSecret), SECRET_ROW);
 		add(ToolForm
 			.buttons(CopyButtons.copyButton("btnCopyRecipientSecret", txtRecipientSecret,
@@ -187,15 +192,18 @@ public class KemDemoPanel extends JPanel
 				modelObject::setSenderSecret);
 			show(txtRecipientSecret, HEX.formatHex(result.getRecipientSecret()),
 				modelObject::setRecipientSecret);
-			showResult(
-				result.secretsMatch() ? "shared secrets match" : "shared secrets do not match");
+			showResult(result.secretsMatch()
+				? KemDemoMessages.getString("kemdemo.result.match", "shared secrets match")
+				: KemDemoMessages.getString("kemdemo.result.no.match",
+					"shared secrets do not match"));
 		}
 		catch (Exception exception)
 		{
 			show(txtCiphertext, "", modelObject::setCiphertext);
 			show(txtSenderSecret, "", modelObject::setSenderSecret);
 			show(txtRecipientSecret, "", modelObject::setRecipientSecret);
-			showResult("error: " + exception.getMessage());
+			showResult(KemDemoMessages.format("kemdemo.result.error", "error: {0}",
+				exception.getMessage()));
 		}
 	}
 

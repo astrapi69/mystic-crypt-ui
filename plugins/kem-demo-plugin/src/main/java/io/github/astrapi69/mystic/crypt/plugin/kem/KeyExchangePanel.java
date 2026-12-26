@@ -29,10 +29,9 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Rectangle;
 import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
+import java.text.MessageFormat;
 
 import javax.swing.*;
 import javax.swing.text.JTextComponent;
@@ -126,8 +125,10 @@ public class KeyExchangePanel extends JPanel
 			"key.exchange.tooltip.their.fingerprint",
 			"the fingerprint of the shared secret you derived - read it out to the other side, it must match theirs"));
 		tabs.setName("tabKeyExchange");
-		tabs.addTab("Receive", scrollable(newReceiveTab()));
-		tabs.addTab("Send", scrollable(newSendTab()));
+		tabs.addTab(KemDemoMessages.getString("key.exchange.tab.receive", "Receive"),
+			scrollable(newReceiveTab()));
+		tabs.addTab(KemDemoMessages.getString("key.exchange.tab.send", "Send"),
+			scrollable(newSendTab()));
 
 		JTextComponent lblIntro = ToolForm.intro(KemDemoMessages.getString("key.exchange.intro",
 			"A key exchange between two people, each holding only their own half - normally the two "
@@ -138,7 +139,7 @@ public class KeyExchangePanel extends JPanel
 		lblIntro.setName("lblIntro");
 
 		add(lblIntro, ToolForm.INTRO_ROW);
-		add(new JLabel("Algorithm:"));
+		add(new JLabel(KemDemoMessages.getString("key.exchange.label.algorithm", "Algorithm:")));
 		add(cmbAlgorithm, ToolForm.FIELD);
 		add(tabs, ToolForm.GROWING);
 		add(lblResult, ToolForm.RESULT_LINE);
@@ -185,56 +186,67 @@ public class KeyExchangePanel extends JPanel
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
 		panel.add(
-			ToolForm.buttons(
-				button("btnNewKeyPair", "New key pair", event -> onNewKeyPair(),
-					KemDemoMessages.getString(
-						"key.exchange.tooltip.new.key.pair.button",
-						"generates a fresh key pair for you to receive with")),
-				button("btnSaveMyKey", "Save my key...", event -> onSaveMyKey(),
+			ToolForm.buttons(button("btnNewKeyPair",
+				KemDemoMessages.getString("key.exchange.button.new.key.pair", "New key pair"),
+				event -> onNewKeyPair(),
+				KemDemoMessages.getString("key.exchange.tooltip.new.key.pair.button",
+					"generates a fresh key pair for you to receive with")),
+				button("btnSaveMyKey",
+					KemDemoMessages.getString("key.exchange.button.save.my.key", "Save my key..."),
+					event -> onSaveMyKey(),
 					KemDemoMessages.getString("key.exchange.tooltip.save.my.key.button",
 						"saves your private key to a file - whoever gets it can read everything ever sent to this key pair")),
-				button("btnLoadMyKey", "Load my key...", event -> onLoadMyKey(),
+				button("btnLoadMyKey",
+					KemDemoMessages.getString("key.exchange.button.load.my.key", "Load my key..."),
+					event -> onLoadMyKey(),
 					KemDemoMessages.getString("key.exchange.tooltip.load.my.key.button",
 						"loads a previously saved private key, replacing the current one"))),
 			ToolForm.BUTTON_ROW);
-		panel.add(new JLabel("1. Hand this public key to the other side:"), ToolForm.WIDE);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.hand.out.public.key",
+			"1. Hand this public key to the other side:")), ToolForm.WIDE);
 		panel.add(scrolled(txtMyPublicKey), KEY_ROW);
-		panel
-			.add(
-				ToolForm.buttons(
-					button("btnSaveMyPublicKey", "Save public key...",
-						event -> onSaveToFile(modelObject.getMyPublicKey(), "public key"),
-						KemDemoMessages.getString("key.exchange.tooltip.save.my.public.key.button",
-							"saves your public key to a file, to hand to the other side")),
-					CopyButtons.copyButton("btnCopyMyPublicKey", txtMyPublicKey,
-						KemDemoMessages.getString("key.exchange.tooltip.copy.my.public.key",
-							"copies your public key to the clipboard"))),
-				ToolForm.BUTTON_ROW);
-		panel.add(new JLabel("2. Paste the handshake that came back:"), ToolForm.WIDE);
+		panel.add(ToolForm.buttons(
+			button("btnSaveMyPublicKey",
+				KemDemoMessages.getString("key.exchange.button.save.public.key",
+					"Save public key..."),
+				event -> onSaveToFile(modelObject.getMyPublicKey(), SavedText.PUBLIC_KEY),
+				KemDemoMessages.getString("key.exchange.tooltip.save.my.public.key.button",
+					"saves your public key to a file, to hand to the other side")),
+			CopyButtons.copyButton("btnCopyMyPublicKey", txtMyPublicKey,
+				KemDemoMessages.getString("key.exchange.tooltip.copy.my.public.key",
+					"copies your public key to the clipboard"))),
+			ToolForm.BUTTON_ROW);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.paste.handshake",
+			"2. Paste the handshake that came back:")), ToolForm.WIDE);
 		panel.add(scrolled(txtHandshakeIn), KEY_ROW);
-		panel
-			.add(
-				ToolForm.buttons(
-					button("btnLoadHandshake", "Load...",
-						event -> onLoadInto(txtHandshakeIn, modelObject::setHandshakeIn),
-						KemDemoMessages.getString(
-							"key.exchange.tooltip.load.handshake.button",
-							"loads a handshake from a file")),
-					button("btnDecapsulate", "Derive the secret", event -> onDecapsulate(),
-						KemDemoMessages.getString("key.exchange.tooltip.decapsulate.button",
-							"derives the shared secret from the handshake above, using your private key")),
-					CopyButtons
-						.copyButton("btnCopyHandshakeIn", txtHandshakeIn,
-							KemDemoMessages.getString("key.exchange.tooltip.copy.handshake.in",
-								"copies the pasted handshake to the clipboard"))),
-				ToolForm.BUTTON_ROW);
-		panel.add(fingerprintRow("My secret:", lblMyFingerprint), ToolForm.WIDE);
-		panel.add(new JLabel("3. A message that arrived with it:"), ToolForm.WIDE);
+		panel.add(ToolForm.buttons(
+			button("btnLoadHandshake",
+				KemDemoMessages.getString("key.exchange.button.load", "Load..."),
+				event -> onLoadInto(txtHandshakeIn, modelObject::setHandshakeIn),
+				KemDemoMessages.getString("key.exchange.tooltip.load.handshake.button",
+					"loads a handshake from a file")),
+			button("btnDecapsulate",
+				KemDemoMessages.getString("key.exchange.button.decapsulate", "Derive the secret"),
+				event -> onDecapsulate(),
+				KemDemoMessages.getString("key.exchange.tooltip.decapsulate.button",
+					"derives the shared secret from the handshake above, using your private key")),
+			CopyButtons.copyButton("btnCopyHandshakeIn", txtHandshakeIn,
+				KemDemoMessages.getString("key.exchange.tooltip.copy.handshake.in",
+					"copies the pasted handshake to the clipboard"))),
+			ToolForm.BUTTON_ROW);
+		panel.add(
+			fingerprintRow(KemDemoMessages.getString("key.exchange.label.my.secret", "My secret:"),
+				lblMyFingerprint),
+			ToolForm.WIDE);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.message.received",
+			"3. A message that arrived with it:")), ToolForm.WIDE);
 		panel.add(scrolled(txtEncryptedIn), MESSAGE_ROW);
 		panel
 			.add(
 				ToolForm.buttons(
-					button("btnDecryptMessage", "Read it", event -> onDecryptMessage(),
+					button("btnDecryptMessage",
+						KemDemoMessages.getString("key.exchange.button.decrypt.message", "Read it"),
+						event -> onDecryptMessage(),
 						KemDemoMessages.getString("key.exchange.tooltip.decrypt.message.button",
 							"decrypts the message above with the derived shared secret")),
 					CopyButtons.copyButton("btnCopyEncryptedIn", txtEncryptedIn,
@@ -270,33 +282,44 @@ public class KeyExchangePanel extends JPanel
 			.getString("key.exchange.tooltip.encrypted.out", "the encrypted message to send"));
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		panel.add(new JLabel("1. Paste the public key you were given:"), ToolForm.WIDE);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.paste.public.key",
+			"1. Paste the public key you were given:")), ToolForm.WIDE);
 		panel.add(scrolled(txtTheirPublicKey), KEY_ROW);
 		panel
 			.add(
 				ToolForm.buttons(
-					button("btnLoadTheirPublicKey", "Load...",
-						event -> onLoadInto(txtTheirPublicKey, modelObject::setTheirPublicKey),
+					button("btnLoadTheirPublicKey",
+						KemDemoMessages.getString("key.exchange.button.load", "Load..."),
+						event -> onLoadInto(txtTheirPublicKey,
+							modelObject::setTheirPublicKey),
 						KemDemoMessages
 							.getString(
 								"key.exchange.tooltip.load.their.public.key.button",
 								"loads a public key from a file")),
-					button("btnEncapsulate", "Make a shared secret", event -> onEncapsulate(),
+					button("btnEncapsulate",
+						KemDemoMessages
+							.getString("key.exchange.button.encapsulate", "Make a shared secret"),
+						event -> onEncapsulate(),
 						KemDemoMessages.getString("key.exchange.tooltip.encapsulate.button",
 							"derives a fresh shared secret against the public key above and produces the handshake to send back")),
 					CopyButtons.copyButton("btnCopyTheirPublicKey", txtTheirPublicKey,
 						KemDemoMessages.getString("key.exchange.tooltip.copy.their.public.key",
 							"copies the pasted public key to the clipboard"))),
 				ToolForm.BUTTON_ROW);
-		panel.add(fingerprintRow("Shared secret:", lblTheirFingerprint), ToolForm.WIDE);
-		panel.add(new JLabel("2. Send this handshake back:"), ToolForm.WIDE);
+		panel.add(fingerprintRow(
+			KemDemoMessages.getString("key.exchange.label.shared.secret", "Shared secret:"),
+			lblTheirFingerprint), ToolForm.WIDE);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.send.handshake",
+			"2. Send this handshake back:")), ToolForm.WIDE);
 		panel.add(scrolled(txtHandshakeOut), KEY_ROW);
 		panel
 			.add(
 				ToolForm
 					.buttons(
-						button("btnSaveHandshake", "Save...",
-							event -> onSaveToFile(modelObject.getHandshakeOut(), "handshake"),
+						button("btnSaveHandshake",
+							KemDemoMessages.getString("key.exchange.button.save", "Save..."),
+							event -> onSaveToFile(modelObject.getHandshakeOut(),
+								SavedText.HANDSHAKE),
 							KemDemoMessages.getString("key.exchange.tooltip.save.handshake.button",
 								"saves the handshake to a file")),
 						CopyButtons
@@ -304,10 +327,13 @@ public class KeyExchangePanel extends JPanel
 								KemDemoMessages.getString("key.exchange.tooltip.copy.handshake.out",
 									"copies the handshake to the clipboard"))),
 				ToolForm.BUTTON_ROW);
-		panel.add(new JLabel("3. A message to send with it:"), ToolForm.WIDE);
+		panel.add(new JLabel(KemDemoMessages.getString("key.exchange.label.message.to.send",
+			"3. A message to send with it:")), ToolForm.WIDE);
 		panel.add(scrolled(txtMessageToSend), MESSAGE_ROW);
 		panel.add(ToolForm.buttons(
-			button("btnEncryptMessage", "Encrypt it", event -> onEncryptMessage(),
+			button("btnEncryptMessage",
+				KemDemoMessages.getString("key.exchange.button.encrypt.message", "Encrypt it"),
+				event -> onEncryptMessage(),
 				KemDemoMessages.getString("key.exchange.tooltip.encrypt.message.button",
 					"encrypts the message above with the shared secret")),
 			CopyButtons.copyButton("btnCopyMessageToSend", txtMessageToSend,
@@ -319,8 +345,9 @@ public class KeyExchangePanel extends JPanel
 			.add(
 				ToolForm
 					.buttons(
-						button("btnSaveEncrypted", "Save...",
-							event -> onSaveToFile(modelObject.getEncryptedOut(), "message"),
+						button("btnSaveEncrypted",
+							KemDemoMessages.getString("key.exchange.button.save", "Save..."),
+							event -> onSaveToFile(modelObject.getEncryptedOut(), SavedText.MESSAGE),
 							KemDemoMessages.getString("key.exchange.tooltip.save.encrypted.button",
 								"saves the encrypted message to a file")),
 						CopyButtons.copyButton("btnCopyEncryptedOut", txtEncryptedOut,
@@ -398,7 +425,7 @@ public class KeyExchangePanel extends JPanel
 
 	private void onNewKeyPair()
 	{
-		run("made", () -> {
+		run(KemDemoMessages.getString("key.exchange.result.not.made", "not made: {0}"), () -> {
 			KeyExchangeSupport.Party party = KeyExchangeSupport
 				.newParty(modelObject.getAlgorithm());
 			modelObject.setParty(party);
@@ -407,65 +434,76 @@ public class KeyExchangePanel extends JPanel
 				modelObject::setMyPublicKey);
 			modelObject.setRecipientSecret(null);
 			lblMyFingerprint.setText("-");
-			return "made a " + modelObject.getAlgorithm() + " key pair";
+			return KemDemoMessages.format("key.exchange.result.made", "made a {0} key pair",
+				modelObject.getAlgorithm());
 		});
 	}
 
 	private void onDecapsulate()
 	{
-		run("derived", () -> {
-			if (modelObject.getParty() == null)
-			{
-				throw new IllegalStateException("make or load a key pair first");
-			}
-			modelObject.setRecipientSecret(KeyExchangeSupport.decapsulate(modelObject.getParty(),
-				modelObject.getHandshakeIn()));
-			lblMyFingerprint
-				.setText(KeyExchangeSupport.fingerprintOf(modelObject.getRecipientSecret()));
-			return "derived the shared secret";
-		});
+		run(KemDemoMessages.getString("key.exchange.result.not.derived", "not derived: {0}"),
+			() -> {
+				if (modelObject.getParty() == null)
+				{
+					throw new IllegalStateException(KemDemoMessages.getString(
+						"key.exchange.refusal.no.key.pair", "make or load a key pair first"));
+				}
+				modelObject.setRecipientSecret(KeyExchangeSupport
+					.decapsulate(modelObject.getParty(), modelObject.getHandshakeIn()));
+				lblMyFingerprint
+					.setText(KeyExchangeSupport.fingerprintOf(modelObject.getRecipientSecret()));
+				return KemDemoMessages.getString("key.exchange.result.derived",
+					"derived the shared secret");
+			});
 	}
 
 	private void onEncapsulate()
 	{
-		run("made", () -> {
+		run(KemDemoMessages.getString("key.exchange.result.not.made", "not made: {0}"), () -> {
 			KeyExchangeSupport.Handshake handshake = KeyExchangeSupport
 				.encapsulate(modelObject.getTheirPublicKey());
 			modelObject.setSenderSecret(handshake.sharedSecret());
 			show(txtHandshakeOut, handshake.handshake(), modelObject::setHandshakeOut);
 			lblTheirFingerprint.setText(KeyExchangeSupport.fingerprintOf(handshake.sharedSecret()));
-			return "made a shared secret for "
-				+ KeyExchangeSupport.algorithmOf(modelObject.getTheirPublicKey());
+			return KemDemoMessages.format("key.exchange.result.encapsulated",
+				"made a shared secret for {0}",
+				KeyExchangeSupport.algorithmOf(modelObject.getTheirPublicKey()));
 		});
 	}
 
 	private void onEncryptMessage()
 	{
-		run("encrypted", () -> {
-			if (modelObject.getSenderSecret() == null)
-			{
-				throw new IllegalStateException("make a shared secret first");
-			}
-			show(txtEncryptedOut,
-				KeyExchangeSupport.encryptMessage(modelObject.getSenderSecret(),
-					modelObject.getMessageToSend().getBytes(StandardCharsets.UTF_8)),
-				modelObject::setEncryptedOut);
-			return "encrypted " + modelObject.getMessageToSend().length() + " characters";
-		});
+		run(KemDemoMessages.getString("key.exchange.result.not.encrypted", "not encrypted: {0}"),
+			() -> {
+				if (modelObject.getSenderSecret() == null)
+				{
+					throw new IllegalStateException(KemDemoMessages.getString(
+						"key.exchange.refusal.no.sender.secret", "make a shared secret first"));
+				}
+				show(txtEncryptedOut,
+					KeyExchangeSupport.encryptMessage(modelObject.getSenderSecret(),
+						modelObject.getMessageToSend().getBytes(StandardCharsets.UTF_8)),
+					modelObject::setEncryptedOut);
+				return KemDemoMessages.format("key.exchange.result.encrypted",
+					"encrypted {0} characters",
+					String.valueOf(modelObject.getMessageToSend().length()));
+			});
 	}
 
 	private void onDecryptMessage()
 	{
-		run("read", () -> {
+		run(KemDemoMessages.getString("key.exchange.result.not.read", "not read: {0}"), () -> {
 			if (modelObject.getRecipientSecret() == null)
 			{
-				throw new IllegalStateException("derive the shared secret first");
+				throw new IllegalStateException(KemDemoMessages.getString(
+					"key.exchange.refusal.no.recipient.secret", "derive the shared secret first"));
 			}
 			show(txtMessageReceived,
 				new String(KeyExchangeSupport.decryptMessage(modelObject.getRecipientSecret(),
 					modelObject.getEncryptedIn()), StandardCharsets.UTF_8),
 				modelObject::setMessageReceived);
-			return "read " + modelObject.getMessageReceived().length() + " characters";
+			return KemDemoMessages.format("key.exchange.result.read", "read {0} characters",
+				String.valueOf(modelObject.getMessageReceived().length()));
 		});
 	}
 
@@ -473,14 +511,14 @@ public class KeyExchangePanel extends JPanel
 	{
 		if (modelObject.getMyPrivateKey().isEmpty())
 		{
-			showResult("not saved: make a key pair first");
+			showResult(MessageFormat.format(notSaved(), SavedText.PRIVATE_KEY.nothingToSave()));
 			return;
 		}
-		if (JOptionPane.showConfirmDialog(this,
-			"This file holds the private half. Whoever has it can read everything\n"
-				+ "that is ever sent to this key. Save it?",
-			"Save the private key", JOptionPane.OK_CANCEL_OPTION,
-			JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION)
+		if (JOptionPane.showConfirmDialog(this, KemDemoMessages.getString(
+			"key.exchange.save.private.question",
+			"This file holds the private half. Whoever has it can read everything\nthat is ever sent to this key. Save it?"),
+			KemDemoMessages.getString("key.exchange.save.private.title", "Save the private key"),
+			JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.OK_OPTION)
 		{
 			return;
 		}
@@ -490,13 +528,12 @@ public class KeyExchangePanel extends JPanel
 	/** Saves the private key once the question about it has been answered with yes */
 	void saveThePrivateKey()
 	{
-		onSaveToFile(modelObject.getMyPrivateKey(), "private key", DataClass.PRIVATE_KEY,
-			OwnersFile::replace);
+		onSaveToFile(modelObject.getMyPrivateKey(), SavedText.PRIVATE_KEY);
 	}
 
 	private void onLoadMyKey()
 	{
-		run("loaded", () -> {
+		run(KemDemoMessages.getString("key.exchange.result.not.loaded", "not loaded: {0}"), () -> {
 			File file = chooseFile(false);
 			if (file == null)
 			{
@@ -512,39 +549,34 @@ public class KeyExchangePanel extends JPanel
 				modelObject::setMyPublicKey);
 			modelObject.setRecipientSecret(null);
 			lblMyFingerprint.setText("-");
-			return "loaded a " + party.algorithm() + " key pair";
+			return KemDemoMessages.format("key.exchange.result.loaded.key", "loaded a {0} key pair",
+				party.algorithm());
 		});
 	}
 
-	/** What stands in the way of the new file is dealt with before its content is written */
-	@FunctionalInterface
-	private interface FilePreparation
+	private static String notSaved()
 	{
-		void prepare(Path file) throws IOException;
+		return KemDemoMessages.getString("key.exchange.result.not.saved", "not saved: {0}");
 	}
 
-	private void onSaveToFile(String content, String what)
+	private void onSaveToFile(String content, SavedText what)
 	{
-		onSaveToFile(content, what, DataClass.DERIVED, anyFile -> {
-		});
-	}
-
-	private void onSaveToFile(String content, String what, DataClass dataClass,
-		FilePreparation preparation)
-	{
-		run("saved", () -> {
+		run(notSaved(), () -> {
 			if (content == null || content.isBlank())
 			{
-				throw new IllegalStateException("there is no " + what + " to save yet");
+				throw new IllegalStateException(what.nothingToSave());
 			}
 			File file = chooseFile(true);
-			if (file == null || !mayReplace(file, dataClass))
+			if (file == null || !mayReplace(file, what.dataClass()))
 			{
 				return modelObject.getResultText();
 			}
-			preparation.prepare(file.toPath());
+			if (what == SavedText.PRIVATE_KEY)
+			{
+				OwnersFile.replace(file.toPath());
+			}
 			Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-			return "saved the " + what + " to " + file.getName();
+			return what.savedTo(file.getName());
 		});
 	}
 
@@ -564,14 +596,15 @@ public class KeyExchangePanel extends JPanel
 
 	private void onLoadInto(JMTextArea target, java.util.function.Consumer<String> intoModel)
 	{
-		run("loaded", () -> {
+		run(KemDemoMessages.getString("key.exchange.result.not.loaded", "not loaded: {0}"), () -> {
 			File file = chooseFile(false);
 			if (file == null)
 			{
 				return modelObject.getResultText();
 			}
 			show(target, Files.readString(file.toPath(), StandardCharsets.UTF_8).trim(), intoModel);
-			return "loaded " + file.getName();
+			return KemDemoMessages.format("key.exchange.result.loaded", "loaded {0}",
+				file.getName());
 		});
 	}
 
@@ -603,7 +636,7 @@ public class KeyExchangePanel extends JPanel
 		lblResult.setText(modelObject.getResultText());
 	}
 
-	private void run(String what, KeyExchangeOperation operation)
+	private void run(String refusal, KeyExchangeOperation operation)
 	{
 		try
 		{
@@ -611,7 +644,7 @@ public class KeyExchangePanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("not " + what + ": " + message(exception));
+			showResult(MessageFormat.format(refusal, message(exception)));
 		}
 	}
 
@@ -661,7 +694,8 @@ public class KeyExchangePanel extends JPanel
 		row.add(new JLabel(label));
 		fingerprint.setFont(new Font(Font.MONOSPACED, Font.BOLD, fingerprint.getFont().getSize()));
 		row.add(fingerprint);
-		row.add(new JLabel("(both sides must read the same)"));
+		row.add(new JLabel(KemDemoMessages.getString("key.exchange.label.both.sides",
+			"(both sides must read the same)")));
 		return row;
 	}
 
