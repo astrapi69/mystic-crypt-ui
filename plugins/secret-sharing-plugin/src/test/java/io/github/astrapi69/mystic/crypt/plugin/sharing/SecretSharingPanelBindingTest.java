@@ -24,15 +24,24 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.sharing;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 
+import javax.swing.AbstractButton;
 import javax.swing.JComponent;
+import javax.swing.text.JTextComponent;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * "Shares needed" and "Shares produced" are Shamir's secret sharing threshold and total, and are
@@ -91,5 +100,37 @@ class SecretSharingPanelBindingTest
 		assertHasTooltip(named(panel, "btnBrowseRebuiltFile", JComponent.class),
 			"browse rebuilt file");
 		assertHasTooltip(named(panel, "btnSaveRebuilt", JComponent.class), "save rebuilt secret");
+	}
+
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	/**
+	 * What the panel saves, the shares and the rebuilt secret, are files of their owner
+	 */
+	@Test
+	void theSavedSharesAndTheRebuiltSecretAreFilesOfTheirOwner(@TempDir final File directory)
+		throws Exception
+	{
+		SecretSharingPanel panel = new SecretSharingPanel();
+		File secret = new File(directory, "secret.txt");
+		File rebuilt = new File(directory, "rebuilt.txt");
+		Files.writeString(secret.toPath(), "to be split");
+		named(panel, "txtSecretFile", JTextComponent.class).setText(secret.getPath());
+		named(panel, "chkUseFile", AbstractButton.class).setSelected(true);
+		named(panel, "txtRebuiltFile", JTextComponent.class).setText(rebuilt.getPath());
+
+		for (String button : List.of("btnSplit", "btnSaveShares", "btnCombine", "btnSaveRebuilt"))
+		{
+			named(panel, button, AbstractButton.class).doClick();
+		}
+
+		assertEquals("to be split", Files.readString(rebuilt.toPath()), panel.getResultText());
+		assertEquals("rw-------", permissionsOf(rebuilt));
+		assertEquals("rw-------", permissionsOf(new File(directory, "secret.txt.shares.txt")));
 	}
 }

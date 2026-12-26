@@ -29,8 +29,10 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Rectangle;
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 import javax.swing.*;
 import javax.swing.text.JTextComponent;
@@ -39,6 +41,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import net.miginfocom.swing.MigLayout;
@@ -479,7 +482,13 @@ public class KeyExchangePanel extends JPanel
 		{
 			return;
 		}
-		onSaveToFile(modelObject.getMyPrivateKey(), "private key");
+		saveThePrivateKey();
+	}
+
+	/** Saves the private key once the question about it has been answered with yes */
+	void saveThePrivateKey()
+	{
+		onSaveToFile(modelObject.getMyPrivateKey(), "private key", OwnersFile::replace);
 	}
 
 	private void onLoadMyKey()
@@ -504,7 +513,20 @@ public class KeyExchangePanel extends JPanel
 		});
 	}
 
+	/** What stands in the way of the new file is dealt with before its content is written */
+	@FunctionalInterface
+	private interface FilePreparation
+	{
+		void prepare(Path file) throws IOException;
+	}
+
 	private void onSaveToFile(String content, String what)
+	{
+		onSaveToFile(content, what, anyFile -> {
+		});
+	}
+
+	private void onSaveToFile(String content, String what, FilePreparation preparation)
 	{
 		run("saved", () -> {
 			if (content == null || content.isBlank())
@@ -516,6 +538,7 @@ public class KeyExchangePanel extends JPanel
 			{
 				return modelObject.getResultText();
 			}
+			preparation.prepare(file.toPath());
 			Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
 			return "saved the " + what + " to " + file.getName();
 		});
@@ -534,7 +557,14 @@ public class KeyExchangePanel extends JPanel
 		});
 	}
 
-	private File chooseFile(boolean toSave)
+	/**
+	 * Asks for a file
+	 *
+	 * @param toSave
+	 *            true for one to write, false for one to read
+	 * @return the file, or null when none was chosen
+	 */
+	File chooseFile(boolean toSave)
 	{
 		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		int answer = toSave ? chooser.showSaveDialog(this) : chooser.showOpenDialog(this);

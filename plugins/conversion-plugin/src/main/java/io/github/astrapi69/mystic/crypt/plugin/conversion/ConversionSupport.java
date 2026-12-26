@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.plugin.conversion;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.PrivateKey;
 import java.util.List;
 
@@ -37,6 +38,7 @@ import io.github.astrapi69.crypt.api.key.PemType;
 import io.github.astrapi69.crypt.data.key.reader.AnyKeyFileReader;
 import io.github.astrapi69.crypt.data.key.reader.PemObjectReader;
 import io.github.astrapi69.crypt.data.key.reader.PrivateKeyReader;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * Converting a key or certificate file between the shapes it can have, without any user interface.
@@ -54,6 +56,9 @@ public final class ConversionSupport
 	 * to.
 	 */
 	private static final String PKCS8_PEM_HEADER = "-----BEGIN PRIVATE KEY-----";
+
+	/** What the header of a private key ends with, and all there is to the header of PKCS#8 */
+	private static final String PRIVATE_KEY_HEADER = "PRIVATE KEY";
 
 	/**
 	 * What was found in a file: its shape, its type, and what to call that in a sentence.
@@ -265,7 +270,7 @@ public final class ConversionSupport
 		{
 			throw new IllegalArgumentException("'" + source + "' is not a pem file");
 		}
-		writeNewFile(target, PemObjectReader.toDer(pemObject));
+		Files.write(newFileFor(target, pemObject.getType()), PemObjectReader.toDer(pemObject));
 	}
 
 	/**
@@ -287,7 +292,7 @@ public final class ConversionSupport
 		}
 		String header = switch (kind.description())
 		{
-			case "a private key in DER form" -> "PRIVATE KEY";
+			case "a private key in DER form" -> PRIVATE_KEY_HEADER;
 			case "a certificate in DER form" -> "CERTIFICATE";
 			case "a public key in DER form" -> "PUBLIC KEY";
 			default -> throw new IllegalArgumentException(
@@ -311,7 +316,7 @@ public final class ConversionSupport
 	public static void toPkcs8(final File source, final File target) throws Exception
 	{
 		PrivateKey privateKey = AnyKeyFileReader.readPrivateKey(source);
-		writePem(target, "PRIVATE KEY", privateKey.getEncoded());
+		writePem(target, PRIVATE_KEY_HEADER, privateKey.getEncoded());
 	}
 
 	/**
@@ -333,7 +338,7 @@ public final class ConversionSupport
 		String pem = io.github.astrapi69.crypt.data.key.PrivateKeyExtensions
 			.toPemFormat(privateKey);
 		requirePkcs1WasProduced(pem, privateKey);
-		Files.writeString(requireNewFile(target).toPath(), pem, StandardCharsets.UTF_8);
+		Files.writeString(newFileFor(target, PRIVATE_KEY_HEADER), pem, StandardCharsets.UTF_8);
 	}
 
 	/**
@@ -407,7 +412,7 @@ public final class ConversionSupport
 		throws Exception
 	{
 		try (
-			java.io.Writer writer = Files.newBufferedWriter(requireNewFile(target).toPath(),
+			java.io.Writer writer = Files.newBufferedWriter(newFileFor(target, header),
 				StandardCharsets.US_ASCII);
 			PemWriter pemWriter = new PemWriter(writer))
 		{
@@ -415,9 +420,18 @@ public final class ConversionSupport
 		}
 	}
 
-	private static void writeNewFile(final File target, final byte[] content) throws Exception
+	/**
+	 * The path to write to, which nothing has taken yet. For a private key, whichever of its
+	 * headers names it, the file is there already, empty and its owner's
+	 */
+	private static Path newFileFor(final File target, final String header) throws Exception
 	{
-		Files.write(requireNewFile(target).toPath(), content);
+		Path newFile = requireNewFile(target).toPath();
+		if (header.endsWith(PRIVATE_KEY_HEADER))
+		{
+			OwnersFile.createNew(newFile);
+		}
+		return newFile;
 	}
 
 	/** Overwriting a key file that is already there is not something anybody recovers from */

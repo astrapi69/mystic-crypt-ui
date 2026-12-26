@@ -29,10 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -193,5 +195,19 @@ class AttachmentPanelSaveToTest
 		assertArrayEquals(SEALED, Files.readAllBytes(target.toPath()));
 		assertNull(recorded.asked, "a question came without a plugin's line");
 		assertNull(recorded.shownChecksum, "a checksum was shown without a plugin's line");
+	}
+
+	@Test
+	@DisplayName("a saved attachment is a file of its owner")
+	void saveTo_writesAFileOfItsOwner(@TempDir final File directory) throws IOException
+	{
+		File target = new File(directory, "wallet.lethwf");
+		assumeTrue(target.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+
+		saving(Optional.of(PLUGINS_LINE), true, target, new Recorded()).onSaveTo(null);
+
+		assertEquals("rw-------",
+			PosixFilePermissions.toString(Files.getPosixFilePermissions(target.toPath())));
 	}
 }

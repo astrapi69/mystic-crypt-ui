@@ -24,26 +24,25 @@
  */
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.io.InputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.Security;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import java.util.Map;
+import java.util.TreeMap;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
@@ -52,6 +51,9 @@ import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import jdk.jfr.Recording;
+import jdk.jfr.consumer.RecordedEvent;
+import jdk.jfr.consumer.RecordingFile;
 
 /**
  * The readable database must never reach the disk.
@@ -61,14 +63,13 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
  * backup tool reading the file at that moment - got the whole database as readable xml under the
  * name of an encrypted one.
  * <p>
- * Watching for that window from the outside is a race. This test removes the race by putting a
- * named pipe where the database file goes: whatever the save writes first is what comes out of the
- * pipe, and nothing is timing dependent about it.
+ * Watching for that window from the outside is a race. This test removes the race by letting the
+ * flight recorder of the JDK write down every write to a file: when the save has written exactly as
+ * many bytes as the finished database has, and that database is encrypted, nothing readable was
+ * written before it, under whatever name.
  */
 class CleartextIsNeverWrittenTest
 {
-
-	private static final int ENOUGH_TO_RECOGNISE_XML = 512;
 
 	@BeforeAll
 	static void registerBouncyCastle()
@@ -80,16 +81,11 @@ class CleartextIsNeverWrittenTest
 	}
 
 	@Test
-	@EnabledOnOs({ OS.LINUX, OS.MAC })
-	@DisplayName("the first thing a key file save writes is already encrypted")
-	void theFirstThingWrittenIsAlreadyEncrypted(@TempDir File directory) throws Exception
+	@DisplayName("all that a key file save writes to the disk is the encrypted database")
+	void allThatIsWrittenIsTheEncryptedDatabase(@TempDir File directory, @TempDir Path recordings)
+		throws Exception
 	{
 		File vault = new File(directory, "watched.mcrdb");
-		// the save writes its bytes next to the database and moves them onto it, so the pipe goes
-		// where the writing actually happens
-		File written = new File(directory,
-			vault.getName() + VaultFileWriter.WORK_IN_PROGRESS_SUFFIX);
-		namedPipeAt(written);
 		KeyPair keyPair = KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA, 2048);
 		ApplicationModelBean applicationModelBean = ApplicationModelBean.builder()
 			.masterPwFileModelBean(
@@ -99,52 +95,47 @@ class CleartextIsNeverWrittenTest
 					.withMasterPw(false).withKeyFile(true).build())
 			.build();
 
-		BlockingQueue<byte[]> whatWasWrittenFirst = new ArrayBlockingQueue<>(1);
-		Thread reader = new Thread(() -> {
-			try (InputStream pipe = Files.newInputStream(written.toPath()))
-			{
-				whatWasWrittenFirst.offer(pipe.readNBytes(ENOUGH_TO_RECOGNISE_XML));
-			}
-			catch (Exception exception)
-			{
-				whatWasWrittenFirst.offer(new byte[0]);
-			}
-		});
-		reader.setDaemon(true);
-		reader.start();
+		Map<String, Long> bytesWritten = bytesWrittenByFile(recordings.resolve("save.jfr"),
+			() -> ApplicationXmlFileStoreWorker.saveToFileWithPrivateKey(applicationModelBean));
 
-		Thread saver = new Thread(() -> {
-			try
-			{
-				ApplicationXmlFileStoreWorker.saveToFileWithPrivateKey(applicationModelBean);
-			}
-			catch (RuntimeException expectedWhenTheReaderIsGone)
-			{
-				// the pipe is closed as soon as the first bytes have been taken, which is all this
-				// test needs; what the save does afterwards is not its subject
-			}
-		});
-		saver.setDaemon(true);
-		saver.start();
-
-		byte[] first = whatWasWrittenFirst.poll(30, TimeUnit.SECONDS);
-		assertNotNull(first, "nothing was written to the database file at all");
-		assertTrue(first.length > 0, "nothing was written to the database file at all");
-
-		String readable = new String(first, StandardCharsets.UTF_8);
+		byte[] database = Files.readAllBytes(vault.toPath());
+		assertTrue(database.length > 0, "the save left an empty database");
+		assertEquals(
+			Map.of(vault.getAbsolutePath() + VaultFileWriter.WORK_IN_PROGRESS_SUFFIX,
+				(long)database.length),
+			bytesWritten, "the save wrote something else than the database it left");
+		String readable = new String(database, StandardCharsets.UTF_8);
 		assertFalse(
 			readable.contains("masterPwFileModelBean") || readable.contains("applicationFileInfo")
 				|| readable.contains("<io.github.astrapi69"),
-			"the readable database was written to disk before it was encrypted: "
-				+ readable.substring(0, Math.min(120, readable.length())));
+			"the database is readable: " + readable.substring(0, Math.min(120, readable.length())));
 	}
 
-	private static void namedPipeAt(File file) throws Exception
+	/**
+	 * How many bytes the current thread writes to each file while the action runs. A write without
+	 * a path goes to the console, where the log of the tests is
+	 */
+	private static Map<String, Long> bytesWrittenByFile(final Path recordingFile,
+		final Runnable action) throws IOException
 	{
-		Process mkfifo = new ProcessBuilder("mkfifo", file.getAbsolutePath()).start();
-		if (!mkfifo.waitFor(10, TimeUnit.SECONDS) || mkfifo.exitValue() != 0)
+		try (Recording recording = new Recording())
 		{
-			throw new IllegalStateException("could not create a named pipe for the test");
+			recording.enable("jdk.FileWrite").withThreshold(Duration.ZERO).with("throttle", "off");
+			recording.start();
+			action.run();
+			recording.stop();
+			recording.dump(recordingFile);
 		}
+		Map<String, Long> bytesWritten = new TreeMap<>();
+		for (RecordedEvent write : RecordingFile.readAllEvents(recordingFile))
+		{
+			String path = write.getString("path");
+			if (path != null
+				&& write.getThread().getJavaThreadId() == Thread.currentThread().threadId())
+			{
+				bytesWritten.merge(path, write.getLong("bytesWritten"), Long::sum);
+			}
+		}
+		return bytesWritten;
 	}
 }

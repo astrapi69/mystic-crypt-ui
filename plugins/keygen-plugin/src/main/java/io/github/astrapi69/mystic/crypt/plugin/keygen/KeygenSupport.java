@@ -33,6 +33,7 @@ import java.io.Writer;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
@@ -70,6 +71,7 @@ import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.KeyInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * What the key generation tool does beyond producing a key pair of a fixed kind: choosing the curve
@@ -396,7 +398,7 @@ public final class KeygenSupport
 		{
 			// the binary encoding is the structure itself, so PKCS#8 or PKCS#1 is all there is to
 			// say about it
-			writeOnceEncoded(file,
+			writeOnceEncoded(file, OwnersFile::replace,
 				encoded -> PrivateKeyWriter.write(privateKey, encoded, KeyFileFormat.DER, format));
 			return;
 		}
@@ -429,10 +431,11 @@ public final class KeygenSupport
 			// PrivateKeyExtensions.toPemFormat, which writes PKCS#1 content under an algorithm
 			// specific header whatever it was asked for - so both formats would come out the same.
 			// What getEncoded() returns already is PKCS#8, it only needs the right wrapper
-			writeOnceEncoded(file, encoded -> writePkcs8Pem(privateKey, encoded));
+			writeOnceEncoded(file, OwnersFile::replace,
+				encoded -> writePkcs8Pem(privateKey, encoded));
 			return;
 		}
-		writeOnceEncoded(file,
+		writeOnceEncoded(file, OwnersFile::replace,
 			encoded -> PrivateKeyWriter.write(privateKey, encoded, KeyFileFormat.PEM, format));
 	}
 
@@ -477,7 +480,7 @@ public final class KeygenSupport
 	public static void writeEncryptedPrivateKey(final PrivateKey privateKey, final File file,
 		final String password) throws Exception
 	{
-		writeOnceEncoded(file, encoded -> EncryptedPrivateKeyWriter
+		writeOnceEncoded(file, OwnersFile::replace, encoded -> EncryptedPrivateKeyWriter
 			.encryptPrivateKeyWithPassword(privateKey, encoded, password));
 	}
 
@@ -488,18 +491,34 @@ public final class KeygenSupport
 		void writeTo(OutputStream encoded) throws Exception;
 	}
 
+	/** What stands in the way of the new file is dealt with before its content is written */
+	@FunctionalInterface
+	private interface FilePreparation
+	{
+		void prepare(Path file) throws IOException;
+	}
+
+	/** Writes what others may read, a public key or a certificate, into a file like any other */
+	private static void writeOnceEncoded(final File file, final KeyEncoding encoding)
+		throws Exception
+	{
+		writeOnceEncoded(file, anyFile -> {
+		}, encoding);
+	}
+
 	/**
-	 * Encodes into memory first and writes the file only once the encoding is complete, so that a
+	 * Encodes into memory first and touches the file only once the encoding is complete, so that a
 	 * failure leaves the file that was there untouched; the buffer is overwritten afterwards, as it
 	 * holds the key
 	 */
-	private static void writeOnceEncoded(final File file, final KeyEncoding encoding)
-		throws Exception
+	private static void writeOnceEncoded(final File file, final FilePreparation preparation,
+		final KeyEncoding encoding) throws Exception
 	{
 		WipeableBuffer encoded = new WipeableBuffer();
 		try
 		{
 			encoding.writeTo(encoded);
+			preparation.prepare(file.toPath());
 			try (OutputStream out = Files.newOutputStream(file.toPath()))
 			{
 				encoded.writeTo(out);

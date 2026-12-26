@@ -42,9 +42,7 @@ import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.crypt.data.key.PrivateKeyExtensions;
-import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.crypt.data.model.KeyModel;
-import io.github.astrapi69.file.create.FileFactory;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
@@ -251,11 +249,10 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 
 	private void writeTheKeyTo(final File privateKeyFile)
 	{
-		RuntimeExceptionDecorator.decorate(() -> FileFactory.newFile(privateKeyFile));
 		getModelObject().setPrivateKeyFile(privateKeyFile);
 		KeyModel privateKeyInfo = getModelObject().getPrivateKeyInfo();
-		RuntimeExceptionDecorator.decorate(() -> PrivateKeyWriter
-			.writeInPemFormat(KeyModelExtensions.toPrivateKey(privateKeyInfo), privateKeyFile));
+		RuntimeExceptionDecorator
+			.decorate(() -> PrivateKeyFile.write(privateKeyInfo, privateKeyFile));
 	}
 
 	/**

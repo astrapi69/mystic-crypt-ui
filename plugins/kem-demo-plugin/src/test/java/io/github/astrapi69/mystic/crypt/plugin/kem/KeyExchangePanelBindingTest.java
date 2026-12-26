@@ -28,11 +28,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +52,7 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -330,5 +336,47 @@ class KeyExchangePanelBindingTest
 
 		assertTrue(intro != null && intro.getText() != null && !intro.getText().isBlank(),
 			"the panel must explain what Receive and Send do before the tabs");
+	}
+
+	/**
+	 * The private half is a file of its owner, whatever stood there under its name before; the
+	 * public half is for others and gets the permissions any file gets
+	 */
+	@Test
+	@DisplayName("the saved private key is a file of its owner")
+	void theSavedPrivateKeyIsAFileOfItsOwner(@TempDir final File directory) throws Exception
+	{
+		assumeTrue(
+			directory.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		File target = new File(directory, "exchange.key");
+		Path any = Files.writeString(directory.toPath().resolve("any"), "any file");
+		KeyExchangePanel panel = new KeyExchangePanel()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			File chooseFile(final boolean toSave)
+			{
+				return target;
+			}
+		};
+		click(panel, "btnNewKeyPair");
+		String publicKey = textOf(panel, "txtMyPublicKey");
+
+		click(panel, "btnSaveMyPublicKey");
+		assertEquals(Files.getPosixFilePermissions(any),
+			Files.getPosixFilePermissions(target.toPath()), "the public key");
+
+		Files.setPosixFilePermissions(target.toPath(),
+			PosixFilePermissions.fromString("rw-r--r--"));
+		panel.saveThePrivateKey();
+		assertEquals("rw-------",
+			PosixFilePermissions.toString(Files.getPosixFilePermissions(target.toPath())),
+			resultOf(panel));
+
+		click(panel, "btnNewKeyPair");
+		click(panel, "btnLoadMyKey");
+		assertEquals(publicKey, textOf(panel, "txtMyPublicKey"), resultOf(panel));
 	}
 }

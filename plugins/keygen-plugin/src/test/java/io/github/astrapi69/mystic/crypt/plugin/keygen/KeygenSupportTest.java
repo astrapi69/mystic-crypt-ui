@@ -29,13 +29,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyPair;
+import java.security.PrivateKey;
 import java.security.Security;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -326,4 +329,62 @@ class KeygenSupportTest
 			.withEnding(new File("/somewhere/mykey.key"), KeygenSupport.PEM_ENDING).getName());
 	}
 
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	/**
+	 * A private key is a file of its owner, whatever stood there under its name before; a public
+	 * key is for others and gets the permissions any file gets
+	 */
+	@ParameterizedTest(name = "{0}, {1}")
+	@CsvSource({ "PKCS_8, PEM", "PKCS_8, DER", "PKCS_1, PEM", "PKCS_1, DER" })
+	void aPrivateKeyIsAFileOfItsOwner(final KeyFormat format, final KeyFileFormat saveFormat,
+		@TempDir final File directory) throws Exception
+	{
+		PrivateKey privateKey = KeyPairFactory.newKeyPair("RSA").getPrivate();
+		File written = new File(directory, "new.key");
+		File replaced = new File(directory, "replaced.key");
+		Files.writeString(replaced.toPath(), "the previous key");
+		permissionsOf(replaced);
+		Files.setPosixFilePermissions(replaced.toPath(),
+			PosixFilePermissions.fromString("rw-r--r--"));
+
+		KeygenSupport.writePrivateKey(privateKey, written, format, saveFormat);
+		KeygenSupport.writePrivateKey(privateKey, replaced, format, saveFormat);
+
+		assertEquals("rw-------", permissionsOf(written));
+		assertEquals("rw-------", permissionsOf(replaced));
+		assertEquals(privateKey, AnyKeyFileReader.readPrivateKey(written));
+		assertEquals(privateKey, AnyKeyFileReader.readPrivateKey(replaced));
+	}
+
+	@Test
+	void anEncryptedPrivateKeyIsAFileOfItsOwner(@TempDir final File directory) throws Exception
+	{
+		File written = new File(directory, "encrypted.key");
+
+		KeygenSupport.writeEncryptedPrivateKey(KeyPairFactory.newKeyPair("RSA").getPrivate(),
+			written, "throwaway-" + java.util.UUID.randomUUID());
+
+		assertEquals("rw-------", permissionsOf(written));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = KeyFileFormat.class, names = { "PEM", "DER" })
+	void aPublicKeyGetsThePermissionsOfAnyFile(final KeyFileFormat saveFormat,
+		@TempDir final File directory) throws Exception
+	{
+		File any = new File(directory, "any");
+		Files.writeString(any.toPath(), "any file");
+		File written = new File(directory, "public.key");
+
+		KeygenSupport.writePublicKey(KeyPairFactory.newKeyPair("RSA").getPublic(), written,
+			saveFormat);
+
+		assertEquals(permissionsOf(any), permissionsOf(written));
+	}
 }

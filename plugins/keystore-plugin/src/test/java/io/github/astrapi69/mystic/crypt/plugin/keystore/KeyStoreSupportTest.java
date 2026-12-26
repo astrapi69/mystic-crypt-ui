@@ -29,9 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyStore;
 import java.security.Security;
 import java.util.List;
@@ -315,5 +317,30 @@ class KeyStoreSupportTest
 		assertEquals(159, first.bitLength(), "158 random bits below a set 159th bit");
 		assertEquals(159, second.bitLength(), "158 random bits below a set 159th bit");
 		assertFalse(first.equals(second), "two certificates do not share a serial number");
+	}
+
+	private static String permissionsOf(final File file) throws Exception
+	{
+		assumeTrue(file.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		return PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath()));
+	}
+
+	/**
+	 * A new key store is a file of its owner, and stays one when an entry is added
+	 */
+	@ParameterizedTest
+	@EnumSource(value = KeystoreType.class, names = { "PKCS12", "JKS", "JCEKS" })
+	void aNewKeyStoreIsAFileOfItsOwner(final KeystoreType type, @TempDir final File directory)
+		throws Exception
+	{
+		File file = newStoreFile(directory, "new.ks");
+
+		KeyStore created = KeyStoreSupport.create(file, type, STORE_PASSWORD);
+		assertEquals("rw-------", permissionsOf(file));
+
+		KeyStoreSupport.addKeyPair(created, file, STORE_PASSWORD, "server", "CN=server, O=test",
+			KeyPairGeneratorAlgorithm.RSA);
+		assertEquals("rw-------", permissionsOf(file));
 	}
 }

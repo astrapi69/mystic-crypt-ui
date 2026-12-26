@@ -26,12 +26,17 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.logging.Level;
+
+import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import lombok.extern.java.Log;
 
 /**
  * Writes the database file so that a save which cannot finish does not take the previous database
@@ -45,6 +50,7 @@ import java.nio.file.StandardOpenOption;
  * are then moved onto the database in one step. A failure before the move leaves the previous
  * database exactly as it was, and the move itself either happened or did not.
  */
+@Log
 public final class VaultFileWriter
 {
 
@@ -78,6 +84,7 @@ public final class VaultFileWriter
 		try
 		{
 			toDisk(workInProgress, content);
+			keepThePermissions(target, workInProgress);
 			keepThePrevious(target);
 			moveOntoTheDatabase(workInProgress, target);
 		}
@@ -85,6 +92,36 @@ public final class VaultFileWriter
 		{
 			discard(workInProgress, failed);
 			throw failed;
+		}
+	}
+
+	/**
+	 * Gives a new file, the next database or the backup, the permissions the database has. A
+	 * database that is still empty is the file a new one was named with, and has none of its own
+	 * yet. When they cannot be set, the save goes on with a file of its owner: the content counts
+	 * more than who else may read it
+	 *
+	 * @param database
+	 *            the database file, which need not be there yet
+	 * @param written
+	 *            the file that is to have them
+	 * @throws IOException
+	 *             if the size of the database cannot be read
+	 */
+	static void keepThePermissions(final Path database, final Path written) throws IOException
+	{
+		if (!Files.exists(database) || Files.size(database) == 0)
+		{
+			return;
+		}
+		try
+		{
+			OwnersFile.takeOverPermissions(database, written);
+		}
+		catch (IOException notPossible)
+		{
+			log.log(Level.WARNING, "The permissions of '" + database + "' could not be kept, '"
+				+ written + "' is a file of its owner alone", notPossible);
 		}
 	}
 
@@ -99,7 +136,13 @@ public final class VaultFileWriter
 	{
 		if (Files.exists(target))
 		{
-			Files.copy(target, backupOf(target), StandardCopyOption.REPLACE_EXISTING);
+			Path backup = backupOf(target);
+			OwnersFile.replace(backup);
+			try (OutputStream copy = Files.newOutputStream(backup))
+			{
+				Files.copy(target, copy);
+			}
+			keepThePermissions(target, backup);
 		}
 	}
 
@@ -143,8 +186,9 @@ public final class VaultFileWriter
 	 */
 	private static void toDisk(final Path workInProgress, final byte[] content) throws IOException
 	{
-		try (FileChannel channel = FileChannel.open(workInProgress, StandardOpenOption.CREATE,
-			StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE))
+		// a file of that name is what an earlier save left behind, not one to go on with
+		OwnersFile.replace(workInProgress);
+		try (FileChannel channel = FileChannel.open(workInProgress, StandardOpenOption.WRITE))
 		{
 			channel.write(java.nio.ByteBuffer.wrap(content));
 			channel.force(true);
