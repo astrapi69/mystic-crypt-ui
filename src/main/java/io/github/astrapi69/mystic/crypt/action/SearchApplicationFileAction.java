@@ -76,8 +76,8 @@ public class SearchApplicationFileAction extends AbstractAction
 		JTextField searchField = new JTextField(20);
 		searchField.setName("txtSearch");
 		JPanel panel = new JPanel(new GridLayout(0, 1, 4, 4));
-		panel.add(
-			new JLabel("Search for a node name or an entry's title, user name, URL or notes:"));
+		panel.add(new JLabel(Messages.getString("search.dialog.label",
+			"Search for a node name or an entry's title, user name, URL or notes:")));
 		panel.add(searchField);
 		int option = OwnedDialogs.selectedOption(frame, panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION, dialogTitle(), searchField);
@@ -97,7 +97,11 @@ public class SearchApplicationFileAction extends AbstractAction
 			.findFirstMatch(treePanel.getModelObject(), term);
 		if (match == null)
 		{
-			JOptionPane.showMessageDialog(frame, "No match found for \"" + term + "\".", "No match",
+			JOptionPane.showMessageDialog(frame,
+				String.format(
+					Messages.getString("search.no.match.message", "No match found for \"%s\"."),
+					term),
+				Messages.getString("search.no.match.title", "No match"),
 				JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}

@@ -749,13 +749,15 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		toolBar.add(JButtonInfo.builder()
 			.icon(
 				ImageIconFactory.newImageIcon("io/github/astrapi69/silk/icons/application_add.png"))
-			.toolTipText("New application")
+			.toolTipText(
+				Messages.getString("global.toolbar.tooltip.new.database", "New application"))
 			.actionListener(new NewApplicationFileAction("New Application"))
 			.name(MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey()).build().toJButton());
 
 		toolBar.add(JButtonInfo.builder()
 			.icon(ImageIconFactory.newImageIcon("io/github/astrapi69/silk/icons/disk.png"))
-			.toolTipText("Save").actionListener(new SaveApplicationFileAction("Save"))
+			.toolTipText(Messages.getString("global.toolbar.tooltip.save", "Save"))
+			.actionListener(new SaveApplicationFileAction("Save"))
 			.name(MenuId.SAVE_APPLICATION_FILE_TOOL_BAR.propertiesKey()).build().toJButton());
 		SearchToolbarPanel searchPanel = new SearchToolbarPanel();
 		JMTextField searchField = searchPanel.getTxtToolbarSearch();

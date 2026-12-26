@@ -69,12 +69,16 @@ public class ApplicationInfoPanel extends JPanel
 		applicationName.setFont(applicationName.getFont().deriveFont(Font.BOLD, 18f));
 		add(applicationName, "align center");
 
-		add(new JLabel("Version " + info.version()), "align center, gapbottom 12");
+		add(new JLabel(
+			String.format(Messages.getString("InfoJPanel.version", "Version %s"), info.version())),
+			"align center, gapbottom 12");
 		add(new JLabel(info.copyright()), "align center");
 		add(new JLabel(info.licenseSummary()), "align center, gapbottom 12");
 
-		add(linkButton("Project on GitHub", info.githubUrl()), "align center");
-		add(linkButton("Wiki", info.wikiUrl()), "align center, gapbottom 12");
+		add(linkButton(Messages.getString("InfoJPanel.link.github", "Project on GitHub"),
+			info.githubUrl()), "align center");
+		add(linkButton(Messages.getString("InfoJPanel.link.wiki", "Wiki"), info.wikiUrl()),
+			"align center, gapbottom 12");
 
 		addTheThirdPartyCredit();
 	}
