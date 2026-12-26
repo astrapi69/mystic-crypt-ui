@@ -17,6 +17,7 @@ JAR := $(shell find build/libs -maxdepth 1 -name '*-all.jar' 2>/dev/null | head 
 # is the one place the number lives
 RELEASE_JAR_VERSION := $(shell sed -n 's/^formatCompatibilityRelease=//p' gradle.properties)
 ENVELOPE_RELEASE_JAR_VERSION := $(shell sed -n 's/^envelopeMoveRelease=//p' gradle.properties)
+SIGNED_RELEASE_VERSION := $(shell sed -n 's/^signedRelease=//p' gradle.properties)
 
 PLUGIN_OBFUSCATION_DIR := plugins/obfuscation-plugin
 PLUGIN_CHECKSUM_DIR := plugins/checksum-plugin
@@ -42,7 +43,7 @@ PLUGIN_TESTS ?= spotlessCheck test
 PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
-.PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
+.PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable signed-release signed-release-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
 	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
@@ -172,6 +173,15 @@ release-jar-if-reachable: ## [test] the same as release-jar, but a download that
 	@./scripts/fetch-release-jar.sh $(RELEASE_JAR_VERSION) || echo "==> release jar $(RELEASE_JAR_VERSION) not fetched; VaultOpensInTheLastReleaseTest will skip locally (in CI it fails)"
 	@./scripts/fetch-release-jar.sh $(ENVELOPE_RELEASE_JAR_VERSION) || echo "==> release jar $(ENVELOPE_RELEASE_JAR_VERSION) not fetched; TheEnvelopeMoveKeepsTheVaultFormatTest will skip locally (in CI it fails)"
 
+# the installer of a published release with the signature published beside it, which the end-to-end
+# suite checks in the checksum plugin's window. CI fails without them, a local run without network
+# skips that test (#1427)
+signed-release: ## [test] downloads the published installer and its signature the signature check test reads, and fails without them
+	./scripts/fetch-release-jar.sh $(SIGNED_RELEASE_VERSION) --with-signature
+
+signed-release-if-reachable: ## [test] the same as signed-release, but a download that fails only skips that test
+	@./scripts/fetch-release-jar.sh $(SIGNED_RELEASE_VERSION) --with-signature || echo "==> signed release $(SIGNED_RELEASE_VERSION) not fetched; PublishedReleaseSignatureUiTest skips locally (in CI it fails)"
+
 # merges a pull request the way the rules describe, stopping at the first step that fails (#324)
 # TARGET defaults to develop; a hotfix pull request names its branch, e.g. TARGET=hotfix/8.5.1 (#395)
 merge-pr: ## [release] merges a pull request the way the rules say: make merge-pr PR=<number> [TARGET=<branch>]
@@ -186,13 +196,13 @@ merge-pr: ## [release] merges a pull request the way the rules say: make merge-p
 # Both also build the plugins first, because a missing plugin zip now FAILS its tests instead of
 # skipping them (#333) - CI builds them before the suite for the same reason, and a target that
 # leaves 54 tests red by construction would only teach people to ignore them
-test-e2e: plugins ## [test] every plugin with its tests, then the end-to-end suites e2eTest, e2eLockTest and e2eKdbxTest on an Xvfb of their own
+test-e2e: plugins signed-release-if-reachable ## [test] every plugin with its tests, then the end-to-end suites e2eTest, e2eLockTest and e2eKdbxTest on an Xvfb of their own
 	JAVA_HOME=$(JAVA_HOME) ./gradlew e2eTest e2eLockTest e2eKdbxTest $(GRADLE_FLAGS)
 
 # end-to-end UI tests in demo mode: paced like a real user, watchable on screen. The one target that
 # runs on the current display, by setting E2E_USE_CURRENT_DISPLAY=1, which the own-display plugin
 # honours - watching is its whole point (#504). Every other way into the tests gets a display of its own
-test-e2e-demo: plugins ## [test] the end-to-end suites paced like a user, on the current display, to watch
+test-e2e-demo: plugins signed-release-if-reachable ## [test] the end-to-end suites paced like a user, on the current display, to watch
 	E2E_USE_CURRENT_DISPLAY=1 JAVA_HOME=$(JAVA_HOME) ./gradlew e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun -Dmystic.crypt.ui.test.mode=demo $(GRADLE_FLAGS)
 
 clean: ## [build] gradlew clean

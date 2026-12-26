@@ -38,10 +38,7 @@ import java.util.Date;
 import java.util.HexFormat;
 import java.util.List;
 
-import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.FrameFixture;
-import org.assertj.swing.timing.Condition;
-import org.assertj.swing.timing.Pause;
 import org.bouncycastle.bcpg.PublicKeyPacket;
 import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.api.OpenPGPApi;
@@ -64,10 +61,6 @@ class SignatureCheckUiTest extends AbstractUiTest
 {
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
-
-	private static final String WINDOW = "Verify OpenPGP Signature";
-
-	private static final String CHECKING = "checking the signature";
 
 	private static final byte[] RELEASE = "the release, as it was signed\n"
 		.getBytes(StandardCharsets.UTF_8);
@@ -95,21 +88,14 @@ class SignatureCheckUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
-		application.openPluginTool(WINDOW, WINDOW);
-
-		GuiActionRunner.execute(() -> {
-			frame.textBox("txtSignedFile").target().setText(release.getAbsolutePath());
-			frame.textBox("txtKeyFile").target().setText(key.getAbsolutePath());
-			frame.textBox("txtExpectedFingerprint").target()
-				.setText(grouped(fingerprint).toLowerCase());
-		});
-		robot.waitForIdle();
+		SignatureCheckSteps check = SignatureCheckSteps.open(robot, application, frame);
+		check.choose(release, key, grouped(fingerprint).toLowerCase());
 
 		assertEquals("the signature is valid and made by the key with the expected fingerprint",
-			verify(frame), "the fingerprint was typed as gpg shows it, in lower case");
-		assertEquals(signature.getAbsolutePath(), text(frame, "txtSignatureFile"),
+			check.verify(), "the fingerprint was typed as gpg shows it, in lower case");
+		assertEquals(signature.getAbsolutePath(), check.signatureFile(),
 			"no signature was chosen, so the one beside the release was taken and named");
-		String signerLines = text(frame, "txtSigner");
+		String signerLines = check.signer();
 		assertTrue(signerLines.contains("Primary key: " + grouped(fingerprint)), signerLines);
 		assertTrue(signerLines.contains("Signing subkey: "), signerLines);
 		assertTrue(signerLines.contains("User ID: Release Manager <release@example.org>"),
@@ -118,35 +104,9 @@ class SignatureCheckUiTest extends AbstractUiTest
 		Files.write(release.toPath(),
 			"the release, changed afterwards\n".getBytes(StandardCharsets.UTF_8));
 
-		String changed = verify(frame);
+		String changed = check.verify();
 		assertTrue(changed.startsWith("the signature is NOT valid: "),
 			"a release that changed after it was signed is not the signed one: " + changed);
-	}
-
-	/** Presses Verify and waits for the answer, which arrives after the click has returned */
-	private String verify(final FrameFixture frame)
-	{
-		GuiActionRunner.execute(() -> frame.button("btnVerifySignature").target().doClick());
-		Pause.pause(new Condition("the signature check has answered")
-		{
-			@Override
-			public boolean test()
-			{
-				String result = result(frame);
-				return !result.isBlank() && !CHECKING.equals(result);
-			}
-		}, 30000);
-		return result(frame);
-	}
-
-	private String result(final FrameFixture frame)
-	{
-		return GuiActionRunner.execute(() -> frame.label("lblSignatureResult").target().getText());
-	}
-
-	private String text(final FrameFixture frame, final String name)
-	{
-		return GuiActionRunner.execute(() -> frame.textBox(name).target().getText());
 	}
 
 	private File write(final String name, final byte[] content) throws IOException

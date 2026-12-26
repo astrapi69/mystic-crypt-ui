@@ -92,10 +92,14 @@ covers #1075 as it covers the other changes of 8.16).
       FlatLaf Light, Nimbus and Metal in turn; at each start the sign-in dialog and the main
       window report the look and feel class and the UI classes of a button, the menu bar and the
       tree, which all have to come from the package of that look, the windows showing hold none
-      with "error" in its title and the output holds no "Exception"), against the latest
-      published release in `e2e.yml`; against the release candidate by `release-smoke.yml` on its draft, before the tag; the look as painted, on a real screen, with the installed
-      application: manual only (a mixed look is a thing to see; the test reads classes, not
-      pixels)
+      with "error" in its title and the output holds no "Exception"; both windows are also read as
+      painted, from the pixels of the test's display: the background of the look is the most
+      frequent colour and covers more than half of the window, a dark look is dark and a light one
+      light, and no component in them, the entries of the menus included, is one another look
+      draws), against the latest
+      published release in `e2e.yml`; against the release candidate by `release-smoke.yml` on its draft, before the tag. Manual only:
+      the first paint (the test reads the window once it is painted, not a flash of another look
+      before that), the dialogs opened from the main window, and a real screen
 - [ ] TC-0182 Start with a saved JDK look: choose View > Look and Feel > Nimbus, end the
       application, start it again, and repeat with Metal. The sign-in dialog and the main
       window come up in that look, nothing mixes looks, no error. Nimbus is the case that
@@ -105,8 +109,8 @@ covers #1075 as it covers the other changes of 8.16).
       looked at) and `SignInDialogBuiltOnTheEventThreadUiTest#theLookIsSwitchedOnTheEventThreadBeforeTheDialogExists`
       (FlatLaf Dark only); the same installed-release test as TC-0181, which saves and restarts
       with Nimbus and with Metal and finds the sign-in dialog and the main window in each, every
-      UI class from the package of the look; the Nimbus and Metal windows as painted: manual
-      only. Of the two JDK looks that share a class, "Metal"
+      UI class from the package of the look and both windows painted in it, as described there; what
+      stays manual there stays manual here. Of the two JDK looks that share a class, "Metal"
       (Steel, grey) and "Ocean" (blue), each comes back as it was picked: the settings keep the
       theme beside the look (#1065, automated: `MetalThemeIsSavedTest`)
 - [ ] TC-0183 Start through the installer's menu entry: install the built installer (TC-0150),
