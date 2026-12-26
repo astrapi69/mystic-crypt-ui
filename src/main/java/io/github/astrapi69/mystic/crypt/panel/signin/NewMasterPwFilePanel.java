@@ -37,7 +37,6 @@ import javax.swing.event.DocumentEvent;
 import org.apache.commons.lang3.StringUtils;
 
 import io.github.astrapi69.browser.BrowserControlExtensions;
-import io.github.astrapi69.crypt.data.model.KeyModel;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
@@ -376,14 +375,12 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 			@Override
 			protected void onSave()
 			{
-				KeyModel privateKey = privateKeyModelBean.getPrivateKeyInfo();
-				NewMasterPwFilePanel.this.getModelObject().setPrivateKeyInfo(privateKey);
-				NewMasterPwFilePanel.this.getModelObject()
-					.setKeyFileInfo(FileInfo.toFileInfo(privateKeyModelBean.getPrivateKeyFile()));
-				NewMasterPwFilePanel.this.cmbKeyFileModel
-					.addElement(privateKeyModelBean.getPrivateKeyFile().getAbsolutePath());
-				NewMasterPwFilePanel.this.cmbKeyFileModel
-					.setSelectedItem(privateKeyModelBean.getPrivateKeyFile().getAbsolutePath());
+				File keyFile = privateKeyModelBean.getPrivateKeyFile();
+				cmbKeyFileModel.addElement(keyFile.getAbsolutePath());
+				cmbKeyFileModel.setSelectedItem(keyFile.getAbsolutePath());
+				MasterPwFileModelBean masterKey = NewMasterPwFilePanel.this.getModelObject();
+				masterKey.chooseKeyFile(keyFile);
+				masterKey.setPrivateKeyInfo(privateKeyModelBean.getPrivateKeyInfo());
 				super.onSave();
 			}
 		};
@@ -441,7 +438,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		getModelObject().setSelectedKeyFilePath(selectedKeyFilePath);
 		if (StringUtils.isEmpty(selectedKeyFilePath))
 		{
-			getModelObject().setKeyFileInfo(null);
+			getModelObject().chooseKeyFile(null);
 			btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 		}
 		else
@@ -449,13 +446,13 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 			File selectedKeyFile = new File(selectedKeyFilePath);
 			if (selectedKeyFile.exists())
 			{
-				getModelObject().setKeyFileInfo(FileInfo.toFileInfo(selectedKeyFile));
+				getModelObject().chooseKeyFile(selectedKeyFile);
 				btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 				keyFileFormatNotice().tellWhenNotTaken(getModelObject());
 			}
 			if (!selectedKeyFile.exists())
 			{
-				getModelObject().setKeyFileInfo(null);
+				getModelObject().chooseKeyFile(null);
 				cmbKeyFileModel.removeElement(selectedKeyFilePath);
 				btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 			}
@@ -780,7 +777,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 			cmbKeyFileModel.addElement(absolutePath);
 			cmbKeyFileModel.setSelectedItem(absolutePath);
 			getModelObject().setSelectedKeyFilePath(absolutePath);
-			getModelObject().setKeyFileInfo(FileInfo.toFileInfo(selectedKeyFile));
+			getModelObject().chooseKeyFile(selectedKeyFile);
 			btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 			keyFileFormatNotice().tellWhenNotTaken(getModelObject());
 		}
