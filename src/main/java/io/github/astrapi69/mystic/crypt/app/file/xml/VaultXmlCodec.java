@@ -24,19 +24,15 @@
  */
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
-import java.io.CharArrayReader;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.core.util.HierarchicalStreams;
-import com.thoughtworks.xstream.io.HierarchicalStreamReader;
-import com.thoughtworks.xstream.io.xml.XppDriver;
-import com.thoughtworks.xstream.security.ForbiddenClassException;
 import com.thoughtworks.xstream.security.NoTypePermission;
 
 import io.github.astrapi69.collection.pair.KeyValuePair;
@@ -203,74 +199,8 @@ public final class VaultXmlCodec
 	 */
 	public static ApplicationModelBean toModel(final char[] xml)
 	{
-		try
-		{
-			return (ApplicationModelBean)newXStream().fromXML(new CharArrayReader(xml));
-		}
-		catch (RuntimeException failure)
-		{
-			ForbiddenClassException refused = refusalIn(failure);
-			boolean atTheRoot = !rootIsTheVault(xml);
-			if (refused != null)
-			{
-				throw new VaultHoldsAForeignTypeException(refused.getMessage(),
-					ReaderFailureTrace.of(refused), atTheRoot);
-			}
-			throw new VaultContentUnreadableException(failure, atTheRoot);
-		}
-	}
-
-	/**
-	 * Whether the root of the document is the vault: the type its name or its class attribute
-	 * resolves to is {@link ApplicationModelBean}, as the reader resolves it before it converts
-	 * anything. Read again only for a document the reader failed on, through the driver
-	 * {@code new XStream()} reads with, which is what {@link XStreamFactory} hands out
-	 *
-	 * @param xml
-	 *            the document
-	 * @return false when the root cannot be read, decoded or resolved, or is of another type
-	 */
-	private static boolean rootIsTheVault(final char[] xml)
-	{
-		XStream xStream = newXStream();
-		try
-		{
-			HierarchicalStreamReader root = new XppDriver().createReader(new CharArrayReader(xml));
-			try
-			{
-				return ApplicationModelBean.class == HierarchicalStreams.readClassType(root,
-					xStream.getMapper());
-			}
-			finally
-			{
-				root.close();
-			}
-		}
-		catch (RuntimeException notTheVault)
-		{
-			// a root that cannot be read, decoded or resolved is the answer, not a failure: it is
-			// not the vault
-			return false;
-		}
-	}
-
-	/**
-	 * The reader's refusal of a type, wherever XStream wrapped it
-	 *
-	 * @param failure
-	 *            what reading threw
-	 * @return the refusal, or null when the failure is another one
-	 */
-	private static ForbiddenClassException refusalIn(final Throwable failure)
-	{
-		for (Throwable cause = failure; cause != null; cause = cause.getCause())
-		{
-			if (cause instanceof ForbiddenClassException refused)
-			{
-				return refused;
-			}
-		}
-		return null;
+		return VaultXmlReading.read(xml, VaultXmlCodec::newXStream, ApplicationModelBean.class,
+			Function.identity());
 	}
 
 	/**

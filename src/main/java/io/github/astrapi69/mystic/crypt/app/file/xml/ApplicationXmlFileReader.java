@@ -698,8 +698,8 @@ public class ApplicationXmlFileReader
 	 * @throws Exception
 	 *             when the password does not decrypt it in either format
 	 */
-	private static String decryptedWithPassword(final String encryptedXml,
-		final String passwordText) throws Exception
+	static String decryptedWithPassword(final String encryptedXml, final String passwordText)
+		throws Exception
 	{
 		try
 		{
@@ -770,8 +770,8 @@ public class ApplicationXmlFileReader
 	 * @throws Exception
 	 *             when the key file does not open the key, or the content cannot be read
 	 */
-	private static String decryptedWithKeyFile(final PrivateKey privateKey,
-		final byte[] encryptedBytes) throws Exception
+	static String decryptedWithKeyFile(final PrivateKey privateKey, final byte[] encryptedBytes)
+		throws Exception
 	{
 		try
 		{
