@@ -48,19 +48,17 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 {
 
 	/**
-	 * The dialog is first let settle and made the active window, as the step that clicks a tab does
-	 * before its own check: read at once after the dialog opens, the check saw a window manager
-	 * that had not yet mapped or activated it (the nightly runs 50462869186 and 50601099514 of
-	 * 2026-12-19 and 2026-12-20, "no X window named 'Settings'" and "the window manager has no
-	 * active window").
+	 * The dialog is first brought under the window manager, as the step that clicks a tab does:
+	 * read at once after the dialog opens, the check saw a window manager that had not yet mapped
+	 * or activated it (the nightly runs 50462869186 and 50601099514 of 2026-12-19 and 2026-12-20,
+	 * "no X window named 'Settings'" and "the window manager has no active window").
 	 */
 	@Test
 	@DisplayName("a dialog the window manager manages is clicked without a repair (#962)")
 	void aManagedDialogNeedsNoRepair() throws Exception
 	{
 		DialogFixture settings = openSettings();
-		UiTestSpeed.awaitSettled(settings.target());
-		UiTestSpeed.activate(settings.target());
+		WindowManagement.bringUnderTheWindowManager("Settings", settings.target());
 		assertNull(WindowManagement.unmanagedReason("Settings"),
 			"the settings dialog is not managed by the window manager");
 		int before = WindowManagement.repairs();
@@ -102,7 +100,26 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * Takes the dialog's X window away from the screen, once the dialog is the active window. While
+	 * The dialog can come up without a visible X window by itself, which is what #962 is about. In
+	 * run 51931597184 of 2026-12-26 that happened to the dialog another test here was to withdraw,
+	 * and it failed with "no visible X window to withdraw". The state is made on purpose here.
+	 */
+	@Test
+	@DisplayName("a dialog that came up without a visible window is brought back before it is withdrawn (#962)")
+	void aDialogWithoutAVisibleWindowIsBroughtBackBeforeItIsWithdrawn() throws Exception
+	{
+		DialogFixture settings = openSettings();
+		withdraw(settings);
+
+		withdraw(settings);
+
+		new ApplicationSteps(robot).selectSettingsTab(settings, "General");
+		assertNull(WindowManagement.unmanagedReason("Settings"),
+			"the dialog is not managed after it was withdrawn twice and repaired");
+	}
+
+	/**
+	 * Takes the dialog's X window away from the screen, once the window manager manages it. While
 	 * the window manager is still showing it, there may be no visible X window to take away yet, or
 	 * it may be shown after it was taken away, and nothing is wrong with the dialog then (run
 	 * 51895641577 of 2026-12-26: the window that was to be withdrawn was managed).
@@ -113,8 +130,7 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	 */
 	private static String withdraw(final DialogFixture settings)
 	{
-		UiTestSpeed.awaitSettled(settings.target());
-		UiTestSpeed.activate(settings.target());
+		WindowManagement.bringUnderTheWindowManager("Settings", settings.target());
 		String id = XServerScene
 			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
 			.split("\\R")[0];
