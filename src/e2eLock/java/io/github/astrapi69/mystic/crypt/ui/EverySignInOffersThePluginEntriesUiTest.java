@@ -34,6 +34,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
+import javax.swing.JSpinner;
+
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.timing.Condition;
@@ -162,18 +164,24 @@ class EverySignInOffersThePluginEntriesUiTest extends AbstractUiTest
 
 	/**
 	 * The test plan's TC-0133 through the frame's own watchdog: the setting "Lock after idle
-	 * minutes" is changed to 1 while the application runs, the way the settings dialog does, the
-	 * application is then left alone (the watchdog counts every key and mouse event as activity, so
-	 * the robot does nothing while it waits), and the lock comes from the frame's timer on the
-	 * system clock, not from a watchdog of the test's own. Then the unlock
+	 * minutes" is set to 1 in the settings dialog while the application runs, and the dialog is
+	 * closed; the application is then left alone (the watchdog counts every key and mouse event as
+	 * activity, so the robot does nothing while it waits), and the lock comes from the frame's
+	 * timer on the system clock, not from a watchdog of the test's own. Then the unlock
 	 */
 	private void theFramesOwnIdleLockRuns(final ApplicationSteps application)
 	{
+		DialogFixture settings = application.openSettingsDialog();
+		application.selectSettingsTab(settings, "General");
+		GuiActionRunner
+			.execute(() -> ((JSpinner)settings.spinner("spnAutoLockMinutes").target()).setValue(1));
+		robot.waitForIdle();
+		settings.button("btnCloseSettings").click();
+		robot.waitForIdle();
 		File configurationDirectory = GuiActionRunner
 			.execute(() -> MysticCryptApplicationFrame.getInstance().getConfigurationDirectory());
-		MysticCryptSettings settings = MysticCryptSettings.load(configurationDirectory);
-		settings.setAutoLockMinutes(1);
-		settings.save(configurationDirectory);
+		assertEquals(1, MysticCryptSettings.load(configurationDirectory).getAutoLockMinutes(),
+			"closing the settings dialog saves the minutes its spinner shows");
 		Pause.pause(new Condition("the frame's own idle lock locks the workspace")
 		{
 			@Override
