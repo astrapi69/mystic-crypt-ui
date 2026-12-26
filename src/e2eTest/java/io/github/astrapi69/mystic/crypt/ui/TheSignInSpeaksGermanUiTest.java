@@ -116,7 +116,7 @@ class TheSignInSpeaksGermanUiTest extends AbstractUiTest
 		assertEquals("Neuen privaten Schlüssel erzeugen", newKey.target().getTitle());
 		assertEquals(List.of(),
 			ShownTexts.missingIn(newKey.target(), "Schlüssellänge", "Privater Schlüssel",
-				"Schlüssel erzeugen", "Schlüssel verwerfen", "Dateiname des privaten Schlüssels",
+				"Schlüssel erzeugen", "Schlüssel verwerfen", "Name der Schlüsseldatei",
 				"Ordner für den privaten Schlüssel", "Durchsuchen...", "Schlüssel speichern",
 				"Abbrechen"));
 		assertEquals(List.of(), CutOffContent.onceLaidOut(newKey.target()));
