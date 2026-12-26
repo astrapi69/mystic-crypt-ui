@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
+import java.util.function.UnaryOperator;
 
 import javax.swing.*;
 import javax.swing.text.JTextComponent;
@@ -130,8 +131,8 @@ public class FileCryptPanel extends JPanel
 		lblResult.setToolTipText(
 			FileCryptMessages.getString("filecrypt.tooltip.result", "what the last operation did"));
 		tabs.setName("tabFileCrypt");
-		tabs.addTab("File", newFileTab());
-		tabs.addTab("Text", newTextTab());
+		tabs.addTab(FileCryptMessages.getString("filecrypt.tab.file", "File"), newFileTab());
+		tabs.addTab(FileCryptMessages.getString("filecrypt.tab.text", "Text"), newTextTab());
 		// the tool starts on the tab the user configured in the settings dialog
 		tabs.setSelectedIndex("text".equals(FileCryptSettingsContribution.startTab()) ? 1 : 0);
 
@@ -196,29 +197,35 @@ public class FileCryptPanel extends JPanel
 			"repeat the passphrase to catch a typo - only checked when encrypting, a wrong passphrase when decrypting is refused by the cipher itself"));
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		panel.add(new JLabel("File:"));
+		panel.add(new JLabel(FileCryptMessages.getString("filecrypt.label.file", "File:")));
 		panel.add(ToolForm.sized(txtSourceFile), FIELD_WITH_BUTTON);
 		panel.add(
 			button("btnBrowseSource", "...", event -> onBrowse(txtSourceFile, sourceFileModel()),
 				FileCryptMessages.getString("filecrypt.tooltip.browse.source.button",
 					"choose the file to encrypt or decrypt")));
-		panel.add(new JLabel("Write to:"));
+		panel.add(new JLabel(FileCryptMessages.getString("filecrypt.label.target", "Write to:")));
 		panel.add(ToolForm.sized(txtTargetFile), FIELD_WITH_BUTTON);
 		panel.add(button("btnBrowseTarget", "...",
 			event -> onBrowse(txtTargetFile, targetFileModel()), FileCryptMessages.getString(
 				"filecrypt.tooltip.browse.target.button", "choose where to write the result")));
-		panel.add(new JLabel("Passphrase:"));
+		panel.add(
+			new JLabel(FileCryptMessages.getString("filecrypt.label.passphrase", "Passphrase:")));
 		panel.add(ToolForm.sized(pwdFile), ToolForm.FIELD);
-		panel.add(new JLabel("Repeat (to encrypt):"));
+		panel.add(new JLabel(FileCryptMessages.getString("filecrypt.label.passphrase.repeated",
+			"Repeat (to encrypt):")));
 		panel.add(ToolForm.sized(pwdFileRepeated), ToolForm.FIELD);
 		panel
 			.add(
 				ToolForm
 					.buttons(
-						actionButton("btnEncryptFile", "Encrypt", event -> onEncryptFile(),
+						actionButton("btnEncryptFile",
+							FileCryptMessages.getString("filecrypt.button.encrypt", "Encrypt"),
+							event -> onEncryptFile(),
 							FileCryptMessages.getString("filecrypt.tooltip.encrypt.file.button",
 								"encrypts the file above with the passphrase")),
-						actionButton("btnDecryptFile", "Decrypt", event -> onDecryptFile(),
+						actionButton("btnDecryptFile",
+							FileCryptMessages.getString("filecrypt.button.decrypt", "Decrypt"),
+							event -> onDecryptFile(),
 							FileCryptMessages.getString("filecrypt.tooltip.decrypt.file.button",
 								"decrypts the file above with the passphrase"))),
 				ToolForm.BUTTON_ROW);
@@ -246,22 +253,31 @@ public class FileCryptPanel extends JPanel
 				"repeat the passphrase to catch a typo - only checked when encrypting"));
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		panel.add(new JLabel("Text:"), "aligny top");
+		panel.add(new JLabel(FileCryptMessages.getString("filecrypt.label.text", "Text:")),
+			"aligny top");
 		panel.add(ToolForm.scrolled(txtPlainText), "grow, push");
-		panel.add(new JLabel("Encrypted (Base64):"), "aligny top");
+		panel.add(new JLabel(
+			FileCryptMessages.getString("filecrypt.label.encrypted.text", "Encrypted (Base64):")),
+			"aligny top");
 		panel.add(ToolForm.scrolled(txtEncryptedText), "grow, push");
-		panel.add(new JLabel("Passphrase:"));
+		panel.add(
+			new JLabel(FileCryptMessages.getString("filecrypt.label.passphrase", "Passphrase:")));
 		panel.add(ToolForm.sized(pwdText), ToolForm.FIELD);
-		panel.add(new JLabel("Repeat (to encrypt):"));
+		panel.add(new JLabel(FileCryptMessages.getString("filecrypt.label.passphrase.repeated",
+			"Repeat (to encrypt):")));
 		panel.add(ToolForm.sized(pwdTextRepeated), ToolForm.FIELD);
 		panel
 			.add(
 				ToolForm
 					.buttons(
-						actionButton("btnEncryptText", "Encrypt", event -> onEncryptText(),
+						actionButton("btnEncryptText",
+							FileCryptMessages.getString("filecrypt.button.encrypt", "Encrypt"),
+							event -> onEncryptText(),
 							FileCryptMessages.getString("filecrypt.tooltip.encrypt.text.button",
 								"encrypts the text above with the passphrase")),
-						actionButton("btnDecryptText", "Decrypt", event -> onDecryptText(),
+						actionButton("btnDecryptText",
+							FileCryptMessages.getString("filecrypt.button.decrypt", "Decrypt"),
+							event -> onDecryptText(),
 							FileCryptMessages.getString("filecrypt.tooltip.decrypt.text.button",
 								"decrypts the text above with the passphrase"))),
 				ToolForm.BUTTON_ROW);
@@ -275,15 +291,16 @@ public class FileCryptPanel extends JPanel
 		File source = new File(modelObject.getSourceFile().trim());
 		File target = targetOrNull();
 		boolean deleteSource = FileCryptSettingsContribution.deleteSourceAfterEncrypt();
-		start("encrypted", () -> {
+		start(FileCryptPanel::notEncrypted, () -> {
 			File written = FileCryptSupport.encryptFile(source, target,
 				matchingPassphrase(entered, repeated), () -> cancelRequested);
-			String message = "encrypted to " + written.getName();
-			if (deleteSource && Files.deleteIfExists(source.toPath()))
-			{
-				message += ", removed " + source.getName();
-			}
-			return Outcome.written(message, () -> showTargetFile(written));
+			boolean removed = deleteSource && Files.deleteIfExists(source.toPath());
+			return Outcome.written(removed
+				? FileCryptMessages.format("filecrypt.result.file.encrypted.source.removed",
+					"encrypted to {0}, removed {1}", written.getName(), source.getName())
+				: FileCryptMessages.format("filecrypt.result.file.encrypted", "encrypted to {0}",
+					written.getName()),
+				() -> showTargetFile(written));
 		});
 	}
 
@@ -292,11 +309,11 @@ public class FileCryptPanel extends JPanel
 		char[] passphrase = modelObject.getFilePassphrase().clone();
 		File source = new File(modelObject.getSourceFile().trim());
 		File target = targetOrNull();
-		start("decrypted", () -> {
+		start(FileCryptPanel::notDecrypted, () -> {
 			File written = FileCryptSupport.decryptFile(source, target, new String(passphrase),
 				() -> cancelRequested);
-			return Outcome.written("decrypted to " + written.getName(),
-				() -> showTargetFile(written));
+			return Outcome.written(FileCryptMessages.format("filecrypt.result.file.decrypted",
+				"decrypted to {0}", written.getName()), () -> showTargetFile(written));
 		});
 	}
 
@@ -305,10 +322,12 @@ public class FileCryptPanel extends JPanel
 		char[] entered = modelObject.getTextPassphrase().clone();
 		char[] repeated = modelObject.getTextPassphraseRepeated().clone();
 		String plainText = modelObject.getPlainText();
-		start("encrypted", () -> {
+		start(FileCryptPanel::notEncrypted, () -> {
 			String encrypted = FileCryptSupport.encryptText(plainText,
 				matchingPassphrase(entered, repeated));
-			return Outcome.shown("encrypted " + plainText.length() + " characters",
+			return Outcome.shown(
+				FileCryptMessages.format("filecrypt.result.text.encrypted",
+					"encrypted {0} characters", String.valueOf(plainText.length())),
 				() -> showEncryptedText(encrypted));
 		});
 	}
@@ -317,9 +336,11 @@ public class FileCryptPanel extends JPanel
 	{
 		char[] passphrase = modelObject.getTextPassphrase().clone();
 		String encryptedText = modelObject.getEncryptedText();
-		start("decrypted", () -> {
+		start(FileCryptPanel::notDecrypted, () -> {
 			String decrypted = FileCryptSupport.decryptText(encryptedText, new String(passphrase));
-			return Outcome.shown("decrypted " + decrypted.length() + " characters",
+			return Outcome.shown(
+				FileCryptMessages.format("filecrypt.result.text.decrypted",
+					"decrypted {0} characters", String.valueOf(decrypted.length())),
 				() -> showPlainText(decrypted));
 		});
 	}
@@ -343,7 +364,8 @@ public class FileCryptPanel extends JPanel
 		String repetition = new String(repeated);
 		if (!passphrase.equals(repetition))
 		{
-			throw new IllegalArgumentException("the two passphrases are not the same");
+			throw new IllegalArgumentException(FileCryptMessages.getString(
+				"filecrypt.refusal.passphrases.differ", "the two passphrases are not the same"));
 		}
 		return passphrase;
 	}
@@ -357,8 +379,13 @@ public class FileCryptPanel extends JPanel
 	/**
 	 * Starts an operation where the work runs, after saying that it works and offering Cancel, and
 	 * puts its answer on screen once it is there
+	 *
+	 * @param notDone
+	 *            says that the operation did not do what was asked, for the given reason
+	 * @param operation
+	 *            the operation
 	 */
-	private void start(final String what, final FileCryptOperation operation)
+	private void start(final UnaryOperator<String> notDone, final FileCryptOperation operation)
 	{
 		cancelRequested = false;
 		showWorking(true);
@@ -366,7 +393,7 @@ public class FileCryptPanel extends JPanel
 			"working: the key is being derived from the passphrase ..."));
 		work.execute(() -> {
 			Outcome outcome = outcomeOf(operation);
-			screen.execute(() -> finish(what, outcome));
+			screen.execute(() -> finish(notDone, outcome));
 		});
 	}
 
@@ -397,16 +424,16 @@ public class FileCryptPanel extends JPanel
 	 * it was complete before the cancel arrived; a file that was written is reported, because it is
 	 * there
 	 */
-	private void finish(final String what, final Outcome outcome)
+	private void finish(final UnaryOperator<String> notDone, final Outcome outcome)
 	{
 		if (outcome.cancelled() || cancelRequested && outcome.withdrawnByCancel())
 		{
-			showResult("not " + what + ": " + FileCryptMessages
-				.getString("filecrypt.result.cancelled", "cancelled before anything was written"));
+			showResult(notDone.apply(FileCryptMessages.getString("filecrypt.result.cancelled",
+				"cancelled before anything was written")));
 		}
 		else if (outcome.failure() != null)
 		{
-			showResult("not " + what + ": " + outcome.failure());
+			showResult(notDone.apply(outcome.failure()));
 		}
 		else
 		{
@@ -414,6 +441,18 @@ public class FileCryptPanel extends JPanel
 			showResult(outcome.message());
 		}
 		showWorking(false);
+	}
+
+	private static String notEncrypted(final String reason)
+	{
+		return FileCryptMessages.format("filecrypt.result.not.encrypted", "not encrypted: {0}",
+			reason);
+	}
+
+	private static String notDecrypted(final String reason)
+	{
+		return FileCryptMessages.format("filecrypt.result.not.decrypted", "not decrypted: {0}",
+			reason);
 	}
 
 	/** Takes the presses away from the four buttons while an operation runs and offers Cancel */
@@ -473,7 +512,8 @@ public class FileCryptPanel extends JPanel
 		{
 			fileChooser.setSelectedFile(new File(chosenFile.getObject()));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, FileCryptMessages.getString("filecrypt.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			chosenFile.setObject(fileChooser.getSelectedFile().getAbsolutePath());
 			field.setText(chosenFile.getObject());
