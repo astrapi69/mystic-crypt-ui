@@ -69,7 +69,7 @@ class SigningDialogsTest
 
 	private static final int TIMEOUT_SECONDS = 20;
 
-	private static final String PASSPHRASE_DIALOG = "Key passphrase";
+	private static final String KEY_DIALOG = "Key passphrase";
 
 	private static final String REPLACE_DIALOG = "Replace the existing file?";
 
@@ -140,7 +140,7 @@ class SigningDialogsTest
 	void passphrase_isWhatWasTyped() throws Exception
 	{
 		FutureTask<Optional<char[]>> asking = askForThePassphrase();
-		JDialog dialog = shown(PASSPHRASE_DIALOG);
+		JDialog dialog = shown(KEY_DIALOG);
 		JPasswordField field = type(dialog);
 
 		press(dialog, "Sign");
@@ -155,7 +155,7 @@ class SigningDialogsTest
 	void passphrase_isEmptyWhenCancelled() throws Exception
 	{
 		FutureTask<Optional<char[]>> asking = askForThePassphrase();
-		JDialog dialog = shown(PASSPHRASE_DIALOG);
+		JDialog dialog = shown(KEY_DIALOG);
 		JPasswordField field = type(dialog);
 
 		press(dialog, "Cancel");
@@ -169,7 +169,7 @@ class SigningDialogsTest
 	void passphrase_closesWithItsWindow() throws Exception
 	{
 		FutureTask<Optional<char[]>> asking = askForThePassphrase();
-		JDialog dialog = shown(PASSPHRASE_DIALOG);
+		JDialog dialog = shown(KEY_DIALOG);
 		JPasswordField field = type(dialog);
 
 		SwingUtilities.invokeAndWait(toolWindow::dispose);
