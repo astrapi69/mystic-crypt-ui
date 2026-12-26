@@ -26,14 +26,12 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.event.ActionListener;
 import java.io.File;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
-import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -145,9 +143,9 @@ public class OfflineMediaPanel extends JPanel
 		add(new JLabel(
 			ReleaseKeyMessages.getString("releasekey.medium.label.folder", "Medium folder:")));
 		add(txtMediumFolder, ToolForm.FIELD + ", split 2");
-		add(button("btnBrowseMedium", "...", event -> onBrowse(), ReleaseKeyMessages
+		add(ReleaseKeyForms.button("btnBrowseMedium", "...", event -> onBrowse(), ReleaseKeyMessages
 			.getString("releasekey.medium.tooltip.browse", "choose the folder on the medium")));
-		add(ToolForm.buttons(button("btnReadMedium",
+		add(ToolForm.buttons(ReleaseKeyForms.button("btnReadMedium",
 			ReleaseKeyMessages.getString("releasekey.button.read", "Read"), event -> onRead(),
 			ReleaseKeyMessages.getString("releasekey.medium.tooltip.read",
 				"reads the folder above, and looks for the working folders on this machine"))),
@@ -188,15 +186,5 @@ public class OfflineMediaPanel extends JPanel
 		lblMediumResult.setText(report.message());
 		modelObject.setWorkingCopies(WorkingCopies.in(userHome));
 		lblWorkingCopies.setText(WorkingCopies.describe(modelObject.getWorkingCopies(), userHome));
-	}
-
-	private static JButton button(final String name, final String text,
-		final ActionListener listener, final String tooltip)
-	{
-		JButton button = new JButton(text);
-		button.setName(name);
-		button.addActionListener(listener);
-		button.setToolTipText(tooltip);
-		return button;
 	}
 }

@@ -54,7 +54,7 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
 | obfuscation | character obfuscation of text with an editable map | `plugins/obfuscation-plugin` |
 | password-hash | Argon2id, PBKDF2, bcrypt and scrypt hashes | `PasswordHashSupport.java:76-79` |
 | pqc-signature | sign and verify with Ed25519, ML-DSA and SLH-DSA | `SignatureSupport.java:37-42`, `SignatureWithRealKeysTest` |
-| release-key | the state of an OpenPGP release key in a GnuPG home, read-only | `docs/decisions/release-key-openpgp-2026-10-29.md` |
+| release-key | the state of an OpenPGP release key in a GnuPG home, and detached signatures for files with it | `docs/decisions/release-key-openpgp-2026-10-29.md` |
 | secret-sharing | split a secret into shares and combine them again (Shamir) | `SecretSharingSupport.java:35` |
 
 ### Its own vault format

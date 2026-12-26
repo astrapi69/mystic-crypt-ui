@@ -7,8 +7,9 @@ from it, stages 1a and 1b exist. For 1a the reader is
 (astrapi69/mystic-crypt#211), and the release key plugin (`plugins/release-key-plugin`, #644) shows
 what it returns. For 1b the reader is `OfflineMedium` in the same package since 13.12
 (astrapi69/mystic-crypt#344), and the plugin's Offline Media view shows what it returns, together
-with the working folders of the release-key steps that are still in the user's home. Stage 1c and
-stages 2 and 3 do not exist yet.
+with the working folders of the release-key steps that are still in the user's home. Of stage 2,
+signing a file exists: the plugin's Sign a file window runs the library's `sign-openpgp` in a
+hardened process of its own (#1447). Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
 
 ## The decision
 

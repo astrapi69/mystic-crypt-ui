@@ -24,11 +24,10 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
+import static io.github.astrapi69.mystic.crypt.plugin.releasekey.NamedComponents.named;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -144,37 +143,5 @@ class ReleaseKeyStatusPanelTest
 		assertEquals(2, named(panel, "tblKeys", JTable.class).getRowCount());
 		String result = named(panel, "lblResult", JLabel.class).getText();
 		assertTrue(result.contains("1 certificate"), result);
-	}
-
-	private static <T extends Component> T named(final Container container, final String name,
-		final Class<T> type)
-	{
-		T found = find(container, name, type);
-		if (found == null)
-		{
-			throw new AssertionError("no " + type.getSimpleName() + " named " + name);
-		}
-		return found;
-	}
-
-	private static <T extends Component> T find(final Container container, final String name,
-		final Class<T> type)
-	{
-		for (Component component : container.getComponents())
-		{
-			if (type.isInstance(component) && name.equals(component.getName()))
-			{
-				return type.cast(component);
-			}
-			if (component instanceof Container child)
-			{
-				T found = find(child, name, type);
-				if (found != null)
-				{
-					return found;
-				}
-			}
-		}
-		return null;
 	}
 }

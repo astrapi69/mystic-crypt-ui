@@ -101,7 +101,10 @@ class SilentOverwriteInventoryTest
 		Map.entry("PluginZipConsent.java",
 			"internal state: the record of plugin zips the user accepted, replaced as a whole (#1093)"),
 		Map.entry("PluginZipTrust.java",
-			"a temporary file of its own, made for one call and deleted after it (#1093)"));
+			"a temporary file of its own, made for one call and deleted after it (#1093)"),
+		Map.entry("FileSigning.java",
+			"a temporary file of its own, made for one call and deleted after it; the signature is "
+				+ "behind the question in SigningDialogs (#1447)"));
 
 	@Test
 	@DisplayName("every file that can overwrite is either behind the question or named as pending")

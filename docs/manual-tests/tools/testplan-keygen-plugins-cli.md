@@ -144,6 +144,19 @@ The canonical inventory is the `plugins:` target in the Makefile.
       the same flow with a key made at run time is automated by
       `SignatureCheckUiTest#aSignedReleaseChecksOutAndAChangedOneDoesNot`; a real release key and
       a real installer manual only
+- [ ] TC-0187 Plugins > Release Key > Sign a file... in the installed application, with a real key
+      (#1447): choose any file, leave GnuPG home as it opens, choose the signing subkey, press
+      Sign and type the passphrase. Expected: Signing key names the subkey's fingerprint and
+      expiry as `gpg --list-secret-keys --with-subkey-fingerprint` does; the result line reads
+      `Signed, and the signature is valid:` with the `.asc` beside the file; `gpg --verify` of the
+      `.asc` and the file prints `Good signature`; while the line reads `Signing, this takes a few
+      seconds`, `ps -ef | grep sign-openpgp` shows the process and no passphrase. Then press Sign
+      again, answer Yes and type a wrong passphrase: `Not signed`, Details name the
+      passphrase, and the earlier `.asc` is still there and still good. - the same flow with a key
+      gpg makes at run time is automated by `ReleaseKeyPluginUiTest#signsAFileThatGpgAccepts`, the
+      wrong passphrase by `FileSigningTest#sign_saysWhyAWrongPassphraseSignsNothing` and
+      `FileSigningTest#sign_leavesAnEarlierSignatureWhenItSignsNothing`; the installed
+      application, a real key and the process list manual only
 
 ## TS-0016 The command line
 

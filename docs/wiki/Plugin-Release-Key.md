@@ -8,7 +8,8 @@ expired and a revocation certificate is at hand. It is just as useful for any ot
 keep with gpg.
 
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
-for, and gpg itself is never run.
+for, and gpg itself is never run. The same plugin signs a file with such a key, in a window of its
+own that does ask for the passphrase: see [Sign a file](#sign-a-file).
 
 ## Where to find it
 
@@ -20,7 +21,8 @@ The item is enabled while a database is open; before you sign in, and while the 
 locked, it is greyed out. Locking the workspace closes an open **Release Key Status** window.
 
 A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
-it is described [below](#offline-media).
+it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
+for a file; it is described [below](#sign-a-file) as well.
 
 The windows' texts are in English only: the plugin has no German translation yet.
 
@@ -161,11 +163,70 @@ steps to remove: ...` names the ones that are still there; `No working folder of
 steps is in ...` says that none is. Only whether the folders exist is looked at, never what is in
 them.
 
+## Sign a file
+
+**Plugins** menu, submenu **Release Key**, item **Sign a file...**. The window **Sign a File** signs
+a file with a key of a GnuPG home and writes an armored detached signature beside it, `<file>.asc`:
+the form a release is published with and `gpg --verify` checks. The file and the GnuPG home are
+read, never changed.
+
+1. **File:** is the file to sign. The **...** button opens a file chooser.
+2. **Signature:** shows where the signature goes. It follows the file and cannot be edited.
+3. **GnuPG home:** is the home with the key that signs. It starts with the home from the settings,
+   like the status window; **Read** reads the keys of another home.
+4. **Signing key:** offers the keys of the home that are marked for signing (`S`) and whose secret
+   part is there, each with its fingerprint, its algorithm, whether it is a primary key or a
+   subkey, when it expires, and its user ID. The only key of a home is chosen at once; of several,
+   you choose. The line below says how many there are, and how many are `Not offered` because their
+   secret part was not found although it is not known to be offline: a key on a smartcard, one of an
+   algorithm the reader does not match, or one whose file could not be read.
+5. **Sign** checks that a file and a key are chosen, asks before it replaces a signature that is
+   already there, and then asks for the passphrase of the key. A signature that appears while you
+   type is asked about as well. The passphrase is used for this one signature and not kept: the
+   window has no field for it, the dialog is emptied, and the process that got it ends with the
+   signature. A key without a passphrase signs whatever is typed.
+
+The signing takes a few seconds, because it starts a process of its own, and longer for a large
+file. The process is given two minutes and one second more for every 5 MiB; one that takes longer is
+ended. The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `Signed, and the signature is valid: /path/file.zip.asc` | The signature was written, read back and checked against the file and the key's certificate. Details name the key that signed and the time. |
+| `Not signed` | No signature was written; an earlier one is still there as it was. Details say why: nothing chosen, a wrong passphrase, an expired key, a process that is not protected, or a file that changed while it was signed. In that last case Details say that the secret part does not belong to its certificate, because the signature does not verify. |
+| `The signature is not valid, do not use it` | A signature was written, but it does not match the file, for example because the file changed after it was signed. Delete it and sign again. |
+| `The signature could not be checked, do not use it` | A signature was written, but it or the key's certificate could not be read afterwards; Details say why. Check it with `gpg --verify` or sign again. |
+
+### How the passphrase is protected
+
+The application does not sign in its own process. It starts itself a second time in the hardened
+mode of the command line ([[The-Command-Line]], "The hardened mode") and sends the passphrase to
+that process on its standard input, never as an argument. Before that, the process reports how it
+is protected:
+
+- **Required:** no other process can attach to its JVM, no agent is loaded into it, a crash writes no
+  core dump, and on Linux it is not dumpable, so another program of the same user cannot read its
+  memory. If one of these is missing, the passphrase is not sent, nothing is signed and Details name
+  the protection that is missing.
+- **As far as the system allows:** on Linux the memory is locked, so it cannot be swapped out to
+  disk. Many systems limit how much memory a process may lock; the file is then signed all the same
+  and Details add a note that the memory could not be locked.
+- **On Windows and macOS** only the switches of the JVM apply. The file is signed, and Details say
+  so.
+
+This protects the passphrase in the process that signs. The window you type it into is part of the
+application, which has no such protection.
+
+Locking the workspace, by hand or after the idle time, closes the window and with it the passphrase
+dialog: what was typed is discarded and nothing is signed. A signing that already runs is finished.
+Closing the application ends it, and the process with it; only an application that is killed leaves
+its process to finish the signature.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
 left. Change the value cell in the table and press **Apply**. A window that is already open keeps
-what it started with; the next **Key Status** window starts with the new values.
+what it started with; the next **Key Status** or **Sign a File** window starts with the new values.
 
 | Key | Default | What it changes |
 |---|---|---|
@@ -174,9 +235,12 @@ what it started with; the next **Key Status** window starts with the new values.
 
 ## On the command line
 
-The same reading is a command of the mystic-crypt library, `release-key status`. It is there whether
-or not the plugin is installed, and it needs no open database. Reach it through the `mystic-crypt`
-command (see [[The-Command-Line]]):
+Signing is the command `sign-openpgp` of the mystic-crypt library, and the window runs exactly that;
+see [[The-Command-Line]].
+
+Reading the state of a key is a command of the same library, `release-key status`. It is there
+whether or not the plugin is installed, and it needs no open database. Reach it through the
+`mystic-crypt` command (see [[The-Command-Line]]):
 
 ```
 mystic-crypt release-key status
@@ -204,6 +268,8 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
   what the window says about a secret part is what the files of the home say.
 - **A revocation certificate kept elsewhere is not seen.** Only `openpgp-revocs.d` of the home is
   looked at.
+- **A key on a smartcard is not offered for signing.** Signing needs the secret part in the home's
+  `private-keys-v1.d`; neither gpg's agent nor a card is asked.
 - **Nothing here changes a key.** Extending an expiry, moving a subkey or revoking a key is done with
   gpg. Reading the home again with **Read** shows the result.
 - **A medium is read by its file names.** Only `<keyid>-secret.asc`, `<keyid>-public.asc`,
@@ -217,15 +283,17 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
 
 The reading is done by the mystic-crypt library (`io.github.astrapi69.mystic.crypt.gnupg`), with
 Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns, for a GnuPG home
-(`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. That is the line
+(`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
+library's `sign-openpgp` and checked with its `OpenPgpSignatures`. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
-and the stages that are planned after this read-only view, is
+and the stages that are planned, is
 `docs/decisions/release-key-openpgp-2026-10-29.md` in the repository.
 
 ## See also
 
-- [[The-Command-Line]] - `release-key status` with its options and exit codes
+- [[The-Command-Line]] - `release-key status` and `sign-openpgp` with their options and exit codes
+- [[Plugin-Verify-OpenPGP-Signature]] - checking the OpenPGP signature of a file somebody else signed
 - [[Plugin-Signatures]] - signing and verifying files with keys of your own
 - [[Settings-And-Plugins]] - where the plugin settings are edited
 - [[install-a-plugin]] - getting the **Plugins** menu to appear in the first place
