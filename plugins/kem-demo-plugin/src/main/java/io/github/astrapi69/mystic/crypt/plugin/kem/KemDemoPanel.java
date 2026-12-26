@@ -32,6 +32,7 @@ import javax.swing.*;
 import javax.swing.text.JTextComponent;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -87,7 +88,7 @@ public class KemDemoPanel extends JPanel
 	private final JMTextArea txtCiphertext = new JMTextArea(3, 46);
 	private final JMTextArea txtSenderSecret = new JMTextArea(2, 46);
 	private final JMTextArea txtRecipientSecret = new JMTextArea(2, 46);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	public KemDemoPanel()
 	{

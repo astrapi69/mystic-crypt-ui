@@ -39,6 +39,7 @@ import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMach
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionMessages;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionSupport;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -104,7 +105,7 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 				+ "existing file is never overwritten."));
 		lblIntro.setName("lblIntro");
 		lblWhatItHoldsCaption = new JLabel("It holds:");
-		lblWhatItHolds = new JLabel(ConversionWizardModel.NOTHING_TO_SAY);
+		lblWhatItHolds = TextAsWritten.label(ConversionWizardModel.NOTHING_TO_SAY);
 		lblWhatItHolds.setName("lblTargetWhatItHolds");
 		lblWhatItHolds.setToolTipText(
 			ConversionMessages.getString("conversion.wizard.target.tooltip.what.it.holds",

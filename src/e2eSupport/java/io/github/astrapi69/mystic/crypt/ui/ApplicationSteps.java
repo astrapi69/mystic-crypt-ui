@@ -396,6 +396,13 @@ final class ApplicationSteps
 		return readAndDismissMessageDialog(refusalTitle);
 	}
 
+	/** Opens the KeePass export dialog via the File menu and leaves it open */
+	DialogFixture openTheKeePassExport()
+	{
+		clickMenuItem(MenuId.EXPORT_KEEPASS.propertiesKey());
+		return findDialogWithTitle(KeePassDialogTexts.exportTitle());
+	}
+
 	/** Opens the KeePass export dialog via the File menu and cancels it - nothing is exported */
 	ApplicationSteps exportKeePassCancel()
 	{

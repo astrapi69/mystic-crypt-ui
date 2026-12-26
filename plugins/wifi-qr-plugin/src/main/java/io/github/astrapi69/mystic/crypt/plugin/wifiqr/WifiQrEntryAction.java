@@ -42,6 +42,8 @@ import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -83,7 +85,7 @@ public class WifiQrEntryAction implements EntryActionContribution
 		}
 		catch (final IllegalArgumentException refused)
 		{
-			JOptionPane.showMessageDialog(parent, refused.getMessage(), title(),
+			OwnedDialogs.tell(parent, refused.getMessage(), title(),
 				JOptionPane.INFORMATION_MESSAGE);
 			return;
 		}
@@ -134,8 +136,8 @@ public class WifiQrEntryAction implements EntryActionContribution
 		dialog.setName("dlgWifiQr");
 		dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 		JPanel content = new JPanel(new MigLayout("wrap 1, insets 12", "[center]"));
-		JLabel network = new JLabel(
-			WifiQrMessages.format("wifiqr.dialog.network", "Network: {0}", ssid));
+		JLabel network = TextAsWritten
+			.label(WifiQrMessages.format("wifiqr.dialog.network", "Network: {0}", ssid));
 		network.setName("lblWifiNetwork");
 		JLabel image = new JLabel(code);
 		image.setName("lblWifiQr");

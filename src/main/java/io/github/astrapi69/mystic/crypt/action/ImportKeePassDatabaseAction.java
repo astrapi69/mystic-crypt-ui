@@ -140,7 +140,7 @@ public class ImportKeePassDatabaseAction extends AbstractAction
 		{
 			KeePassImportCause cause = KeePassImportCause.of(file, credentials, exception);
 			KeePassImportRefusalLog.record(cause, exception);
-			JOptionPane.showMessageDialog(instance, KeePassImportRefusal.messageFor(cause),
+			OwnedDialogs.tell(instance, KeePassImportRefusal.messageFor(cause),
 				KeePassImportRefusal.title(), JOptionPane.ERROR_MESSAGE);
 		}
 	}

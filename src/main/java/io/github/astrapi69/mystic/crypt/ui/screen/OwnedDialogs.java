@@ -34,6 +34,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.swing.dialog.DialogExtensions;
 import io.github.astrapi69.swing.dialog.JOptionPaneExtensions;
 import io.github.astrapi69.swing.listener.RequestFocusListener;
@@ -97,14 +98,16 @@ public final class OwnedDialogs
 	 *            the title of the dialog
 	 * @param focusedComponent
 	 *            the component of the panel that gets the focus, or {@code null}
-	 * @return the option chosen, {@code -1} if the dialog was closed
+	 * @return the option chosen, {@code -1} if the dialog was closed or was covered by the lock
+	 *         when it ended ({@link WindowsBehindTheLock})
 	 */
 	public static int selectedOption(final Component caller, final JPanel panel,
 		final int messageType, final int optionType, final String title,
 		final JComponent focusedComponent)
 	{
-		return JOptionPaneExtensions.getSelectedOption(panel, messageType, optionType,
+		int option = JOptionPaneExtensions.getSelectedOption(panel, messageType, optionType,
 			ownerOf(caller), title, focusedComponent);
+		return WindowsBehindTheLock.isCovered(panel) ? JOptionPane.CLOSED_OPTION : option;
 	}
 
 	/**
@@ -144,6 +147,61 @@ public final class OwnedDialogs
 		caller.removeHierarchyListener(closing);
 		dialog.dispose();
 		return caller.isDisplayable() ? pane.getValue() : null;
+	}
+
+	/**
+	 * Tells a message that names something from outside - a file, an entry, the message of an
+	 * exception - in a dialog of the component's window. The message is shown as it is written
+	 * ({@link TextAsWritten})
+	 *
+	 * @param caller
+	 *            the component that tells it, or its window
+	 * @param message
+	 *            the message
+	 * @param title
+	 *            the title of the dialog
+	 * @param messageType
+	 *            the {@link JOptionPane} message type
+	 */
+	public static void tell(final Component caller, final String message, final String title,
+		final int messageType)
+	{
+		ask(caller, message, title, JOptionPane.DEFAULT_OPTION, messageType, null, null);
+	}
+
+	/**
+	 * Asks a question that names something from outside, in a dialog of the component's window. The
+	 * question is shown as it is written ({@link TextAsWritten})
+	 *
+	 * @param caller
+	 *            the component that asks, or its window
+	 * @param question
+	 *            the question
+	 * @param title
+	 *            the title of the dialog
+	 * @param optionType
+	 *            the {@link JOptionPane} option type
+	 * @param messageType
+	 *            the {@link JOptionPane} message type
+	 * @param options
+	 *            the answers offered, or {@code null} for those of the option type
+	 * @param initialOption
+	 *            the answer chosen at first, or {@code null}
+	 * @return the option chosen, or its index in the answers offered; {@code -1} if the dialog was
+	 *         closed
+	 */
+	public static int ask(final Component caller, final String question, final String title,
+		final int optionType, final int messageType, final Object[] options,
+		final Object initialOption)
+	{
+		JOptionPane pane = TextAsWritten
+			.on(new JOptionPane(null, messageType, optionType, null, options, initialOption));
+		pane.setMessage(question);
+		JDialog dialog = pane.createDialog(caller, title);
+		pane.selectInitialValue();
+		dialog.setVisible(true);
+		dialog.dispose();
+		return JOptionPaneExtensions.getSelectedOption(pane);
 	}
 
 	/**

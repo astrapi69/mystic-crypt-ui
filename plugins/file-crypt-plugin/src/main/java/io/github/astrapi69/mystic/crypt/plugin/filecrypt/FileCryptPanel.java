@@ -37,6 +37,7 @@ import javax.swing.text.JTextComponent;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -81,7 +82,7 @@ public class FileCryptPanel extends JPanel
 	private final JMTextArea txtEncryptedText = new JMTextArea(6, 52);
 	private final JMPasswordField pwdText = new JMPasswordField(20);
 	private final JMPasswordField pwdTextRepeated = new JMPasswordField(20);
-	private final JLabel lblResult = new JLabel(modelObject.getResultText());
+	private final JLabel lblResult = TextAsWritten.label(modelObject.getResultText());
 	private final JTabbedPane tabs = new JTabbedPane();
 	private final JButton btnCancel = button("btnCancelFileCrypt",
 		FileCryptMessages.getString("filecrypt.button.cancel", "Cancel"), event -> onCancel(),

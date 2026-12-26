@@ -40,6 +40,7 @@ import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -120,7 +121,7 @@ public class LethenonBalancePanel extends JPanel
 	private final JMTextField txtSupply = AnswerFields.readOnly("txtSupply",
 		AnswerFields.supplyTooltip(locale));
 
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	/** Where a failure shows, in the pattern of draft 07 (#710) */
 	private final transient FailureView failureView;

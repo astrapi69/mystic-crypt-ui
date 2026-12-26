@@ -38,6 +38,7 @@ import javax.swing.JTable;
 
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -69,9 +70,9 @@ public class LethenonChainViewPanel extends JPanel
 
 	private final JMTextField txtChainFile = new JMTextField(34);
 
-	private final JTable tblBlocks = new JTable(tableModel);
+	private final JTable tblBlocks = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	/** Where a failure shows, in the pattern of draft 07 (#710, #712) */
 	private final transient FailureView failureView;

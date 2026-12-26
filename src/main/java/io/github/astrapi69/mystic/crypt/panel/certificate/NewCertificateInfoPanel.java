@@ -38,6 +38,7 @@ import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.random.SecureRandomValues;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
@@ -137,7 +138,7 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		txtSignatureAlgorithm.setName("txtSignatureAlgorithm");
 		lblExtensions = new JLabel();
 		scpExtensions = new JScrollPane();
-		srcExtensions = new JTable();
+		srcExtensions = TextAsWritten.inTheCellsOf(new JTable());
 		btnAddExtension = new JButton();
 		btnGenerateSerialNumber = new JButton();
 

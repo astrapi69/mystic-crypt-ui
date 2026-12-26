@@ -47,7 +47,9 @@ import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableX
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableHoldsAForeignTypeException;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.editor.DeleteRowButtonEditor;
@@ -170,7 +172,7 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 			catch (final RuleTableHoldsAForeignTypeException refused)
 			{
 				log.log(Level.SEVERE, refused.getMessage(), refused);
-				JOptionPane.showMessageDialog(this, ObfuscationRuleTableXml.refusalMessage(refused),
+				OwnedDialogs.tell(this, ObfuscationRuleTableXml.refusalMessage(refused),
 					ObfuscationRuleTableXml.refusalTitle(), JOptionPane.ERROR_MESSAGE);
 			}
 			catch (final IOException e)
@@ -189,7 +191,8 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		String deleteText = EditableCharacterObfuscationOperationRulesTableModel.DELETE;
 
 		lblKeyRules = new JLabel();
-		tblKeyRules = new GenericJTable<>(getModelObject().getTableModel());
+		tblKeyRules = TextAsWritten
+			.inTheCellsOf(new GenericJTable<>(getModelObject().getTableModel()));
 		// the table opens showing ten rows and takes every further row from the height the window
 		// is given, instead of the fixed 217 px the hand written GroupLayout pinned it to
 		tblKeyRules.setPreferredScrollableViewportSize(new Dimension(

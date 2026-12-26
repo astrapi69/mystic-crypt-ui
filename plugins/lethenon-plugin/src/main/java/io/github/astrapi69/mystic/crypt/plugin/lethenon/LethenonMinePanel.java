@@ -48,6 +48,7 @@ import javax.swing.event.DocumentListener;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.Genesis;
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -163,7 +164,7 @@ public class LethenonMinePanel extends JPanel
 	private final JMTextField txtSupply = AnswerFields.readOnly("txtSupply",
 		AnswerFields.supplyTooltip(locale));
 
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	/** Where a failure shows, in the pattern of draft 07 (#710) */
 	private final transient FailureView failureView;

@@ -32,6 +32,7 @@ import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.KeyFileOnDisk;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Tells the user that a database with a master password and a key file does not take the chosen key
@@ -88,7 +89,7 @@ final class KeyFileFormatNotice
 			pendingKeyFilePath = null;
 			// %1$s rather than {0}: the bundle lookup formats braces itself and fills them with
 			// null
-			JOptionPane.showMessageDialog(parent,
+			OwnedDialogs.tell(parent,
 				String.format(Messages.getString("dialog.key.file.not.pem.message",
 					"A database with a master password and a key file takes its key file as PEM. "
 						+ "%1$s is not a PEM file: choose a PEM key file."),

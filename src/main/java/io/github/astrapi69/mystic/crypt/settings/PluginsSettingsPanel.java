@@ -49,6 +49,8 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipAdmission;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipInstallation;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * The "Plugins" tab of the settings dialog: lists the installed pf4j plugins with their id, version
@@ -73,7 +75,7 @@ public class PluginsSettingsPanel extends JPanel
 		this.onPluginsChanged = onPluginsChanged;
 
 		this.tableModel = new PluginTableModel(pluginManager.getPlugins(), reportOf(pluginManager));
-		this.pluginTable = new JTable(tableModel);
+		this.pluginTable = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 		this.pluginTable.setName("tblPlugins");
 		this.pluginTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		add(new JScrollPane(pluginTable), BorderLayout.CENTER);
@@ -282,10 +284,10 @@ public class PluginsSettingsPanel extends JPanel
 			admission.fileName(), admission.sha256(), signer);
 		Object yes = Messages.getString("settings.plugins.install.consent.yes", "Yes");
 		Object no = Messages.getString("settings.plugins.install.consent.no", "No");
-		return JOptionPane.showOptionDialog(this, message,
+		return OwnedDialogs.ask(this, message,
 			Messages.getString("settings.plugins.install.consent.title",
 				"Install an unsigned plugin?"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] { yes, no },
+			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, new Object[] { yes, no },
 			no) == 0;
 	}
 
@@ -336,10 +338,10 @@ public class PluginsSettingsPanel extends JPanel
 			pluginId, zipVersion, loadedVersion);
 		Object yes = Messages.getString("settings.plugins.install.consent.yes", "Yes");
 		Object no = Messages.getString("settings.plugins.install.consent.no", "No");
-		return JOptionPane.showOptionDialog(this, message,
+		return OwnedDialogs.ask(this, message,
 			Messages.getString("settings.plugins.install.downgrade.title",
 				"Install an older version?"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, null, new Object[] { yes, no },
+			JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE, new Object[] { yes, no },
 			no) == 0;
 	}
 
@@ -354,7 +356,7 @@ public class PluginsSettingsPanel extends JPanel
 
 	private void showInstallFailed(final String reason)
 	{
-		JOptionPane.showMessageDialog(this,
+		OwnedDialogs.tell(this,
 			String.format(Messages.getString("settings.plugins.install.failed.message",
 				"Could not install the plugin: %s"), reason),
 			Messages.getString("settings.plugins.install.failed.title", "Install failed"),
@@ -437,7 +439,7 @@ public class PluginsSettingsPanel extends JPanel
 
 	private void reportUpdateForTheNextStart(final String message)
 	{
-		JOptionPane.showMessageDialog(this, message,
+		OwnedDialogs.tell(this, message,
 			Messages.getString("settings.plugins.install.after.restart.title",
 				"Plugin updated at the next start"),
 			JOptionPane.INFORMATION_MESSAGE);
@@ -457,7 +459,7 @@ public class PluginsSettingsPanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(this,
+			OwnedDialogs.tell(this,
 				String.format(Messages.getString("settings.plugins.open.folder.failed.message",
 					"Could not open the plugins folder: %s"), exception.getMessage()),
 				Messages.getString("settings.plugins.open.folder.failed.title",

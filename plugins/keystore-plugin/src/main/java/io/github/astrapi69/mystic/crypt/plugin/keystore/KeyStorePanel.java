@@ -39,6 +39,7 @@ import io.github.astrapi69.crypt.api.type.KeystoreType;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -97,8 +98,8 @@ public class KeyStorePanel extends JPanel
 			return false;
 		}
 	};
-	private final JTable tblEntries = new JTable(entryModel);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JTable tblEntries = TextAsWritten.inTheCellsOf(new JTable(entryModel));
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	private final transient Map<String, String> settings;
 

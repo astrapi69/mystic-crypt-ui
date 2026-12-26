@@ -126,7 +126,7 @@ public class ExportKeePassDatabaseAction extends AbstractAction
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(instance, KeePassExportRefusal.messageFor(exception),
+			OwnedDialogs.tell(instance, KeePassExportRefusal.messageFor(exception),
 				KeePassExportRefusal.title(), JOptionPane.ERROR_MESSAGE);
 		}
 	}
