@@ -171,7 +171,7 @@ release key:
 
 | | |
 |---|---|
-| release key | `5B2F A6B1 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75` |
+| release key | `5B2F A6B2 1E29 8BC0 9287 F423 D8C4 0351 8C49 CA75` |
 | on | keys.openpgp.org and keyserver.ubuntu.com |
 
 ```bash
