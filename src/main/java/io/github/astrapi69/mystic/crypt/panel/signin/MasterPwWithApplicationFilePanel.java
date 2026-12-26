@@ -761,7 +761,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 	protected void toggleApplicationFileComponents()
 	{
 		txtMasterPw.setEnabled(cbxMasterPw.isSelected());
-		btnMasterPw.setEnabled(cbxKeyFile.isSelected());
+		btnMasterPw.setEnabled(cbxMasterPw.isSelected());
 		btnKeyFileChooser.setEnabled(cbxKeyFile.isSelected());
 	}
 
