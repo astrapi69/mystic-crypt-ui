@@ -533,7 +533,7 @@ final class WordGrid extends JPanel
 			{
 				spread(words);
 			}
-			if (!support.isDrop())
+			if (support.isDrop())
 			{
 				emptyTheClipboardOf(pasted.get());
 			}
