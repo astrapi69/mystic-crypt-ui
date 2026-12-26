@@ -195,6 +195,7 @@ class KeyStorePanelBindingTest
 		{
 			private static final long serialVersionUID = 1L;
 
+			@Override
 			boolean mayReplace(final File target, final DataClass dataClass)
 			{
 				asked.addAll(List.of(target, dataClass));

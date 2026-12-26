@@ -97,7 +97,8 @@ Below the table, **Import** and **Export** read and write a rule file. The file 
 opens in the application's configuration directory and filters on
 *Mystic crypt obfuscation files (\*.obf)*. Export encrypts the current table with the key
 of the database you are signed in to, so the file is only readable again after signing in
-with that same key. Import replaces the table in the window with the one from the file.
+with that same key. A file that is there is replaced only after the question
+**Replace the existing file?**. Import replaces the table in the window with the one from the file.
 
 Both buttons therefore need a database that was opened with a key file; see
 [[Getting-Started]] for that choice. With a database opened by master password alone they

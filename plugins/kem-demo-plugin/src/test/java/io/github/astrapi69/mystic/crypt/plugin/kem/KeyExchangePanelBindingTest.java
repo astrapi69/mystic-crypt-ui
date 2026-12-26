@@ -356,6 +356,7 @@ class KeyExchangePanelBindingTest
 				return file;
 			}
 
+			@Override
 			boolean mayReplace(final File target, final DataClass dataClass)
 			{
 				asked.addAll(List.of(target, dataClass));

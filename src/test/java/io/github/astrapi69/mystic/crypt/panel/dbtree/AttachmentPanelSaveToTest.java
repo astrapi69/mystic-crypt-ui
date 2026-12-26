@@ -120,6 +120,7 @@ class AttachmentPanelSaveToTest
 				return target;
 			}
 
+			@Override
 			protected boolean mayReplace(final File file)
 			{
 				recorded.askedToReplace = file;

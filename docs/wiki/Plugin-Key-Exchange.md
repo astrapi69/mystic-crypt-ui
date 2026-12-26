@@ -44,6 +44,8 @@ clipboard.
    **Save public key...** and send the file. **Save my key...** writes the private half
    instead, and asks for confirmation first, in a dialog titled **Save the private key**, with
    the warning that whoever has that file can read everything that is ever sent to this key.
+   Every save asks before it replaces a file that is there: **Replace this key file?** for the
+   private half, **Replace the existing file?** for everything else.
    **Load my key...** takes such a file back up later and sets the Algorithm box to whatever
    the stored key was made for.
 4. When the handshake comes back, paste it under *2. Paste the handshake that came back*
