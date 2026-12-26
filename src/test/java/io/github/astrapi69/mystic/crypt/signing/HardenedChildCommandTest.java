@@ -172,6 +172,19 @@ class HardenedChildCommandTest
 		assertEquals(Map.of("Path", "C:\\Windows"), HardenedChildCommand.childEnvironment(parent));
 	}
 
+	/**
+	 * The dynamic linker loads the libraries these variables name into every process, the child
+	 * included, where they could read the passphrase
+	 */
+	@Test
+	void theChildGetsNoneOfTheVariablesTheDynamicLinkerLoadsLibrariesFrom()
+	{
+		Map<String, String> parent = Map.of("PATH", "/usr/bin", "LD_PRELOAD", "/tmp/first.so",
+			"LD_AUDIT", "/tmp/second.so", "DYLD_INSERT_LIBRARIES", "/tmp/third.dylib");
+
+		assertEquals(Map.of("PATH", "/usr/bin"), HardenedChildCommand.childEnvironment(parent));
+	}
+
 	@Test
 	void aVariableAJvmTakesOptionsFromIsTakenOutOfTheProcessBuilder()
 	{

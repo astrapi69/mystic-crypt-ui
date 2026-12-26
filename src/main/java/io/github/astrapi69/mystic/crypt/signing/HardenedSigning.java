@@ -38,14 +38,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.signing.SigningAnswer.Outcome;
@@ -62,8 +60,14 @@ public final class HardenedSigning
 	/** How long the child may take to start and report its protection */
 	private static final Duration REPORT_TIMEOUT = Duration.ofMinutes(1);
 
-	/** How long the child may take to sign once it has the passphrase */
+	/** How long the child may take to sign a small file once it has the passphrase */
 	private static final Duration SIGNING_TIMEOUT = Duration.ofMinutes(2);
+
+	/**
+	 * The child gets a second more for every 5 MiB of the file. A file of 3 GiB took it 49 seconds
+	 * where no disk was involved, 62 MiB in a second, so a medium may be twelve times slower
+	 */
+	private static final long BYTES_PER_EXTRA_SECOND = 5L * 1024 * 1024;
 
 	/**
 	 * The smallest write to the child's standard input. The JDK's stream there is a
@@ -74,8 +78,26 @@ public final class HardenedSigning
 	 */
 	private static final int SMALLEST_WRITE = 8192;
 
-	/** Where the work directory goes when there is a file system in memory */
-	private static final Path SHARED_MEMORY = Path.of("/dev/shm");
+	/**
+	 * Starts the child that signs, {@link HardenedChildCommand} in the application
+	 */
+	@FunctionalInterface
+	interface ChildStart
+	{
+
+		/**
+		 * Starts the child
+		 *
+		 * @param request
+		 *            what to sign with which key
+		 * @param workDirectory
+		 *            the private directory of this signing
+		 * @return the started child
+		 * @throws IOException
+		 *             if it could not be started
+		 */
+		Process start(SigningRequest request, Path workDirectory) throws IOException;
+	}
 
 	private HardenedSigning()
 	{
@@ -95,6 +117,26 @@ public final class HardenedSigning
 	public static SigningAnswer sign(final SigningRequest request, final char[] passphrase)
 		throws IOException
 	{
+		return sign(request, passphrase, (signing, workDirectory) -> HardenedChildCommand
+			.forSigning(signing, workDirectory).start());
+	}
+
+	/**
+	 * Signs as the request says, in the child that is started here
+	 *
+	 * @param request
+	 *            what to sign with which key
+	 * @param passphrase
+	 *            the passphrase of the key, overwritten with zeros before this returns
+	 * @param childStart
+	 *            starts the child
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the child could not be started or talked to
+	 */
+	static SigningAnswer sign(final SigningRequest request, final char[] passphrase,
+		final ChildStart childStart) throws IOException
+	{
 		try
 		{
 			if (containsALineBreak(passphrase))
@@ -105,14 +147,9 @@ public final class HardenedSigning
 						+ "nothing was signed",
 					Optional.empty());
 			}
-			Path workDirectory = newWorkDirectory();
-			try
+			try (SigningSession session = SigningSession.open())
 			{
-				return signInAChild(request, passphrase, workDirectory);
-			}
-			finally
-			{
-				delete(workDirectory);
+				return signInAChild(request, passphrase, session, childStart);
 			}
 		}
 		catch (InterruptedException interrupted)
@@ -138,35 +175,11 @@ public final class HardenedSigning
 		return false;
 	}
 
-	/**
-	 * A directory only this user can enter, for the child's error output and a crash log, in memory
-	 * where there is a file system for it, since a crash log can hold memory contents
-	 */
-	private static Path newWorkDirectory() throws IOException
-	{
-		String prefix = "mystic-crypt-signing-";
-		if (Files.isDirectory(SHARED_MEMORY) && Files.isWritable(SHARED_MEMORY))
-		{
-			return Files.createTempDirectory(SHARED_MEMORY, prefix);
-		}
-		return Files.createTempDirectory(prefix);
-	}
-
-	private static void delete(final Path workDirectory) throws IOException
-	{
-		try (Stream<Path> paths = Files.walk(workDirectory))
-		{
-			for (Path path : paths.sorted(Comparator.reverseOrder()).toList())
-			{
-				Files.delete(path);
-			}
-		}
-	}
-
 	private static SigningAnswer signInAChild(final SigningRequest request, final char[] passphrase,
-		final Path workDirectory) throws IOException, InterruptedException
+		final SigningSession session, final ChildStart childStart)
+		throws IOException, InterruptedException
 	{
-		Process child = HardenedChildCommand.forSigning(request, workDirectory).start();
+		Process child = session.start(request, childStart);
 		try (BufferedReader output = new BufferedReader(
 			new InputStreamReader(child.getInputStream(), StandardCharsets.UTF_8)))
 		{
@@ -175,7 +188,7 @@ public final class HardenedSigning
 			{
 				child.destroyForcibly();
 				return new SigningAnswer(Outcome.FAILED, "the hardened child did not report its "
-					+ "protection: " + errorsOf(workDirectory), Optional.empty());
+					+ "protection: " + errorsOf(session.workDirectory()), Optional.empty());
 			}
 			Optional<String> missing = hardening.get().missingProtection();
 			if (missing.isPresent())
@@ -184,25 +197,31 @@ public final class HardenedSigning
 				return new SigningAnswer(Outcome.NOT_HARDENED, missing.get(), hardening);
 			}
 			send(passphrase, child.getOutputStream());
-			if (!child.waitFor(SIGNING_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+			Duration limit = limitFor(request.file());
+			if (!child.waitFor(limit.toMillis(), TimeUnit.MILLISECONDS))
 			{
-				return new SigningAnswer(Outcome.FAILED, "the hardened child did not end within "
-					+ SIGNING_TIMEOUT.toMinutes() + " minutes", hardening);
+				return new SigningAnswer(Outcome.FAILED,
+					"the hardened child did not end within " + limit.toSeconds() + " seconds",
+					hardening);
 			}
-			return answerOf(child.exitValue(), output.lines().collect(Collectors.joining("\n")),
-				errorsOf(workDirectory), hardening);
+			return child.exitValue() == 0
+				? new SigningAnswer(Outcome.SIGNED,
+					output.lines().collect(Collectors.joining("\n")).strip(), hardening)
+				: notSigned(child.exitValue(), errorsOf(session.workDirectory()), hardening);
 		}
-		finally
-		{
-			// waited for, so the child no longer holds a file of the work directory open when it
-			// is deleted, which Windows would refuse
-			child.destroyForcibly().waitFor(REPORT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
-		}
+	}
+
+	/** A file that does not exist has the length 0, and the child says that it is missing */
+	private static Duration limitFor(final Path file)
+	{
+		return SIGNING_TIMEOUT.plusSeconds(file.toFile().length() / BYTES_PER_EXTRA_SECOND);
 	}
 
 	/**
 	 * The first line the child writes, or null when it ends or takes longer than
-	 * {@link #REPORT_TIMEOUT} without writing one; a child that takes longer is ended
+	 * {@link #REPORT_TIMEOUT} without writing one. A child that takes longer is ended, and so is
+	 * one whose parent is interrupted: as long as it is silent and runs, its output is being read
+	 * and could not be closed
 	 */
 	private static String firstLine(final Process child, final BufferedReader output)
 		throws IOException, InterruptedException
@@ -217,6 +236,11 @@ public final class HardenedSigning
 		{
 			child.destroyForcibly();
 			return null;
+		}
+		catch (InterruptedException interrupted)
+		{
+			child.destroyForcibly();
+			throw interrupted;
 		}
 		catch (ExecutionException failed)
 		{
@@ -253,25 +277,31 @@ public final class HardenedSigning
 		}
 	}
 
+	/**
+	 * What the child wrote to its error output, with a replacement character for what is not UTF-8:
+	 * the JVM and the C library write there too, in the platform's encoding
+	 */
 	private static String errorsOf(final Path workDirectory) throws IOException
 	{
 		Path errors = workDirectory.resolve(HardenedChildCommand.ERROR_OUTPUT);
-		return Files.exists(errors) ? Files.readString(errors, StandardCharsets.UTF_8).strip() : "";
+		return Files.exists(errors)
+			? new String(Files.readAllBytes(errors), StandardCharsets.UTF_8).strip()
+			: "";
 	}
 
 	/**
-	 * The answer for the exit code of {@code sign-openpgp}: 0 signed, 1 the key cannot sign, 2 an
-	 * error before signing, {@value HardenedCli#NOT_HARDENED_EXIT_CODE} a protection missing
+	 * The answer for an exit code of {@code sign-openpgp} that says nothing was signed: 1 the key
+	 * cannot sign, 2 an error before signing, {@value HardenedCli#NOT_HARDENED_EXIT_CODE} a
+	 * protection missing
 	 */
-	private static SigningAnswer answerOf(final int exitCode, final String output,
-		final String errors, final Optional<Hardening> hardening)
+	private static SigningAnswer notSigned(final int exitCode, final String errors,
+		final Optional<Hardening> hardening)
 	{
 		String reason = errors.isEmpty()
 			? "sign-openpgp ended with exit code " + exitCode + " and gave no reason"
 			: errors;
 		return switch (exitCode)
 		{
-			case 0 -> new SigningAnswer(Outcome.SIGNED, output.strip(), hardening);
 			case 1 -> new SigningAnswer(Outcome.REFUSED, reason, hardening);
 			case HardenedCli.NOT_HARDENED_EXIT_CODE -> new SigningAnswer(Outcome.NOT_HARDENED,
 				reason, hardening);
