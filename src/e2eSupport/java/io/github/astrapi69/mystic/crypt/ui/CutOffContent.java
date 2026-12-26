@@ -38,6 +38,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JViewport;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.plaf.basic.BasicHTML;
@@ -46,7 +47,8 @@ import javax.swing.text.View;
 /**
  * What a user cannot read or reach in a window as it is laid out: a component that ends outside the
  * one that holds it, two neighbours on the same pixels, a label, button or combo box narrower or
- * lower than its text needs, and scrolled content without a scroll bar that reaches the rest.
+ * lower than its text needs, and scrolled content without a scroll bar that reaches the rest. The
+ * arrow buttons inside a spinner are placed by the look and are not compared with each other.
  * <p>
  * Read from the sizes the layout gave, on the event dispatch thread. How the text is painted is not
  * looked at.
@@ -88,7 +90,8 @@ final class CutOffContent
 				collect(nested, defects);
 			}
 		}
-		if (!(container instanceof JLayeredPane) && !(container instanceof JScrollPane))
+		if (!(container instanceof JLayeredPane) && !(container instanceof JScrollPane)
+			&& !(container instanceof JSpinner))
 		{
 			overlapping(children, defects);
 		}

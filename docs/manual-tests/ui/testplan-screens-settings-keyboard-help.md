@@ -50,6 +50,13 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       desktop) and `ScreenPlacementOwnerTest#onX11_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing`;
       where the desktop puts it: manual only (the harness runs Xvfb under fluxbox, no Wayland
       compositor and one screen)
+- [ ] TC-0188 On a screen of 1366x768, open each tool of the Plugins menu: its window lies
+      within the application's window, and what does not fit is reached by a scroll bar. The tab
+      key moves to a control below the edge: the window scrolls to it. - automated by
+      `ToolWindowsOnASmallScreenUiTest#everythingIsWithinReach_whenTheScreenIsSmall`,
+      `ToolWindowsOnASmallScreenInGermanUiTest#everythingIsWithinReach_whenTheScreenIsSmall`
+      (every shipped plugin, the main window as large as on that screen) and
+      `ToolWindowsOnASmallScreenUiTest#theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge`
 
 ## TS-0011 Settings
 
