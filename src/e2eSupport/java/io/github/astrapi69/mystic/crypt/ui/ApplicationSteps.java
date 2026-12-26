@@ -474,16 +474,23 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Opens the "Edit node" dialog of the named node through its context menu, and leaves it open
+	 */
+	DialogFixture openEditNodeDialog(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
+	{
+		rightClickTreeNodeByName(frame, nodeName);
+		chooseFromShowingPopup("Edit node...");
+		return findDialogWithTitle("Edit node");
+	}
+
+	/**
 	 * Renames the tree node with the given display name through the real user flow: right-click,
 	 * "Edit node...", change the name in the "Edit node" dialog, OK
 	 */
 	ApplicationSteps editNodeName(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
 		String newName)
 	{
-		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Edit node...");
-
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		DialogFixture editNodeDialog = openEditNodeDialog(frame, nodeName);
 		GuiActionRunner.execute(() -> editNodeDialog.textBox().target().setText(newName));
 		robot.waitForIdle();
 		UiTestSpeed.step();
