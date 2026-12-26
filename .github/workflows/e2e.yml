@@ -90,6 +90,20 @@ jobs:
         # The end-to-end tests install the plugins from their zips. The plugins' own tests run in gradle.yml, so the
         # zips are built here without them
         run: make plugins PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no
+      - name: Read the published release whose signature the suite checks
+        # gradle.properties is the one place the number lives; the cache key needs it here
+        id: signed
+        run: echo "version=$(sed -n 's/^signedRelease=//p' gradle.properties)" | tee -a "$GITHUB_OUTPUT"
+      - name: Cache its installer and signature
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mystic-crypt-ui/release-jars/${{ steps.signed.outputs.version }}
+          key: release-installer-jar-and-signature-${{ steps.signed.outputs.version }}
+      - name: Fetch its installer and signature
+        # the installer as users downloaded it, checked against its published sha256, and the .asc published beside
+        # it. PublishedReleaseSignatureUiTest checks one with the other, and fails here when they are missing
+        # rather than skipping (#1427)
+        run: make signed-release
       - name: Run the end-to-end suites
         # --continue: a failure in one suite does not hide the result of the others. A nightly run and a manual run with
         # force (the default) force each suite with --rerun, which binds to the task named before it (#410): the build

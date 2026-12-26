@@ -306,6 +306,14 @@ tasks.named('e2eTest') {
          "-Dmystic.crypt.ui.built.all.jar=${allDependenciesJar.get().asFile}".toString(),
          "-Dmystic.crypt.ui.built.javadoc.jar=${documentationJar.get().asFile}".toString()]
     } as CommandLineArgumentProvider)
+    // the published installer and its signature PublishedReleaseSignatureUiTest checks (#1427), from the cache of
+    // scripts/fetch-release-jar.sh. Inputs, since their absence decides whether the test runs
+    def signedInstaller = "${project.releaseJarsRoot}/${signedRelease}/mystic-crypt-ui-${signedRelease}-installer.jar".toString()
+    systemProperty 'mystic.crypt.ui.signed.installer', signedInstaller
+    inputs.files(signedInstaller, "${signedInstaller}.asc".toString()).optional()
+        .withPropertyName('signedInstaller').withPathSensitivity(PathSensitivity.NAME_ONLY)
+    // the release key the application embeds, and the document that publishes its fingerprint
+    inputs.file('SECURITY.md').withPropertyName('securityPolicy').withPathSensitivity(PathSensitivity.NONE)
 }
 
 // What ran, printed on success as well as on failure (#306).
