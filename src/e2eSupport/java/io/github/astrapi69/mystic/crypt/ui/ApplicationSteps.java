@@ -1092,6 +1092,19 @@ final class ApplicationSteps
 	ApplicationSteps addEntry(org.assertj.swing.fixture.FrameFixture frame, String title,
 		String userName, String password, String url, String notes)
 	{
+		return addEntry(frame, title, userName, password, url, notes, expiry -> {
+		});
+	}
+
+	/**
+	 * Adds a password entry like
+	 * {@link #addEntry(org.assertj.swing.fixture.FrameFixture, String, String, String, String, String)}
+	 * and hands the dialog's expiry to the caller before OK
+	 */
+	ApplicationSteps addEntry(org.assertj.swing.fixture.FrameFixture frame, String title,
+		String userName, String password, String url, String notes,
+		java.util.function.Consumer<ExpirySteps> expiry)
+	{
 		DialogFixture newEntryDialog = openTheNewEntryDialog(frame);
 		GuiActionRunner.execute(() -> {
 			newEntryDialog.textBox("txtEntryName").target().setText(title);
@@ -1107,6 +1120,7 @@ final class ApplicationSteps
 				newEntryDialog.textBox("txtNotes").target().setText(notes);
 			}
 		});
+		expiry.accept(new ExpirySteps(robot, newEntryDialog));
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		clickDialogButton(newEntryDialog, "OK");

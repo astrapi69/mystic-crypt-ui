@@ -33,6 +33,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.KeyEvent;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,7 +49,7 @@ import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
+import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.timing.Condition;
@@ -65,8 +66,10 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.panel.properties.ProtectedPropertiesTableModel;
 import io.github.astrapi69.mystic.crypt.plugin.vault.MarkedEntryAccess;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
+import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
  * The wallet window of the lethenon plugin through the running application (#680): the plugin
@@ -82,14 +85,25 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 	private static final String WALLET_MARKER = "lethenon.wallet";
 
+	/** The property of the wallet's entry that holds the 24 words, when they are stored */
+	private static final String WORDS = "lethenon.mnemonic";
+
 	@Test
 	@DisplayName("a wallet created in the wallet window goes through the three backup steps, is an entry of the vault shown with its address, and every window shows its network")
 	void aCreatedWallet_isAnEntryOfTheVault() throws Exception
 	{
+		String node = "127.0.0.1:18480";
+		setTheNodeOfTheSettings(node);
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet.mcrdb");
 		assertEquals("No wallet in the vault yet", labelOf(tool, "lblEmptyTitle"));
 
 		createAWalletUpToTheWords(tool);
+		assertEquals(
+			"The wallet is now the entry \"" + new String(walletsOfTheVault().get(0).getTitle())
+				+ "\" of the vault, with the sealed file wallet.lethwf attached. Save the vault to "
+				+ "keep it: until then it exists only in the vault that is open.",
+			shownTextOf(tool, "txtWalletPlace"),
+			"step 1 says where the wallet is and that the vault has to be saved (#818)");
 		List<String> words = wordsOnScreen(tool);
 		click(tool, "btnWrittenDown");
 		answerTheThreeWords(tool, words);
@@ -114,6 +128,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 			"without a chain file the overview says so instead of a balance (#700, #827)");
 		assertTrue(tool.button("btnFetchChain").target().isShowing(),
 			"the overview offers to fetch the chain (#827)");
+		assertEquals("Fetch the chain", tool.button("btnFetchChain").text());
+		assertEquals("Node from the settings: " + node, shownTextOf(tool, "txtFetchNode"),
+			"the overview names the node it would fetch the chain from (#827)");
 
 		click(tool, "btnSend");
 		JInternalFrameFixture send = new JInternalFrameFixture(robot,
@@ -181,10 +198,17 @@ class LethenonWalletUiTest extends AbstractUiTest
 			tool.textBox("txtRestorePassword").target().setText(walletPassword);
 			tool.textBox("txtRestorePasswordRepeated").target().setText(walletPassword);
 		});
+		assertEquals(numbered.toString().strip(), AnotherProgram.pastes(tempHome.toPath()),
+			"before the paste another program gets the words, so it does see the clipboard");
 		GuiActionRunner.execute(() -> tool.textBox("txtWords13").target().paste());
 		UiTestSpeed.step();
-		assertEquals(words.getFirst(), textOf(tool, "txtWords1"), "the paste starts at field 1");
-		assertEquals(words.getLast(), textOf(tool, "txtWords24"), "and fills all 24");
+		for (int position = 1; position <= words.size(); position++)
+		{
+			assertEquals(words.get(position - 1), textOf(tool, "txtWords" + position),
+				"the paste starts at field 1 and fills all 24, field " + position);
+		}
+		assertEquals("", AnotherProgram.pastes(tempHome.toPath()),
+			"a paste into another program gives nothing (#804)");
 		assertEquals("",
 			GuiActionRunner.execute(() -> (String)Toolkit.getDefaultToolkit().getSystemClipboard()
 				.getData(DataFlavor.stringFlavor)),
@@ -344,18 +368,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 	void wordsStoredInTheBackup_areRemovedFromTheOverview() throws Exception
 	{
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-remove-words.mcrdb");
-		createAWalletUpToTheWords(tool);
-		List<String> words = wordsOnScreen(tool);
-		click(tool, "btnWrittenDown");
-		answerTheThreeWords(tool, words);
-		SwingUtilities.invokeLater(() -> tool.checkBox("chkStoreWords").target().doClick());
-		robot.waitForIdle();
-		click(tool, "btnQuestionConfirmed");
-		Pause.pause(stepThreeShown(tool), 10000);
-		click(tool, "btnDone");
-		Pause.pause(shown(tool, "txtAddress"), 10000);
+		List<String> words = createAWalletWithItsWordsStored(tool);
 		assertEquals(String.join(" ", words),
-			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get("lethenon.mnemonic"),
+			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get(WORDS),
 			"the words are stored, as ticked in step 2");
 		Map<String, String> before = new LinkedHashMap<>(
 			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)));
@@ -369,7 +384,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		Pause.pause(containing(tool, "txtNotice", "Save the vault"), 10000);
 
 		Map<String, String> expected = new LinkedHashMap<>(before);
-		expected.remove("lethenon.mnemonic");
+		expected.remove(WORDS);
 		assertEquals(expected, VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)),
 			"the entry lost more or less than the words");
 		assertFalse(GuiActionRunner.execute(() -> robot.finder()
@@ -377,6 +392,41 @@ class LethenonWalletUiTest extends AbstractUiTest
 			.isVisible()), "the action stays after the words are gone");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
 			"the removal is a change of the vault, to be saved");
+	}
+
+	/**
+	 * The words stored in the vault are a protected property of the wallet's entry (#946), so the
+	 * application's own edit dialog masks them: in the table, in a copy of the row and in the
+	 * dialog of the property, which shows them only on request
+	 */
+	@Test
+	@DisplayName("the words of a wallet stored in the vault are masked in the edit dialog of its entry and shown only on request (#946)")
+	void wordsStoredInTheBackup_areMaskedInTheEditDialog() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-masked-words.mcrdb");
+		List<String> words = createAWalletWithItsWordsStored(tool);
+		String title = new String(walletsOfTheVault().get(0).getTitle());
+		// back to the database view: the desktop pane still holds the windows of earlier tests,
+		// their
+		// entries tables included, while this view is the panel of this sign-in alone
+		FrameFixture frame = application.switchToPanelMode().showMainFrame();
+
+		// the wallet's entry hangs at the root, whose entries the table shows with no node selected
+		application.selectTreeRow(frame, 0);
+		GuiActionRunner.execute(() -> frame.tree().target().clearSelection());
+		application.selectEntryRowByTitle(frame, title);
+		EditCryptEntrySteps editor = application.openTheEditDialog(frame);
+
+		assertEquals(ProtectedPropertiesTableModel.MASK, editor.valueShownInTheTable(WORDS));
+		assertEquals(WORDS + "\t" + ProtectedPropertiesTableModel.MASK,
+			editor.copiedFromTheRow(WORDS), "a copy of the row is its name and the mask");
+		EditCryptEntrySteps.PropertyDialogSteps property = editor.openPropertyForEditing(WORDS);
+		assertTrue(property.valueIsMasked(), "the dialog opens the words in clear");
+		property.pressShow();
+		assertFalse(property.valueIsMasked(), "the show button did not show the words");
+		assertEquals(String.join(" ", words), property.value());
+		property.cancel();
+		editor.cancel();
 	}
 
 	@Test
@@ -523,8 +573,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 								&& "Replace the address in the entry?".equals(dialog.getTitle())));
 			}
 		}, 20000);
-		JOptionPaneFixture confirmation = JOptionPaneFinder.findOptionPane()
-			.withTimeout(10, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture confirmation = awaitOptionPane();
 		String confirmText = GuiActionRunner
 			.execute(() -> String.valueOf(confirmation.target().getMessage()));
 		assertTrue(confirmText.contains("Old: " + foreign) && confirmText.contains(actual),
@@ -547,7 +596,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		GuiActionRunner
 			.execute(() -> tool.textBox("txtUnsealPassword").target().setText(walletPassword));
 		SwingUtilities.invokeLater(() -> tool.button("btnUnsealConfirmed").target().doClick());
-		return JOptionPaneFinder.findOptionPane().withTimeout(20, TimeUnit.SECONDS).using(robot);
+		return awaitOptionPane();
 	}
 
 	/** Writes another address on the wallet's entry, through the plugin's own vault access */
@@ -613,6 +662,14 @@ class LethenonWalletUiTest extends AbstractUiTest
 		return new JInternalFrameFixture(robot, application.lethenonWallet());
 	}
 
+	/** Stores the node in the file the settings dialog keeps the plugin's settings in */
+	private static void setTheNodeOfTheSettings(final String node) throws IOException
+	{
+		Map<String, String> setting = Map.of("node", node);
+		PluginSettings.save(PluginSettings.configurationDirectory(), "lethenon-plugin", setting,
+			setting);
+	}
+
 	private String createAWalletUpToTheWords(final JInternalFrameFixture tool)
 	{
 		String walletPassword = TestPasswords.throwaway();
@@ -632,6 +689,22 @@ class LethenonWalletUiTest extends AbstractUiTest
 			}
 		}, 20000);
 		return walletPassword;
+	}
+
+	/** Goes through the backup with the box "store the words" ticked, to the overview */
+	private List<String> createAWalletWithItsWordsStored(final JInternalFrameFixture tool)
+	{
+		createAWalletUpToTheWords(tool);
+		List<String> words = wordsOnScreen(tool);
+		click(tool, "btnWrittenDown");
+		answerTheThreeWords(tool, words);
+		SwingUtilities.invokeLater(() -> tool.checkBox("chkStoreWords").target().doClick());
+		robot.waitForIdle();
+		click(tool, "btnQuestionConfirmed");
+		Pause.pause(stepThreeShown(tool), 10000);
+		click(tool, "btnDone");
+		Pause.pause(shown(tool, "txtAddress"), 10000);
+		return words;
 	}
 
 	private static List<MysticCryptEntryModelBean> walletsOfTheVault()
@@ -705,6 +778,13 @@ class LethenonWalletUiTest extends AbstractUiTest
 	{
 		return GuiActionRunner.execute(() -> tool.robot().finder()
 			.findByName(tool.target(), componentName, JTextComponent.class, false).getText());
+	}
+
+	/** What a text on screen says; a text that is not on screen fails the test */
+	private static String shownTextOf(final JInternalFrameFixture tool, final String componentName)
+	{
+		return GuiActionRunner.execute(() -> tool.robot().finder()
+			.findByName(tool.target(), componentName, JTextComponent.class, true).getText());
 	}
 
 	/**

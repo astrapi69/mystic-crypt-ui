@@ -40,7 +40,6 @@ import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.junit.jupiter.api.DisplayName;
@@ -109,8 +108,7 @@ class ObfuscationImportRefusesAForeignTypeUiTest extends AbstractUiTest
 			fileChooser.approveSelection();
 		});
 
-		JOptionPaneFixture refusal = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture refusal = awaitOptionPane();
 		String title = GuiActionRunner
 			.execute(() -> ((javax.swing.JDialog)SwingUtilities.getWindowAncestor(refusal.target()))
 				.getTitle());

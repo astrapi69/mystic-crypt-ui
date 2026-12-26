@@ -74,12 +74,7 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	void aWithdrawnDialogIsRepairedAndTheTabIsSelected() throws Exception
 	{
 		DialogFixture settings = openSettings();
-		String id = XServerScene
-			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
-			.split("\\R")[0];
-		XServerScene.output(List.of("xdotool", "windowunmap", id));
-		String reason = WindowManagement.unmanagedReason("Settings");
-		assertNotNull(reason, "the withdrawn dialog is reported as managed");
+		String reason = withdraw(settings);
 		int before = WindowManagement.repairs();
 		new ApplicationSteps(robot).selectSettingsTab(settings, "General");
 		assertEquals(before + 1, WindowManagement.repairs(),
@@ -94,11 +89,7 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	@DisplayName("a dialog still not managed after the repair fails with both reasons instead of a click (#962)")
 	void aDialogStillNotManagedAfterTheRepairFailsWithBothReasons() throws Exception
 	{
-		openSettings();
-		String id = XServerScene
-			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
-			.split("\\R")[0];
-		XServerScene.output(List.of("xdotool", "windowunmap", id));
+		withdraw(openSettings());
 
 		AssertionError failure = assertThrows(AssertionError.class,
 			() -> WindowManagement.requireManaged("Settings", "the reason of the repair"));
@@ -108,6 +99,30 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 			"the failure says what is wrong now: " + message);
 		assertTrue(message.contains("It was repaired because of: the reason of the repair"),
 			"the failure says why the dialog was repaired: " + message);
+	}
+
+	/**
+	 * Takes the dialog's X window away from the screen, once the dialog is the active window. While
+	 * the window manager is still showing it, there may be no visible X window to take away yet, or
+	 * it may be shown after it was taken away, and nothing is wrong with the dialog then (run
+	 * 51895641577 of 2026-12-26: the window that was to be withdrawn was managed).
+	 *
+	 * @param settings
+	 *            the settings dialog
+	 * @return why the window manager does not manage the dialog any more
+	 */
+	private static String withdraw(final DialogFixture settings)
+	{
+		UiTestSpeed.awaitSettled(settings.target());
+		UiTestSpeed.activate(settings.target());
+		String id = XServerScene
+			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
+			.split("\\R")[0];
+		assertTrue(id.matches("\\d+"), "no visible X window to withdraw: " + id);
+		XServerScene.output(List.of("xdotool", "windowunmap", "--sync", id));
+		String reason = WindowManagement.unmanagedReason("Settings");
+		assertNotNull(reason, "the withdrawn dialog is reported as managed");
+		return reason;
 	}
 
 	private DialogFixture openSettings() throws Exception

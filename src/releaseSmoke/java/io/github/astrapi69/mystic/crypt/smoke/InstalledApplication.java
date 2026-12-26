@@ -105,7 +105,8 @@ final class InstalledApplication
 	}
 
 	/**
-	 * One start of the application, run to its end
+	 * One start of the application, run to its end. While it runs, {@link WindowManagerClock} keeps
+	 * the window manager's time current, without which a start can come up with no window active
 	 *
 	 * @param name
 	 *            names the plan, the results and the log of the start in the work directory
@@ -129,16 +130,19 @@ final class InstalledApplication
 		}
 		Path results = work.resolve("release-smoke-results-" + name + ".txt");
 		Path log = work.resolve("application-" + name + ".log");
-		Process application = start(planFile, results, log, userHome);
-		boolean ended = application.waitFor(RUN_MINUTES, TimeUnit.MINUTES);
-		if (!ended)
+		try (WindowManagerClock _ = WindowManagerClock.start())
 		{
-			application.destroyForcibly().waitFor();
+			Process application = start(planFile, results, log, userHome);
+			boolean ended = application.waitFor(RUN_MINUTES, TimeUnit.MINUTES);
+			if (!ended)
+			{
+				application.destroyForcibly().waitFor();
+			}
+			List<String> lines = Files.exists(results)
+				? Files.readAllLines(results, StandardCharsets.UTF_8)
+				: List.of();
+			return new Run(ended, ended ? application.exitValue() : -1, lines, contentOf(log));
 		}
-		List<String> lines = Files.exists(results)
-			? Files.readAllLines(results, StandardCharsets.UTF_8)
-			: List.of();
-		return new Run(ended, ended ? application.exitValue() : -1, lines, contentOf(log));
 	}
 
 	private Process start(final Path planFile, final Path results, final Path log,

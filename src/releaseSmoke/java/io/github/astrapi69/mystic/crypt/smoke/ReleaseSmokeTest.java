@@ -80,6 +80,9 @@ class ReleaseSmokeTest
 	/** The one refusal of a database with a password and a key file, whichever factor is wrong */
 	private static final String REFUSAL_OF_A_WRONG_FACTOR = "The master password or the key file is wrong.";
 
+	/** How S9 says whether the desktop view is on */
+	private static final String IN_A_WINDOW = "the database stands in a window of the desktop view ";
+
 	@TempDir
 	static Path home;
 
@@ -363,6 +366,75 @@ class ReleaseSmokeTest
 					}
 				});
 		}
+	}
+
+	@Test
+	@DisplayName("TC-0111, TC-0112 and TC-0120: the view and the look chosen in the settings dialog are the ones the "
+		+ "next start comes up in, there and back, and at a restart the caret is in the master password field, "
+		+ "where the typed password and Enter sign in")
+	void aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart()
+		throws IOException, InterruptedException
+	{
+		Path user = Files.createDirectory(home.resolve("settings-user"));
+		Path database = user.resolve("settings.mcrdb");
+		String masterSecret = TestPasswords.throwaway();
+		LookData dark = LookData.CHOICES.get(0);
+
+		Run first = run("settings-1",
+			settingsPlan(database, masterSecret, "DESKTOP_PANE", dark.menuText()), user);
+		first.assertEnded();
+		List<String> seenFirst = first.seen("S9");
+		assertAll("the first start",
+			() -> assertEquals(5, seenFirst.size(),
+				"the sign-in dialog, the main window and what was chosen\n" + first.evidence()),
+			() -> assertTheLook(seenFirst.get(0), "sign-in dialog ", LookData.DEFAULT, first),
+			() -> assertTheLook(seenFirst.get(1), "main window ", LookData.DEFAULT, first),
+			() -> assertEquals("main window " + IN_A_WINDOW + false, seenFirst.get(2)),
+			() -> assertTheLook(seenFirst.get(3),
+				"chose DESKTOP_PANE and " + dark.menuText() + ", ", dark, first),
+			() -> assertEquals(
+				"chose DESKTOP_PANE and " + dark.menuText() + ", " + IN_A_WINDOW + true,
+				seenFirst.get(4)));
+
+		Run second = run("settings-2",
+			settingsPlan(database, masterSecret, "APPLICATION_PANEL", LookData.DEFAULT.menuText()),
+			user);
+		second.assertEnded();
+		assertARestartIn(second, dark, true, 2);
+
+		Run third = run("settings-3", settingsPlan(database, masterSecret, "", ""), user);
+		third.assertEnded();
+		assertARestartIn(third, LookData.DEFAULT, false, 0);
+	}
+
+	/**
+	 * A restart of S9 comes up in the look and the view saved before it and signs in with the
+	 * keyboard alone
+	 */
+	private static void assertARestartIn(final Run run, final LookData look,
+		final boolean inAWindow, final int linesOfTheNextChoice)
+	{
+		List<String> seen = run.seen("S9");
+		assertAll("the restart in " + look.menuText(),
+			() -> assertEquals(5 + linesOfTheNextChoice, seen.size(), run.evidence()),
+			() -> assertTheLook(seen.get(0), "sign-in dialog ", look, run),
+			() -> assertEquals("the caret is in the master password field", seen.get(1),
+				run.evidence()),
+			() -> assertEquals("Enter signed in", seen.get(2), run.evidence()),
+			() -> assertTheLook(seen.get(3), "main window ", look, run),
+			() -> assertEquals("main window " + IN_A_WINDOW + inAWindow, seen.get(4),
+				run.evidence()),
+			() -> assertNoStackTrace(run));
+	}
+
+	/** The plan of S9: the look and the view to choose, none for empty texts */
+	private static Properties settingsPlan(final Path database, final String masterSecret,
+		final String viewChoice, final String lookChoice)
+	{
+		Properties plan = lookPlan(database, masterSecret, lookChoice);
+		plan.setProperty(SmokePlan.SCENARIO, SmokePlan.SETTINGS);
+		plan.setProperty(SmokePlan.VIEW_CHOICE, viewChoice);
+		return plan;
 	}
 
 	/**

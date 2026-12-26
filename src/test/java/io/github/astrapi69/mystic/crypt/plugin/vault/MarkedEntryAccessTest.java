@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -117,6 +118,19 @@ class MarkedEntryAccessTest
 
 		assertEquals("1", VaultEntryProperties.valuesOf(marked).get(MARKER));
 		assertEquals(0, vault.changes);
+	}
+
+	@Test
+	@DisplayName("a change is taken over by the vault's own entry, which the entries table and an open edit dialog hold")
+	void aChange_leavesTheVaultsEntryTheSameObject()
+	{
+		MysticCryptEntryModelBean changed = access.entries().get(0);
+		changed.setTitle("lethenon wallet (testnet)".toCharArray());
+
+		access.change(changed);
+
+		assertSame(marked, vault.group.get(0));
+		assertEquals("lethenon wallet (testnet)", new String(marked.getTitle()));
 	}
 
 	@Test

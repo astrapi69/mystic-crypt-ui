@@ -42,11 +42,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import javax.swing.SwingUtilities;
+
 import org.assertj.swing.core.GenericTypeMatcher;
 import org.assertj.swing.core.Robot;
 import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.finder.WindowFinder;
 import org.assertj.swing.fixture.DialogFixture;
+import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInfo;
@@ -306,6 +310,26 @@ abstract class AbstractUiTest
 	protected String signInDialogDiagnosis()
 	{
 		return diagnostics.report(robot);
+	}
+
+	/**
+	 * Waits for the question or the message that was just opened, until its dialog stands still and
+	 * is the active window, so that the next click reaches the button it aims at: the window
+	 * manager moves a dialog once more after it is shown first. Two clicks made without this wait
+	 * were lost, "No" in "Replace the existing file?" (run 51898161955) and "Cancel" in "Convert
+	 * the chain file?" (run 50462869186), and the dialogs stayed open (#962)
+	 *
+	 * @return the option pane, ready to be clicked
+	 */
+	protected final JOptionPaneFixture awaitOptionPane()
+	{
+		JOptionPaneFixture optionPane = JOptionPaneFinder.findOptionPane()
+			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		Window dialog = GuiActionRunner
+			.execute(() -> SwingUtilities.getWindowAncestor(optionPane.target()));
+		UiTestSpeed.awaitSettled(dialog);
+		UiTestSpeed.activate(dialog);
+		return optionPane;
 	}
 
 	private DialogFixture findSignInDialog()

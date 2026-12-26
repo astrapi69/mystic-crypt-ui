@@ -32,6 +32,8 @@ import java.awt.Window;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.JComponent;
@@ -78,7 +80,7 @@ final class RealKeyboard
 	static void type(final Robot robot, final JTextComponent field, final String text)
 	{
 		giveFocusTo(robot, field);
-		runXdotool(text);
+		typeWithXdotool(text);
 		try
 		{
 			SwingSteps.waitUntil("the field holds what xdotool typed into it",
@@ -108,34 +110,22 @@ final class RealKeyboard
 	static void press(final Robot robot, final JComponent component, final String chord)
 	{
 		giveFocusTo(robot, component);
-		try
-		{
-			Process xdotool = new ProcessBuilder("xdotool", "key", "--clearmodifiers", chord)
-				.redirectErrorStream(true).start();
-			boolean ended = xdotool.waitFor(XDOTOOL_SECONDS, TimeUnit.SECONDS);
-			if (!ended)
-			{
-				xdotool.destroyForcibly();
-				throw new IllegalStateException(
-					"xdotool did not end within " + XDOTOOL_SECONDS + " seconds");
-			}
-			if (xdotool.exitValue() != 0)
-			{
-				throw new IllegalStateException("xdotool key " + chord + " exited with "
-					+ xdotool.exitValue() + ": "
-					+ new String(xdotool.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
-			}
-		}
-		catch (IOException failed)
-		{
-			throw new IllegalStateException("xdotool could not be run", failed);
-		}
-		catch (InterruptedException interrupted)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("interrupted while xdotool pressed " + chord,
-				interrupted);
-		}
+		runXdotool(List.of("key", "--clearmodifiers", chord), "");
+	}
+
+	/**
+	 * Types a text with the keyboard focus left where it is, and presses a key after it: what a
+	 * person does who types into a window as it opened, without a click
+	 *
+	 * @param text
+	 *            the text, ASCII
+	 * @param key
+	 *            the key in xdotool's notation, such as {@code Return}
+	 */
+	static void typeWhereTheFocusIs(final String text, final String key)
+	{
+		typeWithXdotool(text);
+		runXdotool(List.of("key", "--clearmodifiers", key), "");
 	}
 
 	private static void giveFocusTo(final Robot robot, final JComponent field)
@@ -147,6 +137,17 @@ final class RealKeyboard
 			window.toFront();
 		});
 		robot.focus(field);
+		waitForTheFocusOn(field);
+	}
+
+	/**
+	 * Waits until a component has the keyboard focus, without giving it the focus
+	 *
+	 * @param field
+	 *            the component, which is showing and enabled
+	 */
+	static void waitForTheFocusOn(final JComponent field)
+	{
 		try
 		{
 			SwingSteps.waitUntil("the field " + field.getName() + " has the keyboard focus",
@@ -185,15 +186,31 @@ final class RealKeyboard
 		return component.getClass().getName() + " '" + title + "'";
 	}
 
-	private static void runXdotool(final String text)
+	private static void typeWithXdotool(final String text)
 	{
+		runXdotool(List.of("type", "--delay", String.valueOf(KEY_DELAY_MILLIS), "--file", "-"),
+			text);
+	}
+
+	/**
+	 * Runs {@code xdotool} to its end
+	 *
+	 * @param arguments
+	 *            its arguments, never a secret, since any process can read them
+	 * @param input
+	 *            what it reads from its standard input
+	 */
+	private static void runXdotool(final List<String> arguments, final String input)
+	{
+		List<String> command = new ArrayList<>();
+		command.add("xdotool");
+		command.addAll(arguments);
 		try
 		{
-			Process xdotool = new ProcessBuilder("xdotool", "type", "--delay",
-				String.valueOf(KEY_DELAY_MILLIS), "--file", "-").redirectErrorStream(true).start();
-			try (OutputStream input = xdotool.getOutputStream())
+			Process xdotool = new ProcessBuilder(command).redirectErrorStream(true).start();
+			try (OutputStream standardInput = xdotool.getOutputStream())
 			{
-				input.write(text.getBytes(StandardCharsets.UTF_8));
+				standardInput.write(input.getBytes(StandardCharsets.UTF_8));
 			}
 			boolean ended = xdotool.waitFor(XDOTOOL_SECONDS, TimeUnit.SECONDS);
 			if (!ended)
@@ -204,7 +221,8 @@ final class RealKeyboard
 			}
 			if (xdotool.exitValue() != 0)
 			{
-				throw new IllegalStateException("xdotool exited with " + xdotool.exitValue() + ": "
+				throw new IllegalStateException(String.join(" ", command) + " exited with "
+					+ xdotool.exitValue() + ": "
 					+ new String(xdotool.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
 			}
 		}
@@ -215,7 +233,8 @@ final class RealKeyboard
 		catch (InterruptedException interrupted)
 		{
 			Thread.currentThread().interrupt();
-			throw new IllegalStateException("interrupted while xdotool typed", interrupted);
+			throw new IllegalStateException(
+				"interrupted while " + String.join(" ", command) + " ran", interrupted);
 		}
 	}
 

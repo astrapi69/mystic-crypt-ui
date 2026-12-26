@@ -96,8 +96,21 @@ public final class SmokePlan
 	 */
 	public static final String LOOK = "look";
 
-	/** The key of the look to choose in View &gt; Look and Feel, absent for none */
+	/**
+	 * S9: a start in a profile of its own, which creates the database when it is not there and
+	 * signs in with the keyboard alone when it is, reads the look and the view it comes up in and,
+	 * when the plan names them, chooses others in the settings dialog
+	 */
+	public static final String SETTINGS = "settings";
+
+	/**
+	 * The key of the look to choose, in View &gt; Look and Feel (S8) or in the settings dialog
+	 * (S9), absent for none
+	 */
 	public static final String LOOK_CHOICE = "look.choice";
+
+	/** The key of the view to choose in the settings dialog, absent for none */
+	public static final String VIEW_CHOICE = "view.choice";
 
 	/** The key of the path of the KeePass file the previous release imports */
 	public static final String KEEPASS_FILE = "keepass.file";
@@ -225,6 +238,12 @@ public final class SmokePlan
 	String lookChoice()
 	{
 		return values.getProperty(LOOK_CHOICE, "");
+	}
+
+	/** The view to choose, or an empty text when the scenario chooses none */
+	String viewChoice()
+	{
+		return values.getProperty(VIEW_CHOICE, "");
 	}
 
 	String masterPassword()

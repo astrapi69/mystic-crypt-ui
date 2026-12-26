@@ -281,6 +281,16 @@ public class SecretKeyTreeWithContentPanel
 	 */
 	protected void onTreeSelectionChanged()
 	{
+		showEntriesOfTheSelectedNode();
+	}
+
+	/**
+	 * Loads the entries of the selected node, or of the root when none is selected, into the table
+	 * again. The table holds a list of its own, so whoever adds an entry to the vault or removes
+	 * one without this panel, such as a plugin, calls this afterwards, on the event thread
+	 */
+	public void showEntriesOfTheSelectedNode()
+	{
 		newTableModel(getSelectedBaseTreeNode()).fireTableDataChanged();
 	}
 

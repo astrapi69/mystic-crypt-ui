@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Set;
 
@@ -42,9 +43,10 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * The backup file (#847), TC-0020 and TC-0021 of the test plan, driven through the running
+ * The backup file (#847), TC-0020, TC-0021 and TC-0022 of the test plan, driven through the running
  * application: a save of an opened database keeps the previous state as the sibling {@code .bak},
- * and the next successful sign-in removes it.
+ * the next successful sign-in removes it, and when the database turns out unreadable it is the way
+ * back.
  * <p>
  * The unit tests call the writer and the reader directly. What only the application can show is the
  * wiring: that the Save menu reaches the writer on every one of the store worker's three save paths
@@ -62,6 +64,8 @@ class BackupFileUiTest extends AbstractUiTest
 	private static final String KEY_FILE_NAME = "backup-file.pem";
 
 	private static final String NODE_NAME = "Node added after the sign-in";
+
+	private static final String NODE_OF_THE_LAST_SAVE = "Added before the last save";
 
 	/** One way to get a signed-in application on a given database file */
 	private interface SignIn
@@ -117,6 +121,48 @@ class BackupFileUiTest extends AbstractUiTest
 				.browseKeyFile(keyFile()).browseApplicationFile(database).okAndAwaitSignIn();
 			return new ApplicationSteps(robot).awaitSignedIn();
 		});
+	}
+
+	@Test
+	@DisplayName("the sign-in dialog refuses a truncated database and keeps its .bak, which opens with the state before the last save once it is put in the database's place")
+	void aTruncatedDatabaseIsRefused_andItsBackupOpensWithThePreviousState() throws Exception
+	{
+		File directory = Files.createDirectories(tempHome.toPath().resolve("vault-truncated"))
+			.toFile();
+		File database = new File(directory, "truncated-case.mcrdb");
+		File backup = new File(directory, database.getName() + ".bak");
+		createDatabaseFileHeadless(database, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(database, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.addNodeToTreeRoot(frame, NODE_NAME).saveDatabase();
+		byte[] stateBeforeTheLastSave = Files.readAllBytes(database.toPath());
+		application.addNodeToTreeRoot(frame, NODE_OF_THE_LAST_SAVE).saveDatabase();
+		shutdownApplication();
+		byte[] saved = Files.readAllBytes(database.toPath());
+		Files.write(database.toPath(), Arrays.copyOf(saved, saved.length / 2));
+
+		SignInDialogSteps signIn = launchApplication();
+		signIn.checkMasterPassword().typeMasterPassword(MASTER_PASSWORD)
+			.browseApplicationFile(database).requireOkEnabled().clickOk();
+		String refusal = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Authentication with Password");
+
+		// a file cut short fails its authentication as it does under a wrong password, so the
+		// sign-in cannot tell the two apart
+		assertTrue(refusal.endsWith("<p>Wrong master password."), refusal);
+		assertTrue(signIn.dialogIsShowing(), "the refused sign-in must leave the dialog open");
+		assertArrayEquals(stateBeforeTheLastSave, Files.readAllBytes(backup.toPath()),
+			"the refused sign-in must leave the .bak as the way back (#847)");
+
+		Files.copy(backup.toPath(), database.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		signIn.okAndAwaitSignIn();
+		ApplicationSteps restored = new ApplicationSteps(robot).awaitSignedIn();
+		restored.showMainFrame();
+
+		assertTrue(restored.treeContainsNodeStartingWith(NODE_NAME),
+			"the .bak must open with what the save before the last one wrote");
+		assertFalse(restored.treeContainsNodeStartingWith(NODE_OF_THE_LAST_SAVE),
+			"the .bak holds the state before the last save, not the last one");
 	}
 
 	private static File keyFile()
