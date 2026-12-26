@@ -40,6 +40,8 @@ import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -82,6 +84,12 @@ class ReleaseSmokeTest
 
 	/** How S9 says whether the desktop view is on */
 	private static final String IN_A_WINDOW = "the database stands in a window of the desktop view ";
+
+	/** What {@code PaintedLook} of the agent writes about a window */
+	private static final Pattern PAINTED = Pattern
+		.compile("painted (?<most>\\p{XDigit}{6}) on (?<share>\\d+) percent, the look's background "
+			+ "(?<background>\\p{XDigit}{6}), dark (?<dark>\\d+) percent, "
+			+ "components of another look (?<others>.*) of (?<looked>\\d+)$");
 
 	@TempDir
 	static Path home;
@@ -327,11 +335,14 @@ class ReleaseSmokeTest
 		List<String> seen = run.seen("S8");
 		assertAll(() -> assertFalse(profileBefore, "the profile did not exist before the start"),
 			() -> assertTrue(Files.isDirectory(profile), "the start made its profile"),
-			() -> assertEquals(3, seen.size(),
-				"the sign-in dialog, the main window and the windows\n" + run.evidence()),
+			() -> assertEquals(5, seen.size(),
+				"the sign-in dialog, the main window, each as painted, and the windows\n"
+					+ run.evidence()),
 			() -> assertTheLook(seen.get(0), "sign-in dialog ", LookData.DEFAULT, run),
-			() -> assertTheLook(seen.get(1), "main window ", LookData.DEFAULT, run),
-			() -> assertNoErrorWindow(seen.get(2), run), () -> assertNoStackTrace(run));
+			() -> assertPainted(seen.get(1), "sign-in dialog ", LookData.DEFAULT, run),
+			() -> assertTheLook(seen.get(2), "main window ", LookData.DEFAULT, run),
+			() -> assertPainted(seen.get(3), "main window ", LookData.DEFAULT, run),
+			() -> assertNoErrorWindow(seen.get(4), run), () -> assertNoStackTrace(run));
 	}
 
 	@Test
@@ -356,13 +367,15 @@ class ReleaseSmokeTest
 			run.assertEnded();
 			List<String> seen = run.seen("S8");
 			assertAll(name + ", saved " + saved.menuText(),
-				() -> assertEquals(next == null ? 3 : 4, seen.size(), run.evidence()),
+				() -> assertEquals(next == null ? 5 : 6, seen.size(), run.evidence()),
 				() -> assertTheLook(seen.get(0), "sign-in dialog ", saved, run),
-				() -> assertTheLook(seen.get(1), "main window ", saved, run),
-				() -> assertNoErrorWindow(seen.get(2), run), () -> assertNoStackTrace(run), () -> {
+				() -> assertPainted(seen.get(1), "sign-in dialog ", saved, run),
+				() -> assertTheLook(seen.get(2), "main window ", saved, run),
+				() -> assertPainted(seen.get(3), "main window ", saved, run),
+				() -> assertNoErrorWindow(seen.get(4), run), () -> assertNoStackTrace(run), () -> {
 					if (next != null)
 					{
-						assertTheLook(seen.get(3), "chose " + next.menuText() + " ", next, run);
+						assertTheLook(seen.get(5), "chose " + next.menuText() + " ", next, run);
 					}
 				});
 		}
@@ -472,6 +485,29 @@ class ReleaseSmokeTest
 		uiClasses.forEach(uiClass -> assertTrue(uiClass.startsWith(look.componentPackage()),
 			uiClass + " is not drawn by the look " + look.lookClass() + ", the line is '" + line
 				+ "'\n" + run.evidence()));
+	}
+
+	/**
+	 * A window as painted on the screen is in the look: the background of the look's panels is its
+	 * most frequent colour and covers more than half of it, it is dark in a dark look and light in
+	 * a light one, and no component in it, nor an entry of its menus, is drawn by another look
+	 */
+	private static void assertPainted(final String line, final String prefix, final LookData look,
+		final Run run)
+	{
+		Matcher painted = PAINTED.matcher(line);
+		assertTrue(line.startsWith(prefix) && painted.find(),
+			"no line of what " + prefix + "looks like: '" + line + "'\n" + run.evidence());
+		assertAll(line,
+			() -> assertEquals(painted.group("background"), painted.group("most"),
+				"the most frequent colour is the background of " + look.menuText()),
+			() -> assertTrue(Integer.parseInt(painted.group("share")) > 50,
+				"the background covers more than half of the window"),
+			() -> assertEquals(look.dark(), Integer.parseInt(painted.group("dark")) > 50,
+				look.menuText() + " is " + (look.dark() ? "dark" : "light")),
+			() -> assertEquals("none", painted.group("others")),
+			() -> assertTrue(Integer.parseInt(painted.group("looked")) > 10,
+				"the components of the window were looked at"));
 	}
 
 	private static void assertNoErrorWindow(final String windows, final Run run)

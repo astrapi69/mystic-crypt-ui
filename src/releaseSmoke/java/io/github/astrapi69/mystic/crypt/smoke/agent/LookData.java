@@ -38,19 +38,22 @@ import java.util.List;
  *            the look and feel class
  * @param componentPackage
  *            the package every component's UI class lies in
+ * @param dark
+ *            whether a window in this look is dark
  */
-public record LookData(String menuText, String lookClass, String componentPackage) {
+public record LookData(String menuText, String lookClass, String componentPackage, boolean dark) {
 
 	/** The look of a first start */
 	public static final LookData DEFAULT = new LookData("FlatLaf Light",
-		"com.formdev.flatlaf.FlatLightLaf", "com.formdev.flatlaf.ui.");
+		"com.formdev.flatlaf.FlatLightLaf", "com.formdev.flatlaf.ui.", false);
 
 	/** The looks TC-0181 and TC-0182 save, in the order the test saves them */
 	public static final List<LookData> CHOICES = List.of(
-		new LookData("FlatLaf Dark", "com.formdev.flatlaf.FlatDarkLaf", "com.formdev.flatlaf.ui."),
+		new LookData(
+			"FlatLaf Dark", "com.formdev.flatlaf.FlatDarkLaf", "com.formdev.flatlaf.ui.", true),
 		DEFAULT,
 		new LookData("Nimbus", "javax.swing.plaf.nimbus.NimbusLookAndFeel",
-			"javax.swing.plaf.synth."),
-		new LookData("Metal", "javax.swing.plaf.metal.MetalLookAndFeel",
-			"javax.swing.plaf.metal."));
+			"javax.swing.plaf.synth.", false),
+		new LookData("Metal", "javax.swing.plaf.metal.MetalLookAndFeel", "javax.swing.plaf.metal.",
+			false));
 }
