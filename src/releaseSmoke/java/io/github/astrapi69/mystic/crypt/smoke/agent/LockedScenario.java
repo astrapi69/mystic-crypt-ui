@@ -48,8 +48,6 @@ final class LockedScenario
 {
 
 	private static final String SCENARIO = "S5";
-	private static final String SETTINGS_ITEM = "global.menu.file.settings";
-	private static final String SETTINGS_TITLE = "Settings";
 	private static final String OPEN_DATABASE_ITEM = "global.menu.file.open.database.file";
 	private static final int MINUTES = 1;
 	private static final long STILL_OPEN_AFTER_SECONDS = 30;
@@ -84,19 +82,14 @@ final class LockedScenario
 	/** The settings dialog, tab General, the spinner "Close a locked database after minutes" */
 	private void setTheMinutes()
 	{
-		JMenuItem settings = SwingSteps.enabledMenuItem(robot, SETTINGS_ITEM);
-		SwingUtilities.invokeLater(settings::doClick);
-		DialogFixture dialog = SwingSteps.awaitDialog(robot, SETTINGS_TITLE);
-		SwingSteps.showTab(robot, dialog.target(), "General");
-		JSpinner spinner = SwingSteps.named(robot, dialog.target(), "spnCloseLockedMinutes",
-			JSpinner.class);
+		SettingsSteps settings = new SettingsSteps(robot);
+		DialogFixture dialog = settings.open();
+		JSpinner spinner = settings.field(dialog, "spnCloseLockedMinutes", JSpinner.class);
 		GuiActionRunner.execute(() -> spinner.setValue(MINUTES));
 		robot.waitForIdle();
 		report.seen(SCENARIO, "setting Close a locked database after minutes "
 			+ GuiActionRunner.execute(spinner::getValue));
-		SwingSteps.clickLater(SwingSteps.named(robot, dialog.target(), "btnCloseSettings",
-			javax.swing.JButton.class));
-		SwingSteps.waitUntilClosed(dialog.target(), "the dialog " + SETTINGS_TITLE);
+		settings.close(dialog);
 	}
 
 	private void lockAndWaitForTheClose()

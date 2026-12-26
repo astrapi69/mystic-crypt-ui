@@ -29,13 +29,11 @@ import java.awt.Frame;
 import java.awt.Window;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JMenu;
-import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -49,9 +47,8 @@ import org.assertj.swing.fixture.DialogFixture;
  * S8 of the release smoke, TS-0018 "The start" (TC-0180 to TC-0182, #1004): a start in a profile of
  * its own. It reads the look the sign-in dialog comes up in, creates the database when there is
  * none and signs in, reads the look of the main window and the windows showing, and, when the plan
- * names a look, chooses it in View &gt; Look and Feel, so that the next start has it saved. A look
- * is read as the look and feel class {@code UIManager} holds and the UI classes that draw a button,
- * the menu bar and the tree: a window in a mixed look has components from another package.
+ * names a look, chooses it in View &gt; Look and Feel, so that the next start has it saved. How a
+ * look is read stands at {@link LookReader}.
  */
 final class LookScenario
 {
@@ -62,12 +59,14 @@ final class LookScenario
 	private final Robot robot;
 	private final SmokeReport report;
 	private final SmokePlan plan;
+	private final LookReader look;
 
 	LookScenario(final Robot robot, final SmokeReport report, final SmokePlan plan)
 	{
 		this.robot = robot;
 		this.report = report;
 		this.plan = plan;
+		this.look = new LookReader(robot);
 	}
 
 	void run()
@@ -75,7 +74,7 @@ final class LookScenario
 		SignInSteps signIn = new SignInSteps(robot);
 		DialogFixture dialog = signIn.await();
 		JButton ok = signIn.button(dialog, "btnOk");
-		report.seen(SCENARIO, "sign-in dialog " + lookOf(ok, null, null));
+		report.seen(SCENARIO, "sign-in dialog " + look.ofTheButton(ok));
 		if (Files.exists(plan.database()))
 		{
 			signIn.signIn(dialog, plan.database(), plan.masterPassword());
@@ -85,56 +84,13 @@ final class LookScenario
 			signIn.createAndSignIn(dialog, plan.database(), plan.masterPassword());
 		}
 		SwingSteps.enabledMenuItem(robot, SmokeScenarios.EXIT_ITEM);
-		VaultSteps vault = new VaultSteps(robot);
-		report.seen(SCENARIO, "main window " + lookOf(null, menuBar(), vault.tree()));
+		report.seen(SCENARIO, "main window " + look.ofTheMainWindow());
 		report.seen(SCENARIO, "windows showing " + windowsShowing());
 		String choice = plan.lookChoice();
 		if (!choice.isEmpty())
 		{
 			choose(choice);
 		}
-	}
-
-	private JMenuBar menuBar()
-	{
-		Collection<JMenuBar> found = robot.finder()
-			.findAll(new GenericTypeMatcher<JMenuBar>(JMenuBar.class, false)
-			{
-				@Override
-				protected boolean isMatching(final JMenuBar candidate)
-				{
-					return true;
-				}
-			});
-		if (found.isEmpty())
-		{
-			throw new IllegalStateException("the main window shows no menu bar");
-		}
-		return found.iterator().next();
-	}
-
-	/** The look and feel and the UI classes of the components given, as one line */
-	private static String lookOf(final JButton button, final JMenuBar menuBar,
-		final java.awt.Container tree)
-	{
-		return GuiActionRunner.execute(() -> {
-			List<String> parts = new ArrayList<>();
-			parts.add("look " + UIManager.getLookAndFeel().getClass().getName());
-			parts.add("name " + UIManager.getLookAndFeel().getName());
-			if (button != null)
-			{
-				parts.add("button UI " + button.getUI().getClass().getName());
-			}
-			if (menuBar != null)
-			{
-				parts.add("menu bar UI " + menuBar.getUI().getClass().getName());
-			}
-			if (tree instanceof javax.swing.JTree jtree)
-			{
-				parts.add("tree UI " + jtree.getUI().getClass().getName());
-			}
-			return String.join(" | ", parts);
-		});
 	}
 
 	/** The class and title of every window that is showing, sorted, joined with a bar */
@@ -176,7 +132,6 @@ final class LookScenario
 			() -> !before.equals(
 				GuiActionRunner.execute(() -> UIManager.getLookAndFeel().getClass().getName())));
 		robot.waitForIdle();
-		report.seen(SCENARIO,
-			"chose " + text + " " + lookOf(null, menuBar(), new VaultSteps(robot).tree()));
+		report.seen(SCENARIO, "chose " + text + " " + look.ofTheMainWindow());
 	}
 }

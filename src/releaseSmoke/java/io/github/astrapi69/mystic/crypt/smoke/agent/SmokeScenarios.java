@@ -54,6 +54,8 @@ import org.assertj.swing.fixture.DialogFixture;
  * read back, an attachment shown and written out</li>
  * <li>{@link SmokePlan#KEY_FILE}: S4, TC-0042 and TC-0043, see {@link KeyFileScenario}</li>
  * <li>{@link SmokePlan#LOCKED}: S5, TC-0046, see {@link LockedScenario}</li>
+ * <li>{@link SmokePlan#SETTINGS}: S9, TC-0111, TC-0112 and TC-0120, see
+ * {@link SettingsScenario}</li>
  * </ul>
  * Each ends the application through File &gt; Exit, so that its own exit path ends the JVM. The
  * menu bar is built only once the sign-in dialog is closed, which is why S1 follows S0.
@@ -131,6 +133,11 @@ final class SmokeScenarios implements Runnable
 				case SmokePlan.LOOK :
 					scenario = "S8";
 					new LookScenario(robot, report, plan).run();
+					endThroughTheMenu(robot);
+					break;
+				case SmokePlan.SETTINGS :
+					scenario = "S9";
+					new SettingsScenario(robot, report, plan).run();
 					endThroughTheMenu(robot);
 					break;
 				default :

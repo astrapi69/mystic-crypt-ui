@@ -150,9 +150,9 @@ jobs:
           scripts/fetch-release-jar.sh "$PREVIOUS"
       - name: Run the release smoke against them
         # installed unattended into throwaway homes, started from the installed launcher, driven from inside its JVM:
-        # TC-0150, TC-0151, TC-0011 to TC-0015, TC-0042, TC-0043, TC-0046, TC-0050, TC-0051, TC-0152, TC-0170 and
-        # TC-0180 to TC-0182 (#1004). The release before the latest writes a database, the latest is installed over
-        # it and opens it. Forced like the suites above
+        # TC-0150, TC-0151, TC-0011 to TC-0015, TC-0042, TC-0043, TC-0046, TC-0050, TC-0051, TC-0111, TC-0112,
+        # TC-0120, TC-0152, TC-0170 and TC-0180 to TC-0182 (#1004, #1427). The release before the latest writes a
+        # database, the latest is installed over it and opens it. Forced like the suites above
         env:
           EVENT: ${{ github.event_name }}
           FORCE: ${{ inputs.force }}

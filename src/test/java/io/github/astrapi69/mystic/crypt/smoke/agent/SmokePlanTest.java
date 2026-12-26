@@ -107,6 +107,27 @@ class SmokePlanTest
 	}
 
 	@Test
+	void theChoices_areThoseOfTheFile_andEmptyWhenItNamesNone(@TempDir final Path directory)
+		throws IOException
+	{
+		Path choosing = directory.resolve("choosing.properties");
+		Files.writeString(
+			choosing, "scenario=" + SmokePlan.SETTINGS + "\n" + SmokePlan.VIEW_CHOICE
+				+ "=DESKTOP_PANE\n" + SmokePlan.LOOK_CHOICE + "=FlatLaf Dark\n",
+			StandardCharsets.UTF_8);
+		Path reading = directory.resolve("reading.properties");
+		Files.writeString(reading, "scenario=" + SmokePlan.SETTINGS + "\n", StandardCharsets.UTF_8);
+
+		SmokePlan withChoices = SmokePlan.read(choosing);
+		SmokePlan without = SmokePlan.read(reading);
+
+		assertEquals("DESKTOP_PANE", withChoices.viewChoice());
+		assertEquals("FlatLaf Dark", withChoices.lookChoice());
+		assertEquals("", without.viewChoice());
+		assertEquals("", without.lookChoice());
+	}
+
+	@Test
 	void lockData_makesTheLineTheReaderReports()
 	{
 		String password = TestPasswords.throwaway();
