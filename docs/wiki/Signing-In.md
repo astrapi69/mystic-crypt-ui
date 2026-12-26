@@ -205,7 +205,8 @@ You do not have to remember to lock. In **File > Settings... > General**:
   activity, 15 by default.
 - **Close a locked database after minutes** - a database that has stayed locked this many more
   minutes is closed, so its decrypted content leaves memory, 15 by default. A database with
-  unsaved changes is not closed this way; it stays locked until you decide.
+  unsaved changes is not closed this way; it stays locked until you decide. What you are typing
+  into an open entry or node dialog counts as unsaved too.
 - **Save when locking** - off by default, so a lock never writes changes you have not decided
   about. Turn it on and locking saves pending changes first.
 
