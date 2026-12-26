@@ -157,7 +157,7 @@ def releaseGateTag = 'release-gate'
 def inTheReleaseGate = providers.gradleProperty('releaseGate').isPresent()
 
 // The end-to-end suites: the Swing tests, one task per source set so each has its own cache key.
-def e2eSuiteSettings = [e2eTest: ['e2eTest', 50], e2eLockTest: ['e2eLock', 20], e2eKdbxTest: ['e2eKdbx', 10]]
+def e2eSuiteSettings = [e2eTest: ['e2eTest', 75], e2eLockTest: ['e2eLock', 20], e2eKdbxTest: ['e2eKdbx', 10]]
 
 // A class tagged release-gate leaves no result in a run without -PreleaseGate, and test-results-complete
 // failed every such run over it as a class the test JVM never reached: from #1333 on, each end-to-end run
@@ -244,8 +244,9 @@ e2eSuiteSettings.each { taskName, suiteSettings ->
         // A per-method timeout cannot end a deadlock: it interrupts the test thread, and a thread that waits
         // for a monitor (the AWTTreeLock) does not react to an interrupt. The e2eTest of one pull request hung
         // for about two hours on exactly that, with no output saying where. So each suite has a limit of its
-        // own, set from the measured durations with room (CI, 2026-11-21: e2eTest 26 to 31 minutes,
-        // e2eLockTest about 7, e2eKdbxTest about 2): Gradle interrupts the task and stops its test worker
+        // own, set from the measured durations with room (CI, the 43 runs completed on 2026-12-26: e2eTest 35 to
+        // 46 minutes, e2eLockTest 8 to 10, e2eKdbxTest 2 to 6; the 50 minutes set on 2026-11-21, when e2eTest took
+        // 26 to 31, ended run 51962543407 near its last class): Gradle interrupts the task and stops its test worker
         // when it is over (Task.timeout). Two minutes before that a watchdog writes a thread dump of every
         // test JVM into the log (jcmd Thread.print), and the STARTED event names the test that was running.
         // It stops no daemon: it only reads the JVMs that are children of this build.
