@@ -26,20 +26,13 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import javax.swing.AbstractButton;
 import javax.swing.JInternalFrame;
-import javax.swing.JLabel;
-import javax.swing.JTable;
-import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.JInternalFrameFixture;
@@ -88,9 +81,9 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		JInternalFrameFixture tool = open("Schlüsselstatus", "Status des Release-Schlüssels");
 
 		assertEquals(List.of(),
-			missingIn(tool, "GnuPG-Verzeichnis:", "Release-Schlüssel:", "Lesen", "Schlüssel",
-				"Fingerabdruck", "Verwendung", "läuft ab", "geheimer Teil", "Widerrufszertifikat",
-				"Benutzerkennung"));
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:", "Lesen",
+				"Schlüssel", "Fingerabdruck", "Verwendung", "läuft ab", "geheimer Teil",
+				"Widerrufszertifikat", "Benutzerkennung"));
 		type(tool, "txtGnuPgHome", emptyHome.toString());
 		click(tool, "btnRead");
 		assertEquals("0 Zertifikat(e) in " + emptyHome, label(tool, "lblResult"));
@@ -104,8 +97,8 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		JInternalFrameFixture tool = open("Offline-Medien",
 			"Offline-Medien des Release-Schlüssels");
 
-		assertEquals(List.of(), missingIn(tool, "Ordner des Mediums:", "Lesen", "Schlüssel-ID",
-			"geheime Kopie", "öffentliche Kopie"));
+		assertEquals(List.of(), ShownTexts.missingIn(tool.target(), "Ordner des Mediums:", "Lesen",
+			"Schlüssel-ID", "geheime Kopie", "öffentliche Kopie"));
 		assertEquals(
 			"Noch kein Medium gelesen: Nenne den Ordner eines eingehängten Offline-Mediums",
 			label(tool, "lblMediumResult"));
@@ -122,8 +115,8 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	{
 		JInternalFrameFixture tool = open("Datei signieren...", "Datei signieren");
 
-		assertEquals(List.of(), missingIn(tool, "Datei:", "Signatur:", "Signierschlüssel:",
-			"Einzelheiten:", "Signieren", "Lesen"));
+		assertEquals(List.of(), ShownTexts.missingIn(tool.target(), "Datei:", "Signatur:",
+			"Signierschlüssel:", "Einzelheiten:", "Signieren", "Lesen"));
 		type(tool, "txtSigningHome", emptyHome.toString());
 		click(tool, "btnReadSigningKeys");
 		assertEquals(
@@ -164,43 +157,5 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	private static void assertNothingIsCutOff(final JInternalFrameFixture tool)
 	{
 		assertEquals(List.of(), GuiActionRunner.execute(() -> CutOffContent.of(tool.target())));
-	}
-
-	private static List<String> missingIn(final JInternalFrameFixture tool, final String... texts)
-	{
-		List<String> shown = GuiActionRunner.execute(() -> textsIn(tool.target()));
-		return List.of(texts).stream().filter(text -> !shown.contains(text)).toList();
-	}
-
-	private static List<String> textsIn(final Component component)
-	{
-		List<String> texts = new ArrayList<>();
-		if (component instanceof JLabel label)
-		{
-			texts.add(label.getText());
-		}
-		if (component instanceof AbstractButton button)
-		{
-			texts.add(button.getText());
-		}
-		if (component instanceof JTextComponent text)
-		{
-			texts.add(text.getText());
-		}
-		if (component instanceof JTable table)
-		{
-			for (int column = 0; column < table.getColumnCount(); column++)
-			{
-				texts.add(table.getColumnName(column));
-			}
-		}
-		if (component instanceof Container container)
-		{
-			for (Component child : container.getComponents())
-			{
-				texts.addAll(textsIn(child));
-			}
-		}
-		return texts;
 	}
 }
