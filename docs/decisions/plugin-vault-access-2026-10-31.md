@@ -32,11 +32,12 @@ privilege, instead of access through `MysticCryptApplicationFrame.getInstance()`
    unlocked again.
 6. **Copies out, checked changes in.** What the plugin reads are copies of its entries; a change goes
    back through the interface, which checks the marker on the stored entry and on the changed one,
-   then marks the vault changed and refreshes the tree, as the host's own edits do
-   (`SecretKeyTreeWithContentPanel.reloadApplicationTreeModel`). A new entry goes into the root
-   group. The group selected in the tree is known only to the tree panel; handing it to the
-   interface would tie the interface to the window, and a plugin finds its entries by its marker
-   wherever the user moves them.
+   then marks the vault changed, and the entries table shows it at once, as after the host's own
+   edits (`SecretKeyTreeWithContentPanel.showEntriesOfTheSelectedNode`). The stored entry takes the
+   change over and stays the same object, so an edit of its row reaches the vault. A new entry goes
+   into the root group. The group selected in the tree is known only to the tree panel; handing it
+   to the interface would tie the interface to the window, and a plugin finds its entries by its
+   marker wherever the user moves them.
 7. **A line before something leaves the vault (added 7 November 2026, #810).** A plugin may give the
    host one line for a KDBX export of the vault and one for saving an attachment of an entry it
    marks (`VaultAccessContribution.exportNotice`, default: none). The host shows the lines of the
