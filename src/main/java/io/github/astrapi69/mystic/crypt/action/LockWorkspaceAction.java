@@ -37,6 +37,7 @@ import javax.swing.*;
 
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.crypt.data.model.KeyModel;
+import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.DesktopMenu;
 import io.github.astrapi69.mystic.crypt.Messages;
@@ -177,7 +178,7 @@ public class LockWorkspaceAction extends AbstractAction
 			UnlockCheck.Outcome outcome = UnlockCheck.check(credentials, entered, keyFile);
 			if (outcome.answer() == UnlockCheck.Answer.UNLOCKS)
 			{
-				completeTheUnlock(frame, credentials, entered, outcome);
+				completeTheUnlock(frame, credentials, entered, keyFile, outcome);
 				return;
 			}
 			JOptionPane.showMessageDialog(frame, refusalOf(outcome, fields),
@@ -353,7 +354,7 @@ public class LockWorkspaceAction extends AbstractAction
 	 * the plugins find the key where opening put it (#880)
 	 */
 	private static void completeTheUnlock(final MysticCryptApplicationFrame frame,
-		final MasterPwFileModelBean credentials, final char[] entered,
+		final MasterPwFileModelBean credentials, final char[] entered, final File keyFile,
 		final UnlockCheck.Outcome outcome)
 	{
 		if (entered != null)
@@ -363,6 +364,7 @@ public class LockWorkspaceAction extends AbstractAction
 		if (outcome.privateKey() != null)
 		{
 			credentials.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(outcome.privateKey()));
+			rememberTheKeyFile(credentials, keyFile);
 		}
 		forgetTheKeyFileVerifier(credentials);
 		frame.getModelObject().setSignedIn(true);
@@ -372,6 +374,18 @@ public class LockWorkspaceAction extends AbstractAction
 		frame.applyViewMode(
 			MysticCryptSettings.load(frame.getConfigurationDirectory()).getViewMode());
 		((DesktopMenu)frame.getMenu()).onEnableBySignin();
+	}
+
+	/**
+	 * Makes the key file that unlocked the workspace the key file of the open database. A drive may
+	 * come back under another path, and a save reads the key file again: with the path of the
+	 * opening it could not be written any more
+	 */
+	private static void rememberTheKeyFile(final MasterPwFileModelBean credentials,
+		final File keyFile)
+	{
+		credentials.setSelectedKeyFilePath(keyFile.getAbsolutePath());
+		credentials.setKeyFileInfo(FileInfo.toFileInfo(keyFile.getAbsoluteFile()));
 	}
 
 	/**
