@@ -148,9 +148,8 @@ directions. Its own help says so. Use `convert` for new work.
   request, and the *It holds:* line says exactly that while every conversion stays disabled.
   That is the expected result, not a failure to report. A PEM file with a header the tool
   does not know is described as `something this tool does not recognise`.
-- **An OpenPGP file is named, not converted.** For a GnuPG export the wizard still offers
-  **to PEM**, and Finish then refuses with the reason: the file holds an OpenPGP block, which
-  this tool does not convert.
+- **An OpenPGP file is named, not converted.** For a GnuPG export the *It holds:* line says that
+  this tool does not convert it, and every conversion stays disabled.
 - **Nothing here asks for a password.** There is no passphrase field in the wizard, so key
   material that is protected by one is out of scope; decrypt it with the tool that protected it
   first.

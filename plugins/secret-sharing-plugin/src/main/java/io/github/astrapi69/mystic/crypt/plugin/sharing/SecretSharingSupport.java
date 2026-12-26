@@ -105,7 +105,8 @@ public final class SecretSharingSupport
 	{
 		if (secret == null || secret.isEmpty())
 		{
-			throw new IllegalArgumentException("there is no secret to split");
+			throw new IllegalArgumentException(SecretSharingMessages
+				.getString("sharing.refusal.no.secret", "there is no secret to split"));
 		}
 		return split(secret.getBytes(StandardCharsets.UTF_8), threshold, totalShares);
 	}
@@ -131,7 +132,8 @@ public final class SecretSharingSupport
 		}
 		if (usable.isEmpty())
 		{
-			throw new IllegalArgumentException("there are no shares to work with");
+			throw new IllegalArgumentException(SecretSharingMessages
+				.getString("sharing.refusal.no.shares", "there are no shares to work with"));
 		}
 		List<ShamirSecretSharingFactory.Share> parsed = new ArrayList<>();
 		int threshold = -1;
@@ -148,9 +150,11 @@ public final class SecretSharingSupport
 			}
 			else if (threshold != shareThreshold || totalShares != shareTotal)
 			{
-				throw new IllegalArgumentException(
-					"these shares are not from the same secret - one says " + threshold + " of "
-						+ totalShares + ", another " + shareThreshold + " of " + shareTotal);
+				throw new IllegalArgumentException(SecretSharingMessages.format(
+					"sharing.refusal.different.secrets",
+					"these shares are not from the same secret - one says {0} of {1}, another {2} of {3}",
+					String.valueOf(threshold), String.valueOf(totalShares),
+					String.valueOf(shareThreshold), String.valueOf(shareTotal)));
 			}
 			parsed.add(new ShamirSecretSharingFactory.Share(Integer.parseInt(parts[3]),
 				Base64.getDecoder().decode(parts[4])));
@@ -158,12 +162,14 @@ public final class SecretSharingSupport
 		if (parsed.stream().map(ShamirSecretSharingFactory.Share::getIndex).distinct()
 			.count() != parsed.size())
 		{
-			throw new IllegalArgumentException("the same share was given twice");
+			throw new IllegalArgumentException(SecretSharingMessages
+				.getString("sharing.refusal.share.twice", "the same share was given twice"));
 		}
 		if (parsed.size() < threshold)
 		{
-			throw new IllegalArgumentException(
-				"this needs " + threshold + " shares and there are " + parsed.size());
+			throw new IllegalArgumentException(SecretSharingMessages.format(
+				"sharing.refusal.too.few", "this needs {0} shares and there are {1}",
+				String.valueOf(threshold), String.valueOf(parsed.size())));
 		}
 		return ShamirSecretSharingFactory.combine(parsed);
 	}
@@ -240,14 +246,16 @@ public final class SecretSharingSupport
 		if (parts.length != 6 || !PREFIX.equals(parts[0]))
 		{
 			throw new IllegalArgumentException(
-				"'" + share + "' is not a share of this application");
+				SecretSharingMessages.format("sharing.refusal.not.a.share",
+					"''{0}'' is not a share of this application", share));
 		}
 		String body = String.join("$", parts[0], parts[1], parts[2], parts[3], parts[4]);
 		if (!checkValue(body).equals(parts[5]))
 		{
-			throw new IllegalArgumentException(
-				"share " + parts[3] + " is damaged - its check value "
-					+ "does not fit, so something was mistyped or lost while copying it");
+			throw new IllegalArgumentException(SecretSharingMessages.format(
+				"sharing.refusal.damaged",
+				"share {0} is damaged - its check value does not fit, so something was mistyped or lost while copying it",
+				parts[3]));
 		}
 		return parts;
 	}
@@ -275,29 +283,36 @@ public final class SecretSharingSupport
 	{
 		if (secret == null || secret.length == 0)
 		{
-			throw new IllegalArgumentException("there is no secret to split");
+			throw new IllegalArgumentException(SecretSharingMessages
+				.getString("sharing.refusal.no.secret", "there is no secret to split"));
 		}
 		if (threshold < 2)
 		{
 			throw new IllegalArgumentException(
-				"at least two shares have to be needed - with one, a share is the secret");
+				SecretSharingMessages.getString("sharing.refusal.threshold.one",
+					"at least two shares have to be needed - with one, a share is the secret"));
 		}
 		if (totalShares < threshold)
 		{
-			throw new IllegalArgumentException("there have to be at least as many shares ("
-				+ totalShares + ") as are needed to rebuild the secret (" + threshold + ")");
+			throw new IllegalArgumentException(SecretSharingMessages.format(
+				"sharing.refusal.fewer.than.needed",
+				"there have to be at least as many shares ({0}) as are needed to rebuild the secret ({1})",
+				String.valueOf(totalShares), String.valueOf(threshold)));
 		}
 		if (totalShares > MAX_SHARES)
 		{
-			throw new IllegalArgumentException("at most " + MAX_SHARES + " shares");
+			throw new IllegalArgumentException(SecretSharingMessages.format(
+				"sharing.refusal.too.many", "at most {0} shares", String.valueOf(MAX_SHARES)));
 		}
 		if (totalShares > secret.length)
 		{
 			// a limit of the splitter, and a surprising one - so it is said in the terms of the
 			// secret rather than as a number out of nowhere
-			throw new IllegalArgumentException("a secret of " + secret.length
-				+ " bytes cannot be split into " + totalShares + " shares - at most "
-				+ maxSharesFor(secret.length) + ", so use a longer secret or fewer shares");
+			throw new IllegalArgumentException(SecretSharingMessages.format(
+				"sharing.refusal.secret.too.short",
+				"a secret of {0} bytes cannot be split into {1} shares - at most {2}, so use a longer secret or fewer shares",
+				String.valueOf(secret.length), String.valueOf(totalShares),
+				String.valueOf(maxSharesFor(secret.length))));
 		}
 	}
 }

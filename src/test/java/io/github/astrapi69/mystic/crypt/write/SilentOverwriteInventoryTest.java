@@ -84,6 +84,9 @@ class SilentOverwriteInventoryTest
 		Map.entry("PrivateKeyFile.java", "key material: the dialog that calls it asks (#882)"),
 		Map.entry("KeyStoreSupport.java",
 			"the open key store, writing to its OWN file; its panel asks before an export"),
+		Map.entry("KeyStoreCreation.java",
+			"a new key store: refuses a file that holds something, and empties again only what a "
+				+ "failed creation wrote into an empty one"),
 		Map.entry("MenuLayoutSupport.java", "internal state: the persisted menu layout"),
 		Map.entry("SecretSharingPanel.java", "key material: refuses on its own, twice"),
 		Map.entry("WalletVault.java",
