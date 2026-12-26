@@ -60,6 +60,37 @@ class SigningSessionTest
 		assertFalse(Files.exists(workDirectory), workDirectory + " is still there");
 	}
 
+	/** A crash log can hold memory contents, so it is kept off the disk where that is possible */
+	@Test
+	void theWorkDirectoryIsInMemoryWhereThereIsAFileSystemForIt() throws IOException
+	{
+		Path sharedMemory = Path.of("/dev/shm");
+		boolean inMemory = Files.isDirectory(sharedMemory) && Files.isWritable(sharedMemory);
+
+		try (SigningSession session = SigningSession.open())
+		{
+			assertEquals(inMemory, session.workDirectory().startsWith(sharedMemory),
+				session.workDirectory().toString());
+		}
+	}
+
+	@Test
+	void anInterruptWhileTheChildIsBeingEndedIsStillHeardAfterwards() throws IOException
+	{
+		SigningSession session = SigningSession.open();
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 0)
+			.thatNeverEndsByItself();
+		session.start(REQUEST, (request, workDirectory) -> child);
+
+		Thread.currentThread().interrupt();
+		session.close();
+
+		assertTrue(Thread.interrupted(), "the thread is interrupted no longer");
+		assertTrue(child.wasEnded(), "the child was ended");
+		assertFalse(Files.exists(session.workDirectory()),
+			session.workDirectory() + " is still there");
+	}
+
 	/** The application may end between the click and the start of the child */
 	@Test
 	void anEndedSessionStartsNoChildAnyMore() throws IOException
