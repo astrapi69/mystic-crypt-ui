@@ -48,7 +48,6 @@ import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.dialog.factory.JDialogFactory;
 import io.github.astrapi69.swing.listener.RequestFocusListener;
-import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import lombok.Getter;
@@ -136,7 +135,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 	/**
 	 * The cmb key size.
 	 */
-	private JMComboBox<KeySize, EnumComboBoxModel<KeySize>> cmbKeySize;
+	private JMComboBox<KeySize, ?> cmbKeySize;
 
 	/**
 	 * The lbl key size.
@@ -224,7 +223,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 
 		scpPrivateKey = new JScrollPane();
 		txtPrivateKey = new JMTextArea();
-		cmbKeySize = new JMComboBox<>(new EnumComboBoxModel<>(KeySize.class));
+		cmbKeySize = new JMComboBox<>(KeygenSupport.KEY_SIZES.toArray(new KeySize[0]));
 		lblPrivateKey = new JLabel();
 		lblKeySize = new JLabel();
 		scpPublicKey = new JScrollPane();

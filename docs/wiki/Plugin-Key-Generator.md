@@ -43,11 +43,13 @@ encrypt/decrypt demo at the bottom.
    password, which is always DER.
 6. Press **Generate keys**. While the key is being made the two boxes read
    `Generating private key...` and `Generating public key...`; when it worked they show the PEM
-   text, starting with `-----BEGIN` and ending with `-----END`. When it did not work both boxes end
-   up empty and no dialog appears: the reason goes to the application log only.
+   text, starting with `-----BEGIN` and ending with `-----END`. When it did not work, a dialog titled
+   **Key generation failed** says why, both boxes are empty, and the pair generated before is gone
+   from the window as well, so none of the save buttons can write it by mistake.
 7. Optional, RSA and EC: type something into **Text to encrypt** and press **Encrypt >**. The hex
    result appears in **Encrypted text** and the left box is emptied. **< Decrypt** does the
-   reverse. Each button stays disabled while its own box is empty. After generating a key of any
+   reverse. A text that cannot be decrypted, for example one that was encrypted with another key
+   pair, is refused with the reason and stays where it is. Each button stays disabled while its own box is empty. After generating a key of any
    of the other four algorithms both buttons are disabled, and the line between them says why:
    "The hex encrypt/decrypt demo needs an RSA or an EC key pair. Choose one of them and press
    Generate." Before the first key is generated, pressing **Encrypt >** opens an information
@@ -149,11 +151,9 @@ and says that replacing destroys what the file holds; for a public key or a cert
 message and leaves the existing file untouched, because the key is encoded completely before the
 file is opened.
 
-**The Keysize list has a trap entry.** Besides the real lengths it contains an entry shown as
-`-1`, a placeholder for "unknown". Generating with it produces no key at all: the boxes are left
-showing `Generating private key...` and nothing further happens. At the other end, 8192 bits and
-above take a very long time and the window does not react at all while an RSA key of that size is
-being made; this is not a hang, but it can last minutes.
+**A long RSA key takes its time.** 8192 bits and above take a very long time and the window does not
+react at all while an RSA key of that size is being made; this is not a hang, but it can last
+minutes.
 
 **Clear keys does not put back your configured key size.** It resets the algorithm to the one from
 the settings, but sets the key size to 1024. Generate straight after a Clear and you get a
@@ -167,8 +167,8 @@ documented nor the same everywhere.
 
 **Encrypt and decrypt are a demo.** They exist for RSA and EC keys only, they move the text between
 the two boxes rather than copying it, and nothing is stored. If encryption or decryption fails, for
-instance when you press **< Decrypt** on text that is not the hex this tool produced, no dialog
-appears at all: the boxes stay as they are and the reason only reaches the log.
+instance when you press **< Decrypt** on text that is not the hex this tool produced, a dialog says
+why and the boxes stay as they are.
 
 **The password dialog is thin.** An empty password cancels the whole action silently, with no
 message and no file. Mismatched fields produce "Entered passwords are not the same." and then
