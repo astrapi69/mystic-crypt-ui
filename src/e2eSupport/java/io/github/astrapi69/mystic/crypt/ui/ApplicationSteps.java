@@ -2357,19 +2357,29 @@ final class ApplicationSteps
 	}
 
 	/**
-	 * Opens a private key through the File menu's "Open private key": the menu action directly
-	 * shows a file chooser; picking the given PEM file opens the "Private key view" internal frame
+	 * Fires the File menu's "Open private key" and picks the given file in its file chooser,
+	 * without waiting for what comes of it
 	 */
-	ApplicationSteps openPrivateKeyViaMenu(File privateKeyPemFile)
+	ApplicationSteps pickThePrivateKeyToOpen(File privateKeyFile)
 	{
 		clickMenuItem(MenuId.OPEN_PRIVATE_KEY.propertiesKey());
 		javax.swing.JFileChooser fileChooser = org.assertj.swing.finder.JFileChooserFinder
 			.findFileChooser().withTimeout(10, TimeUnit.SECONDS).using(robot).target();
 		UiTestSpeed.step();
 		SwingUtilities.invokeLater(() -> {
-			fileChooser.setSelectedFile(privateKeyPemFile);
+			fileChooser.setSelectedFile(privateKeyFile);
 			fileChooser.approveSelection();
 		});
+		return this;
+	}
+
+	/**
+	 * Opens a private key through the File menu's "Open private key": the menu action directly
+	 * shows a file chooser; picking the given PEM file opens the "Private key view" internal frame
+	 */
+	ApplicationSteps openPrivateKeyViaMenu(File privateKeyPemFile)
+	{
+		pickThePrivateKeyToOpen(privateKeyPemFile);
 		Pause.pause(new Condition("internal frame 'Private key view' is open")
 		{
 			@Override
