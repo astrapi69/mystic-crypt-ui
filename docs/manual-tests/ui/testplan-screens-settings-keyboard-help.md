@@ -31,7 +31,9 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_makesAWindowThatFillsItsScreenSmaller`
       (a window that fills its screen as at the start is made smaller), on one screen, and by
       `TheSecondScreenUiTest#theWindowMenu_actsOnTheScreenOfTheMainWindow` (Maximize, greyed
-      out afterwards, Restore and Minimize, on each of two screens); coming back from the task
+      out afterwards, Restore and Minimize, on each of two screens); that a start fills the
+      screen, whatever the window was before, by
+      `TheSecondScreenUiTest#theApplication_opensOnTheScreenOfThePointer`; coming back from the task
       bar or dock and whether the window manager's title-bar buttons agree with the menu manual
       only (the harness runs fluxbox)
 - [ ] TC-0186 On a Wayland desktop (GNOME, `echo $XDG_SESSION_TYPE` prints `wayland`) with two
