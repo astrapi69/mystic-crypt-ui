@@ -2151,9 +2151,24 @@ final class ApplicationSteps
 
 	/**
 	 * Opens the certificate wizard via the certificate plugin's "Create Certificate..." menu item
-	 * (matched by text, like the other plugin tools) and returns a fixture for its dialog
+	 * and returns a fixture for its dialog
 	 */
 	DialogFixture openCertificateWizard()
+	{
+		return openCertificateWizard("Create Certificate...", "Create Certificate");
+	}
+
+	/**
+	 * Opens the certificate wizard via its menu item, matched by text like the other plugin tools,
+	 * in whatever language the application runs
+	 *
+	 * @param menuItemText
+	 *            the text of the menu item
+	 * @param dialogTitle
+	 *            the title of the wizard
+	 * @return a fixture for the wizard's dialog
+	 */
+	DialogFixture openCertificateWizard(final String menuItemText, final String dialogTitle)
 	{
 		JMenuItem menuItem = robot.finder()
 			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
@@ -2162,11 +2177,11 @@ final class ApplicationSteps
 				protected boolean isMatching(JMenuItem candidate)
 				{
 					return !(candidate instanceof javax.swing.JMenu)
-						&& "Create Certificate...".equals(candidate.getText());
+						&& menuItemText.equals(candidate.getText());
 				}
 			});
 		SwingUtilities.invokeLater(menuItem::doClick);
-		return findDialogWithTitle("Create Certificate");
+		return findDialogWithTitle(dialogTitle);
 	}
 
 	/**
