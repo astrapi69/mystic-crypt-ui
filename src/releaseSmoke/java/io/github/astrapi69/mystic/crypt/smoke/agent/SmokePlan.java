@@ -240,6 +240,12 @@ public final class SmokePlan
 		return values.getProperty(LOOK_CHOICE, "");
 	}
 
+	/** Counter-run only: the key pressed after the password */
+	String counterRunKey()
+	{
+		return values.getProperty("counter.run.key", "Return");
+	}
+
 	/** The view to choose, or an empty text when the scenario chooses none */
 	String viewChoice()
 	{

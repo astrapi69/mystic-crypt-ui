@@ -396,6 +396,7 @@ class ReleaseSmokeTest
 				"chose DESKTOP_PANE and " + dark.menuText() + ", " + IN_A_WINDOW + true,
 				seenFirst.get(4)));
 
+		Files.delete(user.resolve(PROFILE).resolve("settings.json"));
 		Run second = run("settings-2",
 			settingsPlan(database, masterSecret, "APPLICATION_PANEL", LookData.DEFAULT.menuText()),
 			user);
@@ -405,6 +406,21 @@ class ReleaseSmokeTest
 		Run third = run("settings-3", settingsPlan(database, masterSecret, "", ""), user);
 		third.assertEnded();
 		assertARestartIn(third, LookData.DEFAULT, false, 0);
+	}
+
+	@Test
+	@DisplayName("counter-run: another key than Enter does not sign in")
+	void anotherKeyThanEnterDoesNotSignIn() throws IOException, InterruptedException
+	{
+		Path user = Files.createDirectory(home.resolve("settings-key-user"));
+		Path database = user.resolve("settings.mcrdb");
+		String masterSecret = TestPasswords.throwaway();
+		run("settings-key-1", settingsPlan(database, masterSecret, "", ""), user).assertEnded();
+		Properties plan = settingsPlan(database, masterSecret, "", "");
+		plan.setProperty("counter.run.key", "Shift_L");
+		Run second = run("settings-key-2", plan, user);
+		second.assertEnded();
+		assertARestartIn(second, LookData.DEFAULT, false, 0);
 	}
 
 	/**

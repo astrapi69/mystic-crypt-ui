@@ -92,7 +92,7 @@ final class SettingsScenario
 			JTextComponent.class);
 		RealKeyboard.waitForTheFocusOn((JComponent)field);
 		report.seen(SCENARIO, "the caret is in the master password field");
-		RealKeyboard.typeWhereTheFocusIs(plan.masterPassword(), "Return");
+		RealKeyboard.typeWhereTheFocusIs(plan.masterPassword(), plan.counterRunKey());
 		SwingSteps.waitUntilClosed(dialog.target(), "the dialog " + SignInSteps.SIGN_IN_TITLE);
 		report.seen(SCENARIO, "Enter signed in");
 	}
