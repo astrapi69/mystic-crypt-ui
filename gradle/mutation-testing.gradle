@@ -27,10 +27,12 @@
 //
 // Of the hardened child (#1447) three classes are measured: Hardening, which decides whether the child may have the
 // passphrase, ProcessHardening, for the options that load an agent, and HardenedChildCommand, the command that starts
-// the child. HardenedSigning is left out because each of its tests starts a real JVM, and PIT would repeat them for
-// every mutant. What runs only inside that JVM is out of PIT's reach, since PIT mutates the test JVM and not a process
-// it starts: LinuxProcessCalls is left out for that, and the mutants of ProcessHardening.applyToThisProcess and its
-// helpers show as not covered. HardenedSigningTest and HardenedChildOnLinuxTest test all of it on the real child.
+// the child. HardenedSigning and SigningSession, the parent's half, are not measured: HardenedSigningTest starts a real
+// JVM in each of its tests, and PIT would repeat them for every mutant. HardenedSigningWithAScriptedChildTest starts
+// none, so with it alone they could be measured. What runs only inside the child's JVM is out of PIT's reach, since PIT
+// mutates the test JVM and not a process it starts: LinuxProcessCalls is left out for that, and the mutants of
+// ProcessHardening.applyToThisProcess and its helpers show as not covered. HardenedSigningTest and
+// HardenedChildOnLinuxTest test all of it on the real child.
 //
 // IdleLockWatchdog keeps a handful of surviving mutants in start() and stop(), and they stay:
 // what is left there is a javax.swing.Timer and a Toolkit listener registration, which is the

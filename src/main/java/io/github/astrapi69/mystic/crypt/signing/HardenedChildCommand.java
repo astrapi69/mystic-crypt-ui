@@ -48,9 +48,13 @@ final class HardenedChildCommand
 	/** The file in the work directory the child's standard error goes to */
 	static final String ERROR_OUTPUT = "child-errors.txt";
 
-	/** The environment variables a JVM takes extra options or classes from */
-	private static final Set<String> JVM_OPTION_VARIABLES = Set.of("JAVA_TOOL_OPTIONS",
-		"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH");
+	/**
+	 * The environment variables that bring foreign code into the child: a JVM takes extra options
+	 * or classes from the first four, the dynamic linker loads the libraries the others name
+	 */
+	private static final Set<String> CODE_LOADING_VARIABLES = Set.of("JAVA_TOOL_OPTIONS",
+		"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "LD_PRELOAD", "LD_AUDIT",
+		"DYLD_INSERT_LIBRARIES");
 
 	/** The answer is shown in a window, where picocli's colour codes would be part of the text */
 	private static final String WITHOUT_COLOUR_CODES = "-Dpicocli.ansi=false";
@@ -107,8 +111,9 @@ final class HardenedChildCommand
 
 	/**
 	 * The environment of the child: the given one without the variables a JVM takes options or
-	 * classes from, since an option there could load an agent into the child. Their names are
-	 * compared without regard to case, as Windows finds them
+	 * classes from, since an option there could load an agent into the child, and without those the
+	 * dynamic linker loads libraries from. Their names are compared without regard to case, as
+	 * Windows finds them
 	 *
 	 * @param parent
 	 *            the environment of this process
@@ -116,8 +121,9 @@ final class HardenedChildCommand
 	 */
 	static Map<String, String> childEnvironment(final Map<String, String> parent)
 	{
-		return parent.entrySet().stream().filter(
-			variable -> !JVM_OPTION_VARIABLES.contains(variable.getKey().toUpperCase(Locale.ROOT)))
+		return parent.entrySet().stream()
+			.filter(variable -> !CODE_LOADING_VARIABLES
+				.contains(variable.getKey().toUpperCase(Locale.ROOT)))
 			.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 }
