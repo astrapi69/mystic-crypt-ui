@@ -44,7 +44,7 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	/** The plugin id, the same one {@code plugin.properties} declares */
 	public static final String PLUGIN_ID = "console-plugin";
 
-	/** The console takes this fraction of the screen height: 4 means the bottom quarter */
+	/** The console takes this fraction of the desktop's height: 4 means the bottom quarter */
 	public static final String KEY_HEIGHT_DIVISOR = "dock.height.divisor";
 
 	/** Whether the console frame can be resized and moved */
@@ -68,7 +68,7 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Console";
+		return ConsoleMessages.getString("console.settings.name", "Console");
 	}
 
 	@Override
@@ -86,9 +86,13 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	{
 		return switch (key)
 		{
-			case KEY_HEIGHT_DIVISOR -> "4 docks the console into the bottom quarter of the screen";
-			case KEY_RESIZABLE -> "true or false: whether the console frame can be resized and moved";
-			case KEY_MAX_LINES -> "how many lines the console keeps; the oldest are dropped above it";
+			case KEY_HEIGHT_DIVISOR -> ConsoleMessages.getString(
+				"console.settings.dock.height.divisor",
+				"4 docks the console into the bottom quarter of the application's desktop");
+			case KEY_RESIZABLE -> ConsoleMessages.getString("console.settings.dock.resizable",
+				"true or false: whether the console frame can be resized and moved");
+			case KEY_MAX_LINES -> ConsoleMessages.getString("console.settings.buffer.max.lines",
+				"how many lines the console keeps; the oldest are dropped above it");
 			default -> null;
 		};
 	}
@@ -100,7 +104,7 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	}
 
 	/**
-	 * The fraction of the screen height the console takes; a value below two would leave no room
+	 * The fraction of the desktop's height the console takes; a value below two would leave no room
 	 * for anything else and is refused
 	 *
 	 * @return the divisor

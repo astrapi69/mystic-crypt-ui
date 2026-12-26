@@ -71,7 +71,8 @@ public class ConsoleMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem console = new JMenuItem("Console");
+		JMenuItem console = new JMenuItem(
+			ConsoleMessages.getString("console.menu.item", "Console"));
 		console.addActionListener(event -> {
 			MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
 			if (ConsoleSession.isOpen())
@@ -95,8 +96,9 @@ public class ConsoleMenuContribution implements PluginMenuContribution
 			{
 				instance.switchToDesktopPane();
 			}
-			JInternalFrame internalFrame = JComponentFactory.newInternalFrame("Console", true, true,
-				true, true);
+			JInternalFrame internalFrame = JComponentFactory.newInternalFrame(
+				ConsoleMessages.getString("console.window.title", "Console"), true, true, true,
+				true);
 			JPanel component = newConsolePanel(internalFrame);
 			// System.out/err now point into the console; java.util.logging keeps its own stale
 			// reference to the original System.err otherwise, so nothing logged through it would
@@ -179,7 +181,7 @@ public class ConsoleMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Console";
+		return ConsoleMessages.getString("console.menu.name", "Console");
 	}
 
 }
