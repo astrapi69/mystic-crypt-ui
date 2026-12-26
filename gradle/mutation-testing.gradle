@@ -66,7 +66,9 @@ pitest {
             "io.github.astrapi69.mystic.crypt.settings.PluginSettings",
             "io.github.astrapi69.mystic.crypt.hardened.Hardening",
             "io.github.astrapi69.mystic.crypt.hardened.ProcessHardening",
-            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand"
+            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand",
+            "io.github.astrapi69.mystic.crypt.signing.HardenedSigning",
+            "io.github.astrapi69.mystic.crypt.signing.SigningSession"
     ]
     // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests, and
     // excludes the root-package PluginMenuOrderTest, which is deliberately a DesktopMenu/JMenu
@@ -83,7 +85,9 @@ pitest {
             "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest",
             "io.github.astrapi69.mystic.crypt.hardened.HardeningTest",
             "io.github.astrapi69.mystic.crypt.hardened.ProcessHardeningTest",
-            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest"
+            "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest",
+            "io.github.astrapi69.mystic.crypt.signing.HardenedSigningWithAScriptedChildTest",
+            "io.github.astrapi69.mystic.crypt.signing.SigningSessionTest"
     ]
     threads = 4
     // the set is named, not left to PIT, because a run that does not say which set it used cannot be

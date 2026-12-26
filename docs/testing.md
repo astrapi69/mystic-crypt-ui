@@ -472,7 +472,9 @@ targetClasses = [
         "io.github.astrapi69.mystic.crypt.settings.PluginSettings",
         "io.github.astrapi69.mystic.crypt.hardened.Hardening",
         "io.github.astrapi69.mystic.crypt.hardened.ProcessHardening",
-        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand"
+        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand",
+        "io.github.astrapi69.mystic.crypt.signing.HardenedSigning",
+        "io.github.astrapi69.mystic.crypt.signing.SigningSession"
 ]
 // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests
 targetTests = [
@@ -487,7 +489,9 @@ targetTests = [
         "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest",
         "io.github.astrapi69.mystic.crypt.hardened.HardeningTest",
         "io.github.astrapi69.mystic.crypt.hardened.ProcessHardeningTest",
-        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest"
+        "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest",
+        "io.github.astrapi69.mystic.crypt.signing.HardenedSigningWithAScriptedChildTest",
+        "io.github.astrapi69.mystic.crypt.signing.SigningSessionTest"
 ]
 threads = 4
 outputFormats = ["HTML", "XML"]
@@ -508,9 +512,9 @@ The reasons, all recorded in that file:
   prepares, so they pass in a full suite run but not in PIT's own forked JVM. That is a
   real coupling in those tests, which PIT simply made visible.
 * Of the hardened child that signs with OpenPGP (#1447), the report it gives, the detection of
-  agent options and the command that starts it are measured. The parent's half, `HardenedSigning`
-  and `SigningSession`, is out: `HardenedSigningTest` starts a real JVM in each of its tests.
-  `HardenedSigningWithAScriptedChildTest` starts none, so with it alone they could be measured.
+  agent options and the command that starts it are measured, and the parent's half, `HardenedSigning`
+  and `SigningSession`, by `HardenedSigningWithAScriptedChildTest` and `SigningSessionTest`, which
+  start no process. `HardenedSigningTest` is no target test: it starts a real JVM in each of its tests.
   `LinuxProcessCalls` is out because it runs only inside the child's JVM, where PIT cannot mutate;
   the mutants of `ProcessHardening.applyToThisProcess` show as not covered for the same reason.
   Their tests drive the real child.
@@ -582,8 +586,8 @@ stack frame of a failure.
 
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
 pull requests against `master`, `develop` or a hotfix branch **only** when paths under
-`src/main/java/.../menu|lock|vault|keepass|settings|hardened`, `HardenedChildCommand` in
-`.../signing`, the matching test paths,
+`src/main/java/.../menu|lock|vault|keepass|settings|hardened`, `HardenedChildCommand`,
+`HardenedSigning` and `SigningSession` in `.../signing`, the matching test paths,
 `gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
 workflow, no display needed because the UI is out of scope.
 

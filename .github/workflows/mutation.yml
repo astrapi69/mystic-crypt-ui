@@ -36,6 +36,8 @@ on:
       - 'src/main/java/io/github/astrapi69/mystic/crypt/settings/**'
       - 'src/main/java/io/github/astrapi69/mystic/crypt/hardened/**'
       - 'src/main/java/io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand.java'
+      - 'src/main/java/io/github/astrapi69/mystic/crypt/signing/HardenedSigning.java'
+      - 'src/main/java/io/github/astrapi69/mystic/crypt/signing/SigningSession.java'
       - 'src/test/java/io/github/astrapi69/mystic/crypt/menu/**'
       - 'src/test/java/io/github/astrapi69/mystic/crypt/lock/**'
       - 'src/test/java/io/github/astrapi69/mystic/crypt/vault/**'
@@ -43,6 +45,9 @@ on:
       - 'src/test/java/io/github/astrapi69/mystic/crypt/settings/**'
       - 'src/test/java/io/github/astrapi69/mystic/crypt/hardened/**'
       - 'src/test/java/io/github/astrapi69/mystic/crypt/signing/HardenedChildCommandTest.java'
+      - 'src/test/java/io/github/astrapi69/mystic/crypt/signing/HardenedSigningWithAScriptedChildTest.java'
+      - 'src/test/java/io/github/astrapi69/mystic/crypt/signing/ScriptedChild.java'
+      - 'src/test/java/io/github/astrapi69/mystic/crypt/signing/SigningSessionTest.java'
       - 'gradle/mutation-testing.gradle'
       - '.github/workflows/mutation.yml'
 
