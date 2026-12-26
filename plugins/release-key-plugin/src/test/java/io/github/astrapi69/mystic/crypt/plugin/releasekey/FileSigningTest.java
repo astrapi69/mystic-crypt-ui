@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -41,6 +42,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -247,6 +250,35 @@ class FileSigningTest
 			report);
 	}
 
+	@Test
+	@DisplayName("a check that fails unexpectedly, here on a key box cut off meanwhile, does not say "
+		+ "that nothing was signed")
+	void sign_saysThatASignatureCouldNotBeCheckedWhateverWentWrong() throws IOException
+	{
+		Path keyBox = home.directory().resolve("pubring.kbx");
+		byte[] complete = Files.readAllBytes(keyBox);
+		SigningReport report;
+		try
+		{
+			report = FileSigning.sign(requestWith(subkey), home.passphrase(),
+				(request, passphrase) -> {
+					home.detachSign(subkey, request.file(), request.signature());
+					Files.write(keyBox, Arrays.copyOf(complete, 2));
+					return new SigningAnswer(Outcome.SIGNED, "signed",
+						Optional.of(hardening(true)));
+				});
+		}
+		finally
+		{
+			Files.write(keyBox, complete);
+		}
+
+		assertEquals("The signature could not be checked, do not use it", report.message(),
+			report.toString());
+		assertTrue(report.details().startsWith(
+			signature() + " was written, but it could not be checked: "), report.details());
+	}
+
 	static Stream<Arguments> incompleteRequests()
 	{
 		SigningKey key = keyWith("0".repeat(40));
@@ -280,6 +312,23 @@ class FileSigningTest
 		assertEquals(
 			new SigningRequest(file, KeySource.gnupgHome(home.directory()), subkey, signature()),
 			request);
+	}
+
+	@Test
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "no file name ends in a blank there")
+	@DisplayName("a file whose name ends in a blank is signed, and not the one without the blank")
+	void requestFor_signsTheFileWhoseNameEndsInABlank() throws IOException
+	{
+		Path endsInABlank = Files.writeString(directory.resolve("notes.txt "), "another file\n");
+
+		SigningRequest request = FileSigning.requestFor(endsInABlank.toString(),
+			home.directory().toString(), keyWith(subkey));
+
+		assertEquals(endsInABlank, request.file());
+		assertEquals(directory.resolve("notes.txt .asc"), request.signature());
+		assertEquals(request.signature().toString(),
+			FileSigning.signatureNameOf(endsInABlank.toString()),
+			"the window shows where the signature goes");
 	}
 
 	@Test

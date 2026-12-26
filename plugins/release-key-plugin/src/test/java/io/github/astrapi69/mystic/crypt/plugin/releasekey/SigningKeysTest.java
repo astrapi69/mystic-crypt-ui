@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -106,6 +107,29 @@ class SigningKeysTest
 	}
 
 	@Test
+	@DisplayName("a key on a smartcard is not offered, since it cannot sign here, and the line says "
+		+ "so")
+	void in_saysThatAKeyOnASmartcardIsNotOffered() throws IOException
+	{
+		try (ThrowawayGnuPgHome home = ThrowawayGnuPgHome.create(directory.resolve("home")))
+		{
+			home.takePrimaryOffline(
+				home.generate("Release Test <release@example.org>", "ed25519", "sign,cert", "0"));
+			Files.writeString(home.directory().resolve("private-keys-v1.d").resolve("card.key"),
+				"(20:shadowed-private-key(3:ecc))");
+
+			SigningKeys signingKeys = SigningKeys.in(home.directory());
+
+			assertEquals(List.of(), signingKeys.keys());
+			assertEquals(
+				"No key in " + home.directory()
+					+ " is marked for signing and has its secret part there. Not offered: 1 whose "
+					+ "secret part was not found there, for example because it is on a smartcard",
+				signingKeys.message());
+		}
+	}
+
+	@Test
 	@DisplayName("a home that cannot be read offers none and says why")
 	void in_saysWhyAHomeCannotBeRead()
 	{
@@ -119,11 +143,25 @@ class SigningKeysTest
 			signingKeys.message());
 	}
 
+	@Test
+	@DisplayName("a home whose key box is cut off offers none and says that it could not be read")
+	void in_saysThatADamagedKeyBoxCannotBeRead() throws IOException
+	{
+		Files.write(directory.resolve("pubring.kbx"), new byte[] { 0, 0 });
+
+		SigningKeys signingKeys = SigningKeys.in(directory);
+
+		assertEquals(List.of(), signingKeys.keys());
+		assertTrue(
+			signingKeys.message().startsWith("Could not read the GnuPG home " + directory + ": "),
+			signingKeys.message());
+	}
+
 	static Stream<Arguments> keysOfARing()
 	{
 		return Stream.of(Arguments.of("signs, secret here", "S", SecretPart.HERE, true),
 			Arguments.of("signs and certifies, secret here", "SC", SecretPart.HERE, true),
-			Arguments.of("signs, secret unknown", "S", SecretPart.UNKNOWN, true),
+			Arguments.of("signs, secret not found", "S", SecretPart.UNKNOWN, false),
 			Arguments.of("signs, secret offline", "S", SecretPart.OFFLINE, false),
 			Arguments.of("encrypts only", "E", SecretPart.HERE, false),
 			Arguments.of("certifies only", "C", SecretPart.HERE, false),
@@ -132,8 +170,8 @@ class SigningKeysTest
 
 	@ParameterizedTest(name = "{0}: offered {3}")
 	@MethodSource("keysOfARing")
-	void of_offersAKeyThatSignsUnlessItsSecretIsOffline(final String description,
-		final String usage, final SecretPart secret, final boolean offered)
+	void of_offersAKeyThatSignsWhenItsSecretIsHere(final String description, final String usage,
+		final SecretPart secret, final boolean offered)
 	{
 		KeyState key = new KeyState(FINGERPRINT, false, "rsa4096", usage,
 			Instant.parse("2026-10-10T09:22:23Z"), null, secret);
