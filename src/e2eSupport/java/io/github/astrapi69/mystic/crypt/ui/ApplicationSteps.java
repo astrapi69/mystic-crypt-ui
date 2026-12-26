@@ -2386,6 +2386,21 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Opens a plugin tool from the Plugins menu like {@link #openPluginTool(String, String)} and
+	 * gives the window it opened, never one an earlier test left on the desktop pane
+	 *
+	 * @param menuItemText
+	 *            the text of the menu item
+	 * @param internalFrameTitle
+	 *            the title of the window
+	 * @return the window that opened
+	 */
+	javax.swing.JInternalFrame openNewPluginTool(String menuItemText, String internalFrameTitle)
+	{
+		return newInternalFrame(internalFrameTitle, () -> firePluginMenuItem(menuItemText));
+	}
+
+	/**
 	 * Fires the Plugins-menu item with the given text; plugin menu items have no stable name, so
 	 * they are matched by text
 	 *

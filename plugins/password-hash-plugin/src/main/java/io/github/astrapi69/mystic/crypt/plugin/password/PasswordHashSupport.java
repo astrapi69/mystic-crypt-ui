@@ -103,8 +103,12 @@ public final class PasswordHashSupport
 				{
 					// the length rule lives in the library since mystic-crypt 13.10
 					// (BcryptHasher.MAX_PASSWORD_BYTES); only the way out is this window's to add
-					throw new IllegalArgumentException(libraryRefusal.getMessage() + " - use "
-						+ ARGON2ID + " or " + SCRYPT + " for a password this long", libraryRefusal);
+					throw new IllegalArgumentException(
+						PasswordHashMessages.format("passwordhash.refusal.too.long",
+							"{0} - use {1} or {2} for a password this long",
+							libraryRefusal.getMessage(), ARGON2ID, SCRYPT,
+							String.valueOf(BcryptHasher.MAX_PASSWORD_BYTES)),
+						libraryRefusal);
 				}
 			case SCRYPT :
 				return encodeScrypt(
@@ -211,7 +215,8 @@ public final class PasswordHashSupport
 			if (BCRYPT.equals(algorithm))
 			{
 				int logRounds = BcryptHasher.getLogRounds(stored.trim());
-				return "2^" + logRounds + " rounds";
+				return PasswordHashMessages.format("passwordhash.cost.bcrypt", "2^{0} rounds",
+					String.valueOf(logRounds));
 			}
 			if (SCRYPT.equals(algorithm))
 			{
@@ -250,7 +255,8 @@ public final class PasswordHashSupport
 	{
 		if (password == null || password.length == 0)
 		{
-			throw new IllegalArgumentException("there is no password to hash");
+			throw new IllegalArgumentException(PasswordHashMessages
+				.getString("passwordhash.refusal.no.password", "there is no password to hash"));
 		}
 	}
 
@@ -259,11 +265,15 @@ public final class PasswordHashSupport
 	{
 		return switch (algorithm == null ? "" : algorithm.toLowerCase(Locale.ROOT))
 		{
-			case "argon2id" -> "memory hard, the one to pick when nothing else is required";
-			case "pbkdf2" -> "the one certifications ask for";
-			case "bcrypt" -> "long established; looks at the first "
-				+ BcryptHasher.MAX_PASSWORD_BYTES + " bytes of a password only";
-			case "scrypt" -> "memory hard, older than Argon2id and widely available";
+			case "argon2id" -> PasswordHashMessages.getString("passwordhash.about.argon2id",
+				"memory hard, the one to pick when nothing else is required");
+			case "pbkdf2" -> PasswordHashMessages.getString("passwordhash.about.pbkdf2",
+				"the one certifications ask for");
+			case "bcrypt" -> PasswordHashMessages.format("passwordhash.about.bcrypt",
+				"long established; looks at the first {0} bytes of a password only",
+				String.valueOf(BcryptHasher.MAX_PASSWORD_BYTES));
+			case "scrypt" -> PasswordHashMessages.getString("passwordhash.about.scrypt",
+				"memory hard, older than Argon2id and widely available");
 			default -> "";
 		};
 	}

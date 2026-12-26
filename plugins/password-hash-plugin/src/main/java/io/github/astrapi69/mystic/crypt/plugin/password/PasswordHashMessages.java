@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.password;
 
+import java.text.MessageFormat;
 import java.util.ResourceBundle;
 
 import io.github.astrapi69.resourcebundle.locale.ResourceBundleExtensions;
@@ -58,6 +59,25 @@ public final class PasswordHashMessages
 	public static String getString(final String key, final String defaultValue)
 	{
 		return ResourceBundleExtensions.getStringQuietly(RESOURCE_BUNDLE, key, defaultValue);
+	}
+
+	/**
+	 * Gets the string for the given key as {@link #getString} does and puts the given values in the
+	 * places it names, {0} for the first one. The values are texts, so a number is shown as it was
+	 * written and not grouped
+	 *
+	 * @param key
+	 *            the key
+	 * @param defaultPattern
+	 *            what to use when the key is not in the bundle
+	 * @param values
+	 *            the values, in the order the pattern counts them
+	 * @return the string with the values in it
+	 */
+	public static String format(final String key, final String defaultPattern,
+		final String... values)
+	{
+		return MessageFormat.format(getString(key, defaultPattern), (Object[])values);
 	}
 
 }
