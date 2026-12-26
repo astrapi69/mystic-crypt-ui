@@ -414,8 +414,11 @@ pinned-jdk: ## [release] fails unless the JDK .sdkmanrc names is installed where
 plugin-subkey-set: ## [release] fails while the plugin signing subkey is not set in scripts/verify-installer.sh
 	python3 -I scripts/plugin-zip-signatures.py pins
 
-sign-plugin-zips: plugin-subkey-set plugins ## [release] builds the plugin zips and signs each with the plugin signing subkey; only the maintainer runs it, on the signing machine
-	python3 -I scripts/plugin-zip-signatures.py sign $(SHIPPED_PLUGIN_ZIPS)
+# The application signs them itself (#1447), so its runnable jar is built here too, unsigned; the installer targets build
+# their own.
+sign-plugin-zips: plugin-subkey-set plugins all-dependencies-jar ## [release] builds the plugin zips and the application, which signs each zip with the plugin signing subkey and asks for its passphrase once; only the maintainer runs it, on the signing machine
+	python3 -I scripts/plugin-zip-signatures.py sign --java $(JAVA_HOME)/bin/java \
+		--application build/libs/mystic-crypt-ui-$(shell sed -n 's/^projectVersion=//p' gradle.properties)-all.jar $(SHIPPED_PLUGIN_ZIPS)
 
 check-plugin-zip-signatures: ## [release] fails unless every shipped plugin zip has a good signature by the plugin signing subkey: [KEY_FILE=<public key>]
 	python3 -I scripts/plugin-zip-signatures.py check $(if $(KEY_FILE),--key-file $(KEY_FILE)) $(SHIPPED_PLUGIN_ZIPS)

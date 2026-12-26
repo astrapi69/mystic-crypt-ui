@@ -189,7 +189,9 @@ plugin version bump therefore has to be mirrored in `install.xml`.
 The installer ships the internal plugin zips (pack `plugins` in `src/main/izpack/install.xml`),
 except the menu designer, each with a detached signature `<zip>.asc` by the plugin signing subkey
 (#1093). The zips are built by `make plugins` and signed by `make sign-plugin-zips`, which only the
-maintainer runs, on the signing machine; `make izpack-installer` and `make izpack-installer-signed`
+maintainer runs, on the signing machine: it builds the application too and starts its `sign-openpgp`
+once, in the [hardened mode](wiki/The-Command-Line.md#the-hardened-mode), for all zips, so the
+passphrase is typed once, and gpg takes no part (#1447). `make izpack-installer` and `make izpack-installer-signed`
 build neither, they pack the signed zips as they are, and stop at `check-plugin-zip-signatures` when
 a zip, a signature, or a good signature by that subkey is missing, so a rebuilt zip cannot slip in
 under the signature of another. The release steps pin the subkey's fingerprint once, as

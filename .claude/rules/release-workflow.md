@@ -152,13 +152,15 @@ Prompt triggers: "release new version", "new release".
      the gated commit, on the signing machine, from a normal terminal:
      `make without-slot TARGET=sign-plugin-zips PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`.
      It builds every internal plugin (`make plugins`, the menu designer too, which the installer does not
-     ship) without the tests the gate ran there, and writes a `<zip>.asc`, an existing one overwritten,
-     beside each zip `install.xml` names with
-     `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`, the fingerprint being
+     ship) without the tests the gate ran there, and the application's runnable jar, unsigned. The
+     application then writes a `<zip>.asc`, an existing one overwritten, beside each zip `install.xml`
+     names (#1447): its `sign-openpgp` in the hardened mode, started once, asks for the passphrase of the
+     plugin signing subkey once in the terminal and reads the key from the GnuPG home without gpg or
+     gpg-agent. The fingerprint is
      `plugin_subkey` in `scripts/verify-installer.sh`, the one place the release steps pin it (never
      retyped); the application pins the same subkey as `PluginTrust.PLUGIN_SIGNING_SUBKEY`, beside the
      certificate it embeds (`src/main/resources/plugin-trust/release-key.asc`, byte for byte from
-     keys.openpgp.org). The `!` makes gpg sign with exactly that subkey, as for the installer below.
+     keys.openpgp.org). It signs with exactly that subkey, never with another key of the release key.
      The subkey was made on 2026-12-23 and expires on 2028-12-22. An installed release judges a zip by
      the certificate it embeds, so whatever changes the subkey reaches users only with a host release:
      extending its expiry keeps the fingerprint, but the renewed certificate has to be embedded and

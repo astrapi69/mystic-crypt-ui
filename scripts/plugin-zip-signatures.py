@@ -3,10 +3,14 @@
 
   plugin-zip-signatures.py pins [--pins <file>]
       fails while the plugin signing subkey is not set
-  plugin-zip-signatures.py sign [--pins <file>] <zip>...
-      writes <zip>.asc for each zip with `gpg --armor --detach-sign --local-user '<plugin signing subkey>!'`; the `!`
-      makes gpg sign with exactly that subkey and no other key of the release key. Only the maintainer runs it
-      (make sign-plugin-zips), on the machine that holds the subkey; the key is the one in the GnuPG home gpg uses
+  plugin-zip-signatures.py sign --java <java> --application <jar> [--pins <file>] <zip>...
+      writes <zip>.asc for each zip with the application's own `sign-openpgp`, started once for all of them, so the
+      passphrase is asked for once (#1447). It signs with exactly the plugin signing subkey and no other key of the
+      release key, read from the GnuPG home gpg uses (GNUPGHOME, or ~/.gnupg) without gpg. The process that holds the
+      passphrase and the key is started as the application starts its own signing process: without an attach mechanism,
+      without a core dump, without a plugin, and it refuses to read the passphrase when a protection is missing. The
+      passphrase is typed in the terminal; without one it is the first line of standard input. Only the maintainer runs
+      it (make sign-plugin-zips), on the machine that holds the subkey
   plugin-zip-signatures.py check [--pins <file>] [--key-file <file>] <zip>...
       fails unless every zip has a .asc that is a good signature by exactly that subkey of the release key, checked
       with release-signature.py (beside this script); names every zip that fails, not only the first. The public key comes from
@@ -23,14 +27,28 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 PINS = os.path.join(SCRIPTS, "verify-installer.sh")
 PLACEHOLDER = "0" * 40
 INSTALL_XML = os.path.join(os.path.dirname(SCRIPTS), "src", "main", "izpack", "install.xml")
 ZIP_ENTRY = re.compile(r'\ssrc="[^"]*\.zip"')
-USAGE = ("usage: plugin-zip-signatures.py pins [--pins <file>] | sign [--pins <file>] [--install-xml <file>] <zip>... "
+MAIN_CLASS = "io.github.astrapi69.mystic.crypt.StartMysticCryptApplication"
+# what HardenedChildCommand.java gives the process the application signs a file in, kept equal by
+# plugin_zip_signatures_test.py: the JVM options, and the variables that would bring foreign code into the process
+PROTECTIONS = ["-XX:+DisableAttachMechanism", "-XX:-CreateCoredumpOnCrash", "--enable-native-access=ALL-UNNAMED",
+               "-Dmystic.crypt.ui.cli.hardened=true"]
+CODE_LOADING_VARIABLES = {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "LD_PRELOAD",
+                          "LD_AUDIT", "DYLD_INSERT_LIBRARIES"}
+USAGE = ("usage: plugin-zip-signatures.py pins [--pins <file>] | sign --java <java> --application <jar> [--pins <file>] "
+         "[--install-xml <file>] <zip>... "
          "| check [--pins <file>] [--key-file <file>] [--install-xml <file>] <zip>...")
+
+
+ALLOWED_OPTIONS = {"pins": ("--pins", "--install-xml"),
+                   "sign": ("--java", "--application", "--pins", "--install-xml"),
+                   "check": ("--pins", "--key-file", "--install-xml")}
 
 
 def pinned(text, name):
@@ -79,16 +97,37 @@ def options_of(arguments, allowed):
     return options, arguments
 
 
-def sign(subkey, zips):
+def gnupg_home():
+    """The GnuPG home gpg uses"""
+    return os.environ.get("GNUPGHOME") or os.path.join(os.path.expanduser("~"), ".gnupg")
+
+
+def signing_command(java, application, subkey, zips, crash_directory):
+    """The application's own command line, protected as the process it signs a file in itself"""
+    command = [java, *PROTECTIONS, "-XX:ErrorFile=" + os.path.join(crash_directory, "hs_err_pid%p.log"), "-cp",
+               application, MAIN_CLASS, "--cli", "sign-openpgp"]
+    for zipped in zips:
+        command += ["--in", zipped]
+    command += ["--gnupg-home", gnupg_home(), "--key", subkey]
+    return command if sys.stdin.isatty() else command + ["--passphrase-stdin"]
+
+
+def sign(java, application, subkey, zips):
+    if not java or not application:
+        sys.exit("plugin-zip-signatures: sign needs --java <java> and --application <the application's runnable jar>")
+    # a class path of several entries, as the unit suite gives it, may name directories that do not exist
+    if os.pathsep not in application and not os.path.isfile(application):
+        sys.exit(f"plugin-zip-signatures: no application at {application}: make all-dependencies-jar builds it")
     for zipped in zips:
         if not os.path.isfile(zipped):
             sys.exit(f"plugin-zip-signatures: no plugin zip at {zipped}")
-    for zipped in zips:
-        run = subprocess.run(["gpg", "--batch", "--yes", "--armor", "--detach-sign", "--local-user", subkey + "!",
-                              "--output", zipped + ".asc", zipped])
-        if run.returncode != 0:
-            sys.exit(f"plugin-zip-signatures: gpg could not sign {zipped} with the subkey {subkey}")
-        print(f"signed {zipped}")
+    environment = {name: value for name, value in os.environ.items() if name.upper() not in CODE_LOADING_VARIABLES}
+    with tempfile.TemporaryDirectory() as crash_directory:
+        run = subprocess.run(signing_command(java, application, subkey, zips, crash_directory), env=environment)
+    if run.returncode != 0:
+        sys.exit(f"plugin-zip-signatures: not every plugin zip was signed: the application ended with exit code "
+                 f"{run.returncode}, its reason is above")
+    print(f"{len(zips)} plugin zips signed with the plugin signing subkey {subkey}")
 
 
 def check(release, subkey, key_file, zips):
@@ -115,11 +154,10 @@ def check(release, subkey, key_file, zips):
 
 
 def main(arguments):
-    if not arguments or arguments[0] not in ("pins", "sign", "check"):
+    if not arguments or arguments[0] not in ALLOWED_OPTIONS:
         sys.exit(USAGE)
     command = arguments[0]
-    options, zips = options_of(arguments[1:], ("--pins", "--key-file", "--install-xml") if command == "check"
-                            else ("--pins", "--install-xml"))
+    options, zips = options_of(arguments[1:], ALLOWED_OPTIONS[command])
     release, subkey = pins_of(options.get("--pins", PINS))
     if command == "pins":
         if zips:
@@ -130,7 +168,7 @@ def main(arguments):
         sys.exit("plugin-zip-signatures: no plugin zip given, so there is nothing to " + command)
     every_zip_is_listed(options.get("--install-xml", INSTALL_XML), zips)
     if command == "sign":
-        sign(subkey, zips)
+        sign(options.get("--java"), options.get("--application"), subkey, zips)
     else:
         check(release, subkey, options.get("--key-file"), zips)
 
