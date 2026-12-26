@@ -62,6 +62,11 @@ whitespace around a pattern is not part of it.
   call that names no repository, and --file, which has no target. Where whether the target is private
   cannot be told (a remote that is no GitHub repository, a repository GitHub does not show, an HTTP
   error, no network) the finding says so too.
+- A file that stays private until its advisory is published, a regression test of a security fix for one,
+  carries a marker: a comment line whose first word is private, until and advisory joined by hyphens (after
+  //, #, *, /*, <!-- or --, in any case, a reason after it allowed). A marked line passes where an unpublished
+  advisory id passes, to a private repository only (the maintainer's decision of 2026-12-26); anywhere else
+  it is a finding. A sentence that names the marker, as this one does, is none.
 - A clean run says what it checked, so "none found" and "nothing checked" never read the same.
 - A finding is named by where it is and the line of the list that found it, or the reason an advisory
   id cannot pass, never by the pattern, the text it matched or the id: the message can end up in a
@@ -79,6 +84,11 @@ Three entry points:
                            the file of a value "$(cat <file>)") or a write tool of the GitHub MCP server would publish. Exit 2 blocks the
                            call, which is Claude Code's exit code for that; a write into a repository
                            the list itself names is not checked, since that is the private notes.
+                           A git push in the call (after cd, with -C, inside bash -c) is checked as
+                           --push checks it, in the repository it runs in, so that a repository
+                           without this pre-push hook is checked too: the commits its refs bring
+                           that no remote-tracking branch of the remote has, a push to a remote whose
+                           URL the list names left unchecked.
 """
 
 import json
@@ -128,6 +138,13 @@ GITHUB = "github.com"
 API_REPOSITORY = re.compile(r"^/?repos/([^/?#]+)/([^/?#]+)")
 NO_SINGLE_REPOSITORY = "the call names no single repository on github.com"
 
+# the marker of a file that stays private until its advisory is published: the first word of a comment line (after
+# //, #, *, /*, <!-- or --), in any case, a reason after it allowed. Joined from its words, so that this file holds no
+# line that carries it; a sentence that names it, as a document does, is no marker
+MARKER = "-".join(("private", "until", "advisory"))
+MARKER_LINE = re.compile(r"^\s*(?://+|#+|/?\*+|<!--|--)\s*" + re.escape(MARKER) + r"(?![\w-])", re.IGNORECASE)
+MARKED = "the marker of a file kept private until its advisory is published"
+
 HUNK = re.compile(r"^(@@+) (?:-\d+(?:,\d+)? )+\+(\d+)(?:,\d+)? @@")
 PUNCTUATION = set("();<>|&\n")
 SHELLS = {"bash", "sh", "zsh", "dash"}
@@ -139,6 +156,14 @@ GH_REPOSITORY_OPTIONS = {"--repo", "-R"}
 API_FIELD_OPTIONS = {"-f": False, "--raw-field": False, "-F": True, "--field": True}
 API_VALUE_OPTIONS = {"-X", "--method", "-H", "--header", "-q", "--jq", "-t", "--template", "--hostname",
                      "-p", "--preview", "--cache", "--input"}
+# a command that may hold a git push; only such a command is split into words for one
+GIT_PUSH = re.compile(r"\bgit\b.*\bpush\b", re.DOTALL)
+# git's own options before the command that take a value of their own (git(1)), -C handled apart
+GIT_VALUE_OPTIONS = {"-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--exec-path"}
+# the options of git push that take the next word as their value (git-push(1))
+PUSH_VALUE_OPTIONS = {"--repo", "--receive-pack", "--exec", "-o", "--push-option"}
+PUSH_DELETES = {"-d", "--delete"}
+PUSH_ALL_BRANCHES = {"--all", "--branches", "--mirror"}
 MCP_GITHUB = "mcp__github__"
 MCP_READ = re.compile(r"^mcp__github__(?:(?:get|list|search)_.*|.*_(?:read|get|list))$")
 
@@ -426,16 +451,18 @@ def endpoint_target(endpoint, hostname):
 
 
 class Checker:
-    """What one run checks every line against: the patterns of the list, and the state of every advisory
-    id, which a finding names by its reason only. An id that is not published passes where the target
-    is a private repository (the maintainer's decision of 2026-12-07); without a target, as for --file
-    and for a call that names no repository, it does not"""
+    """What one run checks every line against: the patterns of the list, the state of every advisory id,
+    which a finding names by its reason only, and the marker of a file kept private until its advisory is
+    published. An id that is not published and a marked line pass where the target is a private repository
+    (the maintainer's decisions of 2026-12-07 and 2026-12-26); without a target, as for --file and for a call
+    that names no repository, they do not"""
 
     def __init__(self, patterns, target=None):
         self.patterns = patterns
         self.advisories = Advisories()
         self.target = target
         self.let_through = set()
+        self.marked = 0
 
     def line(self, where, number, text):
         findings = [f"{where} line {number}: pattern on line {list_line} of the list"
@@ -449,15 +476,27 @@ class Checker:
                 reason = self.unpublished(advisory_id, reason)
             if reason:
                 findings.append(f"{where} line {number}: an advisory id, {reason}")
+        if MARKER_LINE.search(text):
+            reason = self.held_back(MARKED)
+            if reason:
+                findings.append(f"{where} line {number}: {reason}")
+            else:
+                self.marked += 1
         return findings
 
     def unpublished(self, advisory_id, reason):
         """Why an id that is not published cannot pass here, or None where the target is private"""
+        reason = self.held_back(reason)
+        if reason is None:
+            self.let_through.add(advisory_id)
+        return reason
+
+    def held_back(self, reason):
+        """Why what may go only to a private repository cannot go here, or None where the target is private"""
         if self.target is None:
             return reason
         private, unknown = self.target.private()
         if private:
-            self.let_through.add(advisory_id)
             return None
         if private is None:
             return f"{reason}; whether the target is private cannot be told: {unknown}"
@@ -472,14 +511,19 @@ class Checker:
         return findings, len(lines)
 
     def summary(self):
-        """What a clean run says about the advisory ids, after what it says about the patterns"""
+        """What a clean run says about the advisory ids and the marked lines, after what it says about the
+        patterns"""
         named = len(self.advisories)
         if named == 0:
-            return ", no advisory id named"
-        if not self.let_through:
-            return f", {counted(named, 'advisory id')} named and published"
-        return (f", {counted(named, 'advisory id')} named, {len(self.let_through)} not published and let through: "
-                f"the target is a private repository")
+            said = ", no advisory id named"
+        elif not self.let_through:
+            said = f", {counted(named, 'advisory id')} named and published"
+        else:
+            said = (f", {counted(named, 'advisory id')} named, {len(self.let_through)} not published and let "
+                    f"through: the target is a private repository")
+        if self.marked:
+            said += f", {counted(self.marked, 'marked line')} let through: the target is a private repository"
+        return said
 
 
 def reason(failure):
@@ -569,6 +613,39 @@ def push_target(arguments):
     return Target(repository_of(arguments[1]), "the remote is no GitHub repository")
 
 
+def pushed_commits(arguments, ref_lines):
+    """Every commit the push adds, in order, each once"""
+    remote_option = remote_branches(arguments[0] if arguments else None)
+    commits = []
+    for local, remote in pushed_refs(ref_lines):
+        for sha in commits_added(local, remote, remote_option):
+            if sha not in commits:
+                commits.append(sha)
+    return commits
+
+
+def checked_commits(checker, commits):
+    """(findings, added lines) of the added lines and the message of every commit"""
+    findings, lines = [], 0
+    for sha in commits:
+        for path, number, text in added_lines(sha):
+            lines += 1
+            findings.extend(checker.line(f"commit {sha[:12]} {path}", number, text))
+        found, _ = checker.text(f"commit {sha[:12]} message", git("show", "-s", "--format=%B", sha))
+        findings.extend(found)
+    return findings, lines
+
+
+NOTHING_PUSHED = "nothing to check, the push adds no commit the remote does not have"
+REWRITE = ("  None of these commits is pushed yet: rewrite them so that no commit carries what was found "
+           "(a new commit on top leaves it readable), then push again.")
+
+
+def push_summary(lines, commits, patterns, checker):
+    return (f"{counted(lines, 'added line')} and {counted(len(commits), 'commit message')} checked against "
+            f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}")
+
+
 def check_push(arguments, stdin, out, environ):
     # read to the end first, so the hook that writes the lines never writes into a closed pipe
     ref_lines = stdin.read().splitlines()
@@ -578,34 +655,21 @@ def check_push(arguments, stdin, out, environ):
             print(switched_off(source), file=out)
             return 0
         checker = Checker(patterns, push_target(arguments))
-        remote_option = remote_branches(arguments[0] if arguments else None)
-        commits = []
-        for local, remote in pushed_refs(ref_lines):
-            for sha in commits_added(local, remote, remote_option):
-                if sha not in commits:
-                    commits.append(sha)
-        findings, lines = [], 0
-        for sha in commits:
-            for path, number, text in added_lines(sha):
-                lines += 1
-                findings.extend(checker.line(f"commit {sha[:12]} {path}", number, text))
-            found, _ = checker.text(f"commit {sha[:12]} message", git("show", "-s", "--format=%B", sha))
-            findings.extend(found)
+        commits = pushed_commits(arguments, ref_lines)
+        findings, lines = checked_commits(checker, commits)
     except Refusal as failure:
         print(f"{NAME}: push refused, {failure}", file=out)
         return 1
     if not commits:
-        print(f"{NAME}: nothing to check, the push adds no commit the remote does not have", file=out)
+        print(f"{NAME}: {NOTHING_PUSHED}", file=out)
         return 0
     if findings:
         print(f"{NAME}: push refused, {counted(len(findings), 'finding')}:", file=out)
         for finding in findings:
             print(f"  {finding}", file=out)
-        print("  None of these commits is pushed yet: rewrite them so that no commit carries what was found "
-              "(a new commit on top leaves it readable), then push again.", file=out)
+        print(REWRITE, file=out)
         return 1
-    print(f"{NAME}: {counted(lines, 'added line')} and {counted(len(commits), 'commit message')} checked against "
-          f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
+    print(f"{NAME}: {push_summary(lines, commits, patterns, checker)}", file=out)
     return 0
 
 
@@ -669,15 +733,26 @@ def is_separator(word):
     return is_operator(word) and not set(word) & set("<>")
 
 
+class PushInvocation:
+    """One git push: the directory it runs in, its positional arguments (the repository, then the refspecs)
+    and its options"""
+
+    def __init__(self, cwd, positionals, options):
+        self.cwd = cwd
+        self.positionals = positionals
+        self.options = options
+
+
 def gh_invocations(command, cwd, depth=0):
-    """Every gh call in a shell command that publishes a text, a bash -c inside it included"""
-    if not re.search(r"\bgh\b", command):
+    """Every gh call in a shell command that publishes a text, and every git push, a bash -c inside it
+    included"""
+    if not re.search(r"\bgh\b", command) and not GIT_PUSH.search(command):
         return []
     try:
         words = words_of(command)
     except ValueError as failure:
-        raise Refusal(f"the command cannot be split into words ({failure}), so the gh call in it cannot be "
-                      f"checked; give gh its text in a file of its own")
+        raise Refusal(f"the command cannot be split into words ({failure}), so the gh call or git push in it "
+                      f"cannot be checked; give gh its text in a file of its own, and run git push on its own")
     invocations = []
     index = 0
     while index < len(words):
@@ -697,17 +772,61 @@ def gh_invocations(command, cwd, depth=0):
 
 
 def segment_invocations(segment, cwd, depth):
-    """The gh call of one simple command, also behind env, sudo, time and the like, or the gh calls of
+    """The gh call or git push of one simple command, also behind env, sudo, time and the like, or those of
     the script a shell runs with -c"""
     for position, word in enumerate(segment):
         if word == "gh" or word.endswith("/gh"):
             invocation = gh_invocation(segment[position + 1:], cwd)
+            return [invocation] if invocation else []
+        if word == "git" or word.endswith("/git"):
+            invocation = git_push_invocation(segment[position + 1:], cwd)
             return [invocation] if invocation else []
         if os.path.basename(word) in SHELLS and depth < 5:
             script = shell_script(segment[position + 1:])
             if script is not None:
                 return gh_invocations(script, cwd, depth + 1)
     return []
+
+
+def git_push_invocation(words, cwd):
+    """The git push of the words after git, None for any other git command"""
+    index = 0
+    while index < len(words) and words[index].startswith("-"):
+        if words[index] == "-C" and index + 1 < len(words):
+            cwd = resolved(cwd, words[index + 1])
+            index += 2
+        else:
+            index += 2 if words[index] in GIT_VALUE_OPTIONS else 1
+    if index >= len(words) or words[index] != "push":
+        return None
+    arguments = words[index + 1:]
+    positionals, options, repository = [], set(), None
+    position = 0
+    while position < len(arguments):
+        word = arguments[position]
+        if is_operator(word):
+            # a redirection and its target, as in 2>&1 or > log
+            position += 2
+            continue
+        if word.isdigit() and position + 1 < len(arguments) and is_operator(arguments[position + 1]):
+            # the file descriptor of a redirection
+            position += 1
+            continue
+        if word in PUSH_VALUE_OPTIONS:
+            if word == "--repo" and position + 1 < len(arguments):
+                repository = arguments[position + 1]
+            position += 2
+            continue
+        if word.startswith("--repo="):
+            repository = word.split("=", 1)[1]
+        elif word.startswith("-"):
+            options.add(word.split("=", 1)[0])
+        else:
+            positionals.append(word)
+        position += 1
+    if repository is not None and not positionals:
+        positionals = [repository]
+    return PushInvocation(cwd, positionals, options)
 
 
 def shell_script(arguments):
@@ -871,6 +990,85 @@ def check_texts(invocations, checker):
     return findings, texts, lines, skipped
 
 
+def config_value(key):
+    result = subprocess.run(["git", "config", "--get", key], capture_output=True, text=True, errors="replace")
+    value = result.stdout.strip()
+    return value if result.returncode == 0 and value else None
+
+
+def default_push_remote():
+    """The remote a git push without a repository goes to: the branch's pushRemote, remote.pushDefault, the
+    branch's remote, else origin (git-push(1), git-config(1))"""
+    branch = subprocess.run(["git", "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True,
+                            errors="replace").stdout.strip()
+    keys = [f"branch.{branch}.pushRemote", "remote.pushDefault", f"branch.{branch}.remote"] if branch \
+        else ["remote.pushDefault"]
+    for key in keys:
+        value = config_value(key)
+        if value:
+            return value
+    return "origin"
+
+
+def push_sources(refspecs, options):
+    """The local side of every ref the push writes: the source of each refspec, the branches or tags its
+    options name, and HEAD where it names neither; a deletion writes none"""
+    if options & PUSH_DELETES:
+        return []
+    sources = []
+    if options & PUSH_ALL_BRANCHES:
+        sources += git("for-each-ref", "--format=%(refname)", "refs/heads").split()
+    if options & {"--mirror", "--tags"}:
+        sources += git("for-each-ref", "--format=%(refname)", "refs/tags").split()
+    words = list(refspecs)
+    while words:
+        spec = words.pop(0)
+        if spec == "tag" and words:
+            sources.append(f"refs/tags/{words.pop(0)}")
+            continue
+        source = spec.lstrip("+").split(":", 1)[0]
+        if source:
+            sources.append(source)
+    if not refspecs and not options & (PUSH_ALL_BRANCHES | {"--tags"}):
+        sources.append("HEAD")
+    return sources
+
+
+def ref_line(source):
+    """The line git hands a pre-push hook for a ref the push writes, as for a ref the remote does not have"""
+    result = subprocess.run(["git", "rev-parse", "--verify", "-q", source], capture_output=True, text=True,
+                            errors="replace")
+    if result.returncode:
+        raise Refusal("the push names a ref git does not know, so what it adds cannot be told")
+    return f"{source} {result.stdout.strip()} refs/pushed {ZERO}"
+
+
+def checked_push(invocation, patterns):
+    """(findings, what a clean check says) of one git push, read in the repository it runs in"""
+    started_in = os.getcwd()
+    try:
+        try:
+            os.chdir(invocation.cwd)
+        except OSError:
+            raise Refusal("the push runs in a directory that cannot be entered, so what it adds cannot be told")
+        git("rev-parse", "--show-toplevel")
+        repository = invocation.positionals[0] if invocation.positionals else default_push_remote()
+        url = (git("remote", "get-url", "--push", repository).strip() if repository in git("remote").split()
+               else repository)
+        if any(pattern.search(url) for _, pattern in patterns):
+            return [], "not checked, the push goes to a repository the pattern list names"
+        arguments = [repository, url]
+        ref_lines = [ref_line(source) for source in push_sources(invocation.positionals[1:], invocation.options)]
+        checker = Checker(patterns, push_target(arguments))
+        commits = pushed_commits(arguments, ref_lines)
+        findings, lines = checked_commits(checker, commits)
+        if not commits:
+            return [], NOTHING_PUSHED
+        return findings, push_summary(lines, commits, patterns, checker)
+    finally:
+        os.chdir(started_in)
+
+
 def project_directory(environ):
     """The checkout the hook belongs to, whose git config may name the list; Claude Code sets it"""
     directory = environ.get("CLAUDE_PROJECT_DIR")
@@ -892,23 +1090,37 @@ def check_tool_call(stdin, out, err, environ):
             return 0
         if unreadable is not None:
             raise Refusal(f"the call cannot be read, so what it would publish cannot be checked: {unreadable}")
+        pushes = [invocation for invocation in invocations if isinstance(invocation, PushInvocation)]
+        calls = [invocation for invocation in invocations if not isinstance(invocation, PushInvocation)]
         checker = Checker(patterns)
-        findings, texts, lines, skipped = check_texts(invocations, checker)
+        findings, texts, lines, skipped = check_texts(calls, checker)
+        pushed_findings, pushes_said = [], []
+        for push in pushes:
+            found, said = checked_push(push, patterns)
+            pushed_findings.extend(found)
+            pushes_said.append(said)
     except Refusal as failure:
         print(f"{NAME}: call blocked, {failure}", file=err)
         return BLOCK
-    if findings:
-        print(f"{NAME}: call blocked, what it would publish names the private notes or an advisory that is not "
-              f"published ({counted(len(findings), 'finding')}):", file=err)
-        for finding in findings:
+    if findings or pushed_findings:
+        print(f"{NAME}: call blocked, what it would publish names the private notes, an advisory that is not "
+              f"published or a file kept private until its advisory is "
+              f"({counted(len(findings) + len(pushed_findings), 'finding')}):", file=err)
+        for finding in findings + pushed_findings:
             print(f"  {finding}", file=err)
-        print("  Write the text without it and call again.", file=err)
+        if findings:
+            print("  Write the text without it and call again.", file=err)
+        if pushed_findings:
+            print(REWRITE, file=err)
         return BLOCK
-    if texts == 0 and skipped:
-        print(f"{NAME}: not checked, the call writes into a repository the pattern list names", file=out)
-        return 0
-    print(f"{NAME}: {counted(texts, 'text')} of {counted(lines, 'line')} checked against "
-          f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
+    if calls:
+        if texts == 0 and skipped:
+            print(f"{NAME}: not checked, the call writes into a repository the pattern list names", file=out)
+        else:
+            print(f"{NAME}: {counted(texts, 'text')} of {counted(lines, 'line')} checked against "
+                  f"{counted(len(patterns), 'pattern')}, none found{checker.summary()}", file=out)
+    for said in pushes_said:
+        print(f"{NAME}: {said}", file=out)
     return 0
 
 

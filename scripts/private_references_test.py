@@ -129,6 +129,12 @@ VISIBILITY = {repository(PRIVATE_REPOSITORY): {"private": True, "visibility": "p
               repository(PUBLIC_REPOSITORY): {"private": False, "visibility": "public"}}
 LET_THROUGH = "1 advisory id named, 1 not published and let through: the target is a private repository"
 
+# the marker a file carries that stays private until its advisory is published, built at run time like ADVISORY, so
+# that this file carries no line that holds it: the check refuses a pushed comment line with it
+MARKER = "-".join(("private", "until", "advisory"))
+MARKED = "the marker of a file kept private until its advisory is published"
+MARKED_LET_THROUGH = "1 marked line let through: the target is a private repository"
+
 NOT_PUBLISHED = {
     "a draft": ({"found": DRAFT}, "a draft"),
     "in triage": ({"found": {repository_advisory("crypt-data"): {"state": "triage"}}}, "in triage"),
@@ -484,6 +490,42 @@ class PushTest(Sandbox):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(1, self.gh_calls().count(f"api {repository(PRIVATE_REPOSITORY)}"))
 
+    def test_a_comment_line_with_the_marker_passes_only_where_the_remote_is_a_private_repository(self):
+        head = self.repository.commit(
+            {"src/RegressionTest.java": f"package a;\n\n// {MARKER}\nclass RegressionTest {{}}\n"})
+        refused = f"commit {head[:12]} src/RegressionTest.java line 3: {MARKED}"
+        for case, url, code, expected in (
+                ("a private repository", f"git@github.com:{PRIVATE_REPOSITORY}.git", 0,
+                 f"4 added lines and 1 commit message checked against 3 patterns, none found, no advisory id named, "
+                 f"{MARKED_LET_THROUGH}"),
+                ("a public repository", f"git@github.com:{PUBLIC_REPOSITORY}.git", 1, refused),
+                ("a remote that is no GitHub repository", str(self.repository.remote), 1,
+                 f"{refused}; whether the target is private cannot be told: the remote is no GitHub repository")):
+            with self.subTest(case):
+                self.answer({"found": VISIBILITY})
+                result = self.push_to(url, push_line("main", head, self.base))
+                self.assertEqual(code, result.returncode, result.stderr)
+                self.assertIn(expected, result.stderr)
+
+    def test_the_marker_is_found_after_every_comment_sign_and_in_any_case(self):
+        self.answer({"found": VISIBILITY})
+        for number, (case, line) in enumerate((
+                ("//", f"// {MARKER}"), ("#", f"# {MARKER}"), ("a Javadoc line", f" * {MARKER}"),
+                ("/*", f"/* {MARKER} */"), ("<!--", f"<!-- {MARKER} -->"), ("--", f"-- {MARKER}"),
+                ("indented, in upper case, with a reason after it", f"\t// {MARKER.upper()}: until its fix is out"))):
+            with self.subTest(case):
+                head = self.repository.commit({f"marked-{number}.txt": f"{line}\n"})
+                result = self.push_to(f"git@github.com:{PUBLIC_REPOSITORY}.git", push_line("main", head, self.base))
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn(f"marked-{number}.txt line 1: {MARKED}", result.stderr)
+
+    def test_the_marker_named_inside_a_sentence_is_no_finding_and_asks_nothing_about_the_remote(self):
+        self.answer({"found": VISIBILITY})
+        head = self.repository.commit({"docs/development.md": f"A test kept private starts with `// {MARKER}`.\n"})
+        result = self.push_to(f"git@github.com:{PUBLIC_REPOSITORY}.git", push_line("main", head, self.base))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn(f"api {repository(PUBLIC_REPOSITORY)}", self.gh_calls())
+
 
 class FileTest(Sandbox):
     """--file: a text before it is sent, for example a body file before gh"""
@@ -493,6 +535,12 @@ class FileTest(Sandbox):
         result = self.check(["--file", str(body)])
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn(f"{body} line 3: pattern on line {REPOSITORY_LINE}", result.stderr)
+
+    def test_a_file_with_the_marker_is_a_finding_since_a_file_has_no_target(self):
+        body = self.write("RegressionTest.java", f"// {MARKER}\nclass RegressionTest {{}}\n")
+        result = self.check(["--file", str(body)])
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn(f"{body} line 1: {MARKED}", result.stderr)
 
     def test_a_clean_file_says_how_much_it_checked(self):
         body = self.write("body.md", "A title\n\nnothing private\n")
@@ -1144,6 +1192,109 @@ class ToolCallTest(Sandbox):
         self.assertEqual(2, self.check(["--tool-call"], "not json").returncode)
         self.assertEqual(2, self.check(["--tool-call"], "not json", self.environment).returncode)
         self.assertEqual(0, self.check(["--tool-call"], "not json", self.named("none")).returncode)
+
+
+class GitPushToolCallTest(Sandbox):
+    """--tool-call on a git push: what the push would add, checked as the pre-push hook checks it, in whichever
+    repository the push runs, since a repository without the pre-push hook gets no check of its own"""
+
+    def setUp(self):
+        super().setUp()
+        self.repository = Repository(self)
+        self.base = self.repository.commit({"README.md": "a project\n"})
+        self.repository.publish()
+        self.work = self.repository.work
+
+    def bash(self, command, cwd=None):
+        payload = {"session_id": "test", "cwd": str(cwd or self.directory), "hook_event_name": "PreToolUse",
+                   "tool_name": "Bash", "tool_input": {"command": command, "description": "a test"}}
+        return self.check(["--tool-call"], json.dumps(payload))
+
+    def assertBlocked(self, result, *expected):
+        self.assertEqual(2, result.returncode, f"exit 2 blocks the call in Claude Code\n{result.stderr}")
+        for text in expected:
+            self.assertIn(text, result.stderr)
+
+    def remote_url(self, url):
+        self.repository.git("remote", "set-url", "origin", url)
+
+    def test_a_push_whose_commit_names_the_private_notes_blocks_the_call_in_every_way_it_is_written(self):
+        head = self.repository.commit({"notes.md": "see private-scratchbook/x\n"})
+        found = f"commit {head[:12]} notes.md line 1: pattern on line {REPOSITORY_LINE} of the list"
+        for case, command, cwd in (
+                ("after cd", f"cd {self.work} && git push -q origin HEAD:main", None),
+                ("with -C and an option of git's own", f"git -C {self.work} -c push.default=simple push origin main",
+                 None),
+                ("in the directory of the call, without a refspec", "git push", self.work),
+                ("with -u and a new branch", "git push -u origin HEAD:refs/heads/feature/x", self.work),
+                ("inside bash -c, its output redirected", f"bash -c 'cd {self.work} && git push origin main 2>&1'",
+                 None),
+                ("behind an environment variable", f"cd {self.work} && GIT_TRACE=0 git push origin main", None),
+                ("with a forced refspec", "git push origin +HEAD:main", self.work)):
+            with self.subTest(case):
+                result = self.bash(command, cwd)
+                self.assertBlocked(result, found)
+                self.assertNotIn("private-scratchbook", result.stderr)
+
+    def test_a_push_of_a_tag_checks_the_commits_the_tag_brings(self):
+        head = self.repository.commit({"notes.md": "under /home/someone/dev\n"})
+        self.repository.git("tag", "RELEASE-1.0")
+        result = self.bash("git push origin 'RELEASE-1.0^{}:refs/heads/master'", self.work)
+        self.assertBlocked(result, f"commit {head[:12]} notes.md line 1: pattern on line {HOME_LINE}")
+        self.assertBlocked(self.bash("git push origin RELEASE-1.0", self.work))
+
+    def test_a_marked_line_passes_only_where_the_push_goes_to_a_private_repository(self):
+        head = self.repository.commit({"RegressionTest.java": f"// {MARKER}\nclass RegressionTest {{}}\n"})
+        self.answer({"found": VISIBILITY})
+        self.remote_url(f"git@github.com:{PUBLIC_REPOSITORY}.git")
+        self.assertBlocked(self.bash("git push origin HEAD:main", self.work),
+                           f"commit {head[:12]} RegressionTest.java line 1: {MARKED}")
+        self.remote_url(f"https://github.com/{PRIVATE_REPOSITORY}.git")
+        result = self.bash("git push origin HEAD:main", self.work)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(MARKED_LET_THROUGH, result.stdout)
+
+    def test_a_push_that_adds_nothing_the_remote_lacks_passes_and_says_so(self):
+        result = self.bash("git push origin main", self.work)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("nothing to check, the push adds no commit the remote does not have", result.stdout)
+
+    def test_a_clean_push_says_what_it_checked(self):
+        self.repository.commit({"a.md": "one\ntwo\n"})
+        result = self.bash("git push origin main", self.work)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("2 added lines and 1 commit message checked against 3 patterns, none found", result.stdout)
+
+    def test_a_deletion_has_nothing_to_check(self):
+        self.repository.commit({"notes.md": "private-scratchbook\n"})
+        for command in ("git push origin :refs/heads/feature/x", "git push --delete origin feature/x"):
+            with self.subTest(command=command):
+                result = self.bash(command, self.work)
+                self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_a_push_to_a_repository_the_list_names_is_not_checked(self):
+        self.repository.commit({"notes.md": "private-scratchbook\n"})
+        self.remote_url("git@github.com:someone/private-scratchbook.git")
+        result = self.bash("git push origin main", self.work)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("not checked, the push goes to a repository the pattern list names", result.stdout)
+
+    def test_a_ref_git_does_not_know_blocks_the_call(self):
+        self.assertBlocked(self.bash("git push origin no-such-branch", self.work), "a ref git does not know")
+
+    def test_a_push_outside_a_repository_blocks_the_call(self):
+        self.assertBlocked(self.bash("git push origin main", self.directory), "cannot be told")
+
+    def test_git_commands_that_push_nothing_are_not_checked(self):
+        self.repository.commit({"notes.md": "private-scratchbook\n"})
+        for command in ("git status", "git log -1 --format=%s", "git commit -m 'push it later'",
+                        "git config push.default simple", "git branch -a"):
+            with self.subTest(command=command):
+                self.assertEqual((0, "", ""), self.silent(self.bash(command, self.work)))
+
+    @staticmethod
+    def silent(result):
+        return result.returncode, result.stdout, result.stderr
 
 
 class ClaudeSettingsTest(Sandbox):
