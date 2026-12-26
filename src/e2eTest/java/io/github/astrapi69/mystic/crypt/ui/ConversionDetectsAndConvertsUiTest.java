@@ -41,6 +41,7 @@ import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.DialogFixture;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
@@ -59,18 +60,18 @@ class ConversionDetectsAndConvertsUiTest extends AbstractUiTest
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
-	@Test
-	void saysWhatTheFileHoldsAndConvertsItToPkcs8() throws Exception
+	@BeforeAll
+	static void registerBouncyCastle()
 	{
 		if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null)
 		{
 			Security.addProvider(new BouncyCastleProvider());
 		}
-		installPluginRequiringItBuilt(CONVERSION_ZIP);
+	}
 
-		File databaseFile = new File(tempHome, "conversion-detect.mcrdb");
-		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
-
+	@Test
+	void saysWhatTheFileHoldsAndConvertsItToPkcs8() throws Exception
+	{
 		// a key in the shape openssl writes: PKCS#1, under an algorithm specific header
 		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
 		File source = new File(tempHome, "openssl-key.pem");
@@ -79,9 +80,7 @@ class ConversionDetectsAndConvertsUiTest extends AbstractUiTest
 			"the fixture must really be PKCS#1, otherwise this test proves nothing");
 		File target = new File(tempHome, "java-key.pem");
 
-		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
-		application.showMainFrame();
-		DialogFixture wizard = application.openConversionWizard();
+		DialogFixture wizard = openTheWizard();
 
 		GuiActionRunner.execute(
 			() -> ((JTextField)named(wizard, "txtSourceFile")).setText(source.getAbsolutePath()));
@@ -106,6 +105,45 @@ class ConversionDetectsAndConvertsUiTest extends AbstractUiTest
 			"PKCS#8 is what Java reads, and it says so in its header");
 		assertEquals(keyPair.getPrivate(), AnyKeyFileReader.readPrivateKey(target),
 			"the converted file has to hold the same key");
+	}
+
+	@Test
+	void offersNoConversionForAnOpenPgpFile() throws Exception
+	{
+		File export = new File(tempHome, "public_key.asc");
+		Files.writeString(export.toPath(), """
+			-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+			mDMEZs9wLhYJKwYBBAHaRw8BAQdA0000000000000000000000000000000000000
+			=aB3d
+			-----END PGP PUBLIC KEY BLOCK-----
+			""");
+		DialogFixture wizard = openTheWizard();
+
+		GuiActionRunner.execute(
+			() -> ((JTextField)named(wizard, "txtSourceFile")).setText(export.getAbsolutePath()));
+		robot.waitForIdle();
+		click(wizard, "Next");
+
+		for (String operation : new String[] { "rdoPemToDer", "rdoDerToPem", "rdoToPkcs8",
+				"rdoToPkcs1" })
+		{
+			assertFalse(GuiActionRunner.execute(() -> named(wizard, operation).isEnabled()),
+				operation + " is offered for a file the tool does not convert");
+		}
+		click(wizard, "Cancel");
+	}
+
+	private DialogFixture openTheWizard() throws Exception
+	{
+		installPluginRequiringItBuilt(CONVERSION_ZIP);
+
+		File databaseFile = new File(tempHome, "conversion-detect.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		application.showMainFrame();
+		return application.openConversionWizard();
 	}
 
 	private java.awt.Component named(final DialogFixture wizard, final String name)
