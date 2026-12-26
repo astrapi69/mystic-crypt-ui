@@ -69,8 +69,9 @@ The wallet password is asked only for an action that needs the wallet's secret k
 words again, checking incoming payments, taking them over, sending, sweeping and mining. It opens
 the wallet in memory for that action, and nothing of it is kept. **Send LETH**, **Mine a Pun**,
 **Sweep One-Time Payments**, **Show a Balance** and **Run a Node** have no field for it: the click on
-the action asks for it in a dialog, for that action only, and overwrites it afterwards. A node that
-does not mine asks for nothing.
+the action asks for it in a dialog, for that action only, and overwrites it afterwards. Locking the
+workspace closes the dialog together with its window, and nothing is done with what was typed. A
+node that does not mine asks for nothing.
 
 ## The wallet window
 

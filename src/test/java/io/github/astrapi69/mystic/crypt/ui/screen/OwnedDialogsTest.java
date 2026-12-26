@@ -31,10 +31,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.awt.Window;
 import java.util.Arrays;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import javax.swing.JDesktopPane;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JInternalFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -52,15 +56,21 @@ import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 class OwnedDialogsTest
 {
 
+	private static final int TIMEOUT_SECONDS = 20;
+
 	private JFrame frame;
 
+	/** A window on the desktop of the frame, and what is in it */
+	private JInternalFrame toolWindow;
+
+	private JPanel asker;
+
+	/** The dialogs too: one that a test left open would hold the event dispatch thread */
 	@AfterEach
-	void disposeTheFrame() throws Exception
+	void disposeTheWindows() throws Exception
 	{
-		if (frame != null)
-		{
-			SwingUtilities.invokeAndWait(frame::dispose);
-		}
+		SwingUtilities
+			.invokeAndWait(() -> Arrays.stream(Window.getWindows()).forEach(Window::dispose));
 	}
 
 	@Test
@@ -105,6 +115,79 @@ class OwnedDialogsTest
 		boolean[] displayable = new boolean[1];
 		SwingUtilities.invokeAndWait(() -> displayable[0] = dialog.isDisplayable());
 		assertFalse(displayable[0], "the dialog is disposed once it is answered");
+	}
+
+	@Test
+	@DisplayName("a question over a window on the desktop gives the value chosen and is disposed then")
+	void theQuestion_givesTheValueChosen() throws Exception
+	{
+		openAToolWindow();
+		JOptionPane pane = questionPane();
+		FutureTask<Object> asking = asking(pane);
+		JDialog dialog = awaitDialog("question");
+
+		assertSame(frame, dialog.getOwner(), "the dialog belongs to the caller's window");
+		SwingUtilities.invokeAndWait(() -> pane.setValue("open"));
+
+		assertEquals("open", asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+		assertFalse(dialog.isDisplayable(), "the dialog is disposed once it is answered");
+	}
+
+	@Test
+	@DisplayName("a question closes with the window that asks and gives nothing")
+	void theQuestion_closesWithItsWindow() throws Exception
+	{
+		openAToolWindow();
+		FutureTask<Object> asking = asking(questionPane());
+		JDialog dialog = awaitDialog("question");
+
+		SwingUtilities.invokeAndWait(toolWindow::dispose);
+
+		SwingUtilities.invokeAndWait(
+			() -> assertFalse(dialog.isShowing(), "the dialog is still open without its window"));
+		assertNull(asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	@Test
+	@DisplayName("a window that is closed asks nothing")
+	void theQuestion_isNotAskedByAClosedWindow() throws Exception
+	{
+		openAToolWindow();
+		SwingUtilities.invokeAndWait(toolWindow::dispose);
+
+		assertNull(asking(questionPane()).get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+	}
+
+	/** A window on a desktop, as a plugin's, which locking the workspace closes */
+	private void openAToolWindow() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() -> {
+			asker = new JPanel();
+			toolWindow = new JInternalFrame("tool", true, true);
+			toolWindow.add(asker);
+			toolWindow.setSize(200, 150);
+			JDesktopPane desktop = new JDesktopPane();
+			desktop.add(toolWindow);
+			toolWindow.setVisible(true);
+			frame = new JFrame("caller");
+			frame.setContentPane(desktop);
+			frame.setBounds(100, 100, 400, 300);
+			frame.setVisible(true);
+		});
+	}
+
+	private static JOptionPane questionPane()
+	{
+		return new JOptionPane("which?", JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION,
+			null, new Object[] { "open", "cancel" }, "open");
+	}
+
+	private FutureTask<Object> asking(final JOptionPane pane)
+	{
+		FutureTask<Object> asking = new FutureTask<>(
+			() -> OwnedDialogs.answer(asker, pane, "question", pane));
+		SwingUtilities.invokeLater(asking);
+		return asking;
 	}
 
 	private static JDialog awaitDialog(final String title) throws Exception

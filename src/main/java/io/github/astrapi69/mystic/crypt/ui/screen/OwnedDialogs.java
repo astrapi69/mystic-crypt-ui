@@ -26,14 +26,17 @@ package io.github.astrapi69.mystic.crypt.ui.screen;
 
 import java.awt.Component;
 import java.awt.Window;
+import java.awt.event.HierarchyListener;
 
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.swing.dialog.DialogExtensions;
 import io.github.astrapi69.swing.dialog.JOptionPaneExtensions;
+import io.github.astrapi69.swing.listener.RequestFocusListener;
 
 /**
  * Opens a dialog that belongs to the window of the component that asks for it, centred over that
@@ -102,6 +105,45 @@ public final class OwnedDialogs
 	{
 		return JOptionPaneExtensions.getSelectedOption(panel, messageType, optionType,
 			ownerOf(caller), title, focusedComponent);
+	}
+
+	/**
+	 * Shows the option pane in a modal dialog over the component that asks, and closes it when that
+	 * component is taken off the screen for good. Locking the workspace does that: it closes the
+	 * windows on the desktop whether or not one of them is asking something, and an answer given
+	 * afterwards would act for a window that is gone (#1447)
+	 *
+	 * @param caller
+	 *            the component that asks
+	 * @param pane
+	 *            what the dialog shows
+	 * @param title
+	 *            the title of the dialog
+	 * @param focusedComponent
+	 *            the component of the pane that gets the focus
+	 * @return the value the user chose, or {@code null} if the dialog was closed, if the component
+	 *         went away meanwhile, or if it was gone before, in which case nothing is shown
+	 */
+	public static Object answer(final JComponent caller, final JOptionPane pane, final String title,
+		final JComponent focusedComponent)
+	{
+		if (!caller.isDisplayable())
+		{
+			return null;
+		}
+		JDialog dialog = pane.createDialog(caller, title);
+		dialog.addWindowFocusListener(new RequestFocusListener(focusedComponent));
+		HierarchyListener closing = event -> {
+			if (!caller.isDisplayable())
+			{
+				dialog.setVisible(false);
+			}
+		};
+		caller.addHierarchyListener(closing);
+		dialog.setVisible(true);
+		caller.removeHierarchyListener(closing);
+		dialog.dispose();
+		return caller.isDisplayable() ? pane.getValue() : null;
 	}
 
 	/**

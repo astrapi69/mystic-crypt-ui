@@ -49,9 +49,6 @@ dependencies {
     // JComponentFactory, FrameMode and JInternalFrameExtensions open the tool window; the host
     // carries them at runtime, like every other plugin here
     compileOnly libs.swing.base.components
-    // RequestFocusListener puts the cursor into the passphrase field (#1447); the host carries it at
-    // runtime
-    compileOnly libs.menu.action
     // the model backed components the panel binds to its model; the host carries both at runtime
     compileOnly libs.swing.model.components
     compileOnly libs.model.data
