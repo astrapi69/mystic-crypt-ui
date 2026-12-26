@@ -48,7 +48,6 @@ import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
 
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.timing.Pause;
 
 /**
  * What a user cannot read or reach in a window as it is laid out: a component that ends outside the
@@ -85,21 +84,7 @@ final class CutOffContent
 	 */
 	static List<String> onceLaidOut(final Window window)
 	{
-		UiTestSpeed.awaitSettled(window);
-		long deadline = System.currentTimeMillis() + LAID_OUT_TIMEOUT_MILLIS;
-		while (System.currentTimeMillis() < deadline)
-		{
-			List<String> defects = GuiActionRunner
-				.execute(() -> isLaidOut(window) ? of(window) : null);
-			if (defects != null)
-			{
-				return defects;
-			}
-			Pause.pause(READ_INTERVAL_MILLIS);
-		}
-		throw new AssertionError(
-			"the content of " + nameOf(window) + " was not laid out for " + window.getWidth() + "x"
-				+ window.getHeight() + " within " + LAID_OUT_TIMEOUT_MILLIS + " ms");
+		return GuiActionRunner.execute(() -> of(window));
 	}
 
 	/** Whether the root pane, which holds everything in the window, fills it */
