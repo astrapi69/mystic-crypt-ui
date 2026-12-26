@@ -37,7 +37,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.IntPredicate;
 
 import javax.swing.JMenuItem;
-import javax.swing.MenuSelectionManager;
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.core.matcher.JButtonMatcher;
@@ -161,8 +160,9 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		clickWindowItem(frame, "Maximize");
 		awaitState("maximized", state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
 		Rectangle maximized = UiTestSpeed.awaitSettled(mainWindow)[0];
-		boolean maximizeOffered = windowMenuOffers(frame, MenuId.VIEW_WINDOW_MAXIMIZE);
-		clickWindowItem(frame, "Restore");
+		frame.menuItemWithPath("View", "Window").click();
+		boolean maximizeOffered = isEnabled(MenuId.VIEW_WINDOW_MAXIMIZE);
+		robot.click(itemInTheOpenMenu(MenuId.VIEW_WINDOW_RESTORE));
 		awaitState("restored", state -> state == Frame.NORMAL);
 		Rectangle restored = UiTestSpeed.awaitSettled(mainWindow)[0];
 		clickWindowItem(frame, "Minimize");
@@ -207,15 +207,15 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		frame.menuItemWithPath("View", "Window", itemText).click();
 	}
 
-	/** Opens View > Window, reads whether the item can be chosen, and closes the menu again */
-	private boolean windowMenuOffers(final FrameFixture frame, final MenuId item)
+	private boolean isEnabled(final MenuId item)
 	{
-		frame.menuItemWithPath("View", "Window").click();
-		boolean offered = GuiActionRunner.execute(() -> robot.finder()
-			.findByName(item.propertiesKey(), JMenuItem.class, true).isEnabled());
-		GuiActionRunner.execute(() -> MenuSelectionManager.defaultManager().clearSelectedPath());
-		robot.waitForIdle();
-		return offered;
+		JMenuItem menuItem = itemInTheOpenMenu(item);
+		return GuiActionRunner.execute(menuItem::isEnabled);
+	}
+
+	private JMenuItem itemInTheOpenMenu(final MenuId item)
+	{
+		return robot.finder().findByName(item.propertiesKey(), JMenuItem.class, true);
 	}
 
 	private File newDatabase(final String name) throws Exception
