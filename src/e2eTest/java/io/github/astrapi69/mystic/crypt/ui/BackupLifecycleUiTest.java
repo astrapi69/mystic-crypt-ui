@@ -31,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -146,8 +145,8 @@ class BackupLifecycleUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * Writes the database and a copy of it as its {@code .bak}, with no sign-in. Writing the
-	 * database already leaves a {@code .bak} of the empty file it replaced, which the copy replaces
+	 * Writes the database and a copy of it as its {@code .bak}, with no sign-in. Writing a new
+	 * database leaves no {@code .bak}, so the copy is the only one there is
 	 */
 	private Vault vaultWithBackup(final WayIn wayIn) throws Exception
 	{
@@ -159,7 +158,7 @@ class BackupLifecycleUiTest extends AbstractUiTest
 		String entryTitle = "entry-" + UUID.randomUUID();
 		writeDatabase(wayIn, database, keyFile, entryTitle);
 		File backup = new File(directory, database.getName() + ".bak");
-		Files.copy(database.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		Files.copy(database.toPath(), backup.toPath());
 		assertTrue(backup.exists(), "the precondition: a .bak next to the database");
 		return new Vault(database, backup, keyFile, entryTitle);
 	}
