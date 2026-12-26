@@ -47,7 +47,6 @@ import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.junit.jupiter.api.DisplayName;
@@ -257,8 +256,7 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 			fileChooser.setSelectedFile(zipFile);
 			fileChooser.approveSelection();
 		});
-		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture question = awaitOptionPane();
 		String[] titleAndMessage = GuiActionRunner.execute(() -> new String[] {
 				((JDialog)SwingUtilities.getWindowAncestor(question.target())).getTitle(),
 				String.valueOf(question.target().getMessage()) });
@@ -266,8 +264,7 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 		robot.waitForIdle();
 		if ("Yes".equals(button))
 		{
-			JOptionPaneFinder.findOptionPane().withTimeout(15, TimeUnit.SECONDS).using(robot)
-				.okButton().click();
+			awaitOptionPane().okButton().click();
 			robot.waitForIdle();
 		}
 		GuiActionRunner.execute(() -> settings.button("btnCloseSettings").target().doClick());
@@ -350,8 +347,7 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 			fileChooser.setSelectedFile(zipFile);
 			fileChooser.approveSelection();
 		});
-		JOptionPaneFixture answer = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture answer = awaitOptionPane();
 		String[] titleAndMessage = GuiActionRunner.execute(() -> new String[] {
 				((JDialog)SwingUtilities.getWindowAncestor(answer.target())).getTitle(),
 				String.valueOf(answer.target().getMessage()) });

@@ -45,7 +45,6 @@ import javax.swing.SwingUtilities;
 import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.junit.jupiter.api.DisplayName;
@@ -235,8 +234,7 @@ class KeygenSavesRealArtifactsUiTest extends AbstractUiTest
 
 		SwingUtilities.invokeLater(
 			() -> frame.button(JButtonMatcher.withText("Save certificate...")).target().doClick());
-		JOptionPaneFixture certificateDialog = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture certificateDialog = awaitOptionPane();
 		SwingUtilities
 			.invokeLater(() -> certificateDialog.target().setValue(JOptionPane.OK_OPTION));
 		JFileChooser fileChooser = JFileChooserFinder.findFileChooser()
@@ -316,8 +314,7 @@ class KeygenSavesRealArtifactsUiTest extends AbstractUiTest
 
 		SwingUtilities.invokeLater(() -> frame
 			.button(JButtonMatcher.withText("Save private key with password")).target().doClick());
-		JOptionPaneFixture passwordDialog = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture passwordDialog = awaitOptionPane();
 		GuiActionRunner.execute(() -> {
 			passwordDialog.robot().finder()
 				.find(passwordDialog.target(),
@@ -352,8 +349,7 @@ class KeygenSavesRealArtifactsUiTest extends AbstractUiTest
 
 		SwingUtilities.invokeLater(
 			() -> frame.button(JButtonMatcher.withText("Save certificate...")).target().doClick());
-		JOptionPaneFixture certificateDialog = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture certificateDialog = awaitOptionPane();
 		// nothing is typed on purpose: this is the way the window is used, and pressing OK on the
 		// form as it comes up used to end in a null pointer instead of a certificate
 		SwingUtilities

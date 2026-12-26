@@ -28,12 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.junit.jupiter.api.DisplayName;
@@ -72,8 +70,7 @@ class ObfuscationEmptyRuleTableSaysSoUiTest extends AbstractUiTest
 		javax.swing.JButton encrypt = frame.button("btnEncrypt").target();
 		SwingUtilities.invokeLater(encrypt::doClick);
 
-		JOptionPaneFixture warning = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture warning = awaitOptionPane();
 		String message = GuiActionRunner
 			.execute(() -> String.valueOf(warning.target().getMessage()));
 		assertTrue(message.contains("rule"), "the warning names the rule table: " + message);
