@@ -24,21 +24,19 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.awt.event.HierarchyListener;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Optional;
 
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
-import io.github.astrapi69.swing.listener.RequestFocusListener;
 
 /**
  * Asks the questions of a signing with dialogs of the application. Locking the workspace closes the
@@ -70,10 +68,6 @@ final class SigningDialogs implements SigningQuestions
 	@Override
 	public Optional<char[]> passphrase(final JComponent parent, final SigningRequest request)
 	{
-		if (!parent.isDisplayable())
-		{
-			return Optional.empty();
-		}
 		String sign = ReleaseKeyMessages.getString("releasekey.sign.passphrase.sign", "Sign");
 		String cancel = ReleaseKeyMessages.getString("releasekey.sign.passphrase.cancel", "Cancel");
 		JPasswordField field = new JPasswordField(24);
@@ -91,22 +85,12 @@ final class SigningDialogs implements SigningQuestions
 						"It is used for this one signature and not kept.") },
 			JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION, null,
 			new Object[] { sign, cancel }, sign);
-		JDialog dialog = pane.createDialog(parent,
-			ReleaseKeyMessages.getString("releasekey.sign.passphrase.title", "Key passphrase"));
-		dialog.addWindowFocusListener(new RequestFocusListener(field));
-		HierarchyListener closing = event -> {
-			if (!parent.isDisplayable())
-			{
-				pane.setValue(cancel);
-			}
-		};
-		parent.addHierarchyListener(closing);
-		dialog.setVisible(true);
-		parent.removeHierarchyListener(closing);
-		dialog.dispose();
+		Object answer = OwnedDialogs.answer(parent, pane,
+			ReleaseKeyMessages.getString("releasekey.sign.passphrase.title", "Key passphrase"),
+			field);
 		char[] typed = field.getPassword();
 		field.setText("");
-		if (sign.equals(pane.getValue()) && parent.isDisplayable())
+		if (sign.equals(answer))
 		{
 			return Optional.of(typed);
 		}
