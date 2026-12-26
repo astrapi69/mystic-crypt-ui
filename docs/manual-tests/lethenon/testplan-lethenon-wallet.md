@@ -34,12 +34,12 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       gives nothing (#804). Something copied afterwards stays. - automated by
       `WordGridClipboardTest#aPhrasePastedFromTheClipboard_isGoneFromIt`,
       `WordGridClipboardTest#aWordPastedFromTheClipboard_isGoneFromIt` (plugin),
-      `LethenonWalletUiTest#aPhrasePastedWithNumbers_restoresTheWallet` (the clipboard reads
-      empty after the paste, through the running app),
+      `LethenonWalletUiTest#aPhrasePastedWithNumbers_restoresTheWallet` (through the running
+      app: another program, a process of its own on the same display, gets the words from the
+      clipboard before the paste and nothing after it),
       `WordGridClipboardTest#aPasteNotFromTheClipboard_leavesTheClipboardAlone` and
       `ClipboardClearWatchdogTest#clearNowIfStillHolding_leavesTheClipboard_whenItHoldsSomethingElse`
-      (something else on the clipboard stays); the paste into another program manual only
-      (no test reads the clipboard as a second program)
+      (something else on the clipboard stays)
 - [ ] TC-0083 Backup check with one wrong word: "One is wrong or two are swapped", the date
       of the last successful check stays (#804). - automated by
       `LethenonBackupPanelBindingTest#aCheckThatDoesNotMatch_saysWhatToLookFor` (the cases "en" and "de":
