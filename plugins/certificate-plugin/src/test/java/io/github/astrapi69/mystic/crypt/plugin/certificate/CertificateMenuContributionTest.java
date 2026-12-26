@@ -35,7 +35,10 @@ import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.Security;
 import java.security.cert.X509Certificate;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.Date;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -106,6 +109,24 @@ class CertificateMenuContributionTest
 		assertTrue(summary.toUpperCase(java.util.Locale.ROOT).contains("SHA256WITHRSA"),
 			"the signature algorithm must be named: " + summary);
 		assertTrue(summary.contains("RSA"), "the public key algorithm must be named: " + summary);
+	}
+
+	@Test
+	@DisplayName("the summary writes the validity in numbers, not with English names of a day and a month")
+	void theSummaryWritesTheValidityInNumbers() throws Exception
+	{
+		X509Certificate certificate = CertificateInfoModelToX509
+			.toX509Certificate(modelWithSubjectCommonName("test subject"));
+
+		String summary = CertificateMenuContribution.certificateSummary(certificate);
+
+		assertTrue(summary.contains(": " + dayOf(certificate.getNotBefore()) + " "), summary);
+		assertTrue(summary.contains(": " + dayOf(certificate.getNotAfter()) + " "), summary);
+	}
+
+	private static LocalDate dayOf(final Date pointInTime)
+	{
+		return LocalDate.ofInstant(pointInTime.toInstant(), ZoneId.systemDefault());
 	}
 
 	@ParameterizedTest

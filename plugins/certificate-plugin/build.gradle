@@ -46,6 +46,9 @@ dependencies {
     compileOnly libs.crypt.api
     compileOnly libs.crypt.data
     compileOnly libs.model.data
+    // ResourceBundleExtensions.getStringQuietly - the texts come from certificate/messages.properties and
+    // fall back to a literal default rather than throwing when a key is missing (.claude/rules/i18n.md)
+    compileOnly libs.resourcebundle.core
     compileOnly libs.swing.base.components
     compileOnly libs.swing.wizard
     compileOnly libs.state.pattern
