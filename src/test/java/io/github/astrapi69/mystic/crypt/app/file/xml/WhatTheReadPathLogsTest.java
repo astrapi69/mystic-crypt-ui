@@ -73,6 +73,7 @@ import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.algorithm.MysticSymmetricAlgorithm;
 import io.github.astrapi69.mystic.crypt.app.file.xml.UnauthenticatedVaults.Decryption;
+import io.github.astrapi69.mystic.crypt.key.PrivateKeyDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PublicKeyEncryptor;
 import io.github.astrapi69.mystic.crypt.key.PublicKeyGenericEncryptor;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
@@ -246,10 +247,21 @@ class WhatTheReadPathLogsTest
 			withThePassword ? passwordOfTheVault : null);
 
 		assertTrue(refused.getMessage().endsWith("<p>" + NOT_A_DATABASE), refused::getMessage);
-		String streamCorrupted = StreamCorruptedException.class.getName();
-		assertEquals(
-			List.of(READER + " SEVERE " + streamCorrupted + " " + List.of(streamCorrupted)),
+		String refusal = theLibrarysRefusalOf(Files.readAllBytes(vault.toPath())).getName();
+		assertEquals(List.of(READER + " SEVERE " + refusal + " " + List.of(refusal)),
 			recordedByTheFamily());
+	}
+
+	/**
+	 * The type of the exception the library refuses bytes with that are no layer of a key file. It
+	 * is the library's to choose: up to 13.17 the stream's own, from 14.0 on an
+	 * {@link IllegalArgumentException}, and the reader records whichever it is
+	 */
+	private static Class<? extends Exception> theLibrarysRefusalOf(final byte[] noKeyFileLayer)
+		throws Exception
+	{
+		PrivateKeyDecryptor decryptor = new PrivateKeyDecryptor(newKey().getPrivate());
+		return assertThrows(Exception.class, () -> decryptor.decrypt(noKeyFileLayer)).getClass();
 	}
 
 	@Test
@@ -262,7 +274,8 @@ class WhatTheReadPathLogsTest
 		new SecureRandom().nextBytes(content);
 		content[0] = 0x5A;
 		File vault = new File(directory, "key-only-of-eight.mcrdb");
-		Files.write(vault.toPath(), keyLayerBytesFor(key.getPublic(), AesAlgorithm.AES, content));
+		Files.write(vault.toPath(),
+			UnauthenticatedVaults.keyFileLayerAsEightWroteIt(key.getPublic(), content));
 
 		RuntimeException refused = open(vault, keyFile, null);
 
@@ -466,13 +479,6 @@ class WhatTheReadPathLogsTest
 		final Algorithm symmetricAlgorithm) throws Exception
 	{
 		return new PublicKeyGenericEncryptor<>(keyLayerEncryptorFor(publicKey, symmetricAlgorithm));
-	}
-
-	/** The key layer around the given bytes as they are, not serialized first */
-	private static byte[] keyLayerBytesFor(final PublicKey publicKey,
-		final Algorithm symmetricAlgorithm, final byte[] content) throws Exception
-	{
-		return keyLayerEncryptorFor(publicKey, symmetricAlgorithm).encrypt(content);
 	}
 
 	private static PublicKeyEncryptor keyLayerEncryptorFor(final PublicKey publicKey,
