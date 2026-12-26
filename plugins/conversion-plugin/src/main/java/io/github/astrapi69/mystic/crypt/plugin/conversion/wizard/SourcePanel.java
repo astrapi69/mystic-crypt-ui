@@ -79,19 +79,22 @@ public class SourcePanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Source");
+		lblHeader = new JLabel(
+			ConversionMessages.getString("conversion.label.source.header", "Source"));
 		lblIntro = ToolForm.intro(ConversionMessages.getString("conversion.source.intro",
 			"Pick the key or certificate file you want to convert. The wizard reads it, says what "
 				+ "it found, and offers only the conversions that make sense for that file."));
 		lblIntro.setName("lblIntro");
-		lblSourceFile = new JLabel("File:");
+		lblSourceFile = new JLabel(
+			ConversionMessages.getString("conversion.label.source.file", "File:"));
 		txtSourceFile = new JMTextField(38);
 		txtSourceFile.setName("txtSourceFile");
 		btnBrowseSource = new JButton("...");
 		btnBrowseSource.setName("btnBrowseSource");
 		btnBrowseSource.addActionListener(event -> onBrowseSource());
 
-		lblWhatItHoldsCaption = new JLabel("It holds:");
+		lblWhatItHoldsCaption = new JLabel(
+			ConversionMessages.getString("conversion.label.what.it.holds", "It holds:"));
 		// a text field that looks like a label: the answer here is the one line worth pasting into
 		// a bug report, and a JLabel cannot be selected, so it could be read and not copied (#321)
 		lblWhatItHolds = new JTextField(ConversionWizardModel.NOTHING_TO_SAY);
@@ -190,7 +193,8 @@ public class SourcePanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		}
 		catch (Exception exception)
 		{
-			showWhatItHolds(domainModel, "not read: " + message(exception), null, true);
+			showWhatItHolds(domainModel, ConversionMessages.format("conversion.source.not.read",
+				"not read: {0}", message(exception)), null, true);
 		}
 	}
 
@@ -231,7 +235,8 @@ public class SourcePanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		{
 			fileChooser.setSelectedFile(new File(currentPath));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, ConversionMessages.getString("conversion.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			txtSourceFile.setText(fileChooser.getSelectedFile().getAbsolutePath());
 		}
