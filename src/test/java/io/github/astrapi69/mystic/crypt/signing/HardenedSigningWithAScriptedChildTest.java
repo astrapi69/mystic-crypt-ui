@@ -27,16 +27,21 @@ package io.github.astrapi69.mystic.crypt.signing;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -221,5 +226,96 @@ class HardenedSigningWithAScriptedChildTest
 
 		assertEquals(Outcome.REFUSED, answer.outcome(), answer.toString());
 		assertEquals("the key has expired", answer.detail());
+	}
+
+	/** A byte that no UTF-8 text holds, as a library that writes in another encoding leaves it */
+	private static byte[] withAByteThatIsNoUtf8(final String text)
+	{
+		byte[] bytes = (text + "?").getBytes(StandardCharsets.US_ASCII);
+		bytes[bytes.length - 1] = (byte)0xE9;
+		return bytes;
+	}
+
+	@Test
+	void aWrittenSignatureIsReportedWhateverTheChildWroteToItsErrorOutput() throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+
+		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
+			(request, madeForTheChild) -> {
+				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+					withAByteThatIsNoUtf8("a warning of the JVM"));
+				return child;
+			});
+
+		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals("signed: notes.txt", answer.detail());
+	}
+
+	@Test
+	void aReasonThatIsNotUtf8IsShownWithWhatCanBeRead() throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 1);
+
+		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
+			(request, madeForTheChild) -> {
+				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+					withAByteThatIsNoUtf8("the key has expired"));
+				return child;
+			});
+
+		assertEquals(Outcome.REFUSED, answer.outcome(), answer.toString());
+		assertTrue(answer.detail().startsWith("the key has expired"), answer.toString());
+	}
+
+	/** The work directory is gone already, which is one way in which deleting it fails */
+	@Test
+	void aWrittenSignatureIsReportedWhenTheWorkDirectoryCannotBeDeleted() throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+
+		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
+			(request, madeForTheChild) -> {
+				Files.delete(madeForTheChild);
+				return child;
+			});
+
+		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+	}
+
+	@Test
+	void aLargeFileIsGivenMoreTimeThanASmallOne() throws IOException
+	{
+		ScriptedChild withASmallFile = ScriptedChild.that(ScriptedChild.PROTECTED, "signed", 0);
+		ScriptedChild withALargeFile = ScriptedChild.that(ScriptedChild.PROTECTED, "signed", 0);
+
+		sign(TestPasswords.throwawayChars(), withASmallFile);
+		try (RandomAccessFile large = new RandomAccessFile(request().file().toFile(), "rw"))
+		{
+			large.setLength(100L * 1024 * 1024);
+		}
+		sign(TestPasswords.throwawayChars(), withALargeFile);
+
+		assertEquals(Duration.ofMinutes(2), withASmallFile.waitedFor());
+		assertEquals(Duration.ofSeconds(140), withALargeFile.waitedFor(),
+			"one second more for every 5 MiB");
+	}
+
+	@Test
+	void anInterruptWhileTheChildIsSilentEndsTheChildAndTheSigning() throws InterruptedException
+	{
+		ScriptedChild child = ScriptedChild.thatHangsBeforeItsReport();
+		AtomicReference<IOException> thrown = new AtomicReference<>();
+		Thread signing = Thread.ofPlatform().daemon().start(() -> thrown.set(
+			assertThrows(IOException.class, () -> sign(TestPasswords.throwawayChars(), child))));
+
+		child.awaitTheFirstRead();
+		signing.interrupt();
+		signing.join(Duration.ofSeconds(20));
+		boolean signingEnded = !signing.isAlive();
+		child.destroy();
+
+		assertTrue(signingEnded, "the signing still waits for the child it should have ended");
+		assertInstanceOf(InterruptedIOException.class, thrown.get());
 	}
 }
