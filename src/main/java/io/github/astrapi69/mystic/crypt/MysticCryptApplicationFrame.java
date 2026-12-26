@@ -966,8 +966,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 */
 	private void connectVaultPlugins()
 	{
-		pluginVaultConnections = new PluginVaultConnections(new ModelVaultState(
-			this::getModelObject, MysticCryptApplicationFrame::announceVaultChanged));
+		pluginVaultConnections = new PluginVaultConnections(
+			new ModelVaultState(this::getModelObject, this::announceVaultChanged));
 		for (PluginWrapper plugin : pluginManager.getStartedPlugins())
 		{
 			for (VaultAccessContribution contribution : pluginManager
@@ -983,9 +983,29 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		}
 	}
 
-	private static void announceVaultChanged()
+	/**
+	 * What the host does after a plugin wrote into the vault, as after an edit of its own: the
+	 * vault can be saved, and the entries table shows what the vault now holds
+	 */
+	private void announceVaultChanged()
 	{
 		ApplicationEventBus.getSaveState().fireEvent(new EventObject<>(RenderMode.EDITABLE));
+		// a plugin may write from a worker of its own, and the table belongs to the event thread
+		if (SwingUtilities.isEventDispatchThread())
+		{
+			showWhatThePluginWrote();
+			return;
+		}
+		SwingUtilities.invokeLater(this::showWhatThePluginWrote);
+	}
+
+	private void showWhatThePluginWrote()
+	{
+		// the vault can be closed between the write of a worker and this
+		if (getApplicationPanel() != null)
+		{
+			getApplicationPanel().getSecretKeyTreeWithContentPanel().showEntriesOfTheSelectedNode();
+		}
 	}
 
 	/**

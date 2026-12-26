@@ -42,8 +42,6 @@ import java.security.KeyPairGenerator;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -63,12 +61,11 @@ import org.pf4j.DefaultPluginManager;
 import org.pf4j.Plugin;
 import org.pf4j.PluginManager;
 
-import io.github.astrapi69.mystic.crypt.ForkedJvm;
-import io.github.astrapi69.mystic.crypt.StartMysticCryptApplication;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+import io.github.astrapi69.mystic.crypt.ui.cli.CommandLineProcess.Run;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.ArgSpec;
 import picocli.CommandLine.Model.OptionSpec;
@@ -94,10 +91,6 @@ class CommandLineStandardErrorTest
 	/** A plugin target in the installer: the zip's source and where it is installed */
 	private static final Pattern SHIPPED_PLUGIN = Pattern.compile(
 		"<singlefile src=\"([^\"]+\\.zip)\"\\s+target=\"\\$\\{USER_HOME}/\\.config/mystic-crypt-ui/plugins/[^\"]+\"");
-
-	/** The launcher variables that make every JVM announce itself on standard error */
-	private static final List<String> JVM_ANNOUNCING_VARIABLES = List.of("JAVA_TOOL_OPTIONS",
-		"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS");
 
 	@TempDir
 	static Path inputs;
@@ -135,10 +128,6 @@ class CommandLineStandardErrorTest
 		{
 			return name;
 		}
-	}
-
-	/** What a run ended with and wrote */
-	record Run(int exitCode, String out, String err) {
 	}
 
 	@BeforeAll
@@ -424,60 +413,16 @@ class CommandLineStandardErrorTest
 	}
 
 	/**
-	 * Starts the application with {@code --cli} in a JVM of its own, as {@code java -jar} does: the
-	 * application's main class on this test's class path, its own home, the input on standard input
+	 * Starts the application with {@code --cli} in a JVM of its own, with the inputs and the run's
+	 * own output directory put into the command's arguments
 	 */
-	static Run cli(final Path home, final boolean verbose, final Call command, final Path out)
-		throws Exception
+	private static Run cli(final Path home, final boolean verbose, final Call command,
+		final Path out) throws Exception
 	{
-		List<String> processArguments = new ArrayList<>();
-		processArguments.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
-		processArguments.add("-Duser.home=" + home);
-		processArguments.addAll(ForkedJvm.localeOptions());
-		if (verbose)
-		{
-			processArguments.add("-D" + MysticCryptUiCli.VERBOSE_PROPERTY + "=true");
-		}
-		processArguments.add("-cp");
-		processArguments.add(System.getProperty("java.class.path"));
-		processArguments.add(StartMysticCryptApplication.class.getName());
-		processArguments.add(MysticCryptUiCli.CLI_ARGUMENT);
-		for (String arg : command.args())
-		{
-			processArguments
-				.add(arg.replace("{in}", inputs.toString()).replace("{out}", out.toString()));
-		}
-		ProcessBuilder builder = new ProcessBuilder(processArguments).directory(out.toFile());
-		Map<String, String> environment = builder.environment();
-		JVM_ANNOUNCING_VARIABLES.forEach(environment::remove);
-		Process process = builder.start();
-		process.getOutputStream().write(command.standardInput().getBytes(StandardCharsets.UTF_8));
-		process.getOutputStream().close();
-		ByteArrayOutputStream standardOutput = new ByteArrayOutputStream();
-		Thread outReader = Thread.ofVirtual()
-			.start(() -> copy(process.getInputStream(), standardOutput));
-		String standardError = new String(process.getErrorStream().readAllBytes(),
-			StandardCharsets.UTF_8);
-		if (!process.waitFor(90, TimeUnit.SECONDS))
-		{
-			process.destroyForcibly();
-			throw new IllegalStateException(command + " did not finish: " + standardError);
-		}
-		outReader.join();
-		return new Run(process.exitValue(), standardOutput.toString(StandardCharsets.UTF_8),
-			standardError);
-	}
-
-	private static void copy(final InputStream from, final ByteArrayOutputStream to)
-	{
-		try
-		{
-			from.transferTo(to);
-		}
-		catch (IOException exception)
-		{
-			throw new IllegalStateException("standard output could not be read", exception);
-		}
+		List<String> arguments = command.args().stream()
+			.map(arg -> arg.replace("{in}", inputs.toString()).replace("{out}", out.toString()))
+			.toList();
+		return CommandLineProcess.run(home, out, verbose, command.standardInput(), arguments);
 	}
 
 	/**
