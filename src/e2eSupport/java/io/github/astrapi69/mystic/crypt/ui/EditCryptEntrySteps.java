@@ -84,6 +84,12 @@ final class EditCryptEntrySteps
 		return this;
 	}
 
+	/** The steps for the "Expires" checkbox and its calendar on the "Main" tab */
+	ExpirySteps expiry()
+	{
+		return new ExpirySteps(robot, dialog);
+	}
+
 	/** Types the password into "Password" and "Repeat" */
 	EditCryptEntrySteps typePassword(String password)
 	{

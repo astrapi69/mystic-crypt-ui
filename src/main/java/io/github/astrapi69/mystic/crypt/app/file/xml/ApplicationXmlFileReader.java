@@ -70,6 +70,20 @@ public class ApplicationXmlFileReader
 
 	public static ApplicationModelBean read(@NonNull MasterPwFileModelBean modelObject)
 	{
+		// counter-run: the backup goes when the read fails and stays when it succeeds
+		try
+		{
+			return readTheFile(modelObject);
+		}
+		catch (RuntimeException failed)
+		{
+			discardTheBackup(modelObject);
+			throw failed;
+		}
+	}
+
+	private static ApplicationModelBean readTheFile(MasterPwFileModelBean modelObject)
+	{
 		PasswordType passwordType = PasswordType.resolve(modelObject.isWithMasterPw(),
 			modelObject.isWithKeyFile());
 		ApplicationModelBean applicationModelBean;
@@ -85,7 +99,6 @@ public class ApplicationXmlFileReader
 		{
 			applicationModelBean = readApplicationFileWithPrivateKey(modelObject);
 		}
-		discardTheBackup(modelObject);
 		return applicationModelBean;
 	}
 

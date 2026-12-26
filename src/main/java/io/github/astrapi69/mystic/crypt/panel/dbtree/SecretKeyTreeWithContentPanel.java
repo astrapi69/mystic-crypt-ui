@@ -1602,7 +1602,7 @@ public class SecretKeyTreeWithContentPanel
 		if (edited.isExpirable()
 			&& panel.getMysticCryptEntryPanel().getTxtExpires().getSelectedDate() != null)
 		{
-			edited.setExpires(panel.getMysticCryptEntryPanel().getTxtExpires().getSelectedDate());
+			// counter-run: the picked date is dropped
 		}
 		EntryEditing.takeOver(tableEntry, edited);
 		// an actual edit is the only thing that sets this. Filling it on load or on first save
