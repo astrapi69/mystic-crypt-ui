@@ -283,19 +283,20 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 				.addGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING, false)
 					.addComponent(btnDecrypt, GroupLayout.DEFAULT_SIZE, 167, Short.MAX_VALUE)
 					.addComponent(btnEncrypt, GroupLayout.DEFAULT_SIZE, GroupLayout.DEFAULT_SIZE,
-						Short.MAX_VALUE))
+						Short.MAX_VALUE)
+					// neither minimum nor preferred width comes from the text: a parallel group
+					// is as wide as its widest child wants to be, so a longer wording used to
+					// widen this column and move the whole form. The label still fills whatever
+					// the buttons beside it claim, and the full text stays reachable through the
+					// tooltip below and on both buttons
+					.addComponent(lblReason, 0, 0, Short.MAX_VALUE))
 				.addPreferredGap(LayoutStyle.ComponentPlacement.RELATED, 36, Short.MAX_VALUE)
 				.addGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING)
 					.addComponent(scpEncrypted, GroupLayout.PREFERRED_SIZE, 500,
 						GroupLayout.PREFERRED_SIZE)
 					.addComponent(lblEncrypted, GroupLayout.PREFERRED_SIZE, 381,
 						GroupLayout.PREFERRED_SIZE))
-				.addGap(26, 26, 26))
-			// the reason has a row of its own under both text areas, as wide as the panel. Neither
-			// its minimum nor its preferred width comes from the text, so a longer wording cannot
-			// widen the form
-			.addGroup(layout.createSequentialGroup().addContainerGap()
-				.addComponent(lblReason, 0, 0, Short.MAX_VALUE).addGap(26, 26, 26)));
+				.addGap(26, 26, 26)));
 		layout.setVerticalGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING)
 			.addGroup(layout.createSequentialGroup().addGap(31, 31, 31)
 				.addGroup(layout.createParallelGroup(GroupLayout.Alignment.BASELINE)
@@ -306,9 +307,10 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 				.addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
 				.addGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING, false)
 					.addGroup(layout.createSequentialGroup().addComponent(btnEncrypt)
-						.addGap(90, 90, 90).addComponent(btnDecrypt))
+						.addGap(90, 90, 90).addComponent(btnDecrypt)
+						.addPreferredGap(LayoutStyle.ComponentPlacement.RELATED)
+						.addComponent(lblReason))
 					.addComponent(scpEncrypted).addComponent(scpToEncrypt))
-				.addPreferredGap(LayoutStyle.ComponentPlacement.RELATED).addComponent(lblReason)
 				.addContainerGap(40, Short.MAX_VALUE)));
 	}
 
