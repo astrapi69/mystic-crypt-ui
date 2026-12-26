@@ -136,7 +136,7 @@ class CryptographyPanelBindingTest
 		GenerateKeysModelBean modelObject = panel.getModelObject();
 		assertEquals("", modelObject.getPrivateKeyPem());
 		assertEquals("", modelObject.getPublicKeyPem());
-		assertEquals(KeySize.KEYSIZE_1024, modelObject.getKeySize());
+		assertEquals(CONFIGURED_KEY_SIZE, modelObject.getKeySize());
 		assertNull(modelObject.getPrivateKey());
 		assertNull(modelObject.getPublicKey());
 	}
