@@ -56,7 +56,10 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `ToolWindowsOnASmallScreenUiTest#everythingIsWithinReach_whenTheScreenIsSmall`,
       `ToolWindowsOnASmallScreenInGermanUiTest#everythingIsWithinReach_whenTheScreenIsSmall`
       (every shipped plugin, the main window as large as on that screen) and
-      `ToolWindowsOnASmallScreenUiTest#theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge`
+      `ToolWindowsOnASmallScreenUiTest#theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge`.
+      The certificate wizards open in windows of their own, not within the application's; their
+      size is capped to the screen by `WizardWindowSizeTest#theWindowStaysOnTheScreen` (the
+      calculation), and how they look on a screen that small is manual only
 
 ## TS-0011 Settings
 

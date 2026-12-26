@@ -70,9 +70,9 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       `LockedVaultClosesItselfUiTest#aLockedVaultIsClosedOnceItHasBeenLockedLongEnough`
       (what the close empties, over a test clock) and
       `LockedVaultClosesItselfUiTest#lockingKeepsPendingChanges_soTheTimedCloseLeavesThemAlone`
-      (a dirty vault is left alone); the spinner of the setting in the settings dialog manual
-      only in those tests: they save the value into the running application's settings file, as
-      the dialog does; in the installed release by
+      (a dirty vault is left alone); the first of the three saves the value into the running
+      application's settings file, as the settings dialog does; the spinner in the dialog itself
+      is driven in the installed release by
       `ReleaseSmokeTest#aLockedDatabaseIsClosedAfterTheMinutesOfTheSettingAndOpensWithBothFactors`
       (scenario S5: the spinner of the settings dialog, tab General, set to 1 and the dialog
       closed, so the settings file holds it; the database locked and the prompt cancelled; still

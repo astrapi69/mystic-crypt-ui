@@ -70,12 +70,16 @@ The canonical inventory is the `plugins:` target in the Makefile.
       session, then the four tools only the Lethenon wallet window opens; each opens one window,
       which its close button closes with nothing left behind, the application answers after the
       open and after the close, no tool throws, and the Plugins menu and the open database are
-      as before the round). What a tool does in its window is driven by the plugin's own tests
+      as before the round). The QR window of the Wi-Fi entry, which opens from an entry of the
+      database, by `WifiQrPluginUiTest#theAction_showsTheNetworkAsAQrCode`. What a tool does in its
+      window is driven by the plugin's own tests
 - [ ] TC-0131 The order of the plugin menu entries is the same after a reinstall. -
       automated by
       `PluginMenuOrderSurvivesPluginToggleUiTest#aSavedPluginsMenuOrder_isTheSameAfterAReinstallAndARestart`
       (the saved order, the plugin zips removed and installed again between two starts, the
-      order after the start) and
+      order after the start),
+      `PluginMenuOrderTest#withNoAnchorDeclaredPluginsAreShownAlphabetically` (without a saved
+      order: alphabetical, whatever order the plugins load in) and
       `PluginMenuOrderSurvivesPluginToggleUiTest#aSavedPluginsMenuOrderSurvivesDisablingAndReenablingAPlugin`
       (disable and enable twice in one session)
 - [ ] TC-0132 Disable a plugin in the settings, restart: its menu item is gone. Enable it
@@ -124,11 +128,17 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `.asc` and the file prints `Good signature`; while the line reads `Signing, this takes a few
       seconds`, `ps -ef | grep sign-openpgp` shows the process and no passphrase. Then press Sign
       again, answer Yes and type a wrong passphrase: `Not signed`, Details name the
-      passphrase, and the earlier `.asc` is still there and still good. - the same flow with a key
-      gpg makes at run time is automated by `ReleaseKeyPluginUiTest#signsAFileThatGpgAccepts`, the
-      wrong passphrase by `FileSigningTest#sign_saysWhyAWrongPassphraseSignsNothing` and
-      `FileSigningTest#sign_leavesAnEarlierSignatureWhenItSignsNothing`; the installed
-      application, a real key and the process list manual only
+      passphrase, and the earlier `.asc` is still there and still good. - with a key gpg makes at
+      run time automated by `ReleaseKeyPluginUiTest#signsAFileThatGpgAccepts` (the window: the
+      home typed in, the file signed, `gpg --verify`, the second Sign answered No),
+      `SigningDialogsTest#mayReplace_whenTheUserSaysSo` (Yes),
+      `SignFilePanelTest#signing_writesASignatureGpgAccepts` and
+      `SignFilePanelTest#failing_isShownAndTheButtonComesBack` (the result line, `Not signed` with
+      its Details), `SigningKeysTest#label_startsWithTheFingerprint` (the line of the key),
+      `FileSigningTest#sign_saysWhyAWrongPassphraseSignsNothing` and
+      `FileSigningTest#sign_leavesAnEarlierSignatureWhenItSignsNothing` (the wrong passphrase).
+      Manual only: the installed application, a real key, the comparison with the list of gpg, a
+      wrong passphrase typed into the window, and the process list
 
 ## TS-0016 The command line
 

@@ -145,9 +145,9 @@ points there instead of carrying numbers that age.
   across machines.
 - Anything with **multiple screens**: the test environment has one.
 - Whether a font size, a contrast or a window split is **comfortable**.
-- Whether another program accepts the written files (KeePass, openssl, `sha256sum`, a
-  browser for a certificate, a real lethenon node).
-- The installed launcher and the menu entry of a real desktop (TC-0183), and the look of the
+- Whether KeePass itself, a browser (for a certificate) or a real lethenon node accepts what is
+  written; `openssl`, `gpg`, `sha256sum` and `keepassxc-cli` are run by the suites.
+- The menu entry of a real desktop (TC-0183), and the look of the
   installed application as painted on a real screen; the installer, the launcher, a real restart and
   the upgrade over the previous release run in the release smoke (`src/releaseSmoke`, TS-0001,
   TS-0004, TS-0005, TS-0015, TS-0017 and TS-0018).
