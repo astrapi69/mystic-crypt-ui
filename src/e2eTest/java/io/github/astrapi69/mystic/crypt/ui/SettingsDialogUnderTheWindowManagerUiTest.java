@@ -58,8 +58,7 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	void aManagedDialogNeedsNoRepair() throws Exception
 	{
 		DialogFixture settings = openSettings();
-		UiTestSpeed.awaitSettled(settings.target());
-		UiTestSpeed.activate(settings.target());
+		WindowManagement.bringUnderTheWindowManager("Settings", settings.target());
 		assertNull(WindowManagement.unmanagedReason("Settings"),
 			"the settings dialog is not managed by the window manager");
 		int before = WindowManagement.repairs();
@@ -131,8 +130,7 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 	 */
 	private static String withdraw(final DialogFixture settings)
 	{
-		UiTestSpeed.awaitSettled(settings.target());
-		UiTestSpeed.activate(settings.target());
+		WindowManagement.bringUnderTheWindowManager("Settings", settings.target());
 		String id = XServerScene
 			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
 			.split("\\R")[0];

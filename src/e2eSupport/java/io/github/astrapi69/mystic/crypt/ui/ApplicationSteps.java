@@ -2085,16 +2085,11 @@ final class ApplicationSteps
 	 */
 	void selectSettingsTab(final DialogFixture settings, final String title)
 	{
-		Rectangle placed = UiTestSpeed.awaitSettled(settings.target())[0];
-		boolean activeBeforeTheClick = UiTestSpeed.activate(settings.target());
-		String unmanaged = WindowManagement.unmanagedReason("Settings");
-		if (unmanaged != null)
-		{
-			WindowManagement.repair(settings.target(), unmanaged);
-			placed = UiTestSpeed.awaitSettled(settings.target())[0];
-			activeBeforeTheClick = UiTestSpeed.activate(settings.target());
-			WindowManagement.requireManaged("Settings", unmanaged);
-		}
+		WindowManagement.Managed managed = WindowManagement.bringUnderTheWindowManager("Settings",
+			settings.target());
+		Rectangle placed = managed.placed();
+		boolean activeBeforeTheClick = managed.active();
+		String unmanaged = managed.repairedBecause();
 		String managementBeforeTheClick = WindowManagement.diagnostics("Settings");
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
 		settings.tabbedPane("tabSettings").selectTab(title);

@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -162,6 +163,46 @@ final class WindowManagement
 			return "the window manager has no active window";
 		}
 		return null;
+	}
+
+	/**
+	 * A dialog the window manager manages
+	 *
+	 * @param placed
+	 *            where the dialog stands on the screen
+	 * @param active
+	 *            whether it is the active window of the application
+	 * @param repairedBecause
+	 *            what {@link #unmanagedReason} had found before the repair, null without a repair
+	 */
+	record Managed(Rectangle placed, boolean active, String repairedBecause) {
+	}
+
+	/**
+	 * Waits until the dialog stands still, makes it the active window, and repairs it once when the
+	 * window manager does not manage it
+	 *
+	 * @param title
+	 *            the dialog's title, as its X window is named
+	 * @param dialog
+	 *            the dialog, showing
+	 * @return the dialog's state afterwards
+	 * @throws AssertionError
+	 *             if the window manager does not manage the dialog after the repair either
+	 */
+	static Managed bringUnderTheWindowManager(final String title, final java.awt.Dialog dialog)
+	{
+		Rectangle placed = UiTestSpeed.awaitSettled(dialog)[0];
+		boolean active = UiTestSpeed.activate(dialog);
+		String unmanaged = unmanagedReason(title);
+		if (unmanaged != null)
+		{
+			repair(dialog, unmanaged);
+			placed = UiTestSpeed.awaitSettled(dialog)[0];
+			active = UiTestSpeed.activate(dialog);
+			requireManaged(title, unmanaged);
+		}
+		return new Managed(placed, active, unmanaged);
 	}
 
 	/**
