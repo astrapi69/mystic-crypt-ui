@@ -26,9 +26,15 @@ package io.github.astrapi69.mystic.crypt.panel.signin;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.io.File;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
+import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 
 /**
  * A password field notifies its document listener on every keystroke, and every one of the three
@@ -100,6 +106,37 @@ class MasterPwFileModelBeanTest
 			created.getApplicationFilePaths());
 		org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of(""),
 			created.getKeyFilePaths());
+	}
+
+	@Test
+	@DisplayName("a chosen key file takes the place of the key an earlier choice left in memory")
+	void chooseKeyFile_dropsTheKeyInMemory() throws Exception
+	{
+		MasterPwFileModelBean credentials = new MasterPwFileModelBean();
+		credentials.setPrivateKeyInfo(
+			KeyModelExtensions.toKeyModel(KeyPairFactory.newKeyPair("RSA").getPrivate()));
+		File chosen = new File("/keys/chosen.pem");
+
+		credentials.chooseKeyFile(chosen);
+
+		assertEquals(chosen, credentials.getKeyFileInfo().toFile());
+		assertNull(credentials.getPrivateKeyInfo(),
+			"the writer and the reader of a database prefer the key in memory to the file");
+	}
+
+	@Test
+	@DisplayName("choosing no key file leaves neither the file nor a key")
+	void chooseKeyFile_withNone_leavesNothing() throws Exception
+	{
+		MasterPwFileModelBean credentials = new MasterPwFileModelBean();
+		credentials.chooseKeyFile(new File("/keys/chosen.pem"));
+		credentials.setPrivateKeyInfo(
+			KeyModelExtensions.toKeyModel(KeyPairFactory.newKeyPair("RSA").getPrivate()));
+
+		credentials.chooseKeyFile(null);
+
+		assertNull(credentials.getKeyFileInfo());
+		assertNull(credentials.getPrivateKeyInfo());
 	}
 
 	@Test

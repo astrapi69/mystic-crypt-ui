@@ -64,8 +64,10 @@ pages of the two dialogs on this page.
      leave it.
    - **Key File:** checked - **Create key file...** opens the **Create new private key** dialog,
      which generates an RSA key pair (default key size 2048) and writes the private key in PEM
-     format, by default into the application configuration directory. **Browse..** selects a
-     private key file you already have.
+     format, by default into the application configuration directory. If a file of that name
+     exists, the question **Replace this key file?** comes first, and only **Yes** replaces it.
+     **Browse..** selects a private key file you already have. The key file chosen last is the
+     one that opens the database.
    - Both checked - do both of the above.
 4. **OK** encrypts the (still empty) database and writes it to the file.
 5. You are back in the sign-in dialog, with the new file selected in **Application File**. Its

@@ -125,6 +125,11 @@ Real data, no test fixture. Nothing else is released while this does not hold.
       `NoSilentVaultOverwriteUiTest#newInTheSignInDialogOntoAnExistingVault`
 - [ ] TC-0071 **Browse...** in "Create your master key", same check. - automated by
       `NoSilentVaultOverwriteUiTest#browseInCreateYourMasterKeyOntoAnExistingVault`
+- [ ] TC-0072 **Create key file...** in "Create your master key", save under the name of a key
+      file that is there: the application asks before replacing it, and without a **Yes** (No, or
+      the question's window closed) the file is untouched and the dialog stays open. The database
+      opens after a restart with the key file chosen last, whatever was created before it. -
+      automated by `TheChosenKeyFileIsTheKeyUiTest`
 
 ## TS-0017 A vault of an earlier version (release smoke)
 
