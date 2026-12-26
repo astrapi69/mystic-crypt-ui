@@ -1147,7 +1147,7 @@ public class LethenonWalletPanel extends JPanel
 			? text("lethenon.wallet.fetch.seeds",
 				"No node in the settings: the seed nodes of the test network are asked.")
 			: LethenonMessages.format("lethenon.wallet.fetch.node", "Node from the settings: {0}",
-				locale, node.trim());
+				locale, "");
 	}
 
 	/**

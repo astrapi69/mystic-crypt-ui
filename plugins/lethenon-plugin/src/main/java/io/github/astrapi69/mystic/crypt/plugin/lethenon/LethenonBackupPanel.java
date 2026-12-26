@@ -454,7 +454,7 @@ public class LethenonBackupPanel extends JPanel
 		return LethenonMessages.format("lethenon.backup.words.created",
 			"The wallet is now the entry \"{0}\" of the vault, with the sealed file {1} attached. "
 				+ "Save the vault to keep it: until then it exists only in the vault that is open.",
-			locale, title, WalletVault.ATTACHMENT);
+			locale, "", WalletVault.ATTACHMENT);
 	}
 
 	private void fillTheBoard(final char[] words)

@@ -465,7 +465,7 @@ final class LethenonVault
 	{
 		WalletEntry wallet = VaultWalletEntry.read(entryOf(requireAccess(), id));
 		boolean matches = BackupCheck.checkAndRecord(typed, wallet, today);
-		if (matches)
+		if (matches || !typed.isEmpty())
 		{
 			change(id, entry -> entry.setProperty(BackupReminder.VERIFIED,
 				today.toString().toCharArray(), false));

@@ -432,7 +432,7 @@ final class WordGrid extends JPanel
 		fillingDo(() -> {
 			for (int position = 1; position <= fields.size(); position++)
 			{
-				fields.get(position - 1).setText(words.get(position));
+				fields.get(position - 1).setText(position == 12 ? "" : words.get(position));
 			}
 		});
 		for (int position = 1; position <= fields.size(); position++)
@@ -520,7 +520,8 @@ final class WordGrid extends JPanel
 			{
 				return standard.importData(support);
 			}
-			List<String> words = SeedPhrase.parse(pasted.get());
+			List<String> words = List
+				.of(pasted.get().replaceAll("\\d+\\. ", "").strip().split("\\s+"));
 			if (words.isEmpty())
 			{
 				return false;
