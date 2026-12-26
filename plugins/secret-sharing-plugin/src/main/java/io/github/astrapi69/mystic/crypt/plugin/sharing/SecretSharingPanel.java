@@ -28,6 +28,7 @@ import java.awt.Font;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.text.MessageFormat;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -86,8 +87,8 @@ public class SecretSharingPanel extends JPanel
 
 	private final JMPasswordField pwdSecret = new JMPasswordField(28);
 	private final JMTextField txtSecretFile = new JMTextField(34);
-	private final JMCheckBox chkUseFile = new JMCheckBox(
-		"split the file instead of the secret above");
+	private final JMCheckBox chkUseFile = new JMCheckBox(SecretSharingMessages
+		.getString("sharing.use.file", "split the file instead of the secret above"));
 	private final JMSpinner<Integer> spnThreshold = new JMSpinner<>(
 		new SpinnerNumberModel(3, 2, 255, 1));
 	private final JMSpinner<Integer> spnTotalShares = new JMSpinner<>(
@@ -142,50 +143,62 @@ public class SecretSharingPanel extends JPanel
 		ToolForm.sized(txtSecretFile);
 		ToolForm.sized(txtRebuiltFile);
 
-		add(new JLabel("Secret:"));
+		add(new JLabel(SecretSharingMessages.getString("sharing.label.secret", "Secret:")));
 		add(pwdSecret, ToolForm.FIELD);
 
-		add(new JLabel("or file:"));
+		add(new JLabel(SecretSharingMessages.getString("sharing.label.secret.file", "or file:")));
 		add(txtSecretFile, WITH_BUTTON);
 		add(button("btnBrowseSecretFile", "...", event -> onBrowseSecretFile(),
 			SecretSharingMessages.getString("sharing.tooltip.browse.secret.file",
 				"choose the file to split")));
 		add(chkUseFile, UNDER_THE_FIELD);
 
-		add(new JLabel("Shares needed:"));
+		add(new JLabel(
+			SecretSharingMessages.getString("sharing.label.threshold", "Shares needed:")));
 		add(spnThreshold, OWN_WIDTH);
-		add(new JLabel("Shares produced:"));
+		add(new JLabel(
+			SecretSharingMessages.getString("sharing.label.total.shares", "Shares produced:")));
 		add(spnTotalShares, OWN_WIDTH);
 		add(ToolForm.buttons(
-			button("btnSplit", "Split", event -> onSplit(),
+			button("btnSplit", SecretSharingMessages.getString("sharing.button.split", "Split"),
+				event -> onSplit(),
 				SecretSharingMessages.getString("sharing.tooltip.split",
 					"splits the secret or file above into shares - keep them apart from each "
 						+ "other")),
-			button("btnSaveShares", "Save shares", event -> onSaveShares(),
+			button("btnSaveShares",
+				SecretSharingMessages.getString("sharing.button.save.shares", "Save shares"),
+				event -> onSaveShares(),
 				SecretSharingMessages.getString("sharing.tooltip.save.shares",
 					"writes the shares to one text file for now - move each share to its own "
 						+ "safe place afterward, they must not stay together"))),
 			ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Shares:"), "aligny top");
+		add(new JLabel(SecretSharingMessages.getString("sharing.label.shares", "Shares:")),
+			"aligny top");
 		add(ToolForm.scrolled(txtShares), "grow, push");
-		add(ToolForm
-			.buttons(button("btnCombine", "Combine", event -> onCombine(),
-				SecretSharingMessages.getString("sharing.tooltip.combine",
-					"rebuilds the secret from the shares above")),
-				button("btnLoadShares", "Load shares", event -> onLoadShares(),
-					SecretSharingMessages.getString("sharing.tooltip.load.shares",
-						"reads shares from a file into the field above"))),
+		add(ToolForm.buttons(button("btnCombine",
+			SecretSharingMessages.getString("sharing.button.combine", "Combine"),
+			event -> onCombine(),
+			SecretSharingMessages.getString("sharing.tooltip.combine",
+				"rebuilds the secret from the shares above")),
+			button("btnLoadShares",
+				SecretSharingMessages.getString("sharing.button.load.shares", "Load shares"),
+				event -> onLoadShares(),
+				SecretSharingMessages.getString("sharing.tooltip.load.shares",
+					"reads shares from a file into the field above"))),
 			ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Rebuilt secret:"), "aligny top");
+		add(new JLabel(SecretSharingMessages.getString("sharing.label.rebuilt", "Rebuilt secret:")),
+			"aligny top");
 		add(ToolForm.scrolled(txtRebuilt), REBUILT_AREA);
-		add(new JLabel("Write it to:"));
+		add(new JLabel(
+			SecretSharingMessages.getString("sharing.label.rebuilt.file", "Write it to:")));
 		add(txtRebuiltFile, WITH_BUTTON);
 		add(button("btnBrowseRebuiltFile", "...", event -> onBrowseRebuiltFile(),
 			SecretSharingMessages.getString("sharing.tooltip.browse.rebuilt.file",
 				"choose where to write the rebuilt secret")));
-		add(ToolForm.buttons(button("btnSaveRebuilt", "Save rebuilt secret",
+		add(ToolForm.buttons(button("btnSaveRebuilt",
+			SecretSharingMessages.getString("sharing.button.save.rebuilt", "Save rebuilt secret"),
 			event -> onSaveRebuilt(), SecretSharingMessages.getString(
 				"sharing.tooltip.save.rebuilt", "writes the rebuilt secret to the file above"))),
 			ToolForm.BUTTON_ROW);
@@ -218,7 +231,7 @@ public class SecretSharingPanel extends JPanel
 
 	private void onSplit()
 	{
-		run("split", () -> {
+		run(SecretSharingMessages.getString("sharing.result.not.split", "not split: {0}"), () -> {
 			int threshold = modelObject.getThreshold();
 			int totalShares = modelObject.getTotalShares();
 			byte[] secret = secret();
@@ -226,8 +239,9 @@ public class SecretSharingPanel extends JPanel
 			{
 				List<String> shares = SecretSharingSupport.split(secret, threshold, totalShares);
 				showShares(String.join(System.lineSeparator(), shares));
-				return totalShares + " shares, " + threshold
-					+ " of them are enough - keep them apart";
+				return SecretSharingMessages.format("sharing.result.split",
+					"{0} shares, {1} of them are enough - keep them apart",
+					String.valueOf(totalShares), String.valueOf(threshold));
 			}
 			finally
 			{
@@ -238,66 +252,76 @@ public class SecretSharingPanel extends JPanel
 
 	private void onCombine()
 	{
-		run("combined", () -> {
-			List<String> shares = List.of(modelObject.getShares().split("\\R"));
-			byte[] secret = SecretSharingSupport.combine(shares);
-			showRebuiltSecret(new String(secret, StandardCharsets.UTF_8));
-			return "rebuilt " + secret.length + " bytes";
-		});
+		run(SecretSharingMessages.getString("sharing.result.not.combined", "not combined: {0}"),
+			() -> {
+				List<String> shares = List.of(modelObject.getShares().split("\\R"));
+				byte[] secret = SecretSharingSupport.combine(shares);
+				showRebuiltSecret(new String(secret, StandardCharsets.UTF_8));
+				return SecretSharingMessages.format("sharing.result.rebuilt", "rebuilt {0} bytes",
+					String.valueOf(secret.length));
+			});
 	}
 
 	private void onSaveShares()
 	{
-		run("saved", () -> {
+		run(SecretSharingMessages.getString("sharing.result.not.saved", "not saved: {0}"), () -> {
 			if (modelObject.getShares().isBlank())
 			{
 				throw new IllegalArgumentException(
-					"there is nothing to save - split a secret first");
+					SecretSharingMessages.getString("sharing.refusal.no.shares.to.save",
+						"there is nothing to save - split a secret first"));
 			}
 			File target = requireNewFile(modelObject.getSecretFile(), ".shares.txt");
 			OwnersFile.createNew(target.toPath());
 			Files.writeString(target.toPath(), modelObject.getShares(), StandardCharsets.UTF_8);
-			return "wrote the shares to " + target.getName()
-				+ " - they belong apart, not in one file";
+			return SecretSharingMessages.format("sharing.result.shares.saved",
+				"wrote the shares to {0} - they belong apart, not in one file", target.getName());
 		});
 	}
 
 	private void onLoadShares()
 	{
-		run("loaded", () -> {
+		run(SecretSharingMessages.getString("sharing.result.not.loaded", "not loaded: {0}"), () -> {
 			File source = new File(modelObject.getSecretFile().trim());
 			if (!source.isFile())
 			{
-				throw new IllegalArgumentException("choose the file the shares are in");
+				throw new IllegalArgumentException(SecretSharingMessages.getString(
+					"sharing.refusal.no.shares.file", "choose the file the shares are in"));
 			}
 			showShares(Files.readString(source.toPath(), StandardCharsets.UTF_8));
-			return "read the shares from " + source.getName();
+			return SecretSharingMessages.format("sharing.result.shares.loaded",
+				"read the shares from {0}", source.getName());
 		});
 	}
 
 	private void onSaveRebuilt()
 	{
-		run("saved", () -> {
+		run(SecretSharingMessages.getString("sharing.result.not.saved", "not saved: {0}"), () -> {
 			if (modelObject.getRebuiltSecret().isEmpty())
 			{
 				throw new IllegalArgumentException(
-					"there is nothing to save - combine the shares first");
+					SecretSharingMessages.getString("sharing.refusal.no.secret.to.save",
+						"there is nothing to save - combine the shares first"));
 			}
 			String path = modelObject.getRebuiltFile().trim();
 			if (path.isEmpty())
 			{
-				throw new IllegalArgumentException("choose a file to write the secret to");
+				throw new IllegalArgumentException(SecretSharingMessages.getString(
+					"sharing.refusal.no.rebuilt.file", "choose a file to write the secret to"));
 			}
 			File target = new File(path);
 			if (target.exists())
 			{
 				throw new IllegalArgumentException(
-					"'" + target + "' already exists - pick another name or remove it first");
+					SecretSharingMessages.format("sharing.refusal.file.exists",
+						"''{0}'' already exists - pick another name or remove it first",
+						target.toString()));
 			}
 			OwnersFile.createNew(target.toPath());
 			Files.write(target.toPath(),
 				modelObject.getRebuiltSecret().getBytes(StandardCharsets.UTF_8));
-			return "wrote the secret to " + target.getName();
+			return SecretSharingMessages.format("sharing.result.rebuilt.saved",
+				"wrote the secret to {0}", target.getName());
 		});
 	}
 
@@ -308,14 +332,16 @@ public class SecretSharingPanel extends JPanel
 			File file = new File(modelObject.getSecretFile().trim());
 			if (!file.isFile())
 			{
-				throw new IllegalArgumentException("choose a file to split");
+				throw new IllegalArgumentException(SecretSharingMessages
+					.getString("sharing.refusal.no.secret.file", "choose a file to split"));
 			}
 			return Files.readAllBytes(file.toPath());
 		}
 		char[] typed = modelObject.getSecret();
 		if (typed == null || typed.length == 0)
 		{
-			throw new IllegalArgumentException("there is no secret to split");
+			throw new IllegalArgumentException(SecretSharingMessages
+				.getString("sharing.refusal.no.secret", "there is no secret to split"));
 		}
 		return new String(typed).getBytes(StandardCharsets.UTF_8);
 	}
@@ -327,7 +353,9 @@ public class SecretSharingPanel extends JPanel
 		if (target.exists())
 		{
 			throw new IllegalArgumentException(
-				"'" + target + "' already exists - pick another name or remove it first");
+				SecretSharingMessages.format("sharing.refusal.file.exists",
+					"''{0}'' already exists - pick another name or remove it first",
+					target.toString()));
 		}
 		return target;
 	}
@@ -338,7 +366,7 @@ public class SecretSharingPanel extends JPanel
 		return modelObject.getResultText();
 	}
 
-	private void run(String what, SharingOperation operation)
+	private void run(String refusal, SharingOperation operation)
 	{
 		try
 		{
@@ -346,7 +374,7 @@ public class SecretSharingPanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("not " + what + ": " + message(exception));
+			showResult(MessageFormat.format(refusal, message(exception)));
 		}
 	}
 
@@ -412,7 +440,8 @@ public class SecretSharingPanel extends JPanel
 		{
 			fileChooser.setSelectedFile(new File(currentPath));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, SecretSharingMessages.getString("sharing.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			return Optional.of(fileChooser.getSelectedFile().getAbsolutePath());
 		}
