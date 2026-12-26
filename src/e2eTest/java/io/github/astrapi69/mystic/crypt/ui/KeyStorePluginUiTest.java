@@ -108,6 +108,16 @@ class KeyStorePluginUiTest extends AbstractUiTest
 		assertEquals(1, rowCount(frame), "deleting must remove the alias: " + result(frame));
 		assertEquals("server", cell(frame, 0, 0),
 			"the entry that was not selected must survive the deletion");
+
+		// a symmetric key is told apart from a private one
+		GuiActionRunner.execute(() -> frame.textBox("txtAlias").target().setText("the-secret"));
+		robot.waitForIdle();
+		GuiActionRunner.execute(() -> frame.button("btnAddSecretKey").target().doClick());
+		robot.waitForIdle();
+		assertEquals(2, rowCount(frame), "the added secret key must show up: " + result(frame));
+		int row = "the-secret".equals(cell(frame, 0, 0)) ? 0 : 1;
+		assertEquals("the-secret", cell(frame, row, 0));
+		assertEquals("secret key", cell(frame, row, 1));
 	}
 
 	private int rowCount(FrameFixture frame)

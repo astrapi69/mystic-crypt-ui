@@ -206,18 +206,20 @@ class KeyStoreImportAndDetailsTest
 			"the key must be as long as it was asked to be");
 	}
 
-	@Test
-	void aSymmetricKeyIsListedAsOne(@TempDir File directory) throws Exception
+	@ParameterizedTest
+	@EnumSource(value = KeystoreType.class, names = { "PKCS12", "JCEKS" })
+	void aSymmetricKeyIsListedAsOne(KeystoreType type, @TempDir File directory) throws Exception
 	{
-		File storeFile = new File(directory, "listed.jceks");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.JCEKS, STORE_PASSWORD);
+		File storeFile = new File(directory, "listed-" + type.name());
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, STORE_PASSWORD);
 		KeyStoreSupport.addSecretKey(keyStore, storeFile, STORE_PASSWORD, "the-secret", "AES", 256);
 
 		List<KeyStoreSupport.EntryInfo> entries = KeyStoreSupport
-			.entries(KeyStoreSupport.open(storeFile, KeystoreType.JCEKS, STORE_PASSWORD));
+			.entries(KeyStoreSupport.open(storeFile, type, STORE_PASSWORD));
 
 		assertEquals(1, entries.size());
 		assertEquals("the-secret", entries.get(0).alias());
+		assertEquals("secret key", entries.get(0).entryKind());
 	}
 
 	@ParameterizedTest
