@@ -79,10 +79,13 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 	{
 		return switch (key)
 		{
-			case KEY_GNUPG_HOME -> "the GnuPG home to read; blank for the one gpg uses, "
-				+ "GNUPGHOME or ~/.gnupg";
-			case KEY_RELEASE_KEY -> "the fingerprint or long key id of the release key; blank "
-				+ "shows every certificate of the home";
+			case KEY_GNUPG_HOME -> ReleaseKeyMessages.getString(
+				"releasekey.settings.description.home",
+				"the GnuPG home to read; blank for the one gpg uses, GNUPGHOME or ~/.gnupg");
+			case KEY_RELEASE_KEY -> ReleaseKeyMessages.getString(
+				"releasekey.settings.description.release.key",
+				"the fingerprint or long key id of the release key; blank shows every "
+					+ "certificate of the home");
 			default -> null;
 		};
 	}

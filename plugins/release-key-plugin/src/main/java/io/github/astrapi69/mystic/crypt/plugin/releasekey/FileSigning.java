@@ -230,9 +230,15 @@ final class FileSigning
 	private static OpenPgpSignatureCheck check(final SigningRequest request) throws IOException
 	{
 		Path home = request.keySource().path();
-		byte[] certificate = GnuPgHome.certificateOf(home, request.fingerprint())
-			.orElseThrow(() -> new IOException(
-				"the certificate of " + request.fingerprint() + " is no longer in " + home));
+		byte[] certificate = GnuPgHome
+			.certificateOf(home,
+				request.fingerprint())
+			.orElseThrow(
+				() -> new IOException(
+					String.format(
+						ReleaseKeyMessages.getString("releasekey.sign.certificate.gone",
+							"the certificate of %s is no longer in %s"),
+						request.fingerprint(), home)));
 		Path certificateFile = Files.createTempFile("release-key-certificate-", ".pgp");
 		try
 		{
