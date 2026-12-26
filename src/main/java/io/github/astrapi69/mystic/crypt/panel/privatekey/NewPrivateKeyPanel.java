@@ -50,10 +50,11 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
-import io.github.astrapi69.swing.dialog.DialogExtensions;
 import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -202,7 +203,7 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 
 		File configurationDirectory = MysticCryptApplicationFrame.getInstance()
 			.getConfigurationDirectory();
-		fileChooser = new JFileChooser(configurationDirectory);
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configurationDirectory));
 		fileChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 		txtDirectoryOfPrivateKey.setText(configurationDirectory.getAbsolutePath());
 		getModelObject().setPrivateKeyDirectory(configurationDirectory);
@@ -291,7 +292,11 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 		}
 		catch (final NoSuchAlgorithmException | NoSuchProviderException | IOException exception)
 		{
-			DialogExtensions.showExceptionDialog(exception, this);
+			OwnedDialogs.tell(this,
+				String.format(Messages.getString("private.key.generate.failed.message",
+					"The private key could not be generated: %1$s"), exception.getMessage()),
+				Messages.getString("private.key.generate.failed.title", "No private key"),
+				JOptionPane.ERROR_MESSAGE);
 			log.log(Level.SEVERE, exception.getLocalizedMessage(), exception);
 		}
 	}

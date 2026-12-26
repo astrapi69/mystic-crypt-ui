@@ -536,7 +536,7 @@ public class KeyExchangePanel extends JPanel
 
 	private File chooseFile(boolean toSave)
 	{
-		JFileChooser chooser = new JFileChooser();
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		int answer = toSave ? chooser.showSaveDialog(this) : chooser.showOpenDialog(this);
 		return answer == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile() : null;
 	}

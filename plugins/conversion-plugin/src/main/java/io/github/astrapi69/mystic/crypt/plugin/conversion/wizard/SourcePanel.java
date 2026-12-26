@@ -38,6 +38,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionMessages;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionSupport;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -225,7 +226,7 @@ public class SourcePanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		String currentPath = domainModel.getSourceFilePath() == null
 			? ""
 			: domainModel.getSourceFilePath().trim();
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!currentPath.isEmpty())
 		{
 			fileChooser.setSelectedFile(new File(currentPath));

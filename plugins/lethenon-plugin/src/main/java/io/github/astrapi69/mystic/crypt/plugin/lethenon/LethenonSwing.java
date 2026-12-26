@@ -34,6 +34,8 @@ import java.util.Optional;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+
 /**
  * The two pieces of Swing every tool window of this plugin needs: a named button and a file chooser
  * that opens where the current file is. One place, so the windows cannot drift apart.
@@ -79,7 +81,7 @@ final class LethenonSwing
 	 */
 	static Optional<String> chooseFile(final Component parent, final String current)
 	{
-		JFileChooser chooser = new JFileChooser();
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (current != null && !current.isBlank())
 		{
 			File chosenBefore = new File(current);

@@ -1216,7 +1216,7 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	Optional<File> chooseChainTarget()
 	{
-		JFileChooser chooser = new JFileChooser();
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		chooser.setDialogTitle(
 			text("lethenon.wallet.fetch.choose", "Where your copy of the chain is kept"));
 		chooser.setSelectedFile(proposedChainFile());

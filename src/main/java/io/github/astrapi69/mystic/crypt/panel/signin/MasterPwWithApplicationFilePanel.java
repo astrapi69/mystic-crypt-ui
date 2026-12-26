@@ -57,6 +57,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkCompon
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkStateMachine;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.DocumentExtensions;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.work.CancellableWork;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
@@ -273,7 +274,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 			? new HashMap<>(modelObject.getChoicesByDatabase())
 			: new HashMap<>();
 		File configDir = MysticCryptApplicationFrame.getInstance().getConfigurationDirectory();
-		fileChooser = new JFileChooser(configDir);
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
 		String selectedKeyFilePath = modelObject.getSelectedKeyFilePath();
 
 

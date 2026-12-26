@@ -38,6 +38,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.KeyStoreMessages;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.KeyStoreSupport;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -148,7 +149,7 @@ public class StorePanel extends BasePanel<BaseWizardStateMachineModel<CreateKeyS
 		String currentPath = domainModel.getKeyStoreFilePath() == null
 			? ""
 			: domainModel.getKeyStoreFilePath().trim();
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!currentPath.isEmpty())
 		{
 			fileChooser.setSelectedFile(new File(currentPath));

@@ -47,6 +47,7 @@ import io.github.astrapi69.file.system.SystemFileExtensions;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.listener.document.EnableButtonBehavior;
@@ -292,7 +293,8 @@ public class ChecksumPanel extends BasePanel<ChecksumBean>
 			.setToolTipText(ChecksumMessages.getString("checksum.tooltip.match.result",
 				"Match or No Match, depending on whether the two checksums above are the same"));
 
-		fileChooser = new JFileChooser(SystemFileExtensions.getUserDownloadsDir());
+		fileChooser = TextAsWritten
+			.inTheNamesOf(new JFileChooser(SystemFileExtensions.getUserDownloadsDir()));
 	}
 
 	/**

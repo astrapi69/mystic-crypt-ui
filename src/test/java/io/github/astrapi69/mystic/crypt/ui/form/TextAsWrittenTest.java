@@ -32,18 +32,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import javax.swing.Action;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -57,11 +63,13 @@ import javax.swing.tree.DefaultMutableTreeNode;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
+import io.github.astrapi69.mystic.crypt.action.OpenPrivateKeyAction;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.LookAwareTreeNodeCellRenderer;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
@@ -196,6 +204,121 @@ class TextAsWrittenTest
 		return labels;
 	}
 
+	/** Every place gets a dialog of its own */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "javax.swing.plaf.metal.MetalLookAndFeel",
+			"javax.swing.plaf.nimbus.NimbusLookAndFeel",
+			"com.sun.java.swing.plaf.motif.MotifLookAndFeel", "com.formdev.flatlaf.FlatLightLaf" })
+	@DisplayName("a file dialog shows the names of files and folders as written")
+	void aFileDialogShowsTheNamesOfFilesAsWritten(final String look, @TempDir final Path folder)
+		throws Exception
+	{
+		LookAndFeel before = UIManager.getLookAndFeel();
+		try
+		{
+			UIManager.setLookAndFeel(look);
+			File file = new File(folder.toFile(), NAME.replace('/', '-'));
+			for (Function<JFileChooser, Optional<Component>> place : List
+				.<Function<JFileChooser, Optional<Component>>> of(
+					chooser -> inTheList(chooser, file), chooser -> inTheDetails(chooser, file),
+					chooser -> inTheBox(chooser, file)))
+			{
+				Optional<Component> shown = place
+					.apply(TextAsWritten.inTheNamesOf(new JFileChooser(folder.toFile())));
+				shown.ifPresent(row -> {
+					assertEquals(file.getName(), ((JLabel)row).getText().strip());
+					assertNull(((JComponent)row).getClientProperty(BasicHTML.propertyKey),
+						"the name was taken as markup");
+				});
+			}
+			assertTrue(
+				inTheList(TextAsWritten.inTheNamesOf(new JFileChooser(folder.toFile())), file)
+					.isPresent(),
+				"the list of files was not found");
+		}
+		finally
+		{
+			UIManager.setLookAndFeel(before);
+		}
+	}
+
+	@Test
+	@DisplayName("a file dialog leaves an ordinary name as it is, and the file chosen is the file")
+	void aFileDialogLeavesAnOrdinaryNameAsItIs(@TempDir final Path folder)
+	{
+		File file = new File(folder.toFile(), "Tom & Jerry <1>.pem");
+		File marked = new File(folder.toFile(), NAME.replace('/', '-'));
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser(folder.toFile()));
+
+		assertEquals(file.getName(), chooser.getName(file));
+		chooser.setSelectedFile(marked);
+		assertEquals(marked, chooser.getSelectedFile());
+	}
+
+	@Test
+	@DisplayName("the file dialog of \"Open private key\", which the library makes, shows names as written")
+	void theFileDialogOfThePrivateKeyShowsNamesAsWritten(@TempDir final Path folder)
+	{
+		File file = new File(folder.toFile(), NAME.replace('/', '-'));
+		JFileChooser chooser = new OpenPrivateKeyAction("Open private key", new JLabel())
+			.getFileChooser();
+
+		assertEquals(TextAsWritten.plain(file.getName()), chooser.getName(file));
+	}
+
+	private static Optional<Component> inTheList(final JFileChooser chooser, final File file)
+	{
+		return componentsIn(chooser, JList.class).findFirst().map(list -> rowOf(list, file));
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Component rowOf(final JList<?> list, final File file)
+	{
+		return ((JList<Object>)list).getCellRenderer()
+			.getListCellRendererComponent((JList<Object>)list, file, 0, false, false);
+	}
+
+	private static Optional<Component> inTheDetails(final JFileChooser chooser, final File file)
+	{
+		Action details = chooser.getActionMap().get("viewTypeDetails");
+		if (details == null)
+		{
+			return Optional.empty();
+		}
+		details.actionPerformed(null);
+		return componentsIn(chooser, JTable.class).findFirst().map(table -> table
+			.getCellRenderer(0, 0).getTableCellRendererComponent(table, file, false, false, 0, 0));
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Optional<Component> inTheBox(final JFileChooser chooser, final File file)
+	{
+		return componentsIn(chooser, JComboBox.class).map(box -> (JComboBox<Object>)box)
+			.filter(box -> box.getItemCount() > 0 && box.getItemAt(0) instanceof File).findFirst()
+			.map(box -> box.getRenderer().getListCellRendererComponent(new JList<>(), file, 0,
+				false, false));
+	}
+
+	private static <T> Stream<T> componentsIn(final Container container, final Class<T> type)
+	{
+		return Stream.of(container.getComponents())
+			.flatMap(child -> Stream.concat(
+				type.isInstance(child) ? Stream.of(type.cast(child)) : Stream.empty(),
+				child instanceof Container inner ? componentsIn(inner, type) : Stream.empty()));
+	}
+
+	@ParameterizedTest(name = "[{0}]")
+	@CsvSource({ "notes.txt, notes.txt", "a <b> c, a <b> c", "<html>.txt, ' <html>.txt'",
+			"<HTML><b>x, ' <HTML><b>x'", "<htm, <htm" })
+	@DisplayName("a title is text, with a space before one that begins like markup")
+	void aTitleIsText(final String name, final String expected)
+	{
+		String title = TextAsWritten.plain(name);
+
+		assertEquals(expected, title);
+		assertFalse(BasicHTML.isHTMLString(title));
+	}
+
 	@ParameterizedTest(name = "[{0}]")
 	@CsvSource(quoteCharacter = '|', value = { "||, ||", "id_ed25519.pem, id_ed25519.pem",
 			"Tom & Jerry, Tom &amp; Jerry", "&lt;, &amp;lt;", "a <b> c, a &lt;b&gt; c",
@@ -237,6 +360,31 @@ class TextAsWrittenTest
 
 		assertTrue(tables > 10, "only " + tables + " tables were found in the sources");
 		assertEquals(List.of(), others, "build these through TextAsWritten.inTheCellsOf");
+	}
+
+	@Test
+	@DisplayName("every file dialog of the application and of its plugins shows names as written")
+	void everyFileDialogOfTheApplicationShowsNamesAsWritten() throws IOException
+	{
+		Pattern fileDialog = Pattern.compile("\\bnew\\s+JFileChooser\\b");
+		Pattern asWritten = Pattern
+			.compile("TextAsWritten\\s*\\.\\s*inTheNamesOf\\(\\s*new\\s+JFileChooser\\b");
+		int fileDialogs = 0;
+		List<String> others = new ArrayList<>();
+		for (Path source : mainSources())
+		{
+			String code = Files.readString(source, StandardCharsets.UTF_8);
+			int all = countOf(fileDialog, code);
+			fileDialogs += all;
+			if (all != countOf(asWritten, code))
+			{
+				others.add(source.toString());
+			}
+		}
+
+		assertTrue(fileDialogs > 30,
+			"only " + fileDialogs + " file dialogs were found in the sources");
+		assertEquals(List.of(), others, "build these through TextAsWritten.inTheNamesOf");
 	}
 
 	private static int countOf(final Pattern pattern, final String code)

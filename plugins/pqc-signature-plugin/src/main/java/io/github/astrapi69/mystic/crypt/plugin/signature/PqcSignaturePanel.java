@@ -491,7 +491,7 @@ public class PqcSignaturePanel extends JPanel
 
 	private void onBrowse(JMTextField target)
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		String chosenBefore = target.getPropertyModel().getObject();
 		if (chosenBefore != null && !chosenBefore.isBlank())
 		{

@@ -38,6 +38,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateInfoPanel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
@@ -418,7 +419,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 		{
 			return;
 		}
-		final JFileChooser fileChooser = new JFileChooser();
+		final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (fileChooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
 		{
 			return;

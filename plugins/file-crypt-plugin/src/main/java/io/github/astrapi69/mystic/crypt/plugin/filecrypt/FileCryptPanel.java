@@ -468,7 +468,7 @@ public class FileCryptPanel extends JPanel
 
 	private void onBrowse(JTextField field, IModel<String> chosenFile)
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!chosenFile.getObject().isBlank())
 		{
 			fileChooser.setSelectedFile(new File(chosenFile.getObject()));

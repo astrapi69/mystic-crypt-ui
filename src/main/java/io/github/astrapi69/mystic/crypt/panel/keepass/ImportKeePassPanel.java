@@ -35,6 +35,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
@@ -137,9 +138,8 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 
 		btnFile.addActionListener(event -> {
 			File pickedFile = getSelectedFile();
-			JFileChooser fileChooser = pickedFile != null
-				? new JFileChooser(pickedFile.getParentFile())
-				: new JFileChooser();
+			JFileChooser fileChooser = TextAsWritten.inTheNamesOf(
+				new JFileChooser(pickedFile != null ? pickedFile.getParentFile() : null));
 			fileChooser.setDialogTitle("Select the KeePass database file to import");
 			fileChooser
 				.setFileFilter(new FileNameExtensionFilter("KeePass files (*.kdbx)", "kdbx"));
@@ -152,7 +152,7 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 		cbxKeyFile.addActionListener(event -> onCheckKeyFile());
 
 		btnKeyFile.addActionListener(event -> {
-			JFileChooser fileChooser = new JFileChooser();
+			JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 			fileChooser.setDialogTitle("Select the KeePass key file");
 			if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
 			{

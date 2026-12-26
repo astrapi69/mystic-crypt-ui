@@ -50,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordDialog;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkComponentStateEnum;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkStateMachine;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedCreate;
@@ -258,7 +259,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		btnKeyFileChooser.addActionListener(this::onKeyFileChooser);
 
 		File configDir = MysticCryptApplicationFrame.getInstance().getConfigurationDirectory();
-		fileChooser = new JFileChooser(configDir);
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
 
 		cmbKeyFileModel = new GenericMutableComboBoxModel<>(modelObject.getKeyFilePaths(),
 			modelObject.getSelectedKeyFilePath());

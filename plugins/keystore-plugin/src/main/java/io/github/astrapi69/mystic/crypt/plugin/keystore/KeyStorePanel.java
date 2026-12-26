@@ -297,7 +297,7 @@ public class KeyStorePanel extends JPanel
 
 	private void onBrowse(JMTextField field, IModel<String> chosenFile)
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!chosenFile.getObject().isBlank())
 		{
 			fileChooser.setSelectedFile(new File(chosenFile.getObject()));

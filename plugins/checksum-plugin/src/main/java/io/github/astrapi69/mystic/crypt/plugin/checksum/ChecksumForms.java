@@ -34,6 +34,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import net.miginfocom.swing.MigLayout;
 
@@ -160,7 +161,7 @@ final class ChecksumForms
 	static void chooseFile(final Component parent, final JTextField target,
 		final String currentPath, final String approveText)
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!currentPath.isBlank())
 		{
 			fileChooser.setSelectedFile(new File(currentPath));

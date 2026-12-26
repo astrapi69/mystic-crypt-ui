@@ -247,7 +247,7 @@ public class SignFilePanel extends JPanel
 
 	private void onBrowseFile()
 	{
-		JFileChooser chooser = new JFileChooser();
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		chooser.setDialogTitle(
 			ReleaseKeyMessages.getString("releasekey.sign.chooser.title", "File to sign"));
 		if (!modelObject.getFile().isBlank())

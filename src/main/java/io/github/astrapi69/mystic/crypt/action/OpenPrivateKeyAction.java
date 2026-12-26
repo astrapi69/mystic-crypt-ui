@@ -50,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.key.PublicKeyHexEncryptor;
 import io.github.astrapi69.mystic.crypt.panel.privatekey.PrivateKeyModelBean;
 import io.github.astrapi69.mystic.crypt.panel.privatekey.PrivateKeyPanel;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.swing.action.OpenFileAction;
 import io.github.astrapi69.swing.component.factory.JComponentFactory;
@@ -82,6 +83,13 @@ public class OpenPrivateKeyAction extends OpenFileAction
 	public OpenPrivateKeyAction(final String name, final @NonNull Component parent)
 	{
 		super(name, parent);
+	}
+
+	/** {@inheritDoc} */
+	@Override
+	protected JFileChooser newJFileChooser()
+	{
+		return TextAsWritten.inTheNamesOf(super.newJFileChooser());
 	}
 
 	private PrivateKey getPrivateKey(final File file)

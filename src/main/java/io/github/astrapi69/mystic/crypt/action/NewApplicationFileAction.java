@@ -39,6 +39,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.lock.WorkspaceLockDecision;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.NewMasterPwFileDialog;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
@@ -92,8 +93,8 @@ public class NewApplicationFileAction extends AbstractAction
 				return;
 			}
 		}
-		JFileChooser fileChooser = new JFileChooser(
-			mysticCryptApplicationFrame.getConfigurationDirectory());
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(
+			new JFileChooser(mysticCryptApplicationFrame.getConfigurationDirectory()));
 		fileChooser.setDialogTitle("Specify the database file to save");
 		FileNameExtensionFilter fileNameExtensionFilter = new FileNameExtensionFilter(
 			"Mystic crypt files (*.mcrdb)", "mcrdb");

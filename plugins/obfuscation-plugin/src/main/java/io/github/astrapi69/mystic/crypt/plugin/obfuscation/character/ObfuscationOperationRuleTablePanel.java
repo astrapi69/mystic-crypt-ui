@@ -261,9 +261,9 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 
 		// without a running application, as in a panel test, the chooser starts in the user home
 		MysticCryptApplicationFrame application = MysticCryptApplicationFrame.getInstance();
-		fileChooser = application != null
-			? new JFileChooser(application.getConfigurationDirectory())
-			: new JFileChooser(System.getProperty("user.home"));
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(application != null
+			? application.getConfigurationDirectory()
+			: new File(System.getProperty("user.home"))));
 
 		fileNameExtensionFilter = new FileNameExtensionFilter(
 			"Mystic crypt obfuscation files (*.obf)", "obf");

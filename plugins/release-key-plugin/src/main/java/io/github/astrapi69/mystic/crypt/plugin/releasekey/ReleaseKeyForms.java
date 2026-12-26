@@ -31,6 +31,8 @@ import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JTextField;
 
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+
 /**
  * The parts the windows of this plugin are built from
  */
@@ -75,8 +77,8 @@ final class ReleaseKeyForms
 	 */
 	static void chooseGnuPgHome(final Component parent, final JTextField home)
 	{
-		JFileChooser chooser = new JFileChooser(
-			ReleaseKeySettingsContribution.homeOf(home.getText()).toFile());
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(
+			new JFileChooser(ReleaseKeySettingsContribution.homeOf(home.getText()).toFile()));
 		chooser
 			.setDialogTitle(ReleaseKeyMessages.getString("releasekey.chooser.title", "GnuPG home"));
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
