@@ -199,6 +199,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 			tool.textBox("txtRestorePassword").target().setText(walletPassword);
 			tool.textBox("txtRestorePasswordRepeated").target().setText(walletPassword);
 		});
+		assertEquals(numbered.toString().strip(), AnotherProgram.pastes(tempHome.toPath()),
+			"before the paste another program gets the words, so it does see the clipboard");
 		GuiActionRunner.execute(() -> tool.textBox("txtWords13").target().paste());
 		UiTestSpeed.step();
 		for (int position = 1; position <= words.size(); position++)
@@ -206,6 +208,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 			assertEquals(words.get(position - 1), textOf(tool, "txtWords" + position),
 				"the paste starts at field 1 and fills all 24, field " + position);
 		}
+		assertEquals("", AnotherProgram.pastes(tempHome.toPath()),
+			"a paste into another program gives nothing (#804)");
 		assertEquals("",
 			GuiActionRunner.execute(() -> (String)Toolkit.getDefaultToolkit().getSystemClipboard()
 				.getData(DataFlavor.stringFlavor)),
