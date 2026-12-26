@@ -47,6 +47,7 @@ import org.assertj.swing.timing.Pause;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.MenuId;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
@@ -1160,7 +1161,8 @@ final class ApplicationSteps
 		javax.swing.JTable table = frame.table().target();
 		dispatchRightClick(table, 20, 10);
 		chooseFromShowingPopup("add...");
-		return findDialogWithTitle("New Crypt Entry");
+		return findDialogWithTitle(
+			Messages.getString("dialog.new.crypt.entry.title", "New Crypt Entry"));
 	}
 
 	/** Selects the tree row (left click semantics) so entry operations target that node */
