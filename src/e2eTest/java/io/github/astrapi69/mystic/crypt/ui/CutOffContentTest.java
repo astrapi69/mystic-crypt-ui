@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Dimension;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -38,8 +39,11 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
+import javax.swing.LookAndFeel;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.UIManager;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +51,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+
+import com.formdev.flatlaf.FlatLightLaf;
 
 /**
  * {@link CutOffContent} finds each of the defects it is there for, and none in a panel that has
@@ -153,5 +159,38 @@ class CutOffContentTest
 		});
 
 		assertEquals(List.of(), defects);
+	}
+
+	/**
+	 * FlatLaf gives both arrow buttons of a spinner the same height and lets them share one row of
+	 * pixels when the height is odd, which depends on the font of the machine (run 51905168067)
+	 */
+	@Test
+	@DisplayName("the arrow buttons of a spinner are placed by the look, and are no defect at any height")
+	void of_isEmpty_whenALookPutsTheArrowsOfASpinnerOnTheSamePixels() throws Exception
+	{
+		LookAndFeel before = UIManager.getLookAndFeel();
+		try
+		{
+			List<String> defects = GuiActionRunner.execute(() -> {
+				UIManager.setLookAndFeel(new FlatLightLaf());
+				List<String> atEveryHeight = new ArrayList<>();
+				for (int height = 20; height < 27; height++)
+				{
+					JPanel panel = roomy();
+					JSpinner spinner = new JSpinner();
+					put(panel, spinner, 10, 10, 74, height);
+					spinner.doLayout();
+					atEveryHeight.addAll(CutOffContent.of(panel));
+				}
+				return atEveryHeight;
+			});
+
+			assertEquals(List.of(), defects);
+		}
+		finally
+		{
+			GuiActionRunner.execute(() -> UIManager.setLookAndFeel(before));
+		}
 	}
 }
