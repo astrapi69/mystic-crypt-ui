@@ -78,6 +78,28 @@ final class WindowManagement
 	}
 
 	/**
+	 * Why each repair of this JVM was made: not kept yet (#962)
+	 *
+	 * @return an empty list
+	 */
+	static List<String> repairReasons()
+	{
+		return List.of();
+	}
+
+	/**
+	 * Requires that the window manager manages a dialog that was repaired: does nothing yet (#962)
+	 *
+	 * @param title
+	 *            the dialog's title
+	 * @param repairedBecause
+	 *            the reason of the repair
+	 */
+	static void requireManaged(final String title, final String repairedBecause)
+	{
+	}
+
+	/**
 	 * Tells whether the dialog needs the repair: its X window is directly under the root, or the
 	 * window manager has no active window at all. A dialog under another modal dialog is not such a
 	 * case: that dialog is the active window.
