@@ -54,7 +54,7 @@ public class PasswordHashSettingsContribution implements PluginSettingsContribut
 	@Override
 	public String getDisplayName()
 	{
-		return "Password Hash";
+		return PasswordHashMessages.getString("passwordhash.settings.name", "Password Hash");
 	}
 
 	@Override

@@ -42,7 +42,8 @@ import io.github.astrapi69.swing.enumeration.FrameMode;
 import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
- * Contributes the "Password Hashing" tool to the host's "Plugins" menu.
+ * Contributes the "Password Hashing" tool to the host's "Plugins" menu. The menu, its one item and
+ * the window carry the same name
  */
 @Extension
 public class PasswordHashMenuContribution implements PluginMenuContribution
@@ -73,9 +74,9 @@ public class PasswordHashMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem passwordHashing = new JMenuItem("Password Hashing");
-		passwordHashing.addActionListener(
-			event -> openInternalFrame("Password Hashing", new PasswordHashPanel()));
+		JMenuItem passwordHashing = new JMenuItem(getMenuName());
+		passwordHashing
+			.addActionListener(event -> openInternalFrame(getMenuName(), new PasswordHashPanel()));
 		return List.of(passwordHashing);
 	}
 
@@ -88,7 +89,7 @@ public class PasswordHashMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Password Hashing";
+		return PasswordHashMessages.getString("passwordhash.menu.name", "Password Hashing");
 	}
 
 	private void openInternalFrame(String title, Component panel)
