@@ -35,6 +35,8 @@ import javax.swing.JPasswordField;
 
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.listener.RequestFocusListener;
 
 /**
@@ -43,20 +45,16 @@ import io.github.astrapi69.swing.listener.RequestFocusListener;
 final class SigningDialogs implements SigningQuestions
 {
 
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * It is the question the application asks before it replaces any file (#300). A signature can
+	 * be made again, so it is a confirmation and not a warning
+	 */
 	@Override
 	public boolean mayReplace(final JComponent parent, final Path signature)
 	{
-		String replace = ReleaseKeyMessages.getString("releasekey.sign.replace.yes", "Replace");
-		String keep = ReleaseKeyMessages.getString("releasekey.sign.replace.no", "Keep it");
-		int answer = JOptionPane.showOptionDialog(parent,
-			String.format(
-				ReleaseKeyMessages.getString("releasekey.sign.replace.question",
-					"There is already a signature: %s"),
-				PrintableText.neutralize(signature.toString())),
-			ReleaseKeyMessages.getString("releasekey.sign.replace.title", "Replace the signature?"),
-			JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null,
-			new Object[] { replace, keep }, keep);
-		return answer == 0;
+		return OverwriteConfirmation.allowsWriting(parent, signature.toFile(), DataClass.DERIVED);
 	}
 
 	/**

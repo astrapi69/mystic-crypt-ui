@@ -213,8 +213,8 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			SwingUtilities.invokeLater(() -> frame.button("btnSign").target().doClick());
 			JOptionPaneFixture replace = JOptionPaneFinder.findOptionPane()
 				.withTimeout(20, TimeUnit.SECONDS).using(robot);
-			replace.requireTitle("Replace the signature?");
-			replace.buttonWithText("Keep it").click();
+			replace.requireTitle("Replace the existing file?");
+			replace.noButton().click();
 			awaitTheLabel(frame, "Not signed");
 			assertEquals("the signature that was there is kept",
 				frame.textBox("txtSigningDetails").text());

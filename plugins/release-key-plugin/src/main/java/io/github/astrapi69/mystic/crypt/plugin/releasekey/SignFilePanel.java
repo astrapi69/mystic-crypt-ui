@@ -52,6 +52,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.OverwriteDecision;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -296,7 +297,7 @@ public class SignFilePanel extends JPanel
 			show(SigningReport.notSigned(refusal.getMessage()));
 			return;
 		}
-		if (FileSigning.replacesASignature(request)
+		if (OverwriteDecision.needsAnAnswer(request.signature().toFile())
 			&& !questions.mayReplace(this, request.signature()))
 		{
 			show(SigningReport.notSigned(ReleaseKeyMessages.getString("releasekey.sign.kept",

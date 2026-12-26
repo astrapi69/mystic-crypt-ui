@@ -151,7 +151,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `Signed, and the signature is valid:` with the `.asc` beside the file; `gpg --verify` of the
       `.asc` and the file prints `Good signature`; while the line reads `Signing, this takes a few
       seconds`, `ps -ef | grep sign-openpgp` shows the process and no passphrase. Then press Sign
-      again, answer Replace and type a wrong passphrase: `Not signed`, Details name the
+      again, answer Yes and type a wrong passphrase: `Not signed`, Details name the
       passphrase, and the earlier `.asc` is still there and still good. - the same flow with a key
       gpg makes at run time is automated by `ReleaseKeyPluginUiTest#signsAFileThatGpgAccepts`, the
       wrong passphrase by `FileSigningTest#sign_saysWhyAWrongPassphraseSignsNothing` and

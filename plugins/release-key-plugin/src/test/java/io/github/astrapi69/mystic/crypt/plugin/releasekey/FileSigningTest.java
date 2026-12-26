@@ -283,18 +283,6 @@ class FileSigningTest
 	}
 
 	@Test
-	@DisplayName("a signature that is there is noticed, a link that leads nowhere included")
-	void replacesASignature_noticesWhatIsThere() throws IOException
-	{
-		SigningRequest request = requestWith(subkey);
-		assertFalse(FileSigning.replacesASignature(request));
-
-		Files.createSymbolicLink(signature(), directory.resolve("nowhere"));
-
-		assertTrue(FileSigning.replacesASignature(request));
-	}
-
-	@Test
 	@DisplayName("a failure without a message is named by its type")
 	void reasonOf_namesTheTypeOfAFailureWithoutAMessage()
 	{

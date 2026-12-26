@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -130,19 +129,6 @@ final class FileSigning
 	static String signatureNameOf(final String file)
 	{
 		return file.trim() + SIGNATURE_EXTENSION;
-	}
-
-	/**
-	 * Whether something is already there where the signature goes. A symbolic link counts, wherever
-	 * it leads
-	 *
-	 * @param request
-	 *            what to sign with which key
-	 * @return true when the signing would replace it
-	 */
-	static boolean replacesASignature(final SigningRequest request)
-	{
-		return Files.exists(request.signature(), LinkOption.NOFOLLOW_LINKS);
 	}
 
 	/**
