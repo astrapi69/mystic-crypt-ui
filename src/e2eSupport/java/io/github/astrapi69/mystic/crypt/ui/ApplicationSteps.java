@@ -2052,6 +2052,7 @@ final class ApplicationSteps
 			WindowManagement.repair(settings.target(), unmanaged);
 			placed = UiTestSpeed.awaitSettled(settings.target())[0];
 			activeBeforeTheClick = UiTestSpeed.activate(settings.target());
+			WindowManagement.requireManaged("Settings", unmanaged);
 		}
 		String managementBeforeTheClick = WindowManagement.diagnostics("Settings");
 		JTabbedPane tabs = settings.tabbedPane("tabSettings").target();
@@ -2087,8 +2088,8 @@ final class ApplicationSteps
 				+ "\nThe X server after waiting:\n" + XServerScene.read()
 				+ "\nThe window manager's state of the dialog, read before the click"
 				+ (unmanaged == null ? "" : " and after the repair") + ":\n"
-				+ managementBeforeTheClick + "\nRepairs in this JVM: " + WindowManagement.repairs(),
-				stillAnother);
+				+ managementBeforeTheClick + "\nRepairs in this JVM: "
+				+ WindowManagement.repairReasons(), stillAnother);
 		}
 	}
 

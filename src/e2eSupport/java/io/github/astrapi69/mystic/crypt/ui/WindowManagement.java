@@ -30,7 +30,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -38,6 +38,7 @@ import java.util.stream.Stream;
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.timing.Pause;
 
 /**
  * Whether fluxbox, the window manager of the UI test display, manages a dialog, and the repair when
@@ -49,11 +50,16 @@ import org.assertj.swing.edt.GuiActionRunner;
  * the active window. A window that is not managed goes back under the window manager when it is
  * hidden and mapped again (ICCCM 4.1.4, Withdrawn to Normal by mapping); the maintainer decided on
  * 2026-12-18 that the harness does that and counts each repair, so the rate stays visible.
+ * <p>
+ * On 2026-12-26 a repair did not help (run 51870570236): the step clicked although no visible X
+ * window of the dialog was left, and the failure did not say why it had repaired. So the state is
+ * read again after a repair ({@link #requireManaged}), and every reason is kept
+ * ({@link #repairReasons}).
  */
 final class WindowManagement
 {
 
-	private static final AtomicInteger REPAIRS = new AtomicInteger();
+	private static final List<String> REPAIR_REASONS = new CopyOnWriteArrayList<>();
 
 	private static final Pattern ROOT = Pattern.compile("Root window id: (0x[0-9a-fA-F]+)");
 
@@ -62,6 +68,10 @@ final class WindowManagement
 	private static final Pattern ACTIVE = Pattern.compile("# (0x[0-9a-fA-F]+)");
 
 	private static final int FLUXBOX_LOG_LINES = 30;
+
+	private static final long MANAGED_TIMEOUT_MILLIS = 5000;
+
+	private static final int MANAGED_READ_INTERVAL_MILLIS = 100;
 
 	private WindowManagement()
 	{
@@ -74,7 +84,18 @@ final class WindowManagement
 	 */
 	static int repairs()
 	{
-		return REPAIRS.get();
+		return REPAIR_REASONS.size();
+	}
+
+	/**
+	 * Why each repair of this JVM was made, in their order
+	 *
+	 * @return what {@link #unmanagedReason} had found before each {@link #repair}, empty when there
+	 *         was none
+	 */
+	static List<String> repairReasons()
+	{
+		return List.copyOf(REPAIR_REASONS);
 	}
 
 	/**
@@ -127,11 +148,42 @@ final class WindowManagement
 	 */
 	static void repair(final java.awt.Dialog dialog, final String reason)
 	{
-		int count = REPAIRS.incrementAndGet();
-		System.out.println(
-			"[962 repair " + count + "] " + reason + "; the dialog is hidden and shown again");
+		REPAIR_REASONS.add(reason);
+		System.out.println("[962 repair " + REPAIR_REASONS.size() + "] " + reason
+			+ "; the dialog is hidden and shown again");
 		GuiActionRunner.execute(() -> dialog.setVisible(false));
 		SwingUtilities.invokeLater(() -> dialog.setVisible(true));
+	}
+
+	/**
+	 * Waits until the window manager manages a dialog that was repaired, at most
+	 * {@value #MANAGED_TIMEOUT_MILLIS} ms. A dialog it still does not manage fails here, with the
+	 * reason of the repair and what is wrong now, before a click goes to whatever lies there
+	 * instead.
+	 *
+	 * @param title
+	 *            the dialog's title, as its X window is named
+	 * @param repairedBecause
+	 *            what {@link #unmanagedReason} had found before the repair
+	 * @throws AssertionError
+	 *             if the window manager does not manage the dialog in time
+	 */
+	static void requireManaged(final String title, final String repairedBecause)
+	{
+		long deadline = System.currentTimeMillis() + MANAGED_TIMEOUT_MILLIS;
+		String reason = unmanagedReason(title);
+		while (reason != null && System.currentTimeMillis() < deadline)
+		{
+			Pause.pause(MANAGED_READ_INTERVAL_MILLIS);
+			reason = unmanagedReason(title);
+		}
+		if (reason != null)
+		{
+			throw new AssertionError(
+				"the window manager does not manage the dialog '" + title + "' after the repair: "
+					+ reason + ". It was repaired because of: " + repairedBecause + " (#962)\n"
+					+ diagnostics(title) + "\nThe X server:\n" + XServerScene.read());
+		}
 	}
 
 	/**

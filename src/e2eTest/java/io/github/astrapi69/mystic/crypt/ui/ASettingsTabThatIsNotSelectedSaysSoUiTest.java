@@ -81,6 +81,10 @@ class ASettingsTabThatIsNotSelectedSaysSoUiTest extends AbstractUiTest
 			failure.getMessage().contains("'Plugins'")
 				&& failure.getMessage().contains("the selected one is 'General'"),
 			"the failure names the tab clicked and the tab selected: " + failure.getMessage());
+		assertTrue(
+			failure.getMessage()
+				.contains("Repairs in this JVM: " + WindowManagement.repairReasons()),
+			"the failure names the reason of every repair (#962): " + failure.getMessage());
 		assertEquals("General", selectedTab(settings));
 	}
 

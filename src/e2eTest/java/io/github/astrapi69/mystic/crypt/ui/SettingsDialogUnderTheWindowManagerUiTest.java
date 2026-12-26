@@ -27,6 +27,8 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.List;
@@ -76,14 +78,36 @@ class SettingsDialogUnderTheWindowManagerUiTest extends AbstractUiTest
 			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
 			.split("\\R")[0];
 		XServerScene.output(List.of("xdotool", "windowunmap", id));
-		assertNotNull(WindowManagement.unmanagedReason("Settings"),
-			"the withdrawn dialog is reported as managed");
+		String reason = WindowManagement.unmanagedReason("Settings");
+		assertNotNull(reason, "the withdrawn dialog is reported as managed");
 		int before = WindowManagement.repairs();
 		new ApplicationSteps(robot).selectSettingsTab(settings, "General");
 		assertEquals(before + 1, WindowManagement.repairs(),
 			"the withdrawn dialog was not repaired");
+		assertEquals(reason, WindowManagement.repairReasons().getLast(),
+			"the reason of the repair is kept");
 		assertNull(WindowManagement.unmanagedReason("Settings"),
 			"the dialog is still not managed after the repair");
+	}
+
+	@Test
+	@DisplayName("a dialog still not managed after the repair fails with both reasons instead of a click (#962)")
+	void aDialogStillNotManagedAfterTheRepairFailsWithBothReasons() throws Exception
+	{
+		openSettings();
+		String id = XServerScene
+			.output(List.of("xdotool", "search", "--onlyvisible", "--name", "^Settings$")).strip()
+			.split("\\R")[0];
+		XServerScene.output(List.of("xdotool", "windowunmap", id));
+
+		AssertionError failure = assertThrows(AssertionError.class,
+			() -> WindowManagement.requireManaged("Settings", "the reason of the repair"));
+
+		String message = failure.getMessage();
+		assertTrue(message.contains("after the repair: no X window named 'Settings'"),
+			"the failure says what is wrong now: " + message);
+		assertTrue(message.contains("It was repaired because of: the reason of the repair"),
+			"the failure says why the dialog was repaired: " + message);
 	}
 
 	private DialogFixture openSettings() throws Exception
