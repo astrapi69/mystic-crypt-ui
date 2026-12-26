@@ -13,9 +13,8 @@ only thing standing between the text and whoever reads it.
 The plugin brings two tools. **Simple Obfuscation** swaps one character for another,
 nothing else, and reverses cleanly. **Operated Obfuscation** adds an operation (upper
 case, lower case, negated case) that is applied at positions you name, instead of the
-substitution, which makes the result depend on where a character sits in the text. Its
-window obfuscates, but its way back does not work in this release; the command line's
-`disentangle` reverses such a text (see "On the command line" below).
+substitution, which makes the result depend on where a character sits in the text. Both
+windows also turn an obfuscated text back.
 
 ## Where to find it
 
@@ -71,25 +70,26 @@ is also why the buttons go grey again right after a run under the default settin
 1. Open **Plugins > Obfuscation > Operated Obfuscation**.
 2. Under **Obfuscation Operation Rule**, fill **Original Character** and **Replace with**
    as above, then the two extra fields:
-   - **Indexes**: positions in the text, counted from 0, separated by commas without
-     spaces, for example `0,4`. At those positions the operation is applied to the original
-     character and the substitution is skipped; at every other position the replacement
-     character is used. Leave the field empty for a plain substitution.
+   - **Indexes**: positions in the text, counted from 0, separated by commas or
+     semicolons, for example `0,4`. At those positions the operation is applied to the
+     original character and the substitution is skipped; at every other position the
+     replacement character is used. Leave the field empty for a plain substitution. The
+     field takes digits and the two separators only: a space is not typed, and a pasted
+     text that holds anything else, `0, 4` for example, is not taken at all.
    - **Operation**: `LOWERCASE`, `NEGATE`, `NONE`, `UPPERCASE` or `UNKNOWN`. The box
      starts on `LOWERCASE`. `NONE` and `UNKNOWN` leave the character as it is, so a rule
      with indexes and one of those two writes the original character in clear at those
      positions.
 3. Press **Add**. The row shows *Original character*, *Replace with*, *Indexes*,
    *Operation*, *Edit* and *Delete*, and all four inputs are reset, the operation box back
-   to its first entry.
+   to its first entry. Besides the four warnings of the simple tool there is a fifth,
+   *Index is not a position*: it names a number above 2147483647, which no text has a
+   position for, and the inputs stay as they were typed.
 4. Obfuscate with **Obfuscate >** as in the simple tool. Here the left field is always
    emptied after a run, whatever the setting says.
-5. **< Disentangle** does not work in this tool in this release. The library call it uses
-   for the way back fails with a `NullPointerException` (visible in the [[Plugin-Console]]
-   if one is open), and both text fields stay as they were, with no message in the window.
-   To get an operated text back, hand the same rules to the command line's `disentangle`, as
-   shown under "On the command line" below, and keep a copy of the original until you have
-   checked that it comes back.
+5. To reverse it, keep the same rule table, put the obfuscated text into **Encrypted
+   text** and press **< Disentangle**, as in the simple tool. The command line's
+   `disentangle` gives the same text back for the same rules.
 
 ### Saving a rule table
 
@@ -105,7 +105,11 @@ Both buttons therefore need a database that was opened with a key file; see
 are greyed out, and their tooltip says why; should either be reached anyway, a dialog
 **No key file for this database** refuses it. A file exported from the other of the two
 tools, or one that names any type a rule table does not hold, is refused with the dialog
-**Rule table not imported**, which names the type, and nothing is imported.
+**Rule table not imported**, which names the type, and nothing is imported. The same dialog
+says when the file could not be read, when the key file of this database does not decrypt
+it (it was exported in a database with another key file, or it is damaged), and when what
+was decrypted is no rule table. An export that could not be written says so in the dialog
+**Rule table not exported**, with the reason.
 
 ## Settings
 
@@ -182,8 +186,8 @@ The help of `disentangle` describes `--rule` as the plain `a=x` map, but it acce
 operated form, and the way back needs it: with the plain rules alone `zAyyAge` comes back
 as `cAbbAge`.
 
-This is also the way back for a text from the **Operated Obfuscation** window, whose own
-**< Disentangle** does not work in this release. Write each row of its table as one
+This is also a way back for a text from the **Operated Obfuscation** window, for instance
+in a script. Write each row of its table as one
 `--rule`: a row without indexes as `a=x`, a row with indexes as
 `a=x:OPERATION@indexes`, with the operation from the row. The command line obfuscates
 those rules exactly as the window does.
@@ -213,11 +217,9 @@ outside the alphabet your texts actually use, or check the result before you thr
 original away. This is the single most common way to end up with a rule table that looks
 fine and quietly corrupts texts.
 
-**An empty rule table fails without saying so.** In **Simple Obfuscation**, **Obfuscate >**
-with no rules does nothing at all: the library refuses an empty rule table, and the window
-shows no message. **< Disentangle** with no rules copies the text unchanged into the left
-field, and **Operated Obfuscation** does the same on **Obfuscate >**, which both look like
-they worked.
+**An empty rule table obfuscates nothing.** Both windows say so in the dialog **No
+obfuscation rules** when **Obfuscate >** or **< Disentangle** is pressed without a rule, and
+the text stays where it is.
 
 **The rule table lives only in the open window.** Closing the tool window loses it, and so
 does locking the workspace, which closes every window on the desktop. Choosing the menu
@@ -230,22 +232,12 @@ applies while the original character stays the same. Change it and press Add and
 either get a new rule or the "Original character already exists" warning, with the old
 rule still in the table. Delete and re-add is the safe route.
 
-**The Operated Obfuscation window cannot reverse what it produced.** Its **< Disentangle**
-fails in this release, as described above, so a text veiled there comes back only through
-the command line's `disentangle`. Try that way back once before you rely on an operated
-rule table for anything you need to read again.
-
 **Indexes are absolute positions in the text, not occurrences.** The same operated rule
 table applied to a text with one extra leading space produces a different result, and
 disentangling only works for a text of the same shape.
 
-**The Indexes field accepts other separators but does not understand them.** Only commas
-separate positions, with nothing else between them. A semicolon, or a space after a comma
-as in `0, 4`, makes **Add** fail silently: no rule is added, no dialog appears.
-
-**An import under the wrong key is silent.** Importing a file that was exported under a
-different key leaves the table exactly as it was, without a dialog; the reason goes to the
-application's error output only, which the [[Plugin-Console]] shows if one is open.
+**A rule file belongs to one key file.** Export encrypts with the key file of the database
+you are signed in to, and only a database with the same key file imports that file.
 
 **A simple rule file and an operated rule file share the `*.obf` extension but are not
 interchangeable.** A file exported from Simple Obfuscation carries no operation and no

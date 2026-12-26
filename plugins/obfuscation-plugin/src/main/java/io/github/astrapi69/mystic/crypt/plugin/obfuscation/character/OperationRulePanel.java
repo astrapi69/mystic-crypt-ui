@@ -25,28 +25,23 @@
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation.character;
 
 import java.awt.event.ActionEvent;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.IntStream;
 
 import javax.swing.*;
 
 import com.google.common.collect.BiMap;
 
-import io.github.astrapi69.collection.list.ListFactory;
-import io.github.astrapi69.collection.set.SetFactory;
-import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.obfuscation.character.ObfuscatorExtensions;
 import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.EmptyRuleTable;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ModeContext;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import lombok.Getter;
 
@@ -71,142 +66,141 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 		super(model);
 	}
 
+	/**
+	 * Adds the rule the form describes, or stores it when it is the edited one. What cannot be a
+	 * rule is refused in a dialog, and the form keeps what was typed
+	 *
+	 * @param actionEvent
+	 *            the click that triggered this
+	 */
 	protected void onAdd(final ActionEvent actionEvent)
 	{
-		if (simpleRulePanel.getRuleModelObject().getOriginalCharacter().isEmpty())
+		final ObfuscationOperationRulePanelModel typed = simpleRulePanel.getRuleModelObject();
+		if (typed.getOriginalCharacter().isEmpty())
 		{
-
-			String title = "Original character is empty";
-			String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
-				+ "<p> Please choose a value for the original character";
-			JOptionPane.showMessageDialog(this, htmlMessage, title, JOptionPane.WARNING_MESSAGE);
+			warn("Original character is empty", "Please choose a value for the original character");
 			return;
 		}
-		if (simpleRulePanel.getRuleModelObject().getReplaceWith().isEmpty())
+		if (typed.getReplaceWith().isEmpty())
 		{
-
-			String title = "Replace with character is empty";
-			String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
-				+ "<p> Please choose a value for the replace with character";
-			JOptionPane.showMessageDialog(this, htmlMessage, title, JOptionPane.WARNING_MESSAGE);
+			warn("Replace with character is empty",
+				"Please choose a value for the replace with character");
 			return;
 		}
-		final Character origChar = simpleRulePanel.getRuleModelObject().getOriginalCharacter()
-			.charAt(0);
-		final Character replaceWith = simpleRulePanel.getRuleModelObject().getReplaceWith()
-			.charAt(0);
-		Map<Character, ObfuscationOperationRule<Character, Character>> map = getModelObject()
-			.getTableModel().toMap();
-		RuleTableRow<Character, ObfuscationOperationRule<Character, Character>> ruleRow;
-		if (getModelObject().getSelected() != null
-			&& getModelObject().getSelected().getCharacter().equals(origChar)
-			&& ModeContext.UPDATE.equals(getModelObject().getProccessMode()))
+		final RuleIndexes indexes = RuleIndexes.of(typed.getIndexes());
+		if (!indexes.unreadable().isEmpty())
 		{
-			// get entry from table model
-			Optional<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> optional = getModelObject()
-				.getTableModel().indexOf(origChar);
-			if (optional.isPresent())
-			{
-				ruleRow = optional.get();
-				final List<Character> replaceWithChars = ListFactory.newArrayList();
-				for (Entry<Character, ObfuscationOperationRule<Character, Character>> entry : map
-					.entrySet())
-				{
-					replaceWithChars.add(entry.getValue().getReplaceWith());
-				}
-				if (replaceWithChars.contains(replaceWith)
-					&& !ruleRow.getValue().getReplaceWith().equals(replaceWith))
-				{
-					String title = "Replace with character already exists";
-					String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
-						+ "<p> Please choose a character that is not in use. <br><br> "
-						+ "<p>Disentangle process can not be executed if same characters exists";
-					JOptionPane.showMessageDialog(this, htmlMessage, title,
-						JOptionPane.WARNING_MESSAGE);
-					return;
-				}
-
-				String indexesAsString = simpleRulePanel.getRuleModelObject().getIndexes();
-				Set<Integer> indexes = SetFactory.newTreeSet();
-				Operation selectedOperation = simpleRulePanel.getRuleModelObject().getOperation();
-				String[] strings = indexesAsString.split(",");
-				IntStream.range(0, strings.length).forEach(i -> {
-					String index = strings[i];
-					if (!index.isEmpty())
-					{
-						indexes.add(Integer.valueOf(strings[i]));
-					}
-				});
-
-				ruleRow.getValue().setReplaceWith(replaceWith);
-				ruleRow.getValue().setIndexes(indexes);
-				ruleRow.getValue().setOperation(selectedOperation);
-				getModelObject().getTableModel().fireTableDataChanged();
-			}
+			warnOfAnIndexThatIsNone(indexes.unreadable().get(0));
+			return;
 		}
-		else
+		final ObfuscationOperationRule<Character, Character> rule = ObfuscationOperationRule
+			.<Character, Character> builder().character(typed.getOriginalCharacter().charAt(0))
+			.replaceWith(typed.getReplaceWith().charAt(0)).indexes(indexes.positions())
+			.operation(typed.getOperation()).build();
+		if (isTheEditedRule(rule) ? store(rule) : add(rule))
 		{
-			if (map.containsKey(origChar))
-			{
-				String title = "Original character already exists";
-				String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
-					+ "<p> Please choose a character that is not in use. <br><br> "
-					+ "<p>Disentangle process can not be executed if same characters exists";
-				JOptionPane.showMessageDialog(this, htmlMessage, title,
-					JOptionPane.WARNING_MESSAGE);
-				return;
-			}
-			final List<Character> replaceWithChars = ListFactory.newArrayList();
-			for (Entry<Character, ObfuscationOperationRule<Character, Character>> entry : map
-				.entrySet())
-			{
-				replaceWithChars.add(entry.getValue().getReplaceWith());
-			}
-			if (replaceWithChars.contains(replaceWith))
-			{
-				String title = "Replace with character already exists";
-				String htmlMessage = "<html><body width='350'>" + "<h2>" + title + "</h2>"
-					+ "<p> Please choose a character that is not in use. <br><br> "
-					+ "<p>Disentangle process can not be executed if same characters exists";
-				JOptionPane.showMessageDialog(this, htmlMessage, title,
-					JOptionPane.WARNING_MESSAGE);
-				return;
-			}
-			String indexesAsString = simpleRulePanel.getRuleModelObject().getIndexes();
-			Set<Integer> indexes = SetFactory.newTreeSet();
-			Operation selectedOperation = simpleRulePanel.getRuleModelObject().getOperation();
-			String[] strings = indexesAsString.split(",");
-			for (String index : strings)
-			{
-				if (!index.isEmpty())
-				{
-					indexes.add(Integer.valueOf(index));
-				}
-			}
-			ruleRow = RuleTableRow.of(origChar,
-				ObfuscationOperationRule.<Character, Character> builder().character(origChar)
-					.replaceWith(replaceWith).indexes(indexes).operation(selectedOperation)
-					.build());
-			getModelObject().getTableModel().add(ruleRow);
+			emptyTheForm();
 		}
+	}
+
+	private boolean isTheEditedRule(final ObfuscationOperationRule<Character, Character> rule)
+	{
+		return getModelObject().getSelected() != null
+			&& getModelObject().getSelected().getCharacter().equals(rule.getCharacter())
+			&& ModeContext.UPDATE.equals(getModelObject().getProccessMode());
+	}
+
+	/** Writes the values into the row of the edited rule; false when they were refused */
+	private boolean store(final ObfuscationOperationRule<Character, Character> rule)
+	{
+		final Optional<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> row = getModelObject()
+			.getTableModel().indexOf(rule.getCharacter());
+		if (row.isPresent())
+		{
+			final ObfuscationOperationRule<Character, Character> edited = row.get().getValue();
+			if (!edited.getReplaceWith().equals(rule.getReplaceWith())
+				&& isReplacement(rule.getReplaceWith()))
+			{
+				warnOfACharacterInUse("Replace with character already exists");
+				return false;
+			}
+			edited.setReplaceWith(rule.getReplaceWith());
+			edited.setIndexes(rule.getIndexes());
+			edited.setOperation(rule.getOperation());
+			getModelObject().getTableModel().fireTableDataChanged();
+		}
+		return true;
+	}
+
+	/** Puts a new rule into the table; false when it was refused */
+	private boolean add(final ObfuscationOperationRule<Character, Character> rule)
+	{
+		if (getModelObject().getTableModel().toMap().containsKey(rule.getCharacter()))
+		{
+			warnOfACharacterInUse("Original character already exists");
+			return false;
+		}
+		if (isReplacement(rule.getReplaceWith()))
+		{
+			warnOfACharacterInUse("Replace with character already exists");
+			return false;
+		}
+		getModelObject().getTableModel().add(RuleTableRow.of(rule.getCharacter(), rule));
+		return true;
+	}
+
+	private boolean isReplacement(final Character character)
+	{
+		return getModelObject().getTableModel().toMap().values().stream()
+			.anyMatch(rule -> character.equals(rule.getReplaceWith()));
+	}
+
+	private void emptyTheForm()
+	{
 		getModelObject().setProccessMode(ModeContext.CREATE);
 		simpleRulePanel.getTxtOriginalChar().setText("");
 		simpleRulePanel.getTxtRelpaceWith().setText("");
-
 		simpleRulePanel.getTxtIndexes().setText("");
-
 		simpleRulePanel.getCmbOperation().setSelectedIndex(0);
 		simpleRulePanel.revalidate();
 
 		simpleRuleTablePanel.getTblKeyRules().setModel(getModelObject().getTableModel());
 		simpleRuleTablePanel.revalidate();
+	}
 
+	private void warnOfACharacterInUse(final String title)
+	{
+		warn(title, "Please choose a character that is not in use. <br><br> "
+			+ "<p>Disentangle process can not be executed if same characters exists");
+	}
+
+	private void warnOfAnIndexThatIsNone(final String index)
+	{
+		OwnedDialogs.tell(this,
+			ObfuscationMessages.format("obfuscation.operation.rule.dialog.index.message",
+				"{0} is not a position in a text. Write whole numbers from 0 to {1},\n"
+					+ "separated by commas, or leave the field empty.",
+				index, String.valueOf(Integer.MAX_VALUE)),
+			ObfuscationMessages.getString("obfuscation.operation.rule.dialog.index.title",
+				"Index is not a position"),
+			JOptionPane.WARNING_MESSAGE);
+	}
+
+	private void warn(final String title, final String sentence)
+	{
+		JOptionPane.showMessageDialog(this,
+			"<html><body width='350'><h2>" + title + "</h2><p> " + sentence, title,
+			JOptionPane.WARNING_MESSAGE);
 	}
 
 	protected void onDecrypt(final ActionEvent actionEvent)
 	{
 		BiMap<Character, ObfuscationOperationRule<Character, Character>> biMap = getModelObject()
 			.getTableModel().toBiMap();
+		if (EmptyRuleTable.isRefused(this, biMap))
+		{
+			return;
+		}
 		String text = getEnDecryptPanel().getModelObject().getRightContent();
 		// the same method the command line uses; the deprecated disentangleImproved gave a wrong
 		// text back for an operated rule table (#884) and goes with mystic-crypt 14.0
@@ -224,9 +218,12 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 	protected void onEncrypt(final ActionEvent actionEvent)
 	{
 		final String toObfuscatedString = getEnDecryptPanel().getModelObject().getLeftContent();
-		// create the rule
 		BiMap<Character, ObfuscationOperationRule<Character, Character>> biMap = getModelObject()
 			.getTableModel().toBiMap();
+		if (EmptyRuleTable.isRefused(this, biMap))
+		{
+			return;
+		}
 		final String result = ObfuscatorExtensions.obfuscateWith(biMap, toObfuscatedString);
 		getEnDecryptPanel().getTxtEncrypted().setText(result);
 		getEnDecryptPanel().getTxtToEncrypt().setText("");

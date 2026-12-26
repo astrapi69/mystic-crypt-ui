@@ -27,17 +27,12 @@ package io.github.astrapi69.mystic.crypt.plugin.obfuscation.character;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.io.IOException;
-import java.util.List;
-import java.util.logging.Level;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.TableColumn;
 
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
-import io.github.astrapi69.file.read.ReadFileExtensions;
-import io.github.astrapi69.file.write.StoreFileExtensions;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
@@ -45,26 +40,20 @@ import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationKeyAvailab
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
-import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableHoldsAForeignTypeException;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableFiles;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.editor.DeleteRowButtonEditor;
 import io.github.astrapi69.swing.table.editor.TableCellButtonEditor;
 import io.github.astrapi69.swing.table.renderer.TableCellButtonRendererFactory;
-import io.github.astrapi69.throwable.RuntimeExceptionDecorator;
 import lombok.Getter;
 import lombok.NonNull;
-import lombok.extern.java.Log;
 
 
 @Getter
-@Log
 public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOperationModelBean>
 {
 
@@ -122,20 +111,10 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		}
 		fileChooser.setFileFilter(fileNameExtensionFilter);
 		final int returnVal = fileChooser.showSaveDialog(ObfuscationOperationRuleTablePanel.this);
-		// a file that is there is not replaced without asking (#300)
-		if (returnVal == JFileChooser.APPROVE_OPTION && OverwriteConfirmation.allowsWriting(this,
-			fileChooser.getSelectedFile(), DataClass.DERIVED))
+		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> rows = getModelObject()
-				.getTableModel().getData();
-			final File selectedFile = fileChooser.getSelectedFile();
-
-
-			String xml = ObfuscationRuleTableXml.toXml(rows);
-			byte[] encrypted = vaultKey.encrypt(xml);
-
-			RuntimeExceptionDecorator
-				.decorate(() -> StoreFileExtensions.toFile(selectedFile, encrypted));
+			RuleTableFiles.exportTo(this, fileChooser.getSelectedFile(),
+				getModelObject().getTableModel().getData(), vaultKey);
 		}
 	}
 
@@ -160,29 +139,11 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		final int returnVal = fileChooser.showOpenDialog(ObfuscationOperationRuleTablePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			final File selectedFile = fileChooser.getSelectedFile();
-			try
-			{
-				byte[] encrypted = ReadFileExtensions.readFileToBytearray(selectedFile);
-
-				String xml = vaultKey.decrypt(encrypted);
-
-				List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> rows = ObfuscationRuleTableXml
-					.toOperationRules(xml);
-
-				getModelObject().getTableModel().setData(rows);
-				getModelObject().getTableModel().fireTableDataChanged();
-			}
-			catch (final RuleTableHoldsAForeignTypeException refused)
-			{
-				log.log(Level.SEVERE, refused.getMessage(), refused);
-				OwnedDialogs.tell(this, ObfuscationRuleTableXml.refusalMessage(refused),
-					ObfuscationRuleTableXml.refusalTitle(), JOptionPane.ERROR_MESSAGE);
-			}
-			catch (final IOException e)
-			{
-				log.log(Level.SEVERE, e.getLocalizedMessage(), e);
-			}
+			RuleTableFiles.importFrom(this, fileChooser.getSelectedFile(), vaultKey,
+				ObfuscationRuleTableXml::toOperationRules).ifPresent(rows -> {
+					getModelObject().getTableModel().setData(rows);
+					getModelObject().getTableModel().fireTableDataChanged();
+				});
 		}
 	}
 
