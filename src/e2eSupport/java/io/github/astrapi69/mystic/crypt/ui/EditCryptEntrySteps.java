@@ -462,7 +462,8 @@ final class EditCryptEntrySteps
 				return row;
 			}
 		}
-		throw new IllegalStateException("the entry has no property named '" + key + "'");
+		throw new IllegalStateException("the entry has no property named '" + key + "', only "
+			+ table.getGenericTableModel().getData().stream().map(Map.Entry::getKey).toList());
 	}
 
 	@SuppressWarnings("unchecked")
