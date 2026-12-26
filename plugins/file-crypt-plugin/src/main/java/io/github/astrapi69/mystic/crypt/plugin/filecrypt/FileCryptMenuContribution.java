@@ -59,9 +59,11 @@ public class FileCryptMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem encryptAndDecrypt = new JMenuItem("Encrypt and Decrypt");
-		encryptAndDecrypt.addActionListener(
-			event -> openInternalFrame("Encrypt and Decrypt", new FileCryptPanel()));
+		String title = FileCryptMessages.getString("filecrypt.menu.encrypt.and.decrypt",
+			"Encrypt and Decrypt");
+		JMenuItem encryptAndDecrypt = new JMenuItem(title);
+		encryptAndDecrypt
+			.addActionListener(event -> openInternalFrame(title, new FileCryptPanel()));
 		return List.of(encryptAndDecrypt);
 	}
 
@@ -74,7 +76,7 @@ public class FileCryptMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Files";
+		return FileCryptMessages.getString("filecrypt.menu.name", "Files");
 	}
 
 	private void openInternalFrame(String title, Component panel)
