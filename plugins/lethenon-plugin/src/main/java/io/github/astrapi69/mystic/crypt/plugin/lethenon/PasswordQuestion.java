@@ -29,11 +29,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
-import io.github.astrapi69.swing.listener.RequestFocusListener;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Asks for the password of the wallet at the click on an action, for that action only (A2.2 of
@@ -46,7 +45,8 @@ interface PasswordQuestion
 
 	/**
 	 * Asks with a dialog, in the language the application started in. The field asks for the focus
-	 * when the dialog shows, and it is emptied once the dialog is gone
+	 * when the dialog shows, and it is emptied once the dialog is gone. The dialog closes with the
+	 * window that asks, which is how locking the workspace takes the question back
 	 */
 	PasswordQuestion ASK = new PasswordQuestion()
 	{
@@ -67,14 +67,11 @@ interface PasswordQuestion
 							"It is used for this once and then overwritten.", locale) },
 				JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION, null,
 				new Object[] { open, cancel }, open);
-			JDialog dialog = pane.createDialog(parent,
-				text("lethenon.password.title", "Wallet password", locale));
-			dialog.addWindowFocusListener(new RequestFocusListener(field));
-			dialog.setVisible(true);
-			dialog.dispose();
+			Object answer = OwnedDialogs.answer(parent, pane,
+				text("lethenon.password.title", "Wallet password", locale), field);
 			char[] typed = field.getPassword();
 			field.setText("");
-			return open.equals(pane.getValue()) ? Optional.of(typed) : wiped(typed);
+			return open.equals(answer) ? Optional.of(typed) : wiped(typed);
 		}
 
 		private Optional<char[]> wiped(final char[] typed)
@@ -98,7 +95,7 @@ interface PasswordQuestion
 	 *            what the password is asked for, as the window says it, for example "to read its
 	 *            balance"
 	 * @return a fresh array with the password typed, which the caller overwrites, or empty when the
-	 *         person cancelled
+	 *         person cancelled or the window was closed
 	 */
 	Optional<char[]> ask(JComponent parent, String purpose);
 

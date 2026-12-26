@@ -84,6 +84,7 @@ import io.github.astrapi69.lethenon.transport.Bootstrap;
 import io.github.astrapi69.lethenon.transport.Node;
 import io.github.astrapi69.lethenon.transport.PeerAddress;
 import io.github.astrapi69.lethenon.transport.Sync;
+import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
@@ -190,6 +191,45 @@ class LethenonPluginUiTest extends AbstractUiTest
 		String result = GuiActionRunner.execute(() -> tool.label("lblResult").target().getText());
 		assertTrue(result.contains("accepted: 3 blocks"), result);
 		assertTrue(frame.isEnabled(), "the application is still usable after listing a chain");
+	}
+
+	@Test
+	@DisplayName("locking the workspace closes the dialog that asks for the wallet's password")
+	void lockingTheWorkspace_closesTheWalletPasswordDialog() throws Exception
+	{
+		installPluginRequiringItBuilt(LETHENON_ZIP);
+		Wallet wallet = Wallet.create();
+		File walletFile = new File(tempHome, "wallet.lethenon-wallet");
+		WalletFile.write(walletFile.toPath(), wallet, TestPasswords.throwaway().toCharArray());
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		File databaseFile = new File(tempHome, "lethenon-lock.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		application.showMainFrame();
+		application.openLethenonTool("Show a Balance");
+		JInternalFrameFixture tool = new JInternalFrameFixture(robot,
+			application.internalFrame("Show a Balance"));
+		GuiActionRunner.execute(() -> {
+			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
+			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
+		});
+		SwingUtilities.invokeLater(() -> tool.button("btnShowBalance").target().doClick());
+		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
+			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		question.requireTitle("Wallet password");
+
+		SwingUtilities.invokeLater(
+			() -> MysticCryptApplicationFrame.getInstance().asLockableWorkspace().lock());
+
+		Pause.pause(new Condition("the dialog is gone with its window")
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(() -> !question.target().isShowing());
+			}
+		}, 20000);
+		application.unlockWorkspace(MASTER_PASSWORD);
 	}
 
 	@Test
