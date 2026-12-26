@@ -52,6 +52,8 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
@@ -223,35 +225,44 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 	{
 	}
 
+	/**
+	 * Writes the generated key to the named file and closes the dialog. A file that is there is
+	 * replaced only after a yes; without one nothing is written and the dialog stays open, so the
+	 * key can be saved under another name
+	 *
+	 * @param actionEvent
+	 *            the action event
+	 */
 	protected void onSave(ActionEvent actionEvent)
 	{
-		String filenameOfPrivateKey = getTxtFilenameOfPrivateKey().getText();
-		File privateKeyDirectory = getModelObject().getPrivateKeyDirectory();
-		File privateKeyFile = new File(privateKeyDirectory, filenameOfPrivateKey);
-		if (privateKeyFile.exists())
+		File privateKeyFile = new File(getModelObject().getPrivateKeyDirectory(),
+			getTxtFilenameOfPrivateKey().getText());
+		if (!OverwriteConfirmation.allowsWriting(this, privateKeyFile, DataClass.PRIVATE_KEY))
 		{
-			String title = "File already exists";
-			String message = "The file already exists. It will be overwritten if you confirm!";
-			int option = JOptionPane.showConfirmDialog(this, message, title,
-				JOptionPane.OK_CANCEL_OPTION);
-			if (option == JOptionPane.CANCEL_OPTION)
-			{
-				return;
-			}
+			return;
 		}
-		RuntimeExceptionDecorator.decorate(() -> FileFactory.newFile(privateKeyFile));
-
-		getModelObject().setPrivateKeyFile(privateKeyFile);
-		KeyModel privateKeyInfo = getModelObject().getPrivateKeyInfo();
-
-		RuntimeExceptionDecorator.decorate(() -> PrivateKeyWriter
-			.writeInPemFormat(KeyModelExtensions.toPrivateKey(privateKeyInfo), privateKeyFile));
-		Component rootJDialog = AwtExtensions.getRootJDialog(this);
-		if (rootJDialog instanceof JDialog)
+		writeTheKeyTo(privateKeyFile);
+		if (AwtExtensions.getRootJDialog(this)instanceof JDialog dialog)
 		{
-			JDialog dialog = (JDialog)rootJDialog;
 			dialog.dispose();
 		}
+		onKeyFileWritten();
+	}
+
+	private void writeTheKeyTo(final File privateKeyFile)
+	{
+		RuntimeExceptionDecorator.decorate(() -> FileFactory.newFile(privateKeyFile));
+		getModelObject().setPrivateKeyFile(privateKeyFile);
+		KeyModel privateKeyInfo = getModelObject().getPrivateKeyInfo();
+		RuntimeExceptionDecorator.decorate(() -> PrivateKeyWriter
+			.writeInPemFormat(KeyModelExtensions.toPrivateKey(privateKeyInfo), privateKeyFile));
+	}
+
+	/**
+	 * Callback method that can be overwritten to use the key file once it is written
+	 */
+	protected void onKeyFileWritten()
+	{
 	}
 
 	/**
