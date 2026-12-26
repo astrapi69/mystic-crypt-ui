@@ -48,7 +48,7 @@ import org.assertj.swing.fixture.DialogFixture;
  * its own. It reads the look the sign-in dialog comes up in, creates the database when there is
  * none and signs in, reads the look of the main window and the windows showing, and, when the plan
  * names a look, chooses it in View &gt; Look and Feel, so that the next start has it saved. How a
- * look is read stands at {@link LookReader}.
+ * look is read stands at {@link LookReader}, how what is painted is read at {@link PaintedLook}.
  */
 final class LookScenario
 {
@@ -75,6 +75,7 @@ final class LookScenario
 		DialogFixture dialog = signIn.await();
 		JButton ok = signIn.button(dialog, "btnOk");
 		report.seen(SCENARIO, "sign-in dialog " + look.ofTheButton(ok));
+		report.seen(SCENARIO, "sign-in dialog " + PaintedLook.of(dialog.target()));
 		if (Files.exists(plan.database()))
 		{
 			signIn.signIn(dialog, plan.database(), plan.masterPassword());
@@ -84,13 +85,41 @@ final class LookScenario
 			signIn.createAndSignIn(dialog, plan.database(), plan.masterPassword());
 		}
 		SwingSteps.enabledMenuItem(robot, SmokeScenarios.EXIT_ITEM);
+		breakOnPurpose();
 		report.seen(SCENARIO, "main window " + look.ofTheMainWindow());
+		report.seen(SCENARIO, "main window "
+			+ PaintedLook.of(SwingUtilities.getWindowAncestor(new VaultSteps(robot).tree())));
 		report.seen(SCENARIO, "windows showing " + windowsShowing());
 		String choice = plan.lookChoice();
 		if (!choice.isEmpty())
 		{
 			choose(choice);
 		}
+	}
+
+	/** Counter-run, never merged: what the classes of a button, the menu bar and the tree miss */
+	private void breakOnPurpose()
+	{
+		javax.swing.JTree tree = new VaultSteps(robot).tree();
+		GuiActionRunner.execute(() -> {
+			if (plan.lookChoice().isEmpty())
+			{
+				robot.finder().find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
+				{
+					@Override
+					protected boolean isMatching(final JMenuItem candidate)
+					{
+						return SmokeScenarios.EXIT_ITEM.equals(candidate.getName());
+					}
+				}).setUI(new javax.swing.plaf.basic.BasicMenuItemUI());
+				return;
+			}
+			javax.swing.JRootPane root = SwingUtilities.getRootPane(tree);
+			javax.swing.JPanel cover = new javax.swing.JPanel();
+			cover.setBackground(new java.awt.Color(0x336699));
+			root.setGlassPane(cover);
+			cover.setVisible(true);
+		});
 	}
 
 	/** The class and title of every window that is showing, sorted, joined with a bar */
