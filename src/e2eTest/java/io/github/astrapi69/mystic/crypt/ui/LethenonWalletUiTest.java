@@ -50,6 +50,7 @@ import javax.swing.text.JTextComponent;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
 import org.assertj.swing.finder.JOptionPaneFinder;
+import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.timing.Condition;
@@ -66,6 +67,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.panel.properties.ProtectedPropertiesTableModel;
 import io.github.astrapi69.mystic.crypt.plugin.vault.MarkedEntryAccess;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
@@ -83,6 +85,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	private static final String WALLET_MARKER = "lethenon.wallet";
+
+	/** The property of the wallet's entry that holds the 24 words, when they are stored */
+	private static final String WORDS = "lethenon.mnemonic";
 
 	@Test
 	@DisplayName("a wallet created in the wallet window goes through the three backup steps, is an entry of the vault shown with its address, and every window shows its network")
@@ -360,18 +365,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 	void wordsStoredInTheBackup_areRemovedFromTheOverview() throws Exception
 	{
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-remove-words.mcrdb");
-		createAWalletUpToTheWords(tool);
-		List<String> words = wordsOnScreen(tool);
-		click(tool, "btnWrittenDown");
-		answerTheThreeWords(tool, words);
-		SwingUtilities.invokeLater(() -> tool.checkBox("chkStoreWords").target().doClick());
-		robot.waitForIdle();
-		click(tool, "btnQuestionConfirmed");
-		Pause.pause(stepThreeShown(tool), 10000);
-		click(tool, "btnDone");
-		Pause.pause(shown(tool, "txtAddress"), 10000);
+		List<String> words = createAWalletWithItsWordsStored(tool);
 		assertEquals(String.join(" ", words),
-			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get("lethenon.mnemonic"),
+			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get(WORDS),
 			"the words are stored, as ticked in step 2");
 		Map<String, String> before = new LinkedHashMap<>(
 			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)));
@@ -385,7 +381,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		Pause.pause(containing(tool, "txtNotice", "Save the vault"), 10000);
 
 		Map<String, String> expected = new LinkedHashMap<>(before);
-		expected.remove("lethenon.mnemonic");
+		expected.remove(WORDS);
 		assertEquals(expected, VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)),
 			"the entry lost more or less than the words");
 		assertFalse(GuiActionRunner.execute(() -> robot.finder()
@@ -393,6 +389,41 @@ class LethenonWalletUiTest extends AbstractUiTest
 			.isVisible()), "the action stays after the words are gone");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
 			"the removal is a change of the vault, to be saved");
+	}
+
+	/**
+	 * The words stored in the vault are a protected property of the wallet's entry (#946), so the
+	 * application's own edit dialog masks them: in the table, in a copy of the row and in the
+	 * dialog of the property, which shows them only on request
+	 */
+	@Test
+	@DisplayName("the words of a wallet stored in the vault are masked in the edit dialog of its entry and shown only on request (#946)")
+	void wordsStoredInTheBackup_areMaskedInTheEditDialog() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-masked-words.mcrdb");
+		List<String> words = createAWalletWithItsWordsStored(tool);
+		String title = new String(walletsOfTheVault().get(0).getTitle());
+		// back to the database view: the desktop pane still holds the windows of earlier tests,
+		// their
+		// entries tables included, while this view is the panel of this sign-in alone
+		FrameFixture frame = application.switchToPanelMode().showMainFrame();
+
+		// the wallet's entry hangs at the root, whose entries the table shows with no node selected
+		application.selectTreeRow(frame, 0);
+		GuiActionRunner.execute(() -> frame.tree().target().clearSelection());
+		application.selectEntryRowByTitle(frame, title);
+		EditCryptEntrySteps editor = application.openTheEditDialog(frame);
+
+		assertEquals(ProtectedPropertiesTableModel.MASK, editor.valueShownInTheTable(WORDS));
+		assertEquals(WORDS + "\t" + ProtectedPropertiesTableModel.MASK,
+			editor.copiedFromTheRow(WORDS), "a copy of the row is its name and the mask");
+		EditCryptEntrySteps.PropertyDialogSteps property = editor.openPropertyForEditing(WORDS);
+		assertTrue(property.valueIsMasked(), "the dialog opens the words in clear");
+		property.pressShow();
+		assertFalse(property.valueIsMasked(), "the show button did not show the words");
+		assertEquals(String.join(" ", words), property.value());
+		property.cancel();
+		editor.cancel();
 	}
 
 	@Test
@@ -656,6 +687,22 @@ class LethenonWalletUiTest extends AbstractUiTest
 			}
 		}, 20000);
 		return walletPassword;
+	}
+
+	/** Goes through the backup with the box "store the words" ticked, to the overview */
+	private List<String> createAWalletWithItsWordsStored(final JInternalFrameFixture tool)
+	{
+		createAWalletUpToTheWords(tool);
+		List<String> words = wordsOnScreen(tool);
+		click(tool, "btnWrittenDown");
+		answerTheThreeWords(tool, words);
+		SwingUtilities.invokeLater(() -> tool.checkBox("chkStoreWords").target().doClick());
+		robot.waitForIdle();
+		click(tool, "btnQuestionConfirmed");
+		Pause.pause(stepThreeShown(tool), 10000);
+		click(tool, "btnDone");
+		Pause.pause(shown(tool, "txtAddress"), 10000);
+		return words;
 	}
 
 	private static List<MysticCryptEntryModelBean> walletsOfTheVault()
