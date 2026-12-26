@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Window;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -40,12 +39,10 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.timing.Condition;
@@ -103,14 +100,14 @@ class LethenonChainFileOf88UiTest extends AbstractUiTest
 			.execute(() -> String.valueOf(question.target().getMessage()));
 		assertTrue(asked.contains("written-by-8.8.lethenon.legacy"), asked);
 		assertTrue(asked.contains("8.9 and earlier cannot read written-by-8.8.lethenon"), asked);
-		answer(question, "Cancel");
+		question.buttonWithText("Cancel").click();
 		awaitResult(tool, "nothing was done");
 
 		assertArrayEquals(writtenBy88, Files.readAllBytes(chainFile),
 			"declined: the file stays as it was");
 		assertFalse(Files.exists(legacy), "declined: nothing was converted");
 
-		answer(verifyAndAwaitTheQuestion(tool), "Convert");
+		verifyAndAwaitTheQuestion(tool).buttonWithText("Convert").click();
 		awaitResult(tool, "accepted");
 
 		String blocks = GuiActionRunner.execute(() -> tool.textBox("txtBlocks").target().getText());
@@ -141,25 +138,10 @@ class LethenonChainFileOf88UiTest extends AbstractUiTest
 		return bytes;
 	}
 
-	/**
-	 * Clicks one of the question's buttons once its dialog stands still and is the active window,
-	 * as the step that clicks a settings tab does (#962). In the nightly run 50462869186 of
-	 * 2026-12-19 the click on "Cancel" was lost: the dialog "Convert the chain file?" was still
-	 * showing when the wait for the result line ran out.
-	 */
-	private static void answer(final JOptionPaneFixture question, final String button)
-	{
-		Window dialog = GuiActionRunner
-			.execute(() -> SwingUtilities.getWindowAncestor(question.target()));
-		UiTestSpeed.awaitSettled(dialog);
-		UiTestSpeed.activate(dialog);
-		question.buttonWithText(button).click();
-	}
-
 	private JOptionPaneFixture verifyAndAwaitTheQuestion(final JInternalFrameFixture tool)
 	{
 		SwingUtilities.invokeLater(() -> tool.button("btnVerify").target().doClick());
-		return JOptionPaneFinder.findOptionPane().withTimeout(20, TimeUnit.SECONDS).using(robot);
+		return awaitOptionPane();
 	}
 
 	private static void awaitResult(final JInternalFrameFixture tool, final String expected)

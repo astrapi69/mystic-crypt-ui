@@ -40,7 +40,6 @@ import java.security.KeyPair;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -52,7 +51,6 @@ import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.core.TypeMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JComboBoxFixture;
 import org.assertj.swing.fixture.JInternalFrameFixture;
@@ -214,8 +212,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
 		});
 		SwingUtilities.invokeLater(() -> tool.button("btnShowBalance").target().doClick());
-		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture question = awaitOptionPane();
 		question.requireTitle("Wallet password");
 
 		SwingUtilities.invokeLater(
@@ -1064,8 +1061,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 	private void sendAnswering(final JInternalFrameFixture tool, final String answer)
 	{
 		SwingUtilities.invokeLater(() -> tool.button("btnSend").target().doClick());
-		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture question = awaitOptionPane();
 		question.requireTitle("Which network?");
 		question.buttonWithText(answer).click();
 	}
@@ -1076,8 +1072,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 	 */
 	private void typeThePasswordAtTheClick(final String walletPassword)
 	{
-		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-			.withTimeout(20, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture question = awaitOptionPane();
 		question.requireTitle("Wallet password");
 		GuiActionRunner.execute(() -> robot.finder()
 			.findByName(question.target(), "txtAskedPassword", JTextComponent.class, false)

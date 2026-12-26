@@ -49,7 +49,6 @@ import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
@@ -570,8 +569,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 								&& "Replace the address in the entry?".equals(dialog.getTitle())));
 			}
 		}, 20000);
-		JOptionPaneFixture confirmation = JOptionPaneFinder.findOptionPane()
-			.withTimeout(10, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture confirmation = awaitOptionPane();
 		String confirmText = GuiActionRunner
 			.execute(() -> String.valueOf(confirmation.target().getMessage()));
 		assertTrue(confirmText.contains("Old: " + foreign) && confirmText.contains(actual),
@@ -594,7 +592,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		GuiActionRunner
 			.execute(() -> tool.textBox("txtUnsealPassword").target().setText(walletPassword));
 		SwingUtilities.invokeLater(() -> tool.button("btnUnsealConfirmed").target().doClick());
-		return JOptionPaneFinder.findOptionPane().withTimeout(20, TimeUnit.SECONDS).using(robot);
+		return awaitOptionPane();
 	}
 
 	/** Writes another address on the wallet's entry, through the plugin's own vault access */

@@ -42,7 +42,6 @@ import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
-import org.assertj.swing.finder.JOptionPaneFinder;
 import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
 import org.assertj.swing.timing.Condition;
@@ -155,8 +154,7 @@ class SettingsInstallUnsignedPluginUiTest extends AbstractUiTest
 			fileChooser.setSelectedFile(zipFile);
 			fileChooser.approveSelection();
 		});
-		JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
-			.withTimeout(15, TimeUnit.SECONDS).using(robot);
+		JOptionPaneFixture question = awaitOptionPane();
 		String[] titleAndMessage = GuiActionRunner.execute(() -> new String[] {
 				((JDialog)SwingUtilities.getWindowAncestor(question.target())).getTitle(),
 				String.valueOf(question.target().getMessage()) });
