@@ -59,9 +59,11 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem splitAndCombine = new JMenuItem("Split and Combine");
+		String splitAndCombineText = SecretSharingMessages
+			.getString("sharing.menu.split.and.combine", "Split and Combine");
+		JMenuItem splitAndCombine = new JMenuItem(splitAndCombineText);
 		splitAndCombine.addActionListener(
-			event -> openInternalFrame("Split and Combine", new SecretSharingPanel()));
+			event -> openInternalFrame(splitAndCombineText, new SecretSharingPanel()));
 		return List.of(splitAndCombine);
 	}
 
@@ -74,7 +76,7 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Secret Sharing";
+		return SecretSharingMessages.getString("sharing.menu.name", "Secret Sharing");
 	}
 
 	private void openInternalFrame(String title, Component panel)
