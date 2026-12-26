@@ -84,6 +84,12 @@ final class EditCryptEntrySteps
 		return this;
 	}
 
+	/** The steps for the "Expires" checkbox and its calendar on the "Main" tab */
+	ExpirySteps expiry()
+	{
+		return new ExpirySteps(robot, dialog);
+	}
+
 	/** Types the password into "Password" and "Repeat" */
 	EditCryptEntrySteps typePassword(String password)
 	{
@@ -456,7 +462,8 @@ final class EditCryptEntrySteps
 				return row;
 			}
 		}
-		throw new IllegalStateException("the entry has no property named '" + key + "'");
+		throw new IllegalStateException("the entry has no property named '" + key + "', only "
+			+ table.getGenericTableModel().getData().stream().map(Map.Entry::getKey).toList());
 	}
 
 	@SuppressWarnings("unchecked")

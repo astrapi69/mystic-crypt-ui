@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,12 +32,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 
 import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.FrameFixture;
+import org.assertj.swing.timing.Condition;
+import org.assertj.swing.timing.Pause;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -119,6 +123,47 @@ class CloseAndReopenDatabaseUiTest extends AbstractUiTest
 				+ "while the file it left behind is not the one it claims");
 	}
 
+	@Test
+	@DisplayName("File > Close Database keeps the .bak of the save, and opening the database again through the File menu removes it")
+	void aClosedVaultKeepsItsBackupUntilItIsOpenedAgain() throws IOException
+	{
+		File databaseFile = new File(tempHome, "close-and-backup.mcrdb");
+		File backup = new File(tempHome, databaseFile.getName() + ".bak");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.selectTreeRow(frame, 0).addEntry(frame, ENTRY_TITLE, "someone",
+			TestPasswords.throwaway());
+		byte[] stateBeforeTheSave = Files.readAllBytes(databaseFile.toPath());
+		application.saveDatabase();
+
+		application.fireMenuItem(MenuId.CLOSE_DATABASE.propertiesKey());
+		awaitNoOpenVault();
+
+		assertArrayEquals(stateBeforeTheSave, Files.readAllBytes(backup.toPath()),
+			"closing reads nothing back, so the .bak stays as the way back (#847)");
+
+		application.fireMenuItem(MenuId.OPEN_DATABASE_FILE.propertiesKey());
+		ApplicationSteps reopened = answerTheSignIn(databaseFile);
+
+		assertFalse(backup.exists(), "opening the database again must remove the .bak (#847)");
+		assertTrue(reopened.entryExistsWithTitle(ENTRY_TITLE),
+			"what was saved is missing after the reopen");
+	}
+
+	private static void awaitNoOpenVault()
+	{
+		Pause.pause(new Condition("no vault is open")
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(() -> MysticCryptApplicationFrame.getInstance()
+					.getModelObject().getMasterPwFileModelBean() == null);
+			}
+		}, 10000);
+	}
+
 	/**
 	 * The whole way back in, through the entry #266 asked for: fire "Open Database...", answer the
 	 * sign-in dialog it puts up, and wait until the application is in the vault again.
@@ -134,6 +179,11 @@ class CloseAndReopenDatabaseUiTest extends AbstractUiTest
 	{
 		SwingUtilities.invokeLater(() -> new OpenExistingDatabaseAction("Open Database File")
 			.actionPerformed(new ActionEvent(MysticCryptApplicationFrame.getInstance(), 0, "")));
+		return answerTheSignIn(databaseFile);
+	}
+
+	private ApplicationSteps answerTheSignIn(final File databaseFile)
+	{
 		awaitSignInDialog().requireOkDisabled().checkMasterPassword()
 			.typeMasterPassword(MASTER_PASSWORD).browseApplicationFile(databaseFile)
 			.requireOkEnabled().okAndAwaitSignIn();
