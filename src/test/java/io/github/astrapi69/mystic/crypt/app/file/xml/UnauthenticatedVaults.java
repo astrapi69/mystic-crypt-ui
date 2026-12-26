@@ -26,7 +26,11 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
@@ -42,8 +46,10 @@ import io.github.astrapi69.crypt.api.algorithm.AesAlgorithm;
 import io.github.astrapi69.crypt.api.algorithm.Algorithm;
 import io.github.astrapi69.crypt.api.algorithm.SunJCEAlgorithm;
 import io.github.astrapi69.crypt.api.algorithm.compound.CompoundAlgorithm;
+import io.github.astrapi69.crypt.api.algorithm.key.KeyPairWithModeAndPaddingAlgorithm;
 import io.github.astrapi69.crypt.data.factory.CipherFactory;
 import io.github.astrapi69.crypt.data.factory.SecretKeyFactoryExtensions;
+import io.github.astrapi69.crypt.data.model.AesRsaCryptModel;
 import io.github.astrapi69.crypt.data.model.CryptModel;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.file.write.StoreFileExtensions;
@@ -168,7 +174,7 @@ final class UnauthenticatedVaults
 		final PublicKey publicKey) throws Exception
 	{
 		return withTheKeyFileLayer(database, new PasswordStringEncryptor(password).encrypt(xml),
-			publicKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING);
+			publicKey);
 	}
 
 	/**
@@ -213,16 +219,57 @@ final class UnauthenticatedVaults
 	static File writtenAsEightDidWithBoth(final File database, final String passwordLayer,
 		final PublicKey publicKey) throws Exception
 	{
-		return withTheKeyFileLayer(database, passwordLayer, publicKey, AesAlgorithm.AES);
+		Files.write(database.toPath(),
+			keyFileLayerAsEightWroteIt(publicKey, serialized(passwordLayer)));
+		return database;
+	}
+
+	/**
+	 * The layer of a key file the way 8 wrote it, which no release of the library since 14.0
+	 * writes: a drawn AES key encrypted with the public key, the content encrypted in plain AES,
+	 * and both in a serialized {@link AesRsaCryptModel} (mystic-crypt 9, #650)
+	 *
+	 * @param publicKey
+	 *            the public half of the key in the key file
+	 * @param content
+	 *            the content as it is
+	 * @return the bytes of the layer
+	 * @throws Exception
+	 *             if it cannot be encrypted
+	 */
+	static byte[] keyFileLayerAsEightWroteIt(final PublicKey publicKey, final byte[] content)
+		throws Exception
+	{
+		SecretKey contentKey = SecretKeyFactoryExtensions
+			.newSecretKey(AesAlgorithm.AES.getAlgorithm(), 128);
+		Cipher keyCipher = CipherFactory.newCipher(
+			KeyPairWithModeAndPaddingAlgorithm.RSA_ECB_OAEPWithSHA1AndMGF1Padding.getAlgorithm());
+		keyCipher.init(Cipher.ENCRYPT_MODE, publicKey);
+		Cipher contentCipher = CipherFactory.newCipher(AesAlgorithm.AES.getAlgorithm());
+		contentCipher.init(Cipher.ENCRYPT_MODE, contentKey);
+		return serialized(
+			AesRsaCryptModel.builder().encryptedKey(keyCipher.doFinal(contentKey.getEncoded()))
+				.symmetricKeyEncryptedObject(contentCipher.doFinal(content)).build());
+	}
+
+	private static byte[] serialized(final Serializable object) throws IOException
+	{
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ObjectOutputStream stream = new ObjectOutputStream(bytes))
+		{
+			stream.writeObject(object);
+		}
+		return bytes.toByteArray();
 	}
 
 	private static File withTheKeyFileLayer(final File database, final String passwordLayer,
-		final PublicKey publicKey, final Algorithm contentAlgorithm) throws Exception
+		final PublicKey publicKey) throws Exception
 	{
 		SecretKey symmetricKey = SecretKeyFactoryExtensions
 			.newSecretKey(AesAlgorithm.AES.getAlgorithm(), 128);
 		CryptModel<Cipher, SecretKey, String> symmetricKeyModel = CryptModel
-			.<Cipher, SecretKey, String> builder().key(symmetricKey).algorithm(contentAlgorithm)
+			.<Cipher, SecretKey, String> builder().key(symmetricKey)
+			.algorithm(MysticSymmetricAlgorithm.AES_GCM_NO_PADDING)
 			.operationMode(Cipher.ENCRYPT_MODE).build();
 		CryptModel<Cipher, PublicKey, byte[]> encryptionModel = CryptModel
 			.<Cipher, PublicKey, byte[]> builder().key(publicKey).build();
