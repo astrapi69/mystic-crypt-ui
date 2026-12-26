@@ -125,7 +125,7 @@ public final class KeyStoreSupport
 	 * @param alias
 	 *            the name the entry is stored under
 	 * @param entryKind
-	 *            "private key" or "certificate"
+	 *            "private key", "secret key" for a symmetric one, or "certificate"
 	 * @param algorithm
 	 *            the key or signature algorithm, empty when it cannot be determined
 	 * @param subject
@@ -192,7 +192,6 @@ public final class KeyStoreSupport
 		List<EntryInfo> entries = new ArrayList<>();
 		for (String alias : Collections.list(keyStore.aliases()))
 		{
-			boolean isKey = keyStore.isKeyEntry(alias);
 			Certificate certificate = keyStore.getCertificate(alias);
 			String algorithm = "";
 			String subject = "";
@@ -205,10 +204,19 @@ public final class KeyStoreSupport
 				validUntil = String.valueOf(x509.getNotAfter());
 				fingerprint = CertificateExtensions.getFingerprint(x509, HashAlgorithm.SHA256);
 			}
-			entries.add(new EntryInfo(alias, isKey ? "private key" : "certificate", algorithm,
-				subject, validUntil, fingerprint));
+			entries.add(new EntryInfo(alias, kindOf(keyStore, alias), algorithm, subject,
+				validUntil, fingerprint));
 		}
 		return entries;
+	}
+
+	private static String kindOf(final KeyStore keyStore, final String alias) throws Exception
+	{
+		if (keyStore.entryInstanceOf(alias, KeyStore.SecretKeyEntry.class))
+		{
+			return "secret key";
+		}
+		return keyStore.isKeyEntry(alias) ? "private key" : "certificate";
 	}
 
 	/**
