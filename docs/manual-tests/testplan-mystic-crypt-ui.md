@@ -143,7 +143,8 @@ points there instead of carrying numbers that age.
 
 - Anything with the user's **real** data: your own `.kdbx`, your own database, a move
   across machines.
-- Anything with **multiple screens**: the test environment has one.
+- **Two screens on Wayland** (TC-0186), and screens of different scale; two screens side by side on
+  X11 run in `TheSecondScreenUiTest`.
 - Whether a font size, a contrast or a window split is **comfortable**.
 - Whether another program accepts the written files (KeePass, openssl, `sha256sum`, a
   browser for a certificate, a real lethenon node).
