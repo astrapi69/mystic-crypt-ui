@@ -33,6 +33,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.KeyEvent;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,6 +68,7 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.vault.MarkedEntryAccess;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
+import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
  * The wallet window of the lethenon plugin through the running application (#680): the plugin
@@ -86,10 +88,18 @@ class LethenonWalletUiTest extends AbstractUiTest
 	@DisplayName("a wallet created in the wallet window goes through the three backup steps, is an entry of the vault shown with its address, and every window shows its network")
 	void aCreatedWallet_isAnEntryOfTheVault() throws Exception
 	{
+		String node = "127.0.0.1:18480";
+		setTheNodeOfTheSettings(node);
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet.mcrdb");
 		assertEquals("No wallet in the vault yet", labelOf(tool, "lblEmptyTitle"));
 
 		createAWalletUpToTheWords(tool);
+		assertEquals(
+			"The wallet is now the entry \"" + new String(walletsOfTheVault().get(0).getTitle())
+				+ "\" of the vault, with the sealed file wallet.lethwf attached. Save the vault to "
+				+ "keep it: until then it exists only in the vault that is open.",
+			shownTextOf(tool, "txtWalletPlace"),
+			"step 1 says where the wallet is and that the vault has to be saved (#818)");
 		List<String> words = wordsOnScreen(tool);
 		click(tool, "btnWrittenDown");
 		answerTheThreeWords(tool, words);
@@ -114,6 +124,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 			"without a chain file the overview says so instead of a balance (#700, #827)");
 		assertTrue(tool.button("btnFetchChain").target().isShowing(),
 			"the overview offers to fetch the chain (#827)");
+		assertEquals("Fetch the chain", tool.button("btnFetchChain").text());
+		assertEquals("Node from the settings: " + node, shownTextOf(tool, "txtFetchNode"),
+			"the overview names the node it would fetch the chain from (#827)");
 
 		click(tool, "btnSend");
 		JInternalFrameFixture send = new JInternalFrameFixture(robot,
@@ -183,8 +196,11 @@ class LethenonWalletUiTest extends AbstractUiTest
 		});
 		GuiActionRunner.execute(() -> tool.textBox("txtWords13").target().paste());
 		UiTestSpeed.step();
-		assertEquals(words.getFirst(), textOf(tool, "txtWords1"), "the paste starts at field 1");
-		assertEquals(words.getLast(), textOf(tool, "txtWords24"), "and fills all 24");
+		for (int position = 1; position <= words.size(); position++)
+		{
+			assertEquals(words.get(position - 1), textOf(tool, "txtWords" + position),
+				"the paste starts at field 1 and fills all 24, field " + position);
+		}
 		assertEquals("",
 			GuiActionRunner.execute(() -> (String)Toolkit.getDefaultToolkit().getSystemClipboard()
 				.getData(DataFlavor.stringFlavor)),
@@ -613,6 +629,14 @@ class LethenonWalletUiTest extends AbstractUiTest
 		return new JInternalFrameFixture(robot, application.lethenonWallet());
 	}
 
+	/** Stores the node in the file the settings dialog keeps the plugin's settings in */
+	private static void setTheNodeOfTheSettings(final String node) throws IOException
+	{
+		Map<String, String> setting = Map.of("node", node);
+		PluginSettings.save(PluginSettings.configurationDirectory(), "lethenon-plugin", setting,
+			setting);
+	}
+
 	private String createAWalletUpToTheWords(final JInternalFrameFixture tool)
 	{
 		String walletPassword = TestPasswords.throwaway();
@@ -705,6 +729,13 @@ class LethenonWalletUiTest extends AbstractUiTest
 	{
 		return GuiActionRunner.execute(() -> tool.robot().finder()
 			.findByName(tool.target(), componentName, JTextComponent.class, false).getText());
+	}
+
+	/** What a text on screen says; a text that is not on screen fails the test */
+	private static String shownTextOf(final JInternalFrameFixture tool, final String componentName)
+	{
+		return GuiActionRunner.execute(() -> tool.robot().finder()
+			.findByName(tool.target(), componentName, JTextComponent.class, true).getText());
 	}
 
 	/**

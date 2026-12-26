@@ -108,17 +108,30 @@ class WordGridTest
 		assertEquals(String.join(" ", phrase), words.phrase());
 	}
 
-	@Test
-	@DisplayName("a phrase pasted with the numbers of the backup sheet fills the fields with the words alone")
-	void aNumberedPaste_fillsTheFieldsWithTheWordsAlone()
+	/** However the backup sheet numbers its words, each field gets its word and no number (#802) */
+	@ParameterizedTest(name = "{argumentSetName}")
+	@MethodSource("numbersOfABackupSheet")
+	void aNumberedPaste_fillsTheFieldsWithTheWordsAlone(final String number)
 	{
 		String numbered = String.join("\n", IntStream.range(0, 24)
-			.mapToObj(index -> (index + 1) + ". " + phrase.get(index)).toList());
+			.mapToObj(index -> number.formatted(index + 1) + phrase.get(index)).toList());
 
 		paste(1, numbered);
 
 		assertEquals(String.join(" ", phrase), words.phrase());
-		assertEquals(phrase.getFirst(), textOf(grid, "txtWords1"));
+		for (int position = 1; position <= 24; position++)
+		{
+			assertEquals(phrase.get(position - 1), textOf(grid, "txtWords" + position));
+		}
+	}
+
+	static Stream<Arguments> numbersOfABackupSheet()
+	{
+		return Stream.of(
+			Arguments.argumentSet("numbered with a dot, as the backup sheet shows them", "%d. "),
+			Arguments.argumentSet("numbered with a bracket", "%d) "),
+			Arguments.argumentSet("numbered bare and zero-padded", "%02d "),
+			Arguments.argumentSet("numbered with a colon", "%d: "));
 	}
 
 	/**

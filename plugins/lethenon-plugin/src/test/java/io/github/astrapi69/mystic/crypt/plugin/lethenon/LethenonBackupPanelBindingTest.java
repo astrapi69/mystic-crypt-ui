@@ -529,6 +529,32 @@ class LethenonBackupPanelBindingTest
 		assertEquals(expected, textOf(panel, "txtCheckResult"));
 	}
 
+	/**
+	 * One word of the wallet's own 24 is wrong, days after a check that matched: the window says
+	 * what to look for, and the day of the check that matched is still the one recorded (#804)
+	 */
+	@Test
+	@DisplayName("a check with one wrong word says so and keeps the date of the last successful check")
+	void aCheckWithOneWrongWord_keepsTheDateOfTheLastSuccessfulOne()
+	{
+		LocalDate lastSuccess = LocalDate.now().minusDays(3);
+		List<String> typed = new ArrayList<>(List.of(wallet.phrase().split(" ")));
+		assertTrue(vault.checkBackup(id, typed, lastSuccess));
+		typed.set(6, wordAt(7).equals("abandon") ? "ability" : "abandon");
+		LethenonBackupPanel panel = assistant();
+		panel.startCheck(id);
+		panel.getModelObject().setCheckWords(String.join(" ", typed));
+
+		panel.onCheckConfirmed();
+
+		assertEquals(
+			"The words do not match this wallet. One is wrong or two are swapped. The date "
+				+ "of the last successful check stays.",
+			textOf(panel, "txtCheckResult"));
+		assertEquals(lastSuccess.toString(),
+			VaultEntryProperties.valuesOf(access.stored.get(0)).get(BackupReminder.VERIFIED));
+	}
+
 	static Stream<Arguments> theMismatchSentence()
 	{
 		return Stream.of(Arguments.of(Locale.ENGLISH,
