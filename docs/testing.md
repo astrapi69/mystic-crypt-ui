@@ -508,10 +508,12 @@ The reasons, all recorded in that file:
   prepares, so they pass in a full suite run but not in PIT's own forked JVM. That is a
   real coupling in those tests, which PIT simply made visible.
 * Of the hardened child that signs with OpenPGP (#1447), the report it gives, the detection of
-  agent options and the command that starts it are measured. `HardenedSigning` is out because
-  each of its tests starts a real JVM, and `LinuxProcessCalls` because it runs only inside that
-  JVM, where PIT cannot mutate; the mutants of `ProcessHardening.applyToThisProcess` show as not
-  covered for the same reason. Their tests drive the real child.
+  agent options and the command that starts it are measured. The parent's half, `HardenedSigning`
+  and `SigningSession`, is out: `HardenedSigningTest` starts a real JVM in each of its tests.
+  `HardenedSigningWithAScriptedChildTest` starts none, so with it alone they could be measured.
+  `LinuxProcessCalls` is out because it runs only inside the child's JVM, where PIT cannot mutate;
+  the mutants of `ProcessHardening.applyToThisProcess` show as not covered for the same reason.
+  Their tests drive the real child.
 * One surviving mutant in `MenuLayoutSupport.harvestActions` is documented as equivalent:
   turning `index < menuBar.getMenuCount()` into `<=` makes `getMenu(count)` return null,
   which the null guard below already handles.
