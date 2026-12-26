@@ -182,7 +182,7 @@ public final class WindowStateMenu
 
 	private Rectangle usableBounds()
 	{
-		return ScreenPlacement.usableBoundsOf(frame.getGraphicsConfiguration());
+		return ScreenPlacement.usableBoundsOf(null);
 	}
 
 	private void refreshEnabledState()

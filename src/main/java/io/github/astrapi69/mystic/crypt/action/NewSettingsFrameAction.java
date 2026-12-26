@@ -125,7 +125,7 @@ public class NewSettingsFrameAction extends AbstractAction
 		dialog.getContentPane().add(south, BorderLayout.SOUTH);
 
 		dialog.setSize(640, 420);
-		dialog.setLocationRelativeTo(frame);
+		dialog.setLocationRelativeTo(null);
 		dialog.setVisible(true);
 	}
 

@@ -410,7 +410,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 			optionPane, "Create certificate");
 		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtIssuer()));
 		dialog.pack();
-		ScreenPlacement.centerOnScreenOf(dialog, this);
+		ScreenPlacement.centerOnScreenOf(dialog, null);
 		dialog.setVisible(true);
 
 		if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(optionPane.getValue()))

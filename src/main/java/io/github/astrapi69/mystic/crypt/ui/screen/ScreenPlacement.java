@@ -154,7 +154,8 @@ public final class ScreenPlacement
 			for (GraphicsDevice device : environment.getScreenDevices())
 			{
 				GraphicsConfiguration configuration = device.getDefaultConfiguration();
-				if (configuration.getBounds().contains(location))
+				if (configuration.getBounds().contains(location)
+					&& device == environment.getDefaultScreenDevice())
 				{
 					return configuration;
 				}
