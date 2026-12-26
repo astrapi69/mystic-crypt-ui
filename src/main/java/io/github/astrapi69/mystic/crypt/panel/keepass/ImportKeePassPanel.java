@@ -29,12 +29,12 @@ import java.io.File;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -103,10 +103,10 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 		super.onInitializeComponents();
 		txtFile = new JMTextField(24);
 		txtPassword = new JMPasswordField(24);
-		cbxKeyFile = new JMCheckBox("Key File:");
+		cbxKeyFile = new JMCheckBox(KeePassDialogTexts.keyFileLabel());
 		txtKeyFile = new JMTextField(24);
-		btnFile = new JButton("Browse...");
-		btnKeyFile = new JButton("Browse...");
+		btnFile = new JButton(KeePassDialogTexts.browseButton());
+		btnKeyFile = new JButton(KeePassDialogTexts.browseButton());
 
 		bindComponents();
 
@@ -140,9 +140,8 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 			File pickedFile = getSelectedFile();
 			JFileChooser fileChooser = TextAsWritten.inTheNamesOf(
 				new JFileChooser(pickedFile != null ? pickedFile.getParentFile() : null));
-			fileChooser.setDialogTitle("Select the KeePass database file to import");
-			fileChooser
-				.setFileFilter(new FileNameExtensionFilter("KeePass files (*.kdbx)", "kdbx"));
+			fileChooser.setDialogTitle(KeePassDialogTexts.importChooserTitle());
+			fileChooser.setFileFilter(KeePassDialogTexts.keePassFiles());
 			if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
 			{
 				txtFile.setText(fileChooser.getSelectedFile().getAbsolutePath());
@@ -153,7 +152,7 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 
 		btnKeyFile.addActionListener(event -> {
 			JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
-			fileChooser.setDialogTitle("Select the KeePass key file");
+			fileChooser.setDialogTitle(KeePassDialogTexts.keyFileChooserTitle());
 			if (fileChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
 			{
 				txtKeyFile.setText(fileChooser.getSelectedFile().getAbsolutePath());
@@ -172,11 +171,11 @@ public class ImportKeePassPanel extends BasePanel<KeePassPanelModel>
 		ToolForm.sized(txtPassword);
 		ToolForm.sized(txtKeyFile);
 
-		add(new JLabel("KeePass file:"));
+		add(new JLabel(KeePassDialogTexts.fileLabel()));
 		add(txtFile, ToolForm.FIELD + ", split 2");
 		add(btnFile);
 
-		add(new JLabel("Password:"));
+		add(new JLabel(KeePassDialogTexts.passwordLabel()));
 		add(txtPassword, ToolForm.FIELD);
 
 		add(cbxKeyFile);
