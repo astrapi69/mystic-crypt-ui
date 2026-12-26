@@ -97,10 +97,14 @@ class VaultBelowADottedDirectoryTest
 		assertTrue(applicationFile.length() > 0, "the vault was written in its own directory");
 		assertEquals(applicationFile.getAbsolutePath(),
 			readBack.getMasterPwFileModelBean().getSelectedApplicationFilePath());
-		// the save replaced the empty file the test created, so its backup lies beside the vault
-		// (#847) - and belongs in the same dotted directory, which is this test's property
+		assertEquals(List.of(name), namesIn(parent.toPath()), "nothing else in its directory");
+
+		ApplicationXmlFileFactory.newApplicationFileWithPassword(masterPwFileModelBean);
+
+		// the second save replaced a database, so its backup lies beside the vault (#847) - and
+		// belongs in the same dotted directory, which is this test's property
 		assertEquals(List.of(name, name + VaultFileWriter.BACKUP_SUFFIX), namesIn(parent.toPath()),
-			"nothing else in its directory");
+			"the backup is written beside the vault, and nothing else is");
 		assertEquals(List.of(directory.substring(0, directory.indexOf('/'))),
 			namesIn(tempDir.toPath()), "nothing written above it");
 	}
