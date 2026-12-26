@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.LinkedHashMap;
@@ -68,19 +67,13 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 			}
 			// the scroll pane rather than the text area inside it: the area legitimately loses the
 			// width of a scroll bar as soon as there is a key long enough to scroll, and that is
-			// not the window moving. The vertical position of the four panes is recorded, and the
-			// height of the two key panes, which have a fixed number of rows; the height of the
-			// two encrypt panes is checked apart, for shrinking (see heightsOfTheEncryptPanes).
+			// not the window moving
 			for (String name : new String[] { "txtPrivateKey", "txtPublicKey", "txtToEncrypt",
 					"txtEncrypted" })
 			{
 				java.awt.Component pane = frame.textBox(name).target().getParent().getParent();
-				geometry.append(name).append("Pane@y=").append(pane.getLocationOnScreen().y);
-				if (name.contains("Key"))
-				{
-					geometry.append(",h=").append(pane.getHeight());
-				}
-				geometry.append(' ');
+				geometry.append(name).append("Pane@y=").append(pane.getLocationOnScreen().y)
+					.append(",h=").append(pane.getHeight()).append(' ');
 			}
 			java.awt.Component scrollPane = frame.textBox("txtPrivateKey").target().getParent()
 				.getParent();
@@ -97,18 +90,6 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 			}
 			return geometry.toString();
 		});
-	}
-
-	/**
-	 * The heights of the two panes under the keys. The plan says nothing moves or shrinks: a pane
-	 * that grows when the first key is generated is measured (148 to 168 pixels) and reported, but
-	 * it is not a pane that shrinks, so only a loss of height fails here.
-	 */
-	private int[] heightsOfTheEncryptPanes(final FrameFixture frame)
-	{
-		return GuiActionRunner.execute(() -> new int[] {
-				frame.textBox("txtToEncrypt").target().getParent().getParent().getHeight(),
-				frame.textBox("txtEncrypted").target().getParent().getParent().getHeight() });
 	}
 
 	/** What the whole window cuts off or puts on top of each other, as it is laid out right now */
@@ -131,10 +112,8 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 
 		Map<String, String> seen = new LinkedHashMap<>();
 		seen.put("freshly opened", geometryOf(frame));
-		int[] initialHeights = heightsOfTheEncryptPanes(frame);
 		Map<String, List<String>> cutOff = new LinkedHashMap<>();
 		cutOff.put("freshly opened", cutOffContentOf(frame));
-		Map<String, int[]> heights = new LinkedHashMap<>();
 
 		for (KeyPairGeneratorAlgorithm algorithm : KeyPairGeneratorAlgorithm.values())
 		{
@@ -146,14 +125,12 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 				.execute(() -> frame.comboBox("cmbAlgorithm").target().setSelectedItem(algorithm));
 			robot.waitForIdle();
 			seen.put("picked " + algorithm, geometryOf(frame));
-			heights.put("picked " + algorithm, heightsOfTheEncryptPanes(frame));
 			cutOff.put("picked " + algorithm, cutOffContentOf(frame));
 			// the long ML-DSA key is the stress case: a pane whose height follows its content
 			// moves everything below it
 			GuiActionRunner.execute(() -> frame.button("btnGenerate").target().doClick());
 			robot.waitForIdle();
 			seen.put("generated " + algorithm, geometryOf(frame));
-			heights.put("generated " + algorithm, heightsOfTheEncryptPanes(frame));
 			cutOff.put("generated " + algorithm, cutOffContentOf(frame));
 		}
 
@@ -166,14 +143,12 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 				.execute(() -> frame.comboBox("cmbKeySize").target().setSelectedItem(keySize));
 			robot.waitForIdle();
 			seen.put("picked size " + keySize, geometryOf(frame));
-			heights.put("picked size " + keySize, heightsOfTheEncryptPanes(frame));
 			cutOff.put("picked size " + keySize, cutOffContentOf(frame));
 			if (keySize == KeySize.KEYSIZE_1024 || keySize == KeySize.KEYSIZE_2048)
 			{
 				GuiActionRunner.execute(() -> frame.button("btnGenerate").target().doClick());
 				robot.waitForIdle();
 				seen.put("generated " + keySize, geometryOf(frame));
-				heights.put("generated " + keySize, heightsOfTheEncryptPanes(frame));
 				cutOff.put("generated " + keySize, cutOffContentOf(frame));
 			}
 		}
@@ -182,17 +157,10 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 				.target().doClick());
 		robot.waitForIdle();
 		seen.put("cleared", geometryOf(frame));
-		heights.put("cleared", heightsOfTheEncryptPanes(frame));
 		cutOff.put("cleared", cutOffContentOf(frame));
 
 		cutOff.values().removeIf(List::isEmpty);
-		// today's behaviour: for an algorithm that cannot encrypt, the reason is cut to the width
-		// of
-		// the two buttons, and nothing else is cut in any state
-		assertTrue(
-			!cutOff.isEmpty() && cutOff.values().stream().allMatch(
-				defects -> defects.size() == 1 && defects.get(0).startsWith("JLabel lblReason ")),
-			"the window cuts off: " + cutOff);
+		assertEquals(Map.of(), cutOff, "the window cuts something off");
 		String first = seen.values().iterator().next();
 		String table = seen.entrySet().stream()
 			.map(entry -> "    " + entry.getKey() + ": " + entry.getValue())
@@ -201,19 +169,6 @@ class KeygenLayoutStaysPutUiTest extends AbstractUiTest
 		{
 			assertEquals(first, state.getValue(),
 				"the form moved at '" + state.getKey() + "'." + table);
-		}
-		int[] before = initialHeights;
-		String beforeState = "freshly opened";
-		for (Map.Entry<String, int[]> state : heights.entrySet())
-		{
-			for (int pane = 0; pane < before.length; pane++)
-			{
-				assertTrue(before[pane] <= state.getValue()[pane],
-					"an encrypt pane shrank at '" + state.getKey() + "' from " + before[pane]
-						+ " (at '" + beforeState + "') to " + state.getValue()[pane] + "." + table);
-			}
-			before = state.getValue();
-			beforeState = state.getKey();
 		}
 	}
 

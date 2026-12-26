@@ -53,8 +53,8 @@ class EnDecryptPanelLayoutTest
 	}
 
 	@Test
-	@DisplayName("the reason why encrypting is out of reach is as wide as the buttons, its text needs more")
-	void theReason_isCutToTheWidthOfTheButtons_whenEncryptingIsOutOfReach()
+	@DisplayName("the reason why encrypting is out of reach has the width its text needs")
+	void theReason_isReadable_whenEncryptingIsOutOfReach()
 	{
 		EnDecryptPanel panel = laidOut();
 
@@ -62,8 +62,7 @@ class EnDecryptPanelLayoutTest
 		panel.doLayout();
 
 		JLabel reason = panel.getLblReason();
-		assertEquals(panel.getBtnDecrypt().getWidth(), reason.getWidth());
-		assertTrue(reason.getWidth() < reason.getPreferredSize().width,
+		assertTrue(reason.getPreferredSize().width <= reason.getWidth(),
 			"the reason is " + reason.getWidth() + " pixels wide, its text needs "
 				+ reason.getPreferredSize().width);
 	}

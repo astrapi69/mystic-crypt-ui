@@ -20,14 +20,15 @@ The window is built for trying out, so that is how it is tested.
       items of the box, checks the selection took, reads both keys back with the library
       readers and checks the algorithm the key names), `KeygenPqcPluginUiTest#generatesAPostQuantumKeyPairThroughTheAlgorithmDropdown`,
       `KeygenCurveUiTest#generatesAnEcKeyOnTheChosenCurveThroughTheUi`
-- [ ] TC-0101 While doing so: **nothing in the window moves or shrinks**. - automated by
-      `KeygenLayoutStaysPutUiTest#nothingInTheWindowMovesWhileItIsBeingTriedOut` (x and y of the
-      four text panes, widths, the height of the two key panes, and the two encrypt panes never
-      losing height from one state to the next, after picking every algorithm and key size and after
-      generating with every algorithm and with RSA 1024 and 2048),
+- [ ] TC-0101 While doing so: **nothing in the window moves or shrinks, and nothing is cut off**. -
+      automated by
+      `KeygenLayoutStaysPutUiTest#nothingInTheWindowMovesWhileItIsBeingTriedOut` (x, y and height
+      of the four text panes, widths, and in every state no text without the room it needs, no
+      component outside the one that holds it and no two on top of each other, after picking every
+      algorithm and key size and after generating with every algorithm and with RSA 1024 and 2048),
       `KeygenEveryAlgorithmUiTest#everyAlgorithmTheBoxOffersGeneratesARealKeyPair` (left edges
-      after each generation); whether it LOOKS right manual only. Measured: the two encrypt panes
-      grow from 148 to 168 pixels at the first generation, which is not a shrink
+      after each generation); the painted picture, fonts and colours on the real desktop, is part
+      of the maintainer's one look at the window before a release
 - [ ] TC-0102 Encrypt and decrypt again with RSA. - automated by
       `KeygenPluginUiTest#keyGenerationGeneratesAndRoundTripsEncryptionThroughTheUi` (RSA,
       through the running application); EC (ECIES) only at panel level,
