@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
@@ -47,6 +48,8 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.model.BaseModel;
@@ -82,6 +85,10 @@ class AttachmentPanelSaveToTest
 		private File shownFile;
 
 		private String shownChecksum;
+
+		private boolean mayReplace = true;
+
+		private File askedToReplace;
 	}
 
 	/**
@@ -111,6 +118,12 @@ class AttachmentPanelSaveToTest
 			{
 				recorded.saveDialogOpened = true;
 				return target;
+			}
+
+			protected boolean mayReplace(final File file)
+			{
+				recorded.askedToReplace = file;
+				return recorded.mayReplace;
 			}
 
 			@Override
@@ -180,6 +193,25 @@ class AttachmentPanelSaveToTest
 
 		assertArrayEquals(new String[0], directory.list());
 		assertNull(recorded.shownChecksum);
+	}
+
+	@ParameterizedTest(name = "answered with yes: {0}")
+	@ValueSource(booleans = { false, true })
+	@DisplayName("Save to replaces a file that is there only when the user says so")
+	void saveToOverAnExistingFile_replacesItOnlyAfterYes(final boolean yes,
+		@TempDir final File directory) throws IOException
+	{
+		File target = new File(directory, "wallet.lethwf");
+		byte[] whatWasThere = "the wallet of another day".getBytes(StandardCharsets.UTF_8);
+		Files.write(target.toPath(), whatWasThere);
+		Recorded recorded = new Recorded();
+		recorded.mayReplace = yes;
+
+		saving(Optional.of(PLUGINS_LINE), true, target, recorded).onSaveTo(null);
+
+		assertArrayEquals(yes ? SEALED : whatWasThere, Files.readAllBytes(target.toPath()));
+		assertEquals(target, recorded.askedToReplace);
+		assertEquals(yes ? target : null, recorded.shownFile);
 	}
 
 	@Test

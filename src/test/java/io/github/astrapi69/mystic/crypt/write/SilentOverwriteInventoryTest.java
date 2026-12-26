@@ -48,49 +48,48 @@ import org.junit.jupiter.api.Test;
  * The application answered "this file already exists" in three ways across 23 call sites: seven
  * refused through five separately written guards whose messages had already drifted apart, two
  * asked, and fourteen overwrote in silence. Two of the fourteen replaced a vault, which is data
- * loss on an ordinary menu item, and those two are migrated.
+ * loss on an ordinary menu item, and those two were migrated first.
  * <p>
- * The rest are listed below with what they write. That is the point of this test: the list IS the
- * work that is left, it is visible in a run rather than in somebody's memory, and a file that
- * starts overwriting tomorrow without being on it fails here. A sweep alone would hold until the
- * next feature.
+ * The writers that need no question are listed below, each with the reason. A file that starts
+ * overwriting tomorrow without the question and without being on the list fails here. A sweep alone
+ * would hold until the next feature.
  */
 class SilentOverwriteInventoryTest
 {
 
-	/** What can replace a file that is already there */
+	/**
+	 * What can replace a file that is already there: the JDK's own calls, the writers of the
+	 * libraries, and the two writers of this application that leave the question to their callers
+	 */
 	private static final Pattern OVERWRITING_WRITE = Pattern
 		.compile("REPLACE_EXISTING|Files\\.write|Files\\.writeString|Files\\.newBufferedWriter|"
-			+ "new FileOutputStream|new FileWriter");
+			+ "Files\\.newOutputStream|new FileOutputStream|new FileWriter|"
+			+ "StoreFileExtensions\\.toFile|CertificateWriter\\.write|KeyWriter\\.write|"
+			+ "KeePassExportFile\\.write|KeyStoreSupport\\.exportCertificate");
 
 	/** Where the sources live, relative to the module root this test runs in */
 	private static final List<String> SOURCE_ROOTS = List.of("src/main/java", "plugins");
 
 	/**
-	 * The writers that have NOT been migrated yet, each with what it writes and therefore which
-	 * half of the rule it will land in. Removing one from this map without routing it through
-	 * {@link OverwriteConfirmation} turns this test red, and so does a new writer appearing
-	 * anywhere.
-	 * <p>
-	 * Derived data asks and then writes; a vault or key material is never replaced silently. The
-	 * two vault paths are already gone from this list, which is why it is shorter than the count in
-	 * the issue.
+	 * The writers that replace a file without the question, each with the reason why that is right.
+	 * A new writer appearing anywhere turns this test red until it is routed through
+	 * {@link OverwriteConfirmation} or named here.
 	 */
-	private static final Map<String, String> NOT_MIGRATED_YET = Map.ofEntries(
+	private static final Map<String, String> NEEDS_NO_QUESTION = Map.ofEntries(
 		Map.entry("ChecksumSupport.java", "derived: the checksum file, its caller already asks"),
+		Map.entry("CertificateMenuContribution.java", "derived: the wizard refuses on its own"),
 		Map.entry("ConversionSupport.java", "derived: refuses on its own, one of the five guards"),
 		Map.entry("FileCryptSupport.java", "derived: refuses on its own"),
-		Map.entry("KeyExchangePanel.java", "key material: writes the exchanged key, silent today"),
-		Map.entry("KeygenSupport.java", "key material: writes generated keys, silent today"),
-		Map.entry("PqcSignaturePanel.java", "derived: writes a signature, silent today"),
+		Map.entry("KeygenSupport.java", "key material: the window that calls it asks (#882)"),
+		Map.entry("PrivateKeyFile.java", "key material: the dialog that calls it asks (#882)"),
+		Map.entry("KeyStoreSupport.java",
+			"the open key store, writing to its OWN file; its panel asks before an export"),
 		Map.entry("MenuLayoutSupport.java", "internal state: the persisted menu layout"),
 		Map.entry("SecretSharingPanel.java", "key material: refuses on its own, twice"),
 		Map.entry("WalletVault.java",
 			"key material, sealed: the wallet export refuses on its own (CREATE_NEW)"),
 		Map.entry("KeePassExportFile.java",
-			"derived from the vault: the export of the whole database is silent today"),
-		Map.entry("ApplicationXmlFileStoreWorker.java",
-			"the vault itself, writing to its OWN file"),
+			"derived from the vault: both exports that call it ask"),
 		Map.entry("VaultFileWriter.java", "the vault itself, writing to its OWN file"),
 		Map.entry("PluginSettings.java", "internal state: plugin settings"),
 		Map.entry("JsonFileStore.java",
@@ -101,6 +100,7 @@ class SilentOverwriteInventoryTest
 			"internal state: the checksum of the zip a plugin directory was unpacked from (#998)"),
 		Map.entry("PluginZipConsent.java",
 			"internal state: the record of plugin zips the user accepted, replaced as a whole (#1093)"),
+		Map.entry("PluginZipCopy.java", "a copy that refuses on its own (CREATE_NEW)"),
 		Map.entry("PluginZipTrust.java",
 			"a temporary file of its own, made for one call and deleted after it (#1093)"),
 		Map.entry("FileSigning.java",
@@ -108,7 +108,7 @@ class SilentOverwriteInventoryTest
 				+ "behind the question in SigningDialogs (#1447)"));
 
 	@Test
-	@DisplayName("every file that can overwrite is either behind the question or named as pending")
+	@DisplayName("every file that can overwrite is either behind the question or named with its reason")
 	void everyOverwritingWriterIsBehindTheQuestionOrOnTheList() throws IOException
 	{
 		List<Path> sources = collectMainSources();
@@ -116,28 +116,53 @@ class SilentOverwriteInventoryTest
 			"the scan has to find the sources at all - an empty file set is not a clean result, "
 				+ "it is a broken scan reporting green");
 
-		TreeSet<String> unaccounted = new TreeSet<>();
-		for (Path source : sources)
-		{
-			String content = Files.readString(source, StandardCharsets.UTF_8);
-			if (!OVERWRITING_WRITE.matcher(content).find()
-				|| content.contains("OverwriteConfirmation"))
-			{
-				continue;
-			}
-			String name = source.getFileName().toString();
-			if (!NOT_MIGRATED_YET.containsKey(name))
-			{
-				unaccounted.add(name);
-			}
-		}
+		TreeSet<String> unaccounted = writersWithoutTheQuestion(sources);
+		unaccounted.removeAll(NEEDS_NO_QUESTION.keySet());
 
 		assertTrue(unaccounted.isEmpty(),
 			"these write over an existing file without the question and without being on the "
-				+ "pending list: " + unaccounted
-				+ ". Route the write through OverwriteConfirmation, or add it to NOT_MIGRATED_YET "
-				+ "with what it writes - a fifteenth silent writer arriving unnoticed is exactly "
-				+ "what this test exists to stop (#300)");
+				+ "list: " + unaccounted
+				+ ". Route the write through OverwriteConfirmation, or add it to NEEDS_NO_QUESTION "
+				+ "with what it writes and why no question is needed - a silent writer arriving "
+				+ "unnoticed is exactly what this test exists to stop (#300)");
+	}
+
+	@Test
+	@DisplayName("every name on the list still belongs to a file that overwrites without the question")
+	void everyNameOnTheListIsStillAWriterWithoutTheQuestion() throws IOException
+	{
+		TreeSet<String> outdated = new TreeSet<>(NEEDS_NO_QUESTION.keySet());
+		outdated.removeAll(writersWithoutTheQuestion(collectMainSources()));
+
+		assertTrue(outdated.isEmpty(),
+			"these are on the list and overwrite nothing without the question any more: " + outdated
+				+ ". Take them off NEEDS_NO_QUESTION, or the next writer in a file of "
+				+ "that name is let through unread");
+	}
+
+	/**
+	 * The names of the sources that can replace a file and never name the question
+	 *
+	 * @param sources
+	 *            the sources to read
+	 * @return the file names
+	 * @throws IOException
+	 *             if a source cannot be read
+	 */
+	private static TreeSet<String> writersWithoutTheQuestion(final List<Path> sources)
+		throws IOException
+	{
+		TreeSet<String> names = new TreeSet<>();
+		for (Path source : sources)
+		{
+			String content = Files.readString(source, StandardCharsets.UTF_8);
+			if (OVERWRITING_WRITE.matcher(content).find()
+				&& !content.contains("OverwriteConfirmation"))
+			{
+				names.add(source.getFileName().toString());
+			}
+		}
+		return names;
 	}
 
 	/**
