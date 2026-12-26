@@ -241,6 +241,29 @@ jobs:
           echo "#962 repairs before a settings tab click: $repairs, in $with_repair of ${#counted[@]} result files" \
             "(SettingsDialogUnderTheWindowManagerUiTest, which repairs on purpose, not counted)" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Count the tests that found dead windows on the window manager's list (#962)
+        # DeadWindows writes one "[962 dead windows]" line per test that started with such windows. DeadWindowsUiTest
+        # makes one before each of its tests; its result file is left out, so the count is the window manager's own
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(build/test-results/e2eTest/TEST-*.xml build/test-results/e2eLockTest/TEST-*.xml
+            build/test-results/e2eKdbxTest/TEST-*.xml)
+          deliberate=build/test-results/e2eTest/TEST-io.github.astrapi69.mystic.crypt.ui.DeadWindowsUiTest.xml
+          counted=()
+          for file in "${files[@]}"; do
+            if [ "$file" != "$deliberate" ]; then
+              counted+=("$file")
+            fi
+          done
+          if [ "${#counted[@]}" -eq 0 ]; then
+            echo "no result file of the three suites: nothing was read"
+            exit 1
+          fi
+          found="$({ grep -ohE '\[962 dead windows\]' "${counted[@]}" || true; } | wc -l)"
+          with_found="$({ grep -lE '\[962 dead windows\]' "${counted[@]}" || true; } | wc -l)"
+          echo "#962 tests that started with dead windows on the list: $found, in $with_found of ${#counted[@]} result" \
+            "files (DeadWindowsUiTest, which makes them on purpose, not counted)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the test reports
         # always, not only on failure (#306): a green run whose evidence is discarded cannot be checked afterwards
         if: always()
