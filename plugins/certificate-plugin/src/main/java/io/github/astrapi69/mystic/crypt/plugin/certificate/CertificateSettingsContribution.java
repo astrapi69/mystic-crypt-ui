@@ -77,7 +77,7 @@ public class CertificateSettingsContribution implements PluginSettingsContributi
 	@Override
 	public String getDisplayName()
 	{
-		return "Certificate";
+		return CertificateMessages.getString("certificate.settings.name", "Certificate");
 	}
 
 	@Override
@@ -96,10 +96,17 @@ public class CertificateSettingsContribution implements PluginSettingsContributi
 	{
 		return switch (key)
 		{
-			case KEY_COMMON_NAME -> "the CN the wizard starts with, for issuer and subject";
-			case KEY_KEY_ALGORITHM -> "RSA, EC, DSA or Ed25519";
-			case KEY_SIGNATURE_ALGORITHM -> "for instance SHA256withRSA or SHA512withRSA";
-			case KEY_VALIDITY_YEARS -> "how many years the certificate stays valid";
+			case KEY_COMMON_NAME -> CertificateMessages.getString(
+				"certificate.settings.common.name",
+				"the CN the wizard starts with, for issuer and subject");
+			case KEY_KEY_ALGORITHM -> CertificateMessages
+				.getString("certificate.settings.key.algorithm", "RSA, EC, DSA or Ed25519");
+			case KEY_SIGNATURE_ALGORITHM -> CertificateMessages.getString(
+				"certificate.settings.signature.algorithm",
+				"for instance SHA256withRSA or SHA512withRSA");
+			case KEY_VALIDITY_YEARS -> CertificateMessages.getString(
+				"certificate.settings.validity.years",
+				"how many years the certificate stays valid");
 			default -> null;
 		};
 	}
