@@ -92,7 +92,6 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
-import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.swing.base.ApplicationPanelFrame;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -781,8 +780,6 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	protected BasePanel<ApplicationModelBean> newMainComponent()
 	{
 		JDesktopPanePanel<ApplicationModelBean> desktopPanePanel = new JDesktopPanePanel<>();
-		ToolWindowFit.installOn(desktopPanePanel.getDesktopPane(),
-			OpenDatabaseTreeFrameAction::isDatabaseTreeFrame);
 		return desktopPanePanel;
 	}
 
