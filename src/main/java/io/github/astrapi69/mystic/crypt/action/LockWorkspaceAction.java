@@ -50,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.lock.UnlockCheck;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
 import lombok.extern.java.Log;
@@ -306,8 +307,8 @@ public class LockWorkspaceAction extends AbstractAction
 			Messages.getString("unlock.key.file.choose", "Choose key file..."));
 		choose.setName("btnUnlockKeyFile");
 		choose.addActionListener(event -> {
-			JFileChooser chooser = new JFileChooser(
-				new File(keyFileField.getText()).getParentFile());
+			JFileChooser chooser = TextAsWritten
+				.inTheNamesOf(new JFileChooser(new File(keyFileField.getText()).getParentFile()));
 			if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION)
 			{
 				keyFileField.setText(chooser.getSelectedFile().getAbsolutePath());

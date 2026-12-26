@@ -45,6 +45,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
@@ -545,7 +546,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 */
 	protected void onSavePrivateKey(final ActionEvent actionEvent)
 	{
-		final JFileChooser fileChooser = new JFileChooser();
+		final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		final int state = fileChooser.showSaveDialog(this);
 		if (state == JFileChooser.APPROVE_OPTION)
 		{
@@ -657,7 +658,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 			if (password.equals(repeatPassword))
 			{
 
-				final JFileChooser fileChooser = new JFileChooser();
+				final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 				final int state = fileChooser.showSaveDialog(this);
 				if (state == JFileChooser.APPROVE_OPTION)
 				{
@@ -708,7 +709,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 */
 	protected void onSavePublicKey(final ActionEvent actionEvent)
 	{
-		final JFileChooser fileChooser = new JFileChooser();
+		final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		final int state = fileChooser.showSaveDialog(this);
 		if (state == JFileChooser.APPROVE_OPTION)
 		{

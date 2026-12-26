@@ -55,6 +55,7 @@ import org.danekja.java.util.function.serializable.SerializableSupplier;
 import io.github.astrapi69.lethenon.SeedPhrase;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -808,7 +809,7 @@ public class LethenonBackupPanel extends JPanel
 	 */
 	Optional<File> chooseExportTarget()
 	{
-		JFileChooser chooser = new JFileChooser();
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		chooser.setSelectedFile(proposedExportFile());
 		return chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION
 			? Optional.of(chooser.getSelectedFile())

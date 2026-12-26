@@ -24,9 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.ui.form;
 
+import java.io.File;
+
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JTable;
+import javax.swing.filechooser.FileView;
+import javax.swing.plaf.basic.BasicHTML;
 
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
@@ -101,6 +106,44 @@ public final class TextAsWritten
 		{
 			on(renderer);
 		}
+	}
+
+	/**
+	 * Lets a file dialog show the names of files and folders as written. The dialog draws its rows
+	 * with components of its own, so it is given names that no look takes as markup
+	 * ({@link #plain(String)}); the file that is chosen is the file
+	 *
+	 * @param <T>
+	 *            the type of the file dialog
+	 * @param fileChooser
+	 *            the file dialog
+	 * @return the same file dialog
+	 */
+	public static <T extends JFileChooser> T inTheNamesOf(final T fileChooser)
+	{
+		fileChooser.setFileView(new FileView()
+		{
+			@Override
+			public String getName(final File file)
+			{
+				String nameOfTheLook = fileChooser.getUI().getFileView(fileChooser).getName(file);
+				return nameOfTheLook == null ? null : plain(nameOfTheLook);
+			}
+		});
+		return fileChooser;
+	}
+
+	/**
+	 * The text for a place that cannot be told how to take it, such as the title of a dialog. A
+	 * space goes before a text that begins like markup, and every other text stays as it is
+	 *
+	 * @param text
+	 *            the text, not {@code null}
+	 * @return the text, which no component takes as markup
+	 */
+	public static String plain(final String text)
+	{
+		return BasicHTML.isHTMLString(text) ? " " + text : text;
 	}
 
 	/**

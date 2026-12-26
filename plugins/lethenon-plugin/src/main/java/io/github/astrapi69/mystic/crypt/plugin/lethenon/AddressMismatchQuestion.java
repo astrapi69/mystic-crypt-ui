@@ -35,6 +35,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+
 /**
  * What the person answers when an entry's address is not the address of its wallet (#716, T6 and
  * T6a): "Close" by default, which changes nothing; a replacement only after a second question that
@@ -103,8 +105,8 @@ interface AddressMismatchQuestion
 			Window parent = parent();
 			String warning = mismatch.bothAddresses(locale) + "\n\n" + mismatch.consequence(locale)
 				+ "\n\n" + mismatch.nothingChanged(locale);
-			int chosen = JOptionPane.showOptionDialog(parent, warning, mismatch.title(locale),
-				JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null,
+			int chosen = OwnedDialogs.ask(parent, warning, mismatch.title(locale),
+				JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
 				new Object[] { close, use }, close);
 			if (chosen != 1)
 			{
@@ -112,9 +114,9 @@ interface AddressMismatchQuestion
 			}
 			String cancel = text("lethenon.address.mismatch.confirm.cancel", "Cancel", locale);
 			String replace = text("lethenon.address.mismatch.confirm.replace", "Replace", locale);
-			int confirmed = JOptionPane.showOptionDialog(parent, mismatch.confirmText(locale),
+			int confirmed = OwnedDialogs.ask(parent, mismatch.confirmText(locale),
 				mismatch.confirmTitle(locale), JOptionPane.DEFAULT_OPTION,
-				JOptionPane.WARNING_MESSAGE, null, new Object[] { cancel, replace }, cancel);
+				JOptionPane.WARNING_MESSAGE, new Object[] { cancel, replace }, cancel);
 			return confirmed == 1 ? Answer.REPLACE : Answer.CLOSE;
 		}
 

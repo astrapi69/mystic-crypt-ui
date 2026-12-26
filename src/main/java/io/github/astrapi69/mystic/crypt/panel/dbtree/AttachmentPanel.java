@@ -83,7 +83,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 	protected void onInitializeComponents()
 	{
 		super.onInitializeComponents();
-		fileChooser = new JFileChooser();
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 
 		srcFiles = new JScrollPane();
 		AttachmentTableModel attachmentTableModel = new AttachmentTableModel();
@@ -161,8 +161,8 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 		content.setName("txtAttachmentContent");
 		content.setEditable(false);
 		content.setCaretPosition(0);
-		JOptionPane.showMessageDialog(this, new JScrollPane(content), fileContentInfo.getName(),
-			JOptionPane.PLAIN_MESSAGE);
+		JOptionPane.showMessageDialog(this, new JScrollPane(content),
+			TextAsWritten.plain(fileContentInfo.getName()), JOptionPane.PLAIN_MESSAGE);
 	}
 
 	protected void onAdd(final ActionEvent actionEvent)
@@ -296,9 +296,10 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 	{
 		String message = notice + "\n\n" + Messages.getString("attachment.save.outside.vault",
 			"Saved to a file, the attachment is outside the vault and its master password.");
-		return JOptionPane.showConfirmDialog(this, message,
+		return OwnedDialogs.ask(this, message,
 			Messages.getString("attachment.save.outside.vault.title", "Save outside the vault?"),
-			JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.OK_OPTION;
+			JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null,
+			null) == JOptionPane.OK_OPTION;
 	}
 
 	/**
@@ -357,7 +358,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 	 */
 	protected File chooseTargetFor(final FileContentInfo fileContentInfo)
 	{
-		JFileChooser saveChooser = new JFileChooser();
+		JFileChooser saveChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		saveChooser.setDialogTitle("Specify a file to save");
 		saveChooser.setSelectedFile(proposedTargetFor(fileContentInfo));
 		return saveChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION

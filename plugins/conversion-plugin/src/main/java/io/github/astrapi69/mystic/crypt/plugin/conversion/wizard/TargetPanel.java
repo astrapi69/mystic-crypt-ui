@@ -324,7 +324,7 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		String currentPath = domainModel.getTargetFilePath() == null
 			? ""
 			: domainModel.getTargetFilePath().trim();
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (!currentPath.isEmpty())
 		{
 			fileChooser.setSelectedFile(new File(currentPath));

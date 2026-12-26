@@ -404,7 +404,7 @@ public class SecretSharingPanel extends JPanel
 	 */
 	private Optional<String> chooseFile(String currentPath)
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		if (currentPath != null && !currentPath.isBlank())
 		{
 			fileChooser.setSelectedFile(new File(currentPath));

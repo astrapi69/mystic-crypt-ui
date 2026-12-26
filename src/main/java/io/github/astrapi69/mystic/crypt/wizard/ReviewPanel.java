@@ -35,6 +35,7 @@ import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMach
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -161,7 +162,8 @@ public class ReviewPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 	 */
 	protected void onBrowseDirectory()
 	{
-		JFileChooser directoryChooser = new JFileChooser(reviewFormModel.getSaveDirectory());
+		JFileChooser directoryChooser = TextAsWritten
+			.inTheNamesOf(new JFileChooser(reviewFormModel.getSaveDirectory()));
 		directoryChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 		directoryChooser.setDialogTitle("Choose the folder to save the certificate in");
 		if (directoryChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)

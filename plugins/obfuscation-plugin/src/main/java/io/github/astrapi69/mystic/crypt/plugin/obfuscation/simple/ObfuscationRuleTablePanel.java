@@ -262,8 +262,8 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 		btnImport.addActionListener(this::onImport);
 		btnExport.addActionListener(this::onExport);
 
-		fileChooser = new JFileChooser(
-			MysticCryptApplicationFrame.getInstance().getConfigurationDirectory());
+		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(
+			MysticCryptApplicationFrame.getInstance().getConfigurationDirectory()));
 		fileNameExtensionFilter = new FileNameExtensionFilter(
 			"Mystic crypt obfuscation files (*.obf)", "obf");
 	}

@@ -36,6 +36,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
@@ -189,7 +190,8 @@ public class MasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		btnCancel.setText("Cancel");
 		btnCancel.addActionListener(this::onCancel);
 
-		fileChooser = new JFileChooser(SystemFileExtensions.getUserDownloadsDir());
+		fileChooser = TextAsWritten
+			.inTheNamesOf(new JFileChooser(SystemFileExtensions.getUserDownloadsDir()));
 
 		cbxMasterPw.setToolTipText(Messages.getString("signin.tooltip.master.password.checkbox",
 			"unlock using a master password"));

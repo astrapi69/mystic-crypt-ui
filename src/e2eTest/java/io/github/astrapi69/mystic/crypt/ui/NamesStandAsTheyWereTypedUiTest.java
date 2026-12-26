@@ -29,19 +29,28 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.awt.Component;
 import java.io.File;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JTable;
 import javax.swing.JTree;
 import javax.swing.plaf.basic.BasicHTML;
 
 import org.assertj.swing.edt.GuiActionRunner;
+import org.assertj.swing.finder.JFileChooserFinder;
+import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.FrameFixture;
+import org.assertj.swing.fixture.JFileChooserFixture;
+import org.assertj.swing.fixture.JListFixture;
+import org.assertj.swing.timing.Condition;
+import org.assertj.swing.timing.Pause;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +71,9 @@ class NamesStandAsTheyWereTypedUiTest extends AbstractUiTest
 
 	private static final String ENTRY_TITLE = "<html><i>entry</i> & more";
 
+	/** A file name holds no slash, so nothing in it is closed */
+	private static final String FILE_NAME = "<html><b>file & more";
+
 	@Test
 	@DisplayName("the tree and the table show a name as it was typed")
 	void aNameStandsAsItWasTyped() throws Exception
@@ -78,6 +90,57 @@ class NamesStandAsTheyWereTypedUiTest extends AbstractUiTest
 		assertAsTyped(NODE_NAME, GuiActionRunner.execute(() -> rowsOfTheTree().toList()));
 		assertAsTyped(ENTRY_TITLE,
 			GuiActionRunner.execute(() -> cellsOf(frame.table().target()).toList()));
+	}
+
+	@Test
+	@DisplayName("a file dialog shows a file under its name, and the file clicked is the file chosen")
+	void aFileDialogShowsAFileUnderItsName() throws Exception
+	{
+		File keyFile = Files.writeString(tempHome.toPath().resolve(FILE_NAME), "a key file")
+			.toFile();
+		File databaseFile = new File(tempHome, "names.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		application.showMainFrame();
+		DialogFixture export = application.openTheKeePassExport();
+		export.checkBox("cbxKeyFile").check();
+		export.button("btnKeyFile").click();
+
+		JFileChooserFixture chooser = JFileChooserFinder.findFileChooser().using(robot);
+		JListFixture files = new JListFixture(robot,
+			robot.finder().findByType(chooser.target(), JList.class, true));
+		Pause.pause(new Condition("the file is listed")
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(() -> rowOf(keyFile, files.target())) >= 0;
+			}
+		});
+		int row = GuiActionRunner.execute(() -> rowOf(keyFile, files.target()));
+
+		assertEquals(" " + FILE_NAME, GuiActionRunner.execute(() -> textOf(files.target(), row)));
+
+		files.clickItem(row);
+		chooser.approve();
+
+		export.textBox("txtKeyFile").requireText(Pattern.compile(Pattern.quote(keyFile.getPath())));
+		export.close();
+	}
+
+	private static int rowOf(final File file, final JList<?> files)
+	{
+		return IntStream.range(0, files.getModel().getSize())
+			.filter(index -> file.equals(files.getModel().getElementAt(index))).findFirst()
+			.orElse(-1);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static String textOf(final JList<?> files, final int row)
+	{
+		JList<Object> list = (JList<Object>)files;
+		return ((JLabel)list.getCellRenderer().getListCellRendererComponent(list,
+			list.getModel().getElementAt(row), row, false, false)).getText();
 	}
 
 	private static Stream<Component> rowsOfTheTree()

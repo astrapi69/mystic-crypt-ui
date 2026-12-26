@@ -163,8 +163,8 @@ public class OfflineMediaPanel extends JPanel
 	private void onBrowse()
 	{
 		String typed = modelObject.getMediumFolderPath();
-		JFileChooser chooser = new JFileChooser(
-			typed == null || typed.isBlank() ? userHome.toFile() : new File(typed.trim()));
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser(
+			typed == null || typed.isBlank() ? userHome.toFile() : new File(typed.trim())));
 		chooser.setDialogTitle(
 			ReleaseKeyMessages.getString("releasekey.medium.chooser.title", "Medium folder"));
 		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);

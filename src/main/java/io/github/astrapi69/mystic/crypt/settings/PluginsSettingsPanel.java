@@ -148,7 +148,7 @@ public class PluginsSettingsPanel extends JPanel
 	/** The chooser of the install: plugin zips only */
 	static JFileChooser zipChooser()
 	{
-		JFileChooser fileChooser = new JFileChooser();
+		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
 		fileChooser.setDialogTitle(Messages.getString("settings.plugins.install.chooser.title",
 			"Choose a plugin zip to install"));
 		fileChooser.setAcceptAllFileFilterUsed(false);
