@@ -72,7 +72,8 @@ encrypt/decrypt demo at the bottom.
     (`.pem` or `.der`) added to a name without an ending. For the other algorithms the button is disabled and the line under it says "Only RSA
     and EC keys can be used for a self-signed certificate. Choose one of them and press Generate."
 12. **Clear keys** empties both key boxes and both text boxes, forgets the key pair and puts the
-    algorithm back to the configured one.
+    algorithm and the key size back to the configured ones. The curve and the two format boxes keep
+    what you chose.
 
 ## Settings
 
@@ -154,10 +155,6 @@ file is opened.
 **A long RSA key takes its time.** 8192 bits and above take a very long time and the window does not
 react at all while an RSA key of that size is being made; this is not a hang, but it can last
 minutes.
-
-**Clear keys does not put back your configured key size.** It resets the algorithm to the one from
-the settings, but sets the key size to 1024. Generate straight after a Clear and you get a
-1024 bit RSA key, which is too weak for real use. Check the box before pressing Generate.
 
 **The curve box is only read for EC.** Picking a curve while RSA is selected changes nothing, and
 selecting EC without touching the curve box uses whatever it currently shows. The eight offered
