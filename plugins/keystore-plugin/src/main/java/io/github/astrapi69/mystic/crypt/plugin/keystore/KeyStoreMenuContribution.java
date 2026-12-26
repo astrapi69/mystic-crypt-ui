@@ -29,8 +29,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.image.BaseMultiResolutionImage;
-import java.io.File;
-import java.security.KeyStore;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -52,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWiz
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardModel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardPanel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardState;
+import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.KeyStoreCreation;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.component.factory.JComponentFactory;
 import io.github.astrapi69.swing.enumeration.FrameMode;
@@ -251,9 +250,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 
 	/**
 	 * Creates the store the model describes and closes the wizard. The wizard's Finish button works
-	 * from any step, not only Review, so an existing file at the target is refused the same way
-	 * {@code KeyStorePanel.onCreate()} refuses it - through the shared
-	 * {@link KeyStoreSupport#requireFreeFile(File)} guard
+	 * from any step, not only Review, so what the steps ask for is not checked by them alone
 	 *
 	 * @param dialog
 	 *            the wizard dialog, to close on success and to show an error dialog on top of
@@ -265,15 +262,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	{
 		try
 		{
-			File file = new File(model.getKeyStoreFilePath().trim());
-			KeyStoreSupport.requireFreeFile(file);
-			String password = new String(model.getStorePassword());
-			KeyStore keyStore = KeyStoreSupport.create(file, model.getKeystoreType(), password);
-			if (model.isAddKeyPairNow())
-			{
-				KeyStoreSupport.addKeyPair(keyStore, file, password, model.getAlias(),
-					model.getDistinguishedName(), model.getKeyAlgorithm());
-			}
+			KeyStoreCreation.create(model);
 			dialog.dispose();
 			openInternalFrame("Manage Key Store", new KeyStorePanel());
 		}
