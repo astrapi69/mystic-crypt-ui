@@ -186,6 +186,48 @@ class SignInRefusalTextTest
 			() -> "and never the exception text: " + shown);
 	}
 
+	static Stream<Arguments> everyWrongFactor()
+	{
+		return Stream.of(Arguments.of("a wrong password", "vault.mcrdb",
+			(Attempt)test -> test.openWithAWrongPassword("vault.mcrdb"), MESSAGE_FOR_A_WRONG_MASTER,
+			"If the password is right, the file may be damaged. A backup with the extension .bak lies beside it."),
+			Arguments.of("a foreign key file, password and key file", "both.mcrdb",
+				(Attempt)test -> test.openBothWith(test.pem(2048)), WRONG_BOTH,
+				"If both are right, the file may be damaged. A backup with the extension .bak lies beside it."),
+			Arguments.of("a foreign key file, key file alone", "key-only.mcrdb",
+				(Attempt)test -> test.openKeyAloneNamed("key-only.mcrdb"), WRONG_KEY,
+				"If it is the right key file, the database may be damaged. A backup with the extension .bak lies beside the database."));
+	}
+
+	@ParameterizedTest(name = "{0}: the refusal names the backup beside the database")
+	@MethodSource("everyWrongFactor")
+	void aWrongFactor_namesTheBackupBesideTheDatabase(final String caseName,
+		final String databaseName, final Attempt attempt, final String wrong, final String backup)
+		throws Exception
+	{
+		Files.writeString(new File(directory, databaseName + ".bak").toPath(), "kept by a save",
+			StandardCharsets.UTF_8);
+
+		RuntimeException refused = attempt.refusal(this);
+
+		assertTrue(refused.getMessage().endsWith("<p>" + wrong + "<p>" + backup),
+			refused.getMessage());
+	}
+
+	@ParameterizedTest(name = "{0}: without a backup the refusal names none")
+	@MethodSource("everyWrongFactor")
+	void aWrongFactor_namesNoBackup_whenNoneIsThere(final String caseName,
+		final String databaseName, final Attempt attempt, final String wrong, final String backup)
+		throws Exception
+	{
+		Files.writeString(new File(directory, "another.mcrdb.bak").toPath(), "of another database",
+			StandardCharsets.UTF_8);
+
+		RuntimeException refused = attempt.refusal(this);
+
+		assertTrue(refused.getMessage().endsWith("<p>" + wrong), refused.getMessage());
+	}
+
 	@Test
 	void aMissingKeyFile_isNamedByItsOwnText_alone() throws Exception
 	{
@@ -209,7 +251,8 @@ class SignInRefusalTextTest
 				"unlock.failed.key.file", "unlock.failed.password",
 				"dialog.vault.not.a.database.message", "dialog.vault.not.a.database.title",
 				"dialog.signin.both.title", "dialog.signin.key.file.title",
-				"dialog.signin.password.title" })
+				"dialog.signin.password.title", "dialog.signin.both.backup",
+				"dialog.signin.key.file.backup", "dialog.signin.password.backup" })
 		{
 			String text = german.getString(key);
 			assertFalse(text.contains("Schluessel") || text.contains("geoeffnet"), text);
@@ -239,6 +282,22 @@ class SignInRefusalTextTest
 	{
 		return SampleVaults.save(SampleVaults.aVaultWith(entry -> {
 		}), directory, passwordOfTheVault);
+	}
+
+	/** Opens a database of the given name in the directory of the test with a wrong password */
+	private RuntimeException openWithAWrongPassword(final String databaseName) throws Exception
+	{
+		File vault = new File(directory, databaseName);
+		Files.move(writtenWithPassword().toPath(), vault.toPath());
+		return open(vault, null, TestPasswords.throwaway().toCharArray());
+	}
+
+	/** Opens a database of the key file alone, of the given name, with a foreign key file */
+	private RuntimeException openKeyAloneNamed(final String databaseName) throws Exception
+	{
+		File vault = new File(directory, databaseName);
+		Files.move(writtenWithKeyAlone(newKey(2048)).toPath(), vault.toPath());
+		return open(vault, pem(2048), null);
 	}
 
 	private File truncatedVault() throws Exception
