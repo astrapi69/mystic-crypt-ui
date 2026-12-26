@@ -245,9 +245,10 @@ not exist, is refused with `not shown: 'the-secret' holds no X.509 certificate` 
 but write over one that exists with nothing in it, which is what a file chooser sometimes leaves
 behind.
 
-**The wizard's Finish button works on every step.** The check that the two password fields agree
-runs when you press **Next** on the Store step. Pressing **Finish** earlier creates the store with
-whatever **Store password:** holds, so walk through the steps when you type a new password.
+**The wizard's Finish button works on every step.** It checks what **Next** checks: pressed before
+everything is there, it says what is missing, for example `the two passwords are not the same`, and
+creates nothing. The same holds for a **Distinguished name:** that is none, so correct it and press
+**Finish** again.
 
 **The wizard does not open the store it made.** The "Manage Key Store" window that appears after
 **Finish** starts empty: point it at the new file and press **Open** to see what was written.
