@@ -207,7 +207,8 @@ is protected:
 - **As far as the system allows:** on Linux the memory is locked, so it cannot be swapped out to
   disk. Many systems limit how much memory a process may lock; the file is then signed all the same
   and Details add a note that the memory could not be locked.
-- **On Windows and macOS** only the switches of the JVM apply. The file is signed, and Details say so.
+- **On Windows and macOS** only the switches of the JVM apply. The file is signed, and Details say
+  so.
 
 This protects the passphrase in the process that signs. The window you type it into is part of the
 application, which has no such protection.
@@ -228,9 +229,9 @@ what it started with; the next **Key Status** or **Sign a File** window starts w
 Signing is the command `sign-openpgp` of the mystic-crypt library, and the window runs exactly that;
 see [[The-Command-Line]].
 
-The same reading is a command of the mystic-crypt library too, `release-key status`. It is there whether
-or not the plugin is installed, and it needs no open database. Reach it through the `mystic-crypt`
-command (see [[The-Command-Line]]):
+Reading the state of a key is a command of the same library, `release-key status`. It is there
+whether or not the plugin is installed, and it needs no open database. Reach it through the
+`mystic-crypt` command (see [[The-Command-Line]]):
 
 ```
 mystic-crypt release-key status
