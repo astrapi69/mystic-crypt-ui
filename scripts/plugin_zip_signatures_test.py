@@ -5,8 +5,10 @@ that each one carries a good signature by exactly that subkey before the install
 Every key here is a throwaway key made at runtime in a temporary GnuPG home, without a passphrase: a primary key that only
 certifies, with a plugin signing subkey and a release signing subkey, the shape of the real release key. The release
 subkey is the newer one and the last in the key, the shape once a new release subkey replaces an expired one: given a
-subkey's fingerprint without `!`, gpg signs with the key's newest signing subkey, so here only the `!` makes the plugin
-subkey sign, and a sign command without it fails these tests. The pinned
+subkey's fingerprint without `!`, gpg signs with the key's newest signing subkey. The signatures the check is tested with
+are made with gpg. The sign command starts the application, which these tests do not build: here a script in the place of
+java writes down how it was started and ends with the exit code a test gives it, and the application itself signs in
+SignPluginZipsTest, in the unit suite. The pinned
 fingerprints are read from a pins file of the test's own (`--pins`), never from a real key, and the public key is given
 as a file, so no test reaches a key server or any real GnuPG home. One test reads the repository's own pins and finds the
 published plugin subkey there; it signs nothing.
@@ -14,6 +16,7 @@ published plugin subkey there; it signs nothing.
 Run: python3 scripts/plugin_zip_signatures_test.py
 """
 
+import json
 import os
 import re
 import shutil
@@ -26,6 +29,16 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent
 SCRIPT = SCRIPTS / "plugin-zip-signatures.py"
 MAKEFILE = SCRIPTS.parent / "Makefile"
+HARDENED_CHILD = (SCRIPTS.parent / "src" / "main" / "java" / "io" / "github" / "astrapi69" / "mystic" / "crypt"
+                  / "signing" / "HardenedChildCommand.java")
+# stands in the place of java: writes down its arguments, its environment and its standard input, and ends as told
+SCRIPTED_JAVA = """#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["SCRIPTED_JAVA_STARTS"], "a", encoding="utf-8") as starts:
+    starts.write(json.dumps({"arguments": sys.argv[1:], "environment": dict(os.environ),
+                             "input": sys.stdin.read()}) + "\\n")
+sys.exit(int(os.environ["SCRIPTED_JAVA_EXIT_CODE"]))
+"""
 PLACEHOLDER = "0" * 40
 # the plugin signing subkey of the release key, made 2026-12-23 and published on keys.openpgp.org; written out here
 # rather than read from verify-installer.sh, so that a change of the pin there fails this test until it is changed too
@@ -70,6 +83,11 @@ class PluginZipSignaturesTest(unittest.TestCase):
         cls.placeholder_pins.write_text(f'release_key="{cls.primary}"\nplugin_subkey="{PLACEHOLDER}"\n')
         cls.install_xml = cls.directory / "install.xml"
         cls.install_xml.write_text(INSTALL_XML.format(entries=cls.entries("a", "b", "c")))
+        cls.java = cls.directory / "java"
+        cls.java.write_text(SCRIPTED_JAVA)
+        cls.java.chmod(0o755)
+        cls.application = cls.directory / "application-all.jar"
+        cls.application.write_bytes(b"never read here")
 
     @staticmethod
     def entries(*names):
@@ -89,14 +107,28 @@ class PluginZipSignaturesTest(unittest.TestCase):
             zipped = self.work / name
             zipped.write_bytes(os.urandom(2048))
             self.zips.append(zipped)
+        self.starts = self.work / "starts.txt"
 
-    def script(self, *arguments):
-        return subprocess.run(["python3", "-I", str(SCRIPT), *arguments], capture_output=True, text=True,
-                              env={**os.environ, "GNUPGHOME": str(self.home)})
+    def script(self, *arguments, exit_code=0, given="", environment=None):
+        return subprocess.run(["python3", "-I", str(SCRIPT), *arguments], capture_output=True, text=True, input=given,
+                              env={**os.environ, "GNUPGHOME": str(self.home),
+                                   "SCRIPTED_JAVA_STARTS": str(self.starts),
+                                   "SCRIPTED_JAVA_EXIT_CODE": str(exit_code), **(environment or {})})
 
-    def sign(self, *zips, pins=None):
-        return self.script("sign", "--pins", str(pins or self.pins), "--install-xml", str(self.install_xml),
-                           *map(str, zips or self.zips))
+    def sign(self, *zips, pins=None, application=None, **how):
+        return self.script("sign", "--java", str(self.java), "--application", str(application or self.application),
+                           "--pins", str(pins or self.pins), "--install-xml", str(self.install_xml),
+                           *map(str, zips or self.zips), **how)
+
+    def starts_of_the_application(self):
+        """How the application was started, one entry for each start"""
+        if not self.starts.exists():
+            return []
+        return [json.loads(line) for line in self.starts.read_text(encoding="utf-8").splitlines()]
+
+    def sign_every_zip_with_gpg(self):
+        for zipped in self.zips:
+            self.sign_by(zipped, self.plugin_subkey)
 
     def check(self, *zips, pins=None):
         return self.script("check", "--pins", str(pins or self.pins), "--key-file", str(self.key_file),
@@ -110,15 +142,6 @@ class PluginZipSignaturesTest(unittest.TestCase):
         return subprocess.run(
             ["python3", "-I", str(SCRIPTS / "release-signature.py"), "verify", str(zipped), str(zipped) + ".asc",
              self.primary, "--key-file", str(self.key_file), "--subkey", subkey], capture_output=True, text=True)
-
-    def test_sign_writesASignatureBesideEveryZip_madeByExactlyThePluginSubkey(self):
-        run = self.sign()
-
-        self.assertEqual(0, run.returncode, run.stderr)
-        for zipped in self.zips:
-            self.assertEqual(0, self.verified_by(zipped, self.plugin_subkey).returncode, zipped.name)
-            self.assertNotEqual(0, self.verified_by(zipped, self.release_subkey).returncode,
-                                f"{zipped.name} must not verify as the release subkey's")
 
     def test_theReleaseSubkeyIsTheNewerOneAndTheLastInTheKey(self):
         listing = gpg(self.home, "--with-colons", "--list-keys", self.primary).stdout
@@ -137,12 +160,102 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertEqual(0, self.verified_by(zipped, self.release_subkey).returncode, zipped.name)
         self.assertNotEqual(0, self.verified_by(zipped, self.plugin_subkey).returncode, zipped.name)
 
+    def test_sign_startsTheApplicationOnce_forEveryZipWithExactlyThePluginSubkey(self):
+        run = self.sign()
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        starts = self.starts_of_the_application()
+        self.assertEqual(1, len(starts), "one start, so the passphrase is asked for once")
+        arguments = starts[0]["arguments"]
+        self.assertEqual(["--cli", "sign-openpgp", "--in", str(self.zips[0]), "--in", str(self.zips[1]), "--in",
+                          str(self.zips[2]), "--gnupg-home", str(self.home), "--key", self.plugin_subkey,
+                          "--passphrase-stdin"], arguments[arguments.index("--cli"):])
+        self.assertIn(str(self.application), arguments)
+        self.assertIn(f"3 plugin zips signed with the plugin signing subkey {self.plugin_subkey}", run.stdout)
+
+    def test_sign_handsOnThePassphraseFromStandardInput_neverAsAnArgumentOrInTheEnvironment(self):
+        passphrase = os.urandom(12).hex()
+
+        run = self.sign(given=passphrase + "\n")
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        started = self.starts_of_the_application()[0]
+        self.assertEqual(passphrase + "\n", started["input"])
+        self.assertNotIn(passphrase, " ".join(started["arguments"]))
+        self.assertNotIn(passphrase, " ".join(started["environment"].values()))
+
+    def test_sign_startsTheApplicationWithEveryProtectionTheApplicationGivesItsOwnChild(self):
+        """The protections are written in Java for the child the application starts and in Python for this one"""
+        java = HARDENED_CHILD.read_text(encoding="utf-8")
+        protections = re.findall(r'"(-XX:[+-]\w+|--enable-native-access=[\w-]+)"', java)
+        self.assertGreaterEqual(len(protections), 3, protections)
+        self.assertIn('"-XX:ErrorFile=" +', java)
+        self.assertIn('"-D" + HardenedCli.HARDENED_PROPERTY + "=true"', java)
+        block = re.search(r"CODE_LOADING_VARIABLES = Set\.of\((.*?)\);", java, re.DOTALL).group(1)
+        code_loading = re.findall(r'"(\w+)"', block)
+        self.assertGreaterEqual(len(code_loading), 7, code_loading)
+
+        run = self.sign(environment={name: "" for name in code_loading})
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        started = self.starts_of_the_application()[0]
+        options = started["arguments"][:started["arguments"].index("--cli")]
+        for protection in protections + ["-Dmystic.crypt.ui.cli.hardened=true"]:
+            self.assertIn(protection, options)
+        self.assertEqual([], [name for name in code_loading if name in started["environment"]])
+
+    def test_sign_putsACrashLogInAPrivateDirectory_thatIsGoneAfterwards(self):
+        run = self.sign()
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        crash_logs = [argument.removeprefix("-XX:ErrorFile=")
+                      for argument in self.starts_of_the_application()[0]["arguments"]
+                      if argument.startswith("-XX:ErrorFile=")]
+        self.assertEqual(1, len(crash_logs))
+        self.assertFalse(Path(crash_logs[0]).parent.exists(), crash_logs[0])
+        self.assertNotEqual(Path.cwd(), Path(crash_logs[0]).parent)
+
+    def test_sign_readsTheGnuPgHomeOfTheUser_whenNoneIsNamed(self):
+        run = self.sign(environment={"GNUPGHOME": "", "HOME": str(self.work)})
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        arguments = self.starts_of_the_application()[0]["arguments"]
+        self.assertEqual(str(self.work / ".gnupg"), arguments[arguments.index("--gnupg-home") + 1])
+
+    def test_sign_fails_withTheExitCodeOfTheApplication(self):
+        for exit_code in (1, 2, 3):
+            with self.subTest(exit_code=exit_code):
+                run = self.sign(exit_code=exit_code)
+
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertIn(f"exit code {exit_code}", run.stderr)
+                self.assertNotIn("plugin zips signed", run.stdout)
+
+    def test_sign_isRefused_withoutTheApplicationsJar(self):
+        run = self.sign(application=self.directory / "missing-all.jar")
+
+        self.assertEqual(1, run.returncode, run.stdout)
+        self.assertIn("missing-all.jar", run.stderr)
+        self.assertEqual([], self.starts_of_the_application())
+
+    def test_sign_isRefused_withoutJavaOrTheApplicationBeingNamed(self):
+        for left_out in ("--java", "--application"):
+            with self.subTest(left_out=left_out):
+                named = {"--java": str(self.java), "--application": str(self.application)}
+                del named[left_out]
+                run = self.script("sign", *[part for option in named.items() for part in option], "--pins",
+                                  str(self.pins), "--install-xml", str(self.install_xml), *map(str, self.zips))
+
+                self.assertEqual(1, run.returncode, run.stdout)
+                self.assertIn(left_out, run.stderr)
+                self.assertEqual([], self.starts_of_the_application())
+
     def test_sign_isRefused_whileThePluginSubkeyIsThePlaceholder_andWritesNothing(self):
         run = self.sign(pins=self.placeholder_pins)
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("plugin signing subkey is not set", run.stderr)
-        self.assertEqual([], [path for path in self.work.iterdir() if path.name.endswith(".asc")])
+        self.assertEqual([], self.starts_of_the_application())
 
     def test_sign_isRefused_forAZipThatDoesNotExist(self):
         self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("missing")))
@@ -153,6 +266,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("missing-plugin-1.0.0.zip", run.stderr)
+        self.assertEqual([], self.starts_of_the_application())
 
     def test_sign_isRefused_whenInstallXmlNamesAZipTheCallDoesNotList(self):
         self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c", "d-SNAPSHOT")))
@@ -163,10 +277,10 @@ class PluginZipSignaturesTest(unittest.TestCase):
 
         self.assertEqual(1, run.returncode, run.stderr)
         self.assertIn("install.xml names 4 plugin zips", run.stderr)
-        self.assertEqual([], [path for path in self.work.iterdir() if path.name.endswith(".asc")])
+        self.assertEqual([], self.starts_of_the_application())
 
     def test_check_isRefused_whenInstallXmlNamesAZipTheCallDoesNotList(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         self.install_xml.write_text(INSTALL_XML.format(entries=self.entries("a", "b", "c", "d-SNAPSHOT")))
         try:
             run = self.check()
@@ -195,7 +309,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("install.xml names 4 plugin zips", run.stderr)
 
     def test_check_isRefused_whenAZipIsNamedInAnElementOtherThanSinglefile(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         self.with_a_zip_in_another_element()
         try:
             run = self.check()
@@ -212,7 +326,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertEqual(f"the plugin signing subkey is {PUBLISHED_PLUGIN_SUBKEY}\n", run.stdout)
 
     def test_check_passes_whenEveryZipCarriesAGoodSignatureByThePluginSubkey(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
 
         run = self.check()
 
@@ -220,7 +334,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("3 plugin zips", run.stdout)
 
     def test_check_isRefused_whenASignatureFileIsMissing(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         (Path(str(self.zips[1]) + ".asc")).unlink()
 
         run = self.check()
@@ -230,7 +344,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("no signature", run.stderr)
 
     def test_check_isRefused_whenTheSignatureIsByAnotherSubkeyOfTheSameKey(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         self.sign_by(self.zips[2], self.release_subkey)
 
         run = self.check()
@@ -239,7 +353,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("c-plugin-1.0.0.zip", run.stderr)
 
     def test_check_isRefused_whenTheZipChangedAfterItWasSigned(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         self.zips[0].write_bytes(self.zips[0].read_bytes() + b"x")
 
         run = self.check()
@@ -248,7 +362,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("a-plugin-1.0.0.zip", run.stderr)
 
     def test_check_isRefused_whileThePluginSubkeyIsThePlaceholder(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
 
         run = self.check(pins=self.placeholder_pins)
 
@@ -256,7 +370,7 @@ class PluginZipSignaturesTest(unittest.TestCase):
         self.assertIn("plugin signing subkey is not set", run.stderr)
 
     def test_check_namesEveryFailure_notOnlyTheFirst(self):
-        self.sign()
+        self.sign_every_zip_with_gpg()
         Path(str(self.zips[0]) + ".asc").unlink()
         Path(str(self.zips[2]) + ".asc").unlink()
 
@@ -294,7 +408,8 @@ class InstallerTargetsTest(unittest.TestCase):
 
         self.assertIn("plugin-subkey-set", prerequisites)
         self.assertIn("plugins", prerequisites)
-        self.assertLess(prerequisites.index("plugin-subkey-set"), prerequisites.index("plugins"))
+        self.assertIn("all-dependencies-jar", prerequisites)
+        self.assertEqual("plugin-subkey-set", prerequisites[0])
 
 
 if __name__ == "__main__":
