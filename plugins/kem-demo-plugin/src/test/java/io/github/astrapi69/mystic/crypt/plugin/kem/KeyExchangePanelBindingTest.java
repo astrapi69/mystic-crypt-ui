@@ -58,6 +58,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
 
 /**
  * Tests that the components of {@link KeyExchangePanel} are bound to {@link KeyExchangePanelModel}
@@ -339,6 +340,65 @@ class KeyExchangePanelBindingTest
 	}
 
 	/**
+	 * A panel that saves to the given file, whose user answers the question about a file that is
+	 * there as given
+	 */
+	private static KeyExchangePanel savingTo(final File file, final boolean yes,
+		final List<Object> asked)
+	{
+		return new KeyExchangePanel()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			File chooseFile(final boolean toSave)
+			{
+				return file;
+			}
+
+			@Override
+			boolean mayReplace(final File target, final DataClass dataClass)
+			{
+				asked.addAll(List.of(target, dataClass));
+				return yes;
+			}
+		};
+	}
+
+	/**
+	 * A file that is there is replaced only when the user says so (#300), and the question knows
+	 * the private half from what can be made again
+	 */
+	@ParameterizedTest(name = "the private half: {0}, answered with yes: {1}")
+	@CsvSource({ "false, false", "false, true", "true, false", "true, true" })
+	@DisplayName("saving replaces a file that is there only when the user says so")
+	void savingReplacesAnExistingFileOnlyWhenTheUserSaysSo(final boolean privateHalf,
+		final boolean yes, @TempDir final File directory) throws Exception
+	{
+		File existing = new File(directory, "exchange.key");
+		Files.writeString(existing.toPath(), "the only copy of another key");
+		List<Object> asked = new ArrayList<>();
+		KeyExchangePanel panel = savingTo(existing, yes, asked);
+		click(panel, "btnNewKeyPair");
+
+		if (privateHalf)
+		{
+			panel.saveThePrivateKey();
+		}
+		else
+		{
+			click(panel, "btnSaveMyPublicKey");
+		}
+
+		String standsThere = Files.readString(existing.toPath());
+		assertEquals(yes, standsThere.startsWith("MCKX1$"), "the key of this window is there");
+		assertEquals(!yes, "the only copy of another key".equals(standsThere),
+			"what was there is still there");
+		assertEquals(List.of(existing, privateHalf ? DataClass.PRIVATE_KEY : DataClass.DERIVED),
+			asked);
+	}
+
+	/**
 	 * The private half is a file of its owner, whatever stood there under its name before; the
 	 * public half is for others and gets the permissions any file gets
 	 */
@@ -351,16 +411,7 @@ class KeyExchangePanelBindingTest
 			"the file system knows no POSIX permissions");
 		File target = new File(directory, "exchange.key");
 		Path any = Files.writeString(directory.toPath().resolve("any"), "any file");
-		KeyExchangePanel panel = new KeyExchangePanel()
-		{
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			File chooseFile(final boolean toSave)
-			{
-				return target;
-			}
-		};
+		KeyExchangePanel panel = savingTo(target, true, new ArrayList<>());
 		click(panel, "btnNewKeyPair");
 		String publicKey = textOf(panel, "txtMyPublicKey");
 

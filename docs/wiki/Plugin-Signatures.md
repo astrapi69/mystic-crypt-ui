@@ -63,7 +63,8 @@ matters in practice.
    `signature is not valid` when it does not.
 6. To keep the signature, put a path into **Signature file:** and press **Save signature**:
    `saved the signature to contract.sig`. **Load signature** reads it back into the field:
-   `loaded the signature from contract.sig`, and Verify then works against the loaded one.
+   `loaded the signature from contract.sig`, and Verify then works against the loaded one. A file
+   that is there is replaced only after the question **Replace the existing file?**.
 
 Every failure appears on the same result line, prefixed with what did not happen and followed
 by the reason: `not signed: choose a private key file, or generate a key pair first`,

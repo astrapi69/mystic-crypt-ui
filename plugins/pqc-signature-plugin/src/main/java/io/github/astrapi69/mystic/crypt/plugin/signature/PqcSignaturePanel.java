@@ -41,6 +41,8 @@ import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -363,9 +365,27 @@ public class PqcSignaturePanel extends JPanel
 				throw new IllegalArgumentException("there is no signature to save");
 			}
 			File target = requireFile(modelObject.getSignatureFile(), "a signature file");
+			if (!mayReplace(target, DataClass.DERIVED))
+			{
+				return modelObject.getResultText();
+			}
 			Files.write(target.toPath(), Base64.getDecoder().decode(signature.trim()));
 			return "saved the signature to " + target.getName();
 		});
+	}
+
+	/**
+	 * Whether the file may be written, asking first when one is there already (#300)
+	 *
+	 * @param target
+	 *            the file about to be written
+	 * @param dataClass
+	 *            what the file holds, which decides how the question is put
+	 * @return true when nothing is there, or when the user says it may go
+	 */
+	boolean mayReplace(final File target, final DataClass dataClass)
+	{
+		return OverwriteConfirmation.allowsWriting(this, target, dataClass);
 	}
 
 	private void onLoadSignature()

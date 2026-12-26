@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.signature;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,11 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Security;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -55,6 +59,7 @@ import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.crypt.data.key.writer.PublicKeyWriter;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
 
 /**
  * Tests that the panel really works off its {@link PqcSignaturePanelModel}: what is typed into a
@@ -170,6 +175,40 @@ class PqcSignaturePanelBindingTest
 		click("btnLoadSignature");
 		click("btnVerify");
 		assertEquals("signature is valid", panel.getResultText());
+	}
+
+	/** A file that is there is replaced by the signature only when the user says so (#300) */
+	@ParameterizedTest(name = "answered with yes: {0}")
+	@ValueSource(booleans = { false, true })
+	void savingReplacesAnExistingFileOnlyWhenTheUserSaysSo(boolean yes) throws Exception
+	{
+		File existing = new File(workingDirectory, "contract.sig");
+		byte[] whatWasThere = "the signature of another day".getBytes(StandardCharsets.UTF_8);
+		Files.write(existing.toPath(), whatWasThere);
+		List<Object> asked = new ArrayList<>();
+		panel = new PqcSignaturePanel()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			boolean mayReplace(final File target, final DataClass dataClass)
+			{
+				asked.addAll(List.of(target, dataClass));
+				return yes;
+			}
+		};
+		click("btnGenerate");
+		type("txtMessage", "the message that is signed");
+		click("btnSign");
+		byte[] signature = Base64.getDecoder()
+			.decode(component(JTextComponent.class, "txtSignature").getText());
+		type("txtSignatureFile", existing.getAbsolutePath());
+
+		click("btnSaveSignature");
+
+		assertArrayEquals(yes ? signature : whatWasThere, Files.readAllBytes(existing.toPath()),
+			panel.getResultText());
+		assertEquals(List.of(existing.getAbsoluteFile(), DataClass.DERIVED), asked);
 	}
 
 	/**

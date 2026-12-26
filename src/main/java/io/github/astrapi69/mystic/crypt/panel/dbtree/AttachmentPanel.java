@@ -49,6 +49,8 @@ import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTable
 import io.github.astrapi69.mystic.crypt.ui.attachment.AttachmentContent;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
@@ -259,7 +261,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 			return;
 		}
 		File fileToSave = chooseTargetFor(fileContentInfo);
-		if (fileToSave == null)
+		if (fileToSave == null || !mayReplace(fileToSave))
 		{
 			return;
 		}
@@ -366,6 +368,18 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 		return saveChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION
 			? saveChooser.getSelectedFile()
 			: null;
+	}
+
+	/**
+	 * Whether the file may be written, asking first when one is there already (#300)
+	 *
+	 * @param file
+	 *            the file about to be written
+	 * @return true when nothing is there, or when the user says it may go
+	 */
+	protected boolean mayReplace(final File file)
+	{
+		return OverwriteConfirmation.allowsWriting(this, file, DataClass.DERIVED);
 	}
 
 	@Override

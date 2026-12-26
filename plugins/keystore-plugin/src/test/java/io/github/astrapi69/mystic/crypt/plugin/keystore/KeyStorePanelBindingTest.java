@@ -49,9 +49,12 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.type.KeystoreType;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
 
 /**
  * Tests that the components of {@link KeyStorePanel} are bound to {@link KeyStorePanelModel}: what
@@ -115,7 +118,20 @@ class KeyStorePanelBindingTest
 	 */
 	private static KeyStorePanel panelWithAKeyPair(File storeFile)
 	{
-		KeyStorePanel panel = new KeyStorePanel();
+		return panelWithAKeyPair(new KeyStorePanel(), storeFile);
+	}
+
+	/**
+	 * The same for a panel that is there already
+	 *
+	 * @param panel
+	 *            the panel to fill
+	 * @param storeFile
+	 *            the file the store is created in
+	 * @return the panel, with the store open and the entry in it
+	 */
+	private static KeyStorePanel panelWithAKeyPair(KeyStorePanel panel, File storeFile)
+	{
 		named(panel, "txtKeyStoreFile", JTextField.class).setText(storeFile.getAbsolutePath());
 		named(panel, "cmbType", JComboBox.class).setSelectedItem(KeystoreType.PKCS12);
 		named(panel, "pwdStore", JPasswordField.class).setText(STORE_PASSWORD);
@@ -161,6 +177,39 @@ class KeyStorePanelBindingTest
 			named(panel, "lblResult", JLabel.class).getText());
 		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
 		assertEquals(0, reopened.size());
+	}
+
+	/**
+	 * What stands in the file the certificate is exported to may be the certificate of somebody
+	 * else, so it goes only when the user says so (#300)
+	 */
+	@ParameterizedTest(name = "answered with yes: {0}")
+	@ValueSource(booleans = { false, true })
+	void exportReplacesAnExistingFileOnlyWhenTheUserSaysSo(boolean yes, @TempDir File directory)
+		throws Exception
+	{
+		File existing = new File(directory, "server.pem");
+		Files.writeString(existing.toPath(), "the certificate of somebody else");
+		List<Object> asked = new ArrayList<>();
+		KeyStorePanel panel = panelWithAKeyPair(new KeyStorePanel()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			boolean mayReplace(final File target, final DataClass dataClass)
+			{
+				asked.addAll(List.of(target, dataClass));
+				return yes;
+			}
+		}, new File(directory, "exporting.p12"));
+		named(panel, "txtCertificateFile", JTextField.class).setText(existing.getAbsolutePath());
+
+		named(panel, "btnExport", JButton.class).doClick();
+
+		String standsThere = Files.readString(existing.toPath());
+		assertEquals(yes, standsThere.contains("BEGIN CERTIFICATE"), standsThere);
+		assertEquals(!yes, standsThere.contains("somebody else"), standsThere);
+		assertEquals(List.of(existing.getAbsoluteFile(), DataClass.DERIVED), asked);
 	}
 
 	/**
