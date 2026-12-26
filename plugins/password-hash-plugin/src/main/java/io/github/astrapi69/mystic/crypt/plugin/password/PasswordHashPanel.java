@@ -96,8 +96,8 @@ public class PasswordHashPanel extends JPanel
 		ToolForm.sized(txtVerifyPassword);
 
 		cmbAlgorithm.setToolTipText(PasswordHashMessages.getString("passwordhash.tooltip.algorithm",
-			"the algorithm used to hash the password below - the description to the right "
-				+ "explains the tradeoff"));
+			"the algorithm used to hash the password below - the line under it explains the "
+				+ "tradeoff"));
 		txtPassword.setToolTipText(PasswordHashMessages.getString("passwordhash.tooltip.password",
 			"the password to hash"));
 		txtHash.setToolTipText(PasswordHashMessages.getString("passwordhash.tooltip.hash",
@@ -106,12 +106,14 @@ public class PasswordHashPanel extends JPanel
 			.setToolTipText(PasswordHashMessages.getString("passwordhash.tooltip.verify.password",
 				"the password to check against the hash above"));
 
-		JButton btnHash = new JButton("Hash");
+		JButton btnHash = new JButton(
+			PasswordHashMessages.getString("passwordhash.button.hash", "Hash"));
 		btnHash.setName("btnHash");
 		btnHash.addActionListener(event -> onHash());
 		btnHash.setToolTipText(PasswordHashMessages.getString("passwordhash.tooltip.hash.button",
 			"hashes the password above with the selected algorithm"));
-		JButton btnVerify = new JButton("Verify");
+		JButton btnVerify = new JButton(
+			PasswordHashMessages.getString("passwordhash.button.verify", "Verify"));
 		btnVerify.setName("btnVerify");
 		btnVerify.addActionListener(event -> onVerify());
 		btnVerify
@@ -119,20 +121,23 @@ public class PasswordHashPanel extends JPanel
 				"checks the password below against the hash above - the algorithm is read from the "
 					+ "hash itself"));
 
-		add(new JLabel("Algorithm:"));
+		add(new JLabel(
+			PasswordHashMessages.getString("passwordhash.label.algorithm", "Algorithm:")));
 		add(cmbAlgorithm, ToolForm.FIELD);
 		add(lblAbout, ToolForm.WIDE);
 
-		add(new JLabel("Password:"));
+		add(new JLabel(PasswordHashMessages.getString("passwordhash.label.password", "Password:")));
 		add(txtPassword, ToolForm.FIELD);
 		add(ToolForm.buttons(btnHash), ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Hash:"), "aligny top");
+		add(new JLabel(PasswordHashMessages.getString("passwordhash.label.hash", "Hash:")),
+			"aligny top");
 		add(ToolForm.scrolled(txtHash), "grow, push");
 
 		add(new JSeparator(), ToolForm.WIDE);
 
-		add(new JLabel("Verify password:"));
+		add(new JLabel(PasswordHashMessages.getString("passwordhash.label.verify.password",
+			"Verify password:")));
 		add(txtVerifyPassword, ToolForm.FIELD);
 		add(ToolForm.buttons(btnVerify), ToolForm.BUTTON_ROW);
 		add(lblResult, ToolForm.RESULT_LINE);
@@ -184,12 +189,17 @@ public class PasswordHashPanel extends JPanel
 			long took = System.currentTimeMillis() - started;
 			txtHash.setCaretPosition(0);
 			String cost = PasswordHashSupport.costOf(modelObject.getHash());
-			showResult(algorithm + " took " + took + " ms" + (cost.isEmpty() ? "" : " at " + cost));
+			showResult(cost.isEmpty()
+				? PasswordHashMessages.format("passwordhash.result.hashed", "{0} took {1} ms",
+					algorithm, String.valueOf(took))
+				: PasswordHashMessages.format("passwordhash.result.hashed.at.cost",
+					"{0} took {1} ms at {2}", algorithm, String.valueOf(took), cost));
 		}
 		catch (Exception exception)
 		{
 			txtHash.setText("");
-			showResult("not hashed: " + message(exception));
+			showResult(PasswordHashMessages.format("passwordhash.result.not.hashed",
+				"not hashed: {0}", message(exception)));
 		}
 	}
 
@@ -198,7 +208,8 @@ public class PasswordHashPanel extends JPanel
 		String encodedHash = modelObject.getHash();
 		if (encodedHash.isBlank())
 		{
-			showResult("hash a password first");
+			showResult(PasswordHashMessages.getString("passwordhash.result.no.hash",
+				"hash a password first"));
 			return;
 		}
 		// which algorithm made the hash is read out of the hash, so a value pasted in is checked
@@ -206,11 +217,15 @@ public class PasswordHashPanel extends JPanel
 		String algorithm = PasswordHashSupport.algorithmOf(encodedHash);
 		if (algorithm == null)
 		{
-			showResult("this does not look like a hash any of these algorithms made");
+			showResult(PasswordHashMessages.getString("passwordhash.result.unknown.hash",
+				"this does not look like a hash any of these algorithms made"));
 			return;
 		}
 		boolean matches = PasswordHashSupport.verify(modelObject.getVerifyPassword(), encodedHash);
-		showResult(matches ? "matches (" + algorithm + ")" : "does not match");
+		showResult(matches
+			? PasswordHashMessages.format("passwordhash.result.matches", "matches ({0})", algorithm)
+			: PasswordHashMessages.getString("passwordhash.result.does.not.match",
+				"does not match"));
 	}
 
 	/**

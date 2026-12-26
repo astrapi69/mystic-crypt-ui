@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 import java.util.List;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.swing.table.model.BaseTableModel;
 import io.github.astrapi69.swing.table.model.TableColumnsModel;
 import io.github.astrapi69.swing.table.model.thread.ThreadsTableModel;
@@ -37,7 +38,9 @@ public class AttachmentTableModel extends BaseTableModel<FileContentInfo>
 	public AttachmentTableModel()
 	{ //@formatter:off
 		this(TableColumnsModel.builder().columnNames(
-			new String[] { "Name", "Path", "Checksum" })
+			new String[] { Messages.getString("attachment.table.column.name", "Name"),
+				Messages.getString("attachment.table.column.path", "Path"),
+				Messages.getString("attachment.table.column.checksum", "Checksum") })
 			.canEdit(new boolean[] { false, false, false })
 			.columnClasses(new Class<?>[] { String.class, String.class, String.class })
 			.build());

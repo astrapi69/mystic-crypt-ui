@@ -34,7 +34,10 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.cert.X509Certificate;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.*;
@@ -70,6 +73,9 @@ import io.github.astrapi69.mystic.crypt.wizard.state.CertificateWizardState;
 public class CertificateMenuContribution implements PluginMenuContribution
 {
 
+	private static final DateTimeFormatter POINT_IN_TIME = DateTimeFormatter
+		.ofPattern("yyyy-MM-dd HH:mm:ss z");
+
 	/**
 	 * The plugin's icon, shown on its menu: the 16 px image, with the 32 px image as the variant a
 	 * scaled screen draws (#1192)
@@ -81,7 +87,8 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem createCertificate = new JMenuItem("Create Certificate...");
+		JMenuItem createCertificate = new JMenuItem(
+			CertificateMessages.getString("certificate.menu.create", "Create Certificate..."));
 		createCertificate.addActionListener(event -> openWizard());
 		return List.of(createCertificate);
 	}
@@ -95,7 +102,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Certificate";
+		return CertificateMessages.getString("certificate.menu.name", "Certificate");
 	}
 
 	private void openWizard()
@@ -109,12 +116,16 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		catch (Exception exception)
 		{
 			OwnedDialogs.tell(frame,
-				"Could not initialize the certificate wizard: " + exception.getMessage(),
-				"Certificate wizard failed", JOptionPane.ERROR_MESSAGE);
+				String.format(CertificateMessages.getString("certificate.wizard.failed.message",
+					"Could not initialize the certificate wizard: %s"), exception.getMessage()),
+				CertificateMessages.getString("certificate.wizard.failed.title",
+					"Certificate wizard failed"),
+				JOptionPane.ERROR_MESSAGE);
 			return;
 		}
 
-		final JDialog dialog = new JDialog(frame, "Create Certificate", true);
+		final JDialog dialog = new JDialog(frame,
+			CertificateMessages.getString("certificate.wizard.title", "Create Certificate"), true);
 		dialog.setName("dlgCertificateWizard");
 		CertificateWizardPanel wizardPanel = new CertificateWizardPanel(BaseModel.of(model))
 		{
@@ -202,7 +213,8 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			preview = "Could not generate the certificate: " + exception.getMessage();
+			preview = String.format(CertificateMessages.getString("certificate.preview.failed",
+				"Could not generate the certificate: %s"), exception.getMessage());
 		}
 		reviewPanelOf(wizardPanel).refresh(preview, defaultFileName(model),
 			frame.getConfigurationDirectory());
@@ -238,8 +250,12 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			OwnedDialogs.tell(dialog, "Could not create the certificate: " + exception.getMessage(),
-				"Certificate failed", JOptionPane.ERROR_MESSAGE);
+			OwnedDialogs.tell(dialog,
+				String.format(CertificateMessages.getString("certificate.save.failed.message",
+					"Could not create the certificate: %s"), exception.getMessage()),
+				CertificateMessages.getString("certificate.save.failed.title",
+					"Certificate failed"),
+				JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -258,7 +274,10 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		if (file.exists())
 		{
 			throw new IllegalStateException(
-				"'" + file.getName() + "' already exists - pick another name or remove it first");
+				String.format(
+					CertificateMessages.getString("certificate.save.file.exists",
+						"'%s' already exists - pick another name or remove it first"),
+					file.getName()));
 		}
 	}
 
@@ -322,13 +341,27 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	 */
 	static String certificateSummary(X509Certificate certificate)
 	{
-		return String.join("\n", "Subject: " + certificate.getSubjectX500Principal().getName(),
-			"Issuer: " + certificate.getIssuerX500Principal().getName(),
-			"Serial: " + certificate.getSerialNumber().toString(16),
-			"Valid from: " + certificate.getNotBefore(),
-			"Valid until: " + certificate.getNotAfter(),
-			"Signature algorithm: " + certificate.getSigAlgName(),
-			"Public key algorithm: " + certificate.getPublicKey().getAlgorithm());
+		return String.join("\n",
+			CertificateMessages.getString("certificate.summary.subject", "Subject:") + " "
+				+ certificate.getSubjectX500Principal().getName(),
+			CertificateMessages.getString("certificate.summary.issuer", "Issuer:") + " "
+				+ certificate.getIssuerX500Principal().getName(),
+			CertificateMessages.getString("certificate.summary.serial", "Serial:") + " "
+				+ certificate.getSerialNumber().toString(16),
+			CertificateMessages.getString("certificate.summary.valid.from", "Valid from:") + " "
+				+ pointInTime(certificate.getNotBefore()),
+			CertificateMessages.getString("certificate.summary.valid.until", "Valid until:") + " "
+				+ pointInTime(certificate.getNotAfter()),
+			CertificateMessages.getString("certificate.summary.signature.algorithm",
+				"Signature algorithm:") + " " + certificate.getSigAlgName(),
+			CertificateMessages.getString("certificate.summary.public.key.algorithm",
+				"Public key algorithm:") + " " + certificate.getPublicKey().getAlgorithm());
+	}
+
+	/** In numbers: {@link Date#toString()} writes English names of the day and the month */
+	private static String pointInTime(final Date date)
+	{
+		return POINT_IN_TIME.format(date.toInstant().atZone(ZoneId.systemDefault()));
 	}
 
 	private static CertificateInfoModel newDefaultCertificateInfoModel() throws Exception

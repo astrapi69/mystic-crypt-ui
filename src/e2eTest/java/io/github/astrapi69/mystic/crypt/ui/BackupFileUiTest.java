@@ -148,8 +148,11 @@ class BackupFileUiTest extends AbstractUiTest
 			.readAndDismissMessageDialog("Authentication with Password");
 
 		// a file cut short fails its authentication as it does under a wrong password, so the
-		// sign-in cannot tell the two apart
-		assertTrue(refusal.endsWith("<p>Wrong master password."), refusal);
+		// sign-in cannot tell the two apart and names the backup that lies beside the database
+		assertTrue(
+			refusal.endsWith("<p>Wrong master password.<p>If the password is right, the "
+				+ "file may be damaged. A backup with the extension .bak lies beside it."),
+			refusal);
 		assertTrue(signIn.dialogIsShowing(), "the refused sign-in must leave the dialog open");
 		assertArrayEquals(stateBeforeTheLastSave, Files.readAllBytes(backup.toPath()),
 			"the refused sign-in must leave the .bak as the way back (#847)");

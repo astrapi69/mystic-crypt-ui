@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesPanel;
 import io.github.astrapi69.swing.base.BasePanel;
 import lombok.Getter;
@@ -64,9 +65,12 @@ public class MysticCryptEntryTabbedPanel extends BasePanel<MysticCryptEntryModel
 		mysticCryptEntryPanel = new MysticCryptEntryPanel(getModel());
 		attachmentPanel = new AttachmentPanel(getModel());
 		propertiesPanel = new PropertiesPanel(getModel());
-		tbpMysticCryptEntry.add("Main", mysticCryptEntryPanel);
-		tbpMysticCryptEntry.add("Attachments", attachmentPanel);
-		tbpMysticCryptEntry.add("Properties", propertiesPanel);
+		tbpMysticCryptEntry.add(Messages.getString("entry.tab.main", "Main"),
+			mysticCryptEntryPanel);
+		tbpMysticCryptEntry.add(Messages.getString("entry.tab.attachments", "Attachments"),
+			attachmentPanel);
+		tbpMysticCryptEntry.add(Messages.getString("entry.tab.properties", "Properties"),
+			propertiesPanel);
 	}
 
 

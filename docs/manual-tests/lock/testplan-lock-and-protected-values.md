@@ -84,6 +84,10 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       open after 30 seconds, closed after 60 to 150 seconds as the lock entry of the File menu
       shows; "Open Database..." offers the master password and the key file of the database,
       refuses the master password alone and the key file alone, and opens with both), against the latest published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag
+- [ ] TC-0047 The same with "New Crypt Entry", "New node" or "Edit node" open and something typed:
+      the database stays locked and open, and after the unlock OK takes what was typed. - automated
+      by `TypedWorkSurvivesTheTimedCloseUiTest`; for "Edit Crypt Entry" by
+      `OpenEditorSurvivesTheIdleLockUiTest`
 
 ## TS-0005 Protected values in the "Properties" tab (#946) (release smoke)
 

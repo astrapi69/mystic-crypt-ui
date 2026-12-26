@@ -30,6 +30,7 @@ import java.awt.event.ActionEvent;
 import javax.swing.*;
 
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.screen.CentredPanelDialog;
 
 public class GeneratePasswordDialog extends CentredPanelDialog<GeneratePasswordModelBean>
@@ -38,6 +39,16 @@ public class GeneratePasswordDialog extends CentredPanelDialog<GeneratePasswordM
 		IModel<GeneratePasswordModelBean> model)
 	{
 		super(owner, title, modal, model);
+	}
+
+	/**
+	 * The title of the dialog, in the language of the application
+	 *
+	 * @return the title
+	 */
+	public static String dialogTitle()
+	{
+		return Messages.getString("dialog.generate.password.title", "Generate Password");
 	}
 
 	protected JPanel newContent(IModel<GeneratePasswordModelBean> model)

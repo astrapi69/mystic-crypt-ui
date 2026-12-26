@@ -83,49 +83,19 @@ public class GeneratePasswordPanel extends BasePanel<GeneratePasswordModelBean>
 		lblGeneratePwHeader = new javax.swing.JLabel();
 		spnPasswordLength = new javax.swing.JSpinner();
 		lblPasswordLength = new javax.swing.JLabel();
-		cbxLowercase = new JMCheckBox();
-		cbxUppercase = new JMCheckBox();
-		cbxDigits = new JMCheckBox();
-		cbxUnderscore = new JMCheckBox();
-		cbxSpecial = new JMCheckBox();
-		cbxMoreSpecial = new JMCheckBox();
-		cbxBrackets = new JMCheckBox();
-		cbxWhitespace = new JMCheckBox();
-		cbxMinus = new JMCheckBox();
-		cbxPlus = new JMCheckBox();
 		btnCancel = new javax.swing.JButton();
 		btnOk = new javax.swing.JButton();
 
-		lblGeneratePwHeader.setText("Generate password by use of following characters");
+		lblGeneratePwHeader.setText(Messages.getString("generate.password.label.header",
+			"Generate password by use of following characters"));
 
-		lblPasswordLength.setText("Password length");
+		lblPasswordLength
+			.setText(Messages.getString("generate.password.label.length", "Password length"));
 
-		cbxLowercase.setText("Lower case (abc...)");
+		btnCancel.setText(Messages.getString("generate.password.button.cancel", "Cancel"));
 
-		cbxUppercase.setText("Upper case (ABC...)");
+		btnOk.setText(Messages.getString("generate.password.button.generate", "Generate Password"));
 
-		cbxDigits.setText("Digits (123...)");
-
-		cbxUnderscore.setText("Underscore (_)");
-
-		cbxSpecial.setText("Special (#@$%^&*?!)");
-
-		cbxMoreSpecial.setText("More special (°§=~.:,;µ|€²³^)");
-
-		cbxBrackets.setText("Brackets ({}[]()...)");
-
-		cbxWhitespace.setText("White space");
-
-		btnCancel.setText("Cancel");
-
-		btnOk.setText("Generate Password");
-
-		cbxMinus.setText("Minus(-)");
-
-		cbxPlus.setText("Plus (+)");
-		// ===
-		// ===
-		// ===
 
 		spnPasswordLength = new JMSpinner<Integer>();
 		((JMSpinner)spnPasswordLength).setPropertyModel(LambdaModel
@@ -162,16 +132,20 @@ public class GeneratePasswordPanel extends BasePanel<GeneratePasswordModelBean>
 		((JMCheckBox)cbxPlus)
 			.setPropertyModel(LambdaModel.of(getModelObject()::isPlus, getModelObject()::setPlus));
 
-		cbxLowercase.setText("Lower case (abc...)");
-		cbxUppercase.setText("Upper case (ABC...)");
-		cbxDigits.setText("Digits (123...)");
-		cbxUnderscore.setText("Underscore (_)");
-		cbxSpecial.setText("Special (#@$%^&*?!)");
-		cbxMoreSpecial.setText("More special (°§=~.:,;µ|€²³^)");
-		cbxBrackets.setText("Brackets ({}[]()...)");
-		cbxWhitespace.setText("White space");
-		cbxMinus.setText("Minus(-)");
-		cbxPlus.setText("Plus (+)");
+		cbxLowercase
+			.setText(Messages.getString("generate.password.lower.case", "Lower case (abc...)"));
+		cbxUppercase
+			.setText(Messages.getString("generate.password.upper.case", "Upper case (ABC...)"));
+		cbxDigits.setText(Messages.getString("generate.password.digits", "Digits (123...)"));
+		cbxUnderscore.setText(Messages.getString("generate.password.underscore", "Underscore (_)"));
+		cbxSpecial.setText(Messages.getString("generate.password.special", "Special (#@$%^&*?!)"));
+		cbxMoreSpecial.setText(
+			Messages.getString("generate.password.more.special", "More special (°§=~.:,;µ|€²³^)"));
+		cbxBrackets
+			.setText(Messages.getString("generate.password.brackets", "Brackets ({}[]()...)"));
+		cbxWhitespace.setText(Messages.getString("generate.password.white.space", "White space"));
+		cbxMinus.setText(Messages.getString("generate.password.minus", "Minus(-)"));
+		cbxPlus.setText(Messages.getString("generate.password.plus", "Plus (+)"));
 
 		btnOk.addActionListener(this::onOk);
 		btnCancel.addActionListener(this::onCancel);

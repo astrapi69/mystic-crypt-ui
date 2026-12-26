@@ -110,6 +110,19 @@ public final class VaultFileWriter
 	}
 
 	/**
+	 * Whether the backup of a save lies beside the database. An empty one is none: creating a
+	 * database makes its file first, and the first save keeps that empty file as the previous one
+	 *
+	 * @param database
+	 *            the database file, or {@code null} when there is none
+	 * @return {@code true} if it does
+	 */
+	static boolean hasBackup(final File database)
+	{
+		return database != null && backupOf(database.toPath()).toFile().length() > 0;
+	}
+
+	/**
 	 * Removes the backup a save kept, once the database it belongs to was read back successfully: a
 	 * read is the proof the new file is good, and a password manager keeps no second copy of the
 	 * encrypted data longer than needed (#847). Without a backup there is nothing to do

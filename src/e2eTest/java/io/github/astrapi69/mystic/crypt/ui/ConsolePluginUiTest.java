@@ -65,7 +65,8 @@ class ConsolePluginUiTest extends AbstractUiTest
 
 	/**
 	 * The plugin's own documented default height fraction: "4 docks the console into the bottom
-	 * quarter of the screen" (ConsoleSettingsContribution), and its documented minimum height
+	 * quarter of the application's desktop" (ConsoleSettingsContribution), and its documented
+	 * minimum height
 	 */
 	private static final int DEFAULT_HEIGHT_DIVISOR = 4;
 	private static final int MINIMUM_HEIGHT = 120;

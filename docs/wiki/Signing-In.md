@@ -153,7 +153,9 @@ says so. A database that needs its key file, opened with the master password alo
 database is protected with a key file. Choose its key file as well." The sign-in recognises it by the
 four bytes every key-file database starts with, so a damaged or foreign file that starts with them
 gets this text too. A database whose content was cut or altered reads as a wrong password, because the cipher
-cannot tell the two apart. The cipher's own error text is never shown, and anything else that keeps
+cannot tell the two apart. So when a backup lies beside the database, the message of all three rows
+goes on: "If the password is right, the file may be damaged. A backup with the extension .bak lies
+beside it." [[The-Database-File]] says how to use it. The cipher's own error text is never shown, and anything else that keeps
 the sign-in from completing is reported as **Database not opened** in the application's own words.
 
 No database is opened after such an error, and the sign-in dialog stays open, so you can correct
@@ -207,7 +209,8 @@ You do not have to remember to lock. In **File > Settings... > General**:
   activity, 15 by default.
 - **Close a locked database after minutes** - a database that has stayed locked this many more
   minutes is closed, so its decrypted content leaves memory, 15 by default. A database with
-  unsaved changes is not closed this way; it stays locked until you decide.
+  unsaved changes is not closed this way; it stays locked until you decide. What you are typing
+  into an open entry or node dialog counts as unsaved too.
 - **Save when locking** - off by default, so a lock never writes changes you have not decided
   about. Turn it on and locking saves pending changes first.
 

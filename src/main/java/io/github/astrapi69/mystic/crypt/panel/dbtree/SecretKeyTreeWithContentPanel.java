@@ -606,8 +606,7 @@ public class SecretKeyTreeWithContentPanel
 		String newName = clonedTreeNode.getDisplayValue() + "-Copy";
 		panel.getModelObject().setName(newName);
 		panel.getTxtName().setText(newName);
-		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
+		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
 			Messages.getString("dialog.duplicate.node.entry.title", "Name for duplicate"),
 			panel.getTxtName());
 		if (option == JOptionPane.OK_OPTION)
@@ -994,8 +993,7 @@ public class SecretKeyTreeWithContentPanel
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = treeNodeOf(
 			parentSwingNode);
 		NodePanel panel = new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel()));
-		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
+		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
 			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getTxtName());
 		if (option != JOptionPane.OK_OPTION)
 		{
@@ -1048,8 +1046,7 @@ public class SecretKeyTreeWithContentPanel
 			selectedDefaultMutableTreeNode);
 		NodePanel panel = new NodePanel(
 			BaseModel.<NodeModel> of(NodeIcons.modelOf(selectedTreeNode.getValue())));
-		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-			JOptionPane.INFORMATION_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
+		int option = askForTypedWork(panel, JOptionPane.INFORMATION_MESSAGE,
 			Messages.getString("dialog.edit.node.entry.title", "Edit node."), panel.getTxtName());
 		if (option == JOptionPane.OK_OPTION)
 		{
@@ -1072,6 +1069,36 @@ public class SecretKeyTreeWithContentPanel
 			{
 				tellThatANodeWithChildrenIsNoLeaf();
 			}
+		}
+	}
+
+	/**
+	 * Shows a dialog the user types into, with OK and Cancel. What is typed is in the dialog until
+	 * OK while the dirty flag knows nothing about it, so the dialog counts as unsaved work as long
+	 * as it is open, and the automatic close waits for it (#303)
+	 *
+	 * @param panel
+	 *            what the dialog shows
+	 * @param messageType
+	 *            the {@link JOptionPane} message type
+	 * @param title
+	 *            the title of the dialog
+	 * @param focusedComponent
+	 *            the component of the panel that gets the focus
+	 * @return the option chosen
+	 */
+	private int askForTypedWork(final JPanel panel, final int messageType, final String title,
+		final JComponent focusedComponent)
+	{
+		OpenEditors.opened();
+		try
+		{
+			return OwnedDialogs.selectedOption(this, panel, messageType,
+				JOptionPane.OK_CANCEL_OPTION, title, focusedComponent);
+		}
+		finally
+		{
+			OpenEditors.closed();
 		}
 	}
 
@@ -1320,8 +1347,7 @@ public class SecretKeyTreeWithContentPanel
 
 			NewTableEntryPanel panel = new NewTableEntryPanel(BaseModel.of(newTableEntryModel));
 
-			int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-				JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
+			int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
 				Messages.getString("dialog.duplicate.crypt.entry.title", "New title for duplicate"),
 				panel.getTxtName());
 			if (option == JOptionPane.OK_OPTION)
@@ -1448,8 +1474,7 @@ public class SecretKeyTreeWithContentPanel
 		}
 		MysticCryptEntryTabbedPanel panel = new MysticCryptEntryTabbedPanel();
 
-		int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
+		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
 			Messages.getString("dialog.new.crypt.entry.title", "New Crypt Entry."),
 			panel.getMysticCryptEntryPanel().getTxtEntryName());
 		if (option == JOptionPane.OK_OPTION)
@@ -1589,21 +1614,9 @@ public class SecretKeyTreeWithContentPanel
 		}
 		MysticCryptEntryModelBean edited = EntryEditing.copyOf(tableEntry);
 		MysticCryptEntryTabbedPanel panel = new MysticCryptEntryTabbedPanel(BaseModel.of(edited));
-		// counted while it is open, because what is typed here is in the dialog until OK while the
-		// dirty flag knows nothing about it - and the automatic lock and close ask (#303)
-		OpenEditors.opened();
-		final int option;
-		try
-		{
-			option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
-				JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
-				Messages.getString("dialog.edit.crypt.entry.title", "Edit Crypt Entry."),
-				panel.getMysticCryptEntryPanel().getTxtEntryName());
-		}
-		finally
-		{
-			OpenEditors.closed();
-		}
+		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
+			Messages.getString("dialog.edit.crypt.entry.title", "Edit Crypt Entry."),
+			panel.getMysticCryptEntryPanel().getTxtEntryName());
 
 		if (option != JOptionPane.OK_OPTION)
 		{

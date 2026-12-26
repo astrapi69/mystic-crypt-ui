@@ -68,7 +68,18 @@ characters GitHub does not allow, `.` or `..` as the repository) are refused, an
 asked at all. Only the state is read, never the content. An id named bare and as a URL passes only when
 both do, since the bare one is checked against the endpoints above. An id written with a percent escape
 (the id with a hyphen written as a percent escape), bare or in a URL, is refused and asked of nobody, and an unexpected exception of the check
-ends in exit 2, which is what blocks a tool call. Two places run the check:
+ends in exit 2, which is what blocks a tool call.
+
+A file that has to stay private until its advisory is published, the regression test of a security fix
+before the advisory for one, carries the marker as a comment line of its own: `// private-until-advisory`
+in Java, `# private-until-advisory` in a script, behind `//`, `#`, `*`, `/*`, `<!--` or `--`, in any case,
+with a reason after it if wanted. A marked line passes where an unpublished advisory id passes, into a
+private repository only, and is a finding everywhere else, `--file` included. A sentence that names the
+marker, as this one does, is none: the marker counts only as the first word of a comment line (the
+maintainer's decision of 2026-12-26). The marker is removed in the pull request that brings such a file
+into the public repository after its advisory.
+
+Two places run the check:
 
 - **The pre-push hook** checks the added lines and the message of every commit a push adds, the
   commits the remote already has left out, and names the commit, the file and the line of a finding.
@@ -76,7 +87,12 @@ ends in exit 2, which is what blocks a tool call. Two places run the check:
   GitHub MCP server. It blocks a `gh` call whose title, body, body file or `gh api` field names the
   private notes, and an MCP write whose text does. A value the shell reads from a file,
   `--title "$(cat <file>)"`, is checked as that file, like a body file. A write into a repository the list itself names is
-  not checked, since that is the private notes.
+  not checked, since that is the private notes. It also checks a `git push` in the call (after `cd`, with
+  `-C`, inside `bash -c`) as the pre-push hook would, in whichever repository the push runs: the commits
+  its refs bring that no remote-tracking branch of the remote has. That is the check of a repository
+  without this pre-push hook, mystic-crypt and the other libraries among them, whenever an agent of
+  this project pushes there. A push to a remote whose URL the list names is not checked, since that is
+  the private notes.
 
 Without a setting the push is refused and a call that would publish a text is blocked, and the message
 says how to name the list or switch the check off; `none` switches it off, declared, and both say so

@@ -47,6 +47,7 @@ import org.assertj.swing.timing.Pause;
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.MenuId;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
@@ -473,16 +474,23 @@ final class ApplicationSteps
 	}
 
 	/**
+	 * Opens the "Edit node" dialog of the named node through its context menu, and leaves it open
+	 */
+	DialogFixture openEditNodeDialog(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
+	{
+		rightClickTreeNodeByName(frame, nodeName);
+		chooseFromShowingPopup("Edit node...");
+		return findDialogWithTitle("Edit node");
+	}
+
+	/**
 	 * Renames the tree node with the given display name through the real user flow: right-click,
 	 * "Edit node...", change the name in the "Edit node" dialog, OK
 	 */
 	ApplicationSteps editNodeName(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
 		String newName)
 	{
-		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Edit node...");
-
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		DialogFixture editNodeDialog = openEditNodeDialog(frame, nodeName);
 		GuiActionRunner.execute(() -> editNodeDialog.textBox().target().setText(newName));
 		robot.waitForIdle();
 		UiTestSpeed.step();
@@ -1160,7 +1168,8 @@ final class ApplicationSteps
 		javax.swing.JTable table = frame.table().target();
 		dispatchRightClick(table, 20, 10);
 		chooseFromShowingPopup("add...");
-		return findDialogWithTitle("New Crypt Entry");
+		return findDialogWithTitle(
+			Messages.getString("dialog.new.crypt.entry.title", "New Crypt Entry"));
 	}
 
 	/** Selects the tree row (left click semantics) so entry operations target that node */
@@ -2151,9 +2160,24 @@ final class ApplicationSteps
 
 	/**
 	 * Opens the certificate wizard via the certificate plugin's "Create Certificate..." menu item
-	 * (matched by text, like the other plugin tools) and returns a fixture for its dialog
+	 * and returns a fixture for its dialog
 	 */
 	DialogFixture openCertificateWizard()
+	{
+		return openCertificateWizard("Create Certificate...", "Create Certificate");
+	}
+
+	/**
+	 * Opens the certificate wizard via its menu item, matched by text like the other plugin tools,
+	 * in whatever language the application runs
+	 *
+	 * @param menuItemText
+	 *            the text of the menu item
+	 * @param dialogTitle
+	 *            the title of the wizard
+	 * @return a fixture for the wizard's dialog
+	 */
+	DialogFixture openCertificateWizard(final String menuItemText, final String dialogTitle)
 	{
 		JMenuItem menuItem = robot.finder()
 			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
@@ -2162,11 +2186,11 @@ final class ApplicationSteps
 				protected boolean isMatching(JMenuItem candidate)
 				{
 					return !(candidate instanceof javax.swing.JMenu)
-						&& "Create Certificate...".equals(candidate.getText());
+						&& menuItemText.equals(candidate.getText());
 				}
 			});
 		SwingUtilities.invokeLater(menuItem::doClick);
-		return findDialogWithTitle("Create Certificate");
+		return findDialogWithTitle(dialogTitle);
 	}
 
 	/**
@@ -2381,6 +2405,21 @@ final class ApplicationSteps
 		}, 10000);
 		UiTestSpeed.step();
 		return this;
+	}
+
+	/**
+	 * Opens a plugin tool from the Plugins menu like {@link #openPluginTool(String, String)} and
+	 * gives the window it opened, never one an earlier test left on the desktop pane
+	 *
+	 * @param menuItemText
+	 *            the text of the menu item
+	 * @param internalFrameTitle
+	 *            the title of the window
+	 * @return the window that opened
+	 */
+	javax.swing.JInternalFrame openNewPluginTool(String menuItemText, String internalFrameTitle)
+	{
+		return newInternalFrame(internalFrameTitle, () -> firePluginMenuItem(menuItemText));
 	}
 
 	/**

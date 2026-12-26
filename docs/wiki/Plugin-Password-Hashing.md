@@ -130,15 +130,15 @@ knows and exits with 2.
   checked, and nothing in the window would say so, so the tool refuses and says why:
 
   ```
-  not hashed: bcrypt only looks at the first 72 bytes of a password, and this one is 80 - use Argon2id or scrypt for a password this long
+  not hashed: the password is 80 bytes in UTF-8, and bcrypt reads only the first 72: use a shorter password, or Argon2id for long passphrases - use Argon2id or scrypt for a password this long
   ```
 
   The **Hash:** area is emptied at the same time, so no half-valid value stays on screen. Note
   that 72 is bytes, not characters: umlauts, accents and emoji count for more than one each.
   Argon2id, PBKDF2 and scrypt take a long passphrase in full, and every character of it counts.
-  The command line does not refuse: `mystic-crypt hash -a bcrypt` hashes a longer password without a word,
-  and `mystic-crypt verify` then accepts any password that shares its first 72 bytes. Use Argon2id or
-  scrypt there for anything that long.
+  The command line refuses as well: `mystic-crypt hash -a bcrypt` and `mystic-crypt verify` against a
+  bcrypt hash both answer `error: the password is 80 bytes in UTF-8, and bcrypt reads only the first
+  72: ...` and exit with 2.
 - **The same password hashed twice gives two different hashes.** That is the point: every hash
   gets a fresh random salt, so two accounts with the same password do not look the same in your
   database. Never compare two hashes for equality to decide whether two passwords are equal, use

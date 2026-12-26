@@ -24,7 +24,7 @@ A second item of the same submenu, **Offline Media**, shows what an offline medi
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
 for a file; it is described [below](#sign-a-file) as well.
 
-The windows' texts are in English only: the plugin has no German translation yet.
+The windows speak German when the system does. This page quotes the English texts.
 
 ## Using it
 

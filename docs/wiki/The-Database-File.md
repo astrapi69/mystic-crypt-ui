@@ -30,6 +30,10 @@ A save is built so that it cannot leave you with half a database:
   then it is your way back to the state before the last save. It is encrypted just like the
   database, with the credentials the database had then.
 
+To go back to the backup when the database no longer opens with the right credentials: close the
+application, give the damaged `<name>.mcrdb` another name and keep it, copy `<name>.mcrdb.bak` to
+`<name>.mcrdb`, and sign in. What was changed in the last save is not in it.
+
 ### What is inside
 
 Internally the database is XML, and that XML is what gets encrypted. It holds:

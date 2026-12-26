@@ -110,7 +110,7 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 			btnEditStateMachine.onTableSelection();
 		});
 
-		btnAdd.setText("Add Property");
+		btnAdd.setText(Messages.getString("entry.properties.button.add", "Add Property"));
 		btnAdd.addActionListener(this::onAdd);
 		btnEdit.addActionListener(this::onEdit);
 		tblProperties.addMouseListener(new MouseAdapter()
@@ -126,9 +126,9 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 		});
 		btnRemove.addActionListener(this::onRemove);
 
-		btnRemove.setText("Remove");
+		btnRemove.setText(Messages.getString("entry.properties.button.remove", "Remove"));
 
-		btnEdit.setText("Edit");
+		btnEdit.setText(Messages.getString("entry.properties.button.edit", "Edit"));
 	}
 
 	protected void onAdd(final ActionEvent actionEvent)
