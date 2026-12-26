@@ -174,7 +174,7 @@ why and the boxes stay as they are.
 message and no file. Mismatched fields produce "Entered passwords are not the same." and then
 nothing, so you have to start the button again. There is no minimum length and no strength check.
 The resulting file is binary, not PEM: to verify it, reopen it through **File**, **Secret key**,
-**Open private key**, which asks for the password.
+**Open private key**, which asks for the password and says so when it does not open the file.
 
 **A setting outside the six names is ignored without a message.** `default.algorithm` is checked
 against the six entries of the dropdown. Any other name, `DSA` or `ML_DSA_87` as much as a typo, is

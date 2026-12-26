@@ -27,9 +27,14 @@ package io.github.astrapi69.mystic.crypt.panel.privatekey;
 import java.awt.event.ActionEvent;
 import java.util.logging.Level;
 
+import javax.swing.JOptionPane;
+
+import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import lombok.Getter;
 import lombok.extern.java.Log;
@@ -57,6 +62,34 @@ public class PrivateKeyPanel extends BasePanel<PrivateKeyModelBean>
 	}
 
 	/**
+	 * The view of an opened private key
+	 *
+	 * @param key
+	 *            the key pair; without an encryptor and a decryptor no text can be encrypted, and
+	 *            the window says why
+	 * @param privateKeyText
+	 *            the private key as the window shows it
+	 * @return the panel, filled
+	 */
+	public static PrivateKeyPanel of(final PrivateKeyModelBean key, final String privateKeyText)
+	{
+		PrivateKeyPanel panel = new PrivateKeyPanel(BaseModel.of(key));
+		PrivateKeyViewPanel view = panel.getPrivateKeyViewPanel();
+		// the library knows the length of an RSA, EC and DSA key; the others are named by their
+		// type
+		view.getLblKeySizeDisplay()
+			.setText(0 < key.getKeyLength()
+				? String.valueOf(key.getKeyLength())
+				: key.getPrivateKey().getAlgorithm());
+		view.getTxtPrivateKey().setText(privateKeyText);
+		view.getTxtPublicKey().setText(PublicKeyExtensions.toPemFormat(key.getPublicKey()));
+		panel.getEnDecryptPanel().setEnDecryptAvailable(key.getDecryptor() != null,
+			Messages.getString("private.key.view.only.rsa",
+				"Only an RSA key can encrypt and decrypt a text here."));
+		return panel;
+	}
+
+	/**
 	 * Callback method that can be overwritten to provide specific action for the on decrypt.
 	 *
 	 * @param actionEvent
@@ -73,9 +106,13 @@ public class PrivateKeyPanel extends BasePanel<PrivateKeyModelBean>
 		}
 		catch (Exception e)
 		{
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
+			tellWhatFailed(Messages.getString("private.key.view.decrypt.failed.message",
+				"The text could not be decrypted: %1$s\n\n"
+					+ "Only a text that was encrypted with the public key of this window can be "
+					+ "decrypted here."),
+				Messages.getString("private.key.view.decrypt.failed.title", "Decryption failed"),
+				e);
 		}
-
 	}
 
 	/**
@@ -94,8 +131,19 @@ public class PrivateKeyPanel extends BasePanel<PrivateKeyModelBean>
 		}
 		catch (Exception e)
 		{
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
+			tellWhatFailed(
+				Messages.getString("private.key.view.encrypt.failed.message",
+					"The text could not be encrypted: %1$s"),
+				Messages.getString("private.key.view.encrypt.failed.title", "Encryption failed"),
+				e);
 		}
+	}
+
+	private void tellWhatFailed(final String message, final String title, final Exception failure)
+	{
+		log.log(Level.SEVERE, failure.getLocalizedMessage(), failure);
+		OwnedDialogs.tell(this, String.format(message, PrivateKeyFiles.reasonOf(failure)), title,
+			JOptionPane.ERROR_MESSAGE);
 	}
 
 	@Override
