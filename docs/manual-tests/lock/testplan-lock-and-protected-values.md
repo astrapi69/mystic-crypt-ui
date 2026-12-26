@@ -30,11 +30,16 @@ read from the disk again at unlock (8.15, GHSA-px49-m539-22h8).
       (both are needed)
 - [ ] TC-0042 Same lock: move the key file away before unlocking. The unlock names the
       missing file and refuses; it does NOT create a file at the key file's path. Put the
-      file back, unlock works. - automated by
+      file back, unlock works. Or choose it at its new place with "Choose key file...": unlock
+      works, a change made afterwards is saved, and the next prompt is preset with the new path. -
+      automated by
       `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_needsItsKeyFileOnTheDisk`
       (the key file gone before the lock) and
       `UnlockAsksForTheFactorsOfOpeningUiTest#aCombinedDatabase_whoseKeyFileGoesWhileLocked_staysLockedUntilItIsBack`
-      (gone while locked); in the installed release by
+      (gone while locked) and
+      `UnlockAsksForTheFactorsOfOpeningUiTest#aKeyFileInAnotherPlace_isChosenInThePrompt_andTheNextSaveGoesByIt`
+      (chosen at its new place with the button of the prompt, with a master password and without
+      one); in the installed release by
       `ReleaseSmokeTest#aLockedDatabaseNamesAMovedKeyFileAndRefusesForeignKeys` (scenario S4:
       a database created with "New..." with a master password and a key file made by "Create
       key file...", locked; the key file moved away while the prompt is up; the master password
