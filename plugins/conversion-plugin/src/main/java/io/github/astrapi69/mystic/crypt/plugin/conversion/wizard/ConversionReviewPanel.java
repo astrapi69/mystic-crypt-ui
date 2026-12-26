@@ -66,7 +66,8 @@ public class ConversionReviewPanel
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Review");
+		lblHeader = new JLabel(
+			ConversionMessages.getString("conversion.label.review.header", "Review"));
 		lblIntro = ToolForm.intro(ConversionMessages.getString("conversion.review.intro",
 			"Nothing has been written yet. Check what the conversion will produce, then press "
 				+ "Finish to write it."));
