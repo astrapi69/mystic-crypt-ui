@@ -214,6 +214,34 @@ class CreateKeyStoreWizardUiTest extends AbstractUiTest
 		robot.waitForIdle();
 	}
 
+	@Test
+	@DisplayName("Finish on the first step refuses two different passwords and creates nothing")
+	void finishOnTheFirstStepRefusesTwoDifferentPasswords() throws Exception
+	{
+		installPluginRequiringItBuilt(KEYSTORE_ZIP);
+		File databaseFile = new File(tempHome, "keystore-wizard-early-finish.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		application.showMainFrame();
+		DialogFixture wizard = application.openKeyStoreWizard();
+		File storeFile = new File(tempHome, "early-finish.p12");
+		fillStoreStep(wizard, storeFile, STORE_PASSWORD, STORE_PASSWORD + "?");
+
+		// not waited for: the click blocks the event thread until the dialog it opens is answered
+		javax.swing.SwingUtilities.invokeLater(() -> onlyOneMatching(wizard, "Finish").doClick());
+		DialogFixture refusal = application.findDialogWithTitle("Key store creation failed");
+		String said = GuiActionRunner.execute(() -> String.valueOf(robot.finder()
+			.findByType(refusal.target(), javax.swing.JOptionPane.class).getMessage()));
+		refusal.close();
+		robot.waitForIdle();
+
+		assertTrue(said.contains("the two passwords are not the same"), said);
+		assertFalse(storeFile.exists(), "a store was created under the mistyped password");
+		assertTrue(wizard.target().isShowing(), "the wizard stays open, so the typo is corrected");
+		GuiActionRunner.execute(() -> wizard.target().dispose());
+		robot.waitForIdle();
+	}
+
 	/**
 	 * Fills the Store step's file path and both password fields, the way a user types into them
 	 */

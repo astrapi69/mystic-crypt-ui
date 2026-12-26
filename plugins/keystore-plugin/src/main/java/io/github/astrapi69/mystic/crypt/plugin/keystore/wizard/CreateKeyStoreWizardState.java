@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.keystore.wizard;
 
-import java.util.Arrays;
 
 import io.github.astrapi69.design.pattern.state.wizard.BaseWizardState;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
@@ -55,23 +54,10 @@ public enum CreateKeyStoreWizardState
 		@Override
 		public void goNext(BaseWizardStateMachineModel<CreateKeyStoreWizardModel> stateMachine)
 		{
-			if (isComplete(stateMachine.getModelObject()))
+			if (KeyStoreCreation.isStoreComplete(stateMachine.getModelObject()))
 			{
 				stateMachine.setCurrentState(ENTRY);
 			}
-		}
-
-		/**
-		 * The Store step is complete once a file path was typed and the two password fields are
-		 * both filled in and agree with each other - a typo in a brand-new store's password that
-		 * nothing catches locks the store immediately
-		 */
-		private boolean isComplete(CreateKeyStoreWizardModel model)
-		{
-			return model.getKeyStoreFilePath() != null && !model.getKeyStoreFilePath().isBlank()
-				&& model.getStorePassword().length > 0
-				&& model.getStorePasswordRepeated().length > 0
-				&& Arrays.equals(model.getStorePassword(), model.getStorePasswordRepeated());
 		}
 
 		@Override
@@ -128,21 +114,10 @@ public enum CreateKeyStoreWizardState
 		@Override
 		public void goNext(BaseWizardStateMachineModel<CreateKeyStoreWizardModel> stateMachine)
 		{
-			CreateKeyStoreWizardModel model = stateMachine.getModelObject();
-			if (!model.isAddKeyPairNow() || isComplete(model))
+			if (KeyStoreCreation.isEntryComplete(stateMachine.getModelObject()))
 			{
 				stateMachine.setCurrentState(REVIEW);
 			}
-		}
-
-		/**
-		 * When a key pair was asked for, both the alias and the certificate subject have to be
-		 * filled in before there is anything for Finish to generate
-		 */
-		private boolean isComplete(CreateKeyStoreWizardModel model)
-		{
-			return model.getAlias() != null && !model.getAlias().isBlank()
-				&& model.getDistinguishedName() != null && !model.getDistinguishedName().isBlank();
 		}
 
 		@Override
