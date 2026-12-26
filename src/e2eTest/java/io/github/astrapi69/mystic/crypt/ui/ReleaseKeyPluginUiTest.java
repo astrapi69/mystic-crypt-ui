@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -54,6 +55,7 @@ import org.assertj.swing.timing.Condition;
 import org.assertj.swing.timing.Pause;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
@@ -219,6 +221,64 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			assertEquals("the signature that was there is kept",
 				frame.textBox("txtSigningDetails").text());
 			assertEquals(written, Files.readString(signature));
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/**
+	 * The workspace locks by itself while the passphrase is typed: the dialog goes with its window,
+	 * and nothing is signed
+	 */
+	@Test
+	void lockingTheWorkspaceClosesThePassphraseDialog() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			takeThePrimaryKeyOffline(key);
+			Path file = Files.writeString(tempHome.toPath().resolve("notes.txt"),
+				"what is signed\n");
+
+			File databaseFile = new File(tempHome, "lock-while-signing-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+			application.openPluginTool("Sign a file...", "Sign a File");
+			GuiActionRunner.execute(() -> {
+				frame.textBox("txtSigningHome").target().setText(home.toString());
+				frame.button("btnReadSigningKeys").target().doClick();
+				frame.textBox("txtFileToSign").target().setText(file.toString());
+			});
+			robot.waitForIdle();
+			SwingUtilities.invokeLater(() -> frame.button("btnSign").target().doClick());
+			JOptionPaneFixture question = JOptionPaneFinder.findOptionPane()
+				.withTimeout(20, TimeUnit.SECONDS).using(robot);
+			question.requireTitle("Key passphrase");
+			JTextComponent field = robot.finder().findByName(question.target(),
+				"txtAskedPassphrase", JTextComponent.class, false);
+			GuiActionRunner.execute(
+				() -> field.setText(new String(key.passphrase(), StandardCharsets.UTF_8).strip()));
+
+			SwingUtilities.invokeLater(
+				() -> MysticCryptApplicationFrame.getInstance().asLockableWorkspace().lock());
+			Pause.pause(new Condition("the passphrase dialog is gone with its window")
+			{
+				@Override
+				public boolean test()
+				{
+					return GuiActionRunner.execute(() -> !question.target().isShowing()
+						&& field.getDocument().getLength() == 0);
+				}
+			}, TimeUnit.SECONDS.toMillis(20));
+
+			application.unlockWorkspace(MASTER_PASSWORD);
+			assertFalse(Files.exists(file.resolveSibling("notes.txt.asc")), "nothing is signed");
 		}
 		finally
 		{

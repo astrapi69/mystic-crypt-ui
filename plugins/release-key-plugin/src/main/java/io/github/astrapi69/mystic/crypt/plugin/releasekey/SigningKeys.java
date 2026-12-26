@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
@@ -63,12 +64,13 @@ public record SigningKeys(List<SigningKey> keys, String message) {
 	static SigningKeys in(final Path home)
 	{
 		String shownHome = PrintableText.neutralize(home.toString());
-		List<SigningKey> keys;
+		List<KeyRingState> rings;
 		try
 		{
-			keys = of(GnuPgHome.read(home));
+			rings = GnuPgHome.read(home);
 		}
-		catch (IOException exception)
+		// a key box that is damaged or being written ends in an unchecked one (mystic-crypt#440)
+		catch (IOException | RuntimeException exception)
 		{
 			return new SigningKeys(List.of(),
 				String.format(
@@ -76,23 +78,38 @@ public record SigningKeys(List<SigningKey> keys, String message) {
 						"Could not read the GnuPG home %s: %s"),
 					shownHome, FileSigning.reasonOf(exception)));
 		}
-		if (keys.isEmpty())
-		{
-			return new SigningKeys(keys,
-				String.format(
-					ReleaseKeyMessages.getString("releasekey.sign.keys.none",
-						"No key in %s is marked for signing and has its secret part there"),
-					shownHome));
-		}
-		return new SigningKeys(keys, String.format(
-			ReleaseKeyMessages.getString("releasekey.sign.keys.found", "%d signing key(s) in %s"),
-			keys.size(), shownHome));
+		List<SigningKey> keys = of(rings);
+		return new SigningKeys(keys, summaryOf(keys.size(), shownHome) + notOffered(rings));
+	}
+
+	private static String summaryOf(final int numberOfKeys, final String shownHome)
+	{
+		return numberOfKeys == 0
+			? String.format(ReleaseKeyMessages.getString("releasekey.sign.keys.none",
+				"No key in %s is marked for signing and has its secret part there"), shownHome)
+			: String.format(ReleaseKeyMessages.getString("releasekey.sign.keys.found",
+				"%d signing key(s) in %s"), numberOfKeys, shownHome);
 	}
 
 	/**
-	 * The keys that are marked for signing and whose secret part is not known to be elsewhere. An
-	 * expired key is among them, marked as expired, so that a user who looks for it finds it and
-	 * reads why it does not sign
+	 * What is said about the signing keys whose secret part was not found although it may be there:
+	 * nothing is offered that cannot sign, and a user who looks for such a key reads why
+	 */
+	private static String notOffered(final List<KeyRingState> rings)
+	{
+		long unknown = signingKeysWith(SecretPart.UNKNOWN, rings).count();
+		return unknown == 0
+			? ""
+			: String.format(ReleaseKeyMessages.getString("releasekey.sign.keys.unknown",
+				". Not offered: %d whose secret part was not found there, for example because it "
+					+ "is on a smartcard"),
+				unknown);
+	}
+
+	/**
+	 * The keys that are marked for signing and whose secret part is in the home, which is what the
+	 * signing needs. An expired key is among them, marked as expired, so that a user who looks for
+	 * it finds it and reads why it does not sign
 	 *
 	 * @param rings
 	 *            the certificates
@@ -100,10 +117,15 @@ public record SigningKeys(List<SigningKey> keys, String message) {
 	 */
 	static List<SigningKey> of(final List<KeyRingState> rings)
 	{
+		return signingKeysWith(SecretPart.HERE, rings).toList();
+	}
+
+	private static Stream<SigningKey> signingKeysWith(final SecretPart secret,
+		final List<KeyRingState> rings)
+	{
 		return rings.stream()
 			.flatMap(ring -> ring.keys().stream()
-				.filter(key -> key.usage().contains(SIGNS) && key.secret() != SecretPart.OFFLINE)
-				.map(key -> SigningKey.of(ring, key)))
-			.toList();
+				.filter(key -> key.usage().contains(SIGNS) && key.secret() == secret)
+				.map(key -> SigningKey.of(ring, key)));
 	}
 }

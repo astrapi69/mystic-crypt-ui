@@ -175,22 +175,26 @@ read, never changed.
 3. **GnuPG home:** is the home with the key that signs. It starts with the home from the settings,
    like the status window; **Read** reads the keys of another home.
 4. **Signing key:** offers the keys of the home that are marked for signing (`S`) and whose secret
-   part is not offline, each with its fingerprint, its algorithm, whether it is a primary key or a
+   part is there, each with its fingerprint, its algorithm, whether it is a primary key or a
    subkey, when it expires, and its user ID. The only key of a home is chosen at once; of several,
-   you choose.
+   you choose. The line below says how many there are, and how many are `Not offered` because their
+   secret part was not found although it is not known to be offline: a key on a smartcard, one of an
+   algorithm the reader does not match, or one whose file could not be read.
 5. **Sign** checks that a file and a key are chosen, asks before it replaces a signature that is
-   already there, and then asks for the passphrase of the key. The passphrase is used for this one
-   signature and then overwritten; the window has no field for it and nothing remembers it. A key
-   without a passphrase signs whatever is typed.
+   already there, and then asks for the passphrase of the key. A signature that appears while you
+   type is asked about as well. The passphrase is used for this one signature and not kept: the
+   window has no field for it, the dialog is emptied, and the process that got it ends with the
+   signature. A key without a passphrase signs whatever is typed.
 
-The signing takes a few seconds, because it starts a process of its own. The bold line says how it
-ended, and **Details:** below it says more:
+The signing takes a few seconds, because it starts a process of its own, and longer for a large
+file. The process is given two minutes and one second more for every 5 MiB; one that takes longer is
+ended. The bold line says how it ended, and **Details:** below it says more:
 
 | Line | Meaning |
 |---|---|
 | `Signed, and the signature is valid: /path/file.zip.asc` | The signature was written, read back and checked against the file and the key's certificate. Details name the key that signed and the time. |
-| `Not signed` | No signature was written; an earlier one is still there as it was. Details say why: nothing chosen, a wrong passphrase, an expired key, a process that is not protected. |
-| `The signature is not valid, do not use it` | A signature was written, but it does not match the file, for example because the file changed meanwhile. Delete it and sign again. |
+| `Not signed` | No signature was written; an earlier one is still there as it was. Details say why: nothing chosen, a wrong passphrase, an expired key, a process that is not protected, or a file that changed while it was signed. In that last case Details say that the secret part does not belong to its certificate, because the signature does not verify. |
+| `The signature is not valid, do not use it` | A signature was written, but it does not match the file, for example because the file changed after it was signed. Delete it and sign again. |
 | `The signature could not be checked, do not use it` | A signature was written, but it or the key's certificate could not be read afterwards; Details say why. Check it with `gpg --verify` or sign again. |
 
 ### How the passphrase is protected
@@ -212,6 +216,11 @@ is protected:
 
 This protects the passphrase in the process that signs. The window you type it into is part of the
 application, which has no such protection.
+
+Locking the workspace, by hand or after the idle time, closes the window and with it the passphrase
+dialog: what was typed is discarded and nothing is signed. A signing that already runs is finished.
+Closing the application ends it, and the process with it; only an application that is killed leaves
+its process to finish the signature.
 
 ## Settings
 

@@ -28,8 +28,10 @@ import java.awt.Component;
 import java.awt.Font;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
@@ -297,11 +299,10 @@ public class SignFilePanel extends JPanel
 			show(SigningReport.notSigned(refusal.getMessage()));
 			return;
 		}
-		if (OverwriteDecision.needsAnAnswer(request.signature().toFile())
-			&& !questions.mayReplace(this, request.signature()))
+		boolean replaces = isThere(request.signature());
+		if (replaces && !questions.mayReplace(this, request.signature()))
 		{
-			show(SigningReport.notSigned(ReleaseKeyMessages.getString("releasekey.sign.kept",
-				"the signature that was there is kept")));
+			showThatTheSignatureIsKept();
 			return;
 		}
 		Optional<char[]> passphrase = questions.passphrase(this, request);
@@ -311,10 +312,29 @@ public class SignFilePanel extends JPanel
 				"no passphrase was given")));
 			return;
 		}
+		// one that was made while the passphrase was typed is nothing the user agreed to replace
+		if (!replaces && isThere(request.signature())
+			&& !questions.mayReplace(this, request.signature()))
+		{
+			Arrays.fill(passphrase.get(), '\0');
+			showThatTheSignatureIsKept();
+			return;
+		}
 		btnSign.setEnabled(false);
 		show(new SigningReport(false, ReleaseKeyMessages.getString("releasekey.sign.running",
 			"Signing, this takes a few seconds"), ""));
 		new SigningWorker(request, passphrase.get()).execute();
+	}
+
+	private static boolean isThere(final Path signature)
+	{
+		return OverwriteDecision.needsAnAnswer(signature.toFile());
+	}
+
+	private void showThatTheSignatureIsKept()
+	{
+		show(SigningReport.notSigned(ReleaseKeyMessages.getString("releasekey.sign.kept",
+			"the signature that was there is kept")));
 	}
 
 	private void showFailure(final Throwable failure)

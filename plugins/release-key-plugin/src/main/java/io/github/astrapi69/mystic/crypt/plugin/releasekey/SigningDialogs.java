@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
+import java.awt.event.HierarchyListener;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Optional;
@@ -40,7 +41,9 @@ import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.listener.RequestFocusListener;
 
 /**
- * Asks the questions of a signing with dialogs of the application
+ * Asks the questions of a signing with dialogs of the application. Locking the workspace closes the
+ * window the dialogs belong to, whether or not a dialog is open: without its window no question is
+ * asked, and an answer counts for nothing
  */
 final class SigningDialogs implements SigningQuestions
 {
@@ -54,17 +57,23 @@ final class SigningDialogs implements SigningQuestions
 	@Override
 	public boolean mayReplace(final JComponent parent, final Path signature)
 	{
-		return OverwriteConfirmation.allowsWriting(parent, signature.toFile(), DataClass.DERIVED);
+		return OverwriteConfirmation.allowsWriting(parent, signature.toFile(), DataClass.DERIVED)
+			&& parent.isDisplayable();
 	}
 
 	/**
 	 * {@inheritDoc}
 	 * <p>
-	 * The field asks for the focus when the dialog shows, and it is emptied once the dialog is gone
+	 * The field asks for the focus when the dialog shows, and it is emptied once the dialog is
+	 * gone. The dialog closes with its window
 	 */
 	@Override
 	public Optional<char[]> passphrase(final JComponent parent, final SigningRequest request)
 	{
+		if (!parent.isDisplayable())
+		{
+			return Optional.empty();
+		}
 		String sign = ReleaseKeyMessages.getString("releasekey.sign.passphrase.sign", "Sign");
 		String cancel = ReleaseKeyMessages.getString("releasekey.sign.passphrase.cancel", "Cancel");
 		JPasswordField field = new JPasswordField(24);
@@ -79,17 +88,25 @@ final class SigningDialogs implements SigningQuestions
 						"to sign %s."), PrintableText.neutralize(request.file().toString())),
 					field,
 					ReleaseKeyMessages.getString("releasekey.sign.passphrase.once",
-						"It is used for this one signature and then overwritten.") },
+						"It is used for this one signature and not kept.") },
 			JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION, null,
 			new Object[] { sign, cancel }, sign);
 		JDialog dialog = pane.createDialog(parent,
 			ReleaseKeyMessages.getString("releasekey.sign.passphrase.title", "Key passphrase"));
 		dialog.addWindowFocusListener(new RequestFocusListener(field));
+		HierarchyListener closing = event -> {
+			if (!parent.isDisplayable())
+			{
+				pane.setValue(cancel);
+			}
+		};
+		parent.addHierarchyListener(closing);
 		dialog.setVisible(true);
+		parent.removeHierarchyListener(closing);
 		dialog.dispose();
 		char[] typed = field.getPassword();
 		field.setText("");
-		if (sign.equals(pane.getValue()))
+		if (sign.equals(pane.getValue()) && parent.isDisplayable())
 		{
 			return Optional.of(typed);
 		}

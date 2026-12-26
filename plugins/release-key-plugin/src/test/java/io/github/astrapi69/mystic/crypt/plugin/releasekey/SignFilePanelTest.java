@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -262,6 +263,54 @@ class SignFilePanelTest
 		assertEquals("the signature that was there is kept",
 			textOf(panel, "txtSigningDetails", JTextArea.class));
 		assertEquals("an earlier one", Files.readString(signature));
+	}
+
+	@Test
+	@DisplayName("a signature that appears while the passphrase is typed is asked about too, and "
+		+ "kept when the user wants to keep it")
+	void aSignatureThatAppearsMeanwhile_isAskedAbout() throws Exception
+	{
+		Path signature = directory.resolve("notes.txt.asc");
+		char[] passphrase = home.passphrase();
+		SigningQuestions typing = answering(false, passphrase);
+		SignFilePanel panel = panelFor(signingNothing(), new SigningQuestions()
+		{
+			@Override
+			public boolean mayReplace(final JComponent parent, final Path existing)
+			{
+				return typing.mayReplace(parent, existing);
+			}
+
+			@Override
+			public Optional<char[]> passphrase(final JComponent parent,
+				final SigningRequest request)
+			{
+				write(signature, "made by another program");
+				return typing.passphrase(parent, request);
+			}
+		});
+
+		SwingUtilities.invokeAndWait(() -> named(panel, "btnSign", JButton.class).doClick());
+
+		assertEquals(List.of("passphrase of " + subkey, "replace notes.txt.asc"), asked);
+		assertEquals("the signature that was there is kept",
+			textOf(panel, "txtSigningDetails", JTextArea.class));
+		assertEquals("made by another program", Files.readString(signature));
+		assertArrayEquals(new char[passphrase.length], passphrase,
+			"the passphrase is overwritten although nothing was signed");
+		assertTrue(onTheEventThread(() -> named(panel, "btnSign", JButton.class).isEnabled()));
+	}
+
+	private static void write(final Path file, final String text)
+	{
+		try
+		{
+			Files.writeString(file, text);
+		}
+		catch (IOException exception)
+		{
+			throw new UncheckedIOException(exception);
+		}
 	}
 
 	@Test

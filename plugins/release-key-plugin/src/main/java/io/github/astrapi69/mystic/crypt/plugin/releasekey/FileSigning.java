@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -101,7 +102,7 @@ final class FileSigning
 			throw new IllegalArgumentException(ReleaseKeyMessages
 				.getString("releasekey.sign.refusal.file", "choose the file to sign"));
 		}
-		Path toSign = Path.of(file.trim()).toAbsolutePath();
+		Path toSign = Path.of(nameOf(file)).toAbsolutePath();
 		if (!Files.isRegularFile(toSign))
 		{
 			throw new IllegalArgumentException(
@@ -116,7 +117,7 @@ final class FileSigning
 		return new SigningRequest(toSign,
 			KeySource
 				.gnupgHome(ReleaseKeySettingsContribution.homeOf(gnuPgHomePath).toAbsolutePath()),
-			key.fingerprint(), Path.of(signatureNameOf(toSign.toString())));
+			key.fingerprint(), Path.of(toSign + SIGNATURE_EXTENSION));
 	}
 
 	/**
@@ -128,7 +129,29 @@ final class FileSigning
 	 */
 	static String signatureNameOf(final String file)
 	{
-		return file.trim() + SIGNATURE_EXTENSION;
+		return nameOf(file) + SIGNATURE_EXTENSION;
+	}
+
+	/**
+	 * The name of the file that is meant: without the blanks typed around it, unless there is a
+	 * file whose name has them, which a chooser gives as it is
+	 */
+	private static String nameOf(final String file)
+	{
+		String trimmed = file.trim();
+		return !trimmed.equals(file) && isFile(file) ? file : trimmed;
+	}
+
+	private static boolean isFile(final String name)
+	{
+		try
+		{
+			return Files.isRegularFile(Path.of(name));
+		}
+		catch (InvalidPathException noNameHere)
+		{
+			return false;
+		}
 	}
 
 	/**
@@ -180,7 +203,8 @@ final class FileSigning
 
 	/**
 	 * The report of a signature that was written: what its check says, or that it could not be
-	 * checked, which is not the same as not signed
+	 * checked, which is not the same as not signed. That holds whatever went wrong, so an unchecked
+	 * exception is no exception to it: a key box that is damaged or being written ends in one
 	 */
 	private static SigningReport checkedReport(final SigningRequest request,
 		final List<String> notes)
@@ -189,7 +213,7 @@ final class FileSigning
 		{
 			return reportOf(check(request), request.signature(), notes);
 		}
-		catch (IOException failure)
+		catch (IOException | RuntimeException failure)
 		{
 			return new SigningReport(false,
 				ReleaseKeyMessages.getString("releasekey.sign.result.not.checked",
