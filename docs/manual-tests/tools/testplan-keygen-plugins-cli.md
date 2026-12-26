@@ -142,8 +142,11 @@ The canonical inventory is the `plugins:` target in the Makefile.
       F423 D8C4 0351 8C49 CA75` and the signing subkey `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97
       10E2 BD8D`. Then choose the `.sha256` file as the file: `the signature is NOT valid`. -
       the same flow with a key made at run time is automated by
-      `SignatureCheckUiTest#aSignedReleaseChecksOutAndAChangedOneDoesNot`; a real release key and
-      a real installer manual only
+      `SignatureCheckUiTest#aSignedReleaseChecksOutAndAChangedOneDoesNot`, and the published
+      installer named by `signedRelease` in `gradle.properties` by
+      `PublishedReleaseSignatureUiTest#aPublishedInstallerChecksOutAgainstTheReleaseKey`, with the release
+      key this repository embeds and the fingerprint read from SECURITY.md; fetching the key from
+      keys.openpgp.org with gpg is manual only
 - [ ] TC-0187 Plugins > Release Key > Sign a file... in the installed application, with a real key
       (#1447): choose any file, leave GnuPG home as it opens, choose the signing subkey, press
       Sign and type the passphrase. Expected: Signing key names the subkey's fingerprint and

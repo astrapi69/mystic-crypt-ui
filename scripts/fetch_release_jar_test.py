@@ -145,6 +145,70 @@ class TestTheChecksumDoesNotMatch(FetchCase):
         self.assertFalse((self.cache / VERSION / INSTALLER).exists())
 
 
+class TestWithTheSignature(FetchCase):
+    """--with-signature keeps the .asc published beside the installer (#1427)"""
+
+    SIGNATURE = f"{INSTALLER}.asc"
+
+    def publish_signature(self):
+        (self.release / self.SIGNATURE).write_text("the signature as published", encoding="utf-8")
+
+    def test_fetch_keepsTheSignatureBesideTheInstaller_whenAskedFor(self):
+        self.publish_signature()
+
+        run = self.fetch("--with-signature")
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual("the signature as published",
+                         (self.cache / VERSION / self.SIGNATURE).read_text(encoding="utf-8"))
+        self.assertEqual(self.installer_bytes, (self.cache / VERSION / INSTALLER).read_bytes())
+
+    def test_fetch_asksForTheSignatureAlone_whenTheRestIsCached(self):
+        self.publish_signature()
+        self.fetch()
+        self.calls.write_text("", encoding="utf-8")
+
+        run = self.fetch("--with-signature")
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual([self.SIGNATURE], [address.rsplit("/", 1)[1] for address in self.addresses_asked_for()])
+        self.assertTrue((self.cache / VERSION / self.SIGNATURE).is_file())
+
+    def test_fetch_asksForNothing_whenTheSignatureIsCachedToo(self):
+        self.publish_signature()
+        self.fetch("--with-signature")
+        self.calls.write_text("", encoding="utf-8")
+
+        run = self.fetch("--with-signature")
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertEqual([], self.addresses_asked_for())
+
+    def test_fetch_fails_whenTheReleasePublishesNoSignature(self):
+        run = self.fetch("--with-signature")
+
+        self.assertNotEqual(0, run.returncode)
+        self.assertIn(self.SIGNATURE, run.stderr)
+        self.assertFalse((self.cache / VERSION / self.SIGNATURE).exists())
+
+    def test_fetch_asksForNoSignature_whenNotAskedFor(self):
+        self.publish_signature()
+
+        run = self.fetch()
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        self.assertFalse((self.cache / VERSION / self.SIGNATURE).exists())
+
+    def test_fetch_keepsNoSignature_whenTheChecksumDoesNotMatch(self):
+        self.publish_signature()
+        self.publish_installer(checksum="0" * 64)
+
+        run = self.fetch("--with-signature")
+
+        self.assertNotEqual(0, run.returncode)
+        self.assertFalse((self.cache / VERSION / self.SIGNATURE).exists())
+
+
 class TestWithoutAPublishedChecksum(FetchCase):
 
     def test_fetch_keepsTheInstallerInTheUnverifiedCacheOnly_whenNoChecksumIsPublished(self):
