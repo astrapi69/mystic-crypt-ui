@@ -35,18 +35,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.io.RandomAccessFile;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -145,14 +149,15 @@ class HardenedSigningWithAScriptedChildTest
 	}
 
 	/**
-	 * A passphrase of three characters that take one, two and three bytes, and one whose line is
-	 * longer than the smallest write
+	 * Three characters that take one, two and three bytes, none of them, enough of them for a line
+	 * that is longer than the smallest write, and a line that leaves no byte of its array free
 	 */
-	@ParameterizedTest(name = "{0} times three characters")
-	@ValueSource(ints = { 0, 1, 2000 })
-	void thePassphraseIsOneUtf8LineInAWriteThatNoBufferKeeps(final int times) throws IOException
+	@ParameterizedTest(name = "{1} times \"{0}\"")
+	@CsvSource({ "k\u00fc\u20ac, 0", "k\u00fc\u20ac, 1", "k\u00fc\u20ac, 2000", "\u20ac, 2731" })
+	void thePassphraseIsOneUtf8LineInAWriteThatNoBufferKeeps(final String characters,
+		final int times) throws IOException
 	{
-		String passphrase = "k\u00fc\u20ac".repeat(times);
+		String passphrase = characters.repeat(times);
 		byte[] line = (passphrase + "\n").getBytes(StandardCharsets.UTF_8);
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
@@ -167,6 +172,45 @@ class HardenedSigningWithAScriptedChildTest
 		assertTrue(child.given().length >= SMALLEST_WRITE,
 			child.given().length + " bytes are few enough for the stream's buffer");
 		assertTrue(child.inputClosed(), "the child's standard input was closed");
+	}
+
+	/** The child reads one line, so the rest would be left out without a word */
+	@ParameterizedTest(name = "the line break is character {0}")
+	@ValueSource(ints = { '\n', '\r' })
+	void aPassphraseWithALineBreakIsRefusedBeforeAChildIsStarted(final int lineBreak)
+		throws IOException
+	{
+		AtomicInteger started = new AtomicInteger();
+		char[] passphrase = TestPasswords.throwawayChars();
+		passphrase[passphrase.length / 2] = (char)lineBreak;
+
+		SigningAnswer answer = HardenedSigning.sign(request(), passphrase,
+			(request, madeForTheChild) -> {
+				started.incrementAndGet();
+				return ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+			});
+
+		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
+		assertTrue(answer.detail().contains("contains a line break"), answer.toString());
+		assertEquals(0, started.get(), "children started");
+		assertArrayEquals(new char[passphrase.length], passphrase);
+	}
+
+	/**
+	 * Half of a surrogate pair has no UTF-8 bytes, and what comes before it is not the passphrase
+	 */
+	@Test
+	void aPassphraseThatHasNoUtf8BytesIsNotSentInPart()
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+		char[] passphrase = TestPasswords.throwawayChars();
+		passphrase[passphrase.length / 2] = Character.MIN_LOW_SURROGATE;
+
+		assertThrows(CharacterCodingException.class, () -> sign(passphrase, child));
+
+		assertEquals(0, child.given().length, "bytes given to the child");
+		assertTrue(child.wasEnded(), "the child was ended");
+		assertArrayEquals(new char[passphrase.length], passphrase);
 	}
 
 	@Test
@@ -306,8 +350,12 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.thatHangsBeforeItsReport();
 		AtomicReference<IOException> thrown = new AtomicReference<>();
-		Thread signing = Thread.ofPlatform().daemon().start(() -> thrown.set(
-			assertThrows(IOException.class, () -> sign(TestPasswords.throwawayChars(), child))));
+		AtomicBoolean stillInterrupted = new AtomicBoolean();
+		Thread signing = Thread.ofPlatform().daemon().start(() -> {
+			thrown.set(
+				assertThrows(IOException.class, () -> sign(TestPasswords.throwawayChars(), child)));
+			stillInterrupted.set(Thread.currentThread().isInterrupted());
+		});
 
 		child.awaitTheFirstRead();
 		signing.interrupt();
@@ -317,5 +365,6 @@ class HardenedSigningWithAScriptedChildTest
 
 		assertTrue(signingEnded, "the signing still waits for the child it should have ended");
 		assertInstanceOf(InterruptedIOException.class, thrown.get());
+		assertTrue(stillInterrupted.get(), "whoever interrupted the thread is still heard");
 	}
 }
