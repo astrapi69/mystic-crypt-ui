@@ -31,6 +31,7 @@ import java.io.File;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import org.assertj.swing.edt.GuiActionRunner;
@@ -103,8 +104,7 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 		writer.runner.accept(() -> plugin.add(entryOfThePlugin()));
 		robot.waitForIdle();
 
-		// today: missing until another node is selected
-		assertEquals(List.of(), titlesInTheTable());
+		assertEquals(List.of(TITLE), titlesInTheTable());
 	}
 
 	@Test
@@ -131,8 +131,7 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> plugin.remove(plugin.entries().get(0).getId()));
 		robot.waitForIdle();
 
-		// today: still there
-		assertEquals(List.of(TITLE), titlesInTheTable());
+		assertEquals(List.of(), titlesInTheTable());
 	}
 
 	@Test
@@ -147,8 +146,7 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 		application.selectEntryRowByTitle(frame, TITLE).openTheEditDialog(frame)
 			.typeTitle(TYPED_TITLE).ok();
 
-		// today: what was typed is lost
-		assertEquals(List.of(TITLE), titlesInTheVault());
+		assertEquals(List.of(TYPED_TITLE), titlesInTheVault());
 		assertEquals(Map.of(MARKER, "2"), VaultEntryProperties.valuesOf(plugin.entries().get(0)),
 			"the edit keeps what the plugin wrote");
 	}
@@ -166,8 +164,7 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 		robot.waitForIdle();
 		editor.ok();
 
-		// today: what was typed is lost
-		assertEquals(List.of(TITLE), titlesInTheVault());
+		assertEquals(List.of(TYPED_TITLE), titlesInTheVault());
 	}
 
 	@Test
@@ -181,8 +178,33 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 
 		application.selectEntryRowByTitle(frame, TITLE).deleteSelectedEntry(frame);
 
-		// today: the row is gone, the entry is still in the vault
-		assertEquals(List.of(TITLE), titlesInTheVault());
+		assertEquals(List.of(), titlesInTheVault());
+	}
+
+	@Test
+	@DisplayName("a write of a plugin's worker right before the vault is closed ends without an error")
+	void aWriteRightBeforeTheVaultCloses_endsWithoutAnError() throws Exception
+	{
+		signInWithAConnectedPlugin("plugin-writes-then-closed.mcrdb");
+		List<Throwable> uncaught = new CopyOnWriteArrayList<>();
+		Thread.UncaughtExceptionHandler before = Thread.getDefaultUncaughtExceptionHandler();
+		Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> uncaught.add(failure));
+		try
+		{
+			GuiActionRunner.execute(() -> {
+				Thread worker = new Thread(() -> plugin.add(entryOfThePlugin()));
+				worker.start();
+				worker.join();
+				MysticCryptApplicationFrame.getInstance().closeOpenVault();
+			});
+			robot.waitForIdle();
+		}
+		finally
+		{
+			Thread.setDefaultUncaughtExceptionHandler(before);
+		}
+
+		assertEquals(List.of(), uncaught);
 	}
 
 	private void signInWithAConnectedPlugin(final String fileName) throws Exception

@@ -27,7 +27,7 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -129,9 +129,8 @@ class MarkedEntryAccessTest
 
 		access.change(changed);
 
-		// today: another object takes its place
-		assertNotSame(marked, vault.group.get(0));
-		assertEquals("my wallet", new String(marked.getTitle()));
+		assertSame(marked, vault.group.get(0));
+		assertEquals("lethenon wallet (testnet)", new String(marked.getTitle()));
 	}
 
 	@Test

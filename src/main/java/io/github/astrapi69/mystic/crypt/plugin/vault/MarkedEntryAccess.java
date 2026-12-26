@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.EntryEditing;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
@@ -95,15 +96,22 @@ public final class MarkedEntryAccess implements VaultAccess
 		vault.markChanged();
 	}
 
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * The vault's entry takes the change over and stays the object it was, as after an edit in the
+	 * dialog: the entries table and an open edit dialog hold that object, and what the user does
+	 * with it has to reach the vault
+	 */
 	@Override
 	public void change(final MysticCryptEntryModelBean entry)
 	{
 		requireWritable();
 		requireMarked(entry);
 		Location location = locate(entry.getId());
-		MysticCryptEntryModelBean stored = copyOf(entry);
+		MysticCryptEntryModelBean stored = location.group().get(location.index());
+		EntryEditing.takeOver(stored, copyOf(entry));
 		EntryIdentitySupport.markAsModified(stored);
-		location.group().set(location.index(), stored);
 		vault.markChanged();
 	}
 
