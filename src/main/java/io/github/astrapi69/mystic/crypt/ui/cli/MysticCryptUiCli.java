@@ -137,7 +137,8 @@ public final class MysticCryptUiCli
 		{
 			LOGGER.info(() -> "no plugins directory at " + pluginsDirectory
 				+ ", the command line has the library's commands only");
-			return newCommandLine(List.of()).execute(args);
+			newCommandLine(List.of()).execute(args);
+			return 0;
 		}
 		return executeWithThePlugins(pluginsDirectory, args);
 	}

@@ -189,8 +189,9 @@ public class GeneralSettingsPanel extends JPanel
 			LambdaModel.of(settings::isSaveWhenLocking, settings::setSaveWhenLocking));
 		chkRememberKeyFiles.setPropertyModel(
 			LambdaModel.of(settings::isRememberKeyFiles, settings::setRememberKeyFiles));
-		spnAutoLockMinutes.setPropertyModel(
-			LambdaModel.of(settings::getAutoLockMinutes, settings::setAutoLockMinutes));
+		spnAutoLockMinutes
+			.setPropertyModel(LambdaModel.of(settings::getAutoLockMinutes, minutes -> {
+			}));
 		spnCloseLockedMinutes.setPropertyModel(LambdaModel.of(settings::getCloseLockedAfterMinutes,
 			settings::setCloseLockedAfterMinutes));
 		spnClipboardClearSeconds.setPropertyModel(

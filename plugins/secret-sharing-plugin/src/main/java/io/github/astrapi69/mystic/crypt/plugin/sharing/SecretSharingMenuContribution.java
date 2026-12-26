@@ -87,5 +87,6 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
 			true);
 		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
+		internalFrame.setDefaultCloseOperation(JInternalFrame.DO_NOTHING_ON_CLOSE);
 	}
 }
