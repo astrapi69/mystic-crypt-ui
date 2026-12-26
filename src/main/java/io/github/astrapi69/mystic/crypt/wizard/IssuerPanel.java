@@ -29,6 +29,7 @@ import javax.swing.*;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateAttributesPanel;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
@@ -51,7 +52,7 @@ public class IssuerPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Issuer");
+		lblHeader = new JLabel(Messages.getString("wizard.certificate.issuer.header", "Issuer"));
 		BaseWizardStateMachineModel<CertificateInfoModel> stateMachineModel = getModelObject();
 		CertificateInfoModel certificateInfoModel = stateMachineModel.getModelObject();
 		final DistinguishedNameInfoModel issuer = certificateInfoModel.getIssuer();
