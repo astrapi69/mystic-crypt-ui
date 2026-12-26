@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,10 +49,10 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * Which windows behind the items of the Plugins menu are larger than the desktop of a small laptop,
- * 1366x768 without the 40 pixels of a panel, so that a part of them is out of reach (#1427). The
- * plugins are installed from their built zips; the menu designer is development tooling the
- * installer does not ship.
+ * Every window behind an item of the Plugins menu fits the desktop of a small laptop, 1366x768
+ * without the 40 pixels of a panel, and shows its texts and controls or a scroll bar that leads to
+ * them (#1427). The plugins are installed from their built zips; the menu designer is development
+ * tooling the installer does not ship.
  */
 class ToolWindowsOnASmallScreenUiTest extends AbstractUiTest
 {
@@ -59,8 +60,8 @@ class ToolWindowsOnASmallScreenUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	@Test
-	@DisplayName("as of today, at least four tool windows are larger than the desktop on a screen of 1366x768, in English")
-	void fourWindowsAtLeastAreLargerThanTheDesktop_whenTheScreenIsSmall() throws Exception
+	@DisplayName("everything a tool window shows is within reach on a screen of 1366x768, in English")
+	void everythingIsWithinReach_whenTheScreenIsSmall() throws Exception
 	{
 		installEveryPluginRequiringItBuilt(Set.of("menu-designer-plugin"));
 		File databaseFile = new File(tempHome, "tool-windows.mcrdb");
@@ -73,16 +74,12 @@ class ToolWindowsOnASmallScreenUiTest extends AbstractUiTest
 		assertFalse(defects.isEmpty(), "the Plugins menu offers tools to open");
 		Map<String, List<String>> outOfReach = new LinkedHashMap<>(defects);
 		outOfReach.values().removeIf(List::isEmpty);
-		assertTrue(
-			outOfReach.keySet().containsAll(
-				Set.of("Key Encapsulation > Key Exchange", "Key Generation > Key Generation",
-					"Obfuscation > Simple Obfuscation", "Obfuscation > Operated Obfuscation")),
-			"out of reach: " + outOfReach + ", windows opened: " + defects.keySet());
+		assertEquals(Map.of(), outOfReach, "windows opened: " + defects.keySet());
 	}
 
 	@Test
-	@DisplayName("as of today, the tab key reaches a control nobody sees")
-	void theTabKey_leavesTheViewAlone_whenTheControlItReachesIsBelowTheEdge() throws Exception
+	@DisplayName("the tab key scrolls to the control it reaches")
+	void theTabKey_scrolls_whenTheControlItReachesIsBelowTheEdge() throws Exception
 	{
 		installPluginRequiringItBuilt(OBFUSCATION_ZIP);
 		File databaseFile = new File(tempHome, "tab-key.mcrdb");
@@ -104,9 +101,11 @@ class ToolWindowsOnASmallScreenUiTest extends AbstractUiTest
 		awaitFocusIn(window, first);
 		JComponent last = GuiActionRunner.execute(ToolWindowsOnASmallScreenUiTest::focusOwner);
 		robot.waitForIdle();
-		assertTrue(GuiActionRunner.execute(() -> last.getVisibleRect().height < last.getHeight()),
+		assertEquals(GuiActionRunner.execute(() -> last.getSize()),
+			GuiActionRunner.execute(() -> last.getVisibleRect().getSize()),
 			"the last control has the focus and is not wholly in view");
-		assertFalse(GuiActionRunner.execute(first::getVisibleRect).isEmpty(), "nothing moved");
+		assertTrue(GuiActionRunner.execute(first::getVisibleRect).isEmpty(),
+			"the window did not scroll");
 	}
 
 	private static void awaitFocusIn(final JInternalFrame window, final JComponent notThisOne)

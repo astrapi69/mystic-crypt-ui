@@ -24,8 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.LinkedHashMap;
@@ -56,8 +56,8 @@ class ToolWindowsOnASmallScreenInGermanUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("as of today, at least four tool windows are larger than the desktop on a screen of 1366x768, in German")
-	void fourWindowsAtLeastAreLargerThanTheDesktop_whenTheScreenIsSmall() throws Exception
+	@DisplayName("everything a tool window shows is within reach on a screen of 1366x768, in German")
+	void everythingIsWithinReach_whenTheScreenIsSmall() throws Exception
 	{
 		installEveryPluginRequiringItBuilt(Set.of("menu-designer-plugin"));
 		File databaseFile = new File(tempHome, "tool-windows.mcrdb");
@@ -70,10 +70,6 @@ class ToolWindowsOnASmallScreenInGermanUiTest extends AbstractUiTest
 		assertFalse(defects.isEmpty(), "the Plugins menu offers tools to open");
 		Map<String, List<String>> outOfReach = new LinkedHashMap<>(defects);
 		outOfReach.values().removeIf(List::isEmpty);
-		assertTrue(
-			outOfReach.keySet().containsAll(
-				Set.of("Key Encapsulation > Key Exchange", "Key Generation > Key Generation",
-					"Obfuscation > Simple Obfuscation", "Obfuscation > Operated Obfuscation")),
-			"out of reach: " + outOfReach + ", windows opened: " + defects.keySet());
+		assertEquals(Map.of(), outOfReach, "windows opened: " + defects.keySet());
 	}
 }
