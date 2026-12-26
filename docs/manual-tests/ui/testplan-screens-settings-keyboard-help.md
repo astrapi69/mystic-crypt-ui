@@ -95,22 +95,27 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       from the keyboard of the X display)
 - [ ] TC-0121 In the tree: Del deletes, F2 renames, Ins creates - each with its confirmation
       where there is one. - automated by
-      `TreeShortcutsUiTest#f2RenamesTheSelectedNode` (F2, rename confirmed with OK) and
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theKeysOfTheTree_workOnTheNodeAClickSelected`
+      (the keys pressed on the display after a click on the node: F2 and a new name, Ins and the
+      name of the child, Del and Enter in the question);
       `TreeShortcutsUiTest#f2OpensTheSelectedNodeForEditing`,
-      `TreeShortcutsUiTest#deleteRemovesTheSelectedNodeWhenConfirmed` (Del, confirmed) and
-      `TreeShortcutsUiTest#deleteAsksBeforeItRemovesTheSelectedNode` (Cancel keeps the node),
-      `TreeShortcutsUiTest#insertAddsAChildToTheSelectedNode` (Ins); the key is looked up in
-      the tree's input map and run, not typed on a physical keyboard
+      `TreeShortcutsUiTest#deleteAsksBeforeItRemovesTheSelectedNode` (closing the question keeps
+      the node) and `DeleteNodeCancelUiTest#cancellingNodeDeletionKeepsTheNode` (Cancel)
 - [ ] TC-0122 Search field in the toolbar: typing jumps to the first match, Enter to the
-      next. - automated by `ToolbarSearchUiTest#typingJumpsToTheFirstMatchAndEnterToTheNext`
-      (Enter is sent as the field's action event)
+      next. - automated by
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#typingInTheSearchField_jumpsToTheFirstMatch_andEnterToTheNext`
+      (a click into the field, the keys pressed on the display) and
+      `ToolbarSearchUiTest#typingJumpsToTheFirstMatchAndEnterToTheNext` (and around again)
 - [ ] TC-0123 After a sign-in, "add node..." from the tree's context menu: the "New node" dialog has
       the keyboard at once, and what is typed without a click lands in its name field; Enter adds
       the node. Once after the sign-in at the start, once after a sign-in through "File > Open
-      Database..." while the main window shows. - manual only: on the e2e display (Xvfb with fluxbox) the
-      dialog did not get the keyboard in a probe test once the sign-in dialog was centred for real,
-      while on a Wayland desktop it did (2026-11-23, #1097); a test on the e2e display would report
-      the display, not the application
+      Database..." while the main window shows. - automated by
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theNewNodeDialog_hasTheKeyboardAtOnce_afterTheSignInAtTheStart`
+      and
+      `TheKeyboardWorksTheTreeAndTheSearchUiTest#theNewNodeDialog_hasTheKeyboardAtOnce_afterASignInFromTheMainWindow`.
+      The window manager of the test display, fluxbox, needs the current time told before the dialog
+      opens, or it leaves the keyboard with the main window (measured 2026-12-26, 10 of 12 times);
+      other window managers manual only
 
 ## TS-0014 Help buttons and the wiki
 
