@@ -81,12 +81,18 @@ public class DatesPanel extends BasePanel<BaseWizardStateMachineModel<Certificat
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Certificate Data");
-		lblNotAfter = new JLabel("Not After:");
-		lblNotBefore = new JLabel("Not Before:");
-		lblSerialNumber = new JLabel("Serial Number:");
-		lblSignatureAlgorithm = new JLabel("Signature Algorithm:");
-		lblVersion = new JLabel("Version:");
+		lblHeader = new JLabel(
+			Messages.getString("wizard.certificate.dates.header", "Certificate Data"));
+		lblNotAfter = new JLabel(
+			Messages.getString("wizard.certificate.dates.label.not.after", "Not After:"));
+		lblNotBefore = new JLabel(
+			Messages.getString("wizard.certificate.dates.label.not.before", "Not Before:"));
+		lblSerialNumber = new JLabel(
+			Messages.getString("wizard.certificate.dates.label.serial.number", "Serial Number:"));
+		lblSignatureAlgorithm = new JLabel(Messages.getString(
+			"wizard.certificate.dates.label.signature.algorithm", "Signature Algorithm:"));
+		lblVersion = new JLabel(
+			Messages.getString("wizard.certificate.dates.label.version", "Version:"));
 
 		// a plain DatePicker, not a CalendarPanel: CalendarPanel is the always-visible 42-cell
 		// month grid a DatePicker opens transiently in its own popup - embedding it directly took
@@ -146,7 +152,8 @@ public class DatesPanel extends BasePanel<BaseWizardStateMachineModel<Certificat
 			}
 		});
 
-		btnGenerateSerialNumber.setText("Generate");
+		btnGenerateSerialNumber
+			.setText(Messages.getString("wizard.certificate.dates.button.generate", "Generate"));
 		btnGenerateSerialNumber.addActionListener(this::onGenerateSerialNumber);
 
 		cmbVersion.setToolTipText(Messages.getString("wizard.certificate.dates.tooltip.version",

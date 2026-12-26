@@ -114,17 +114,22 @@ public class NewCertificateAttributesPanel extends BasePanel<DistinguishedNameIn
 		txtLocation.setToolTipText(Messages
 			.getString("wizard.certificate.attributes.tooltip.location", "the city or locality"));
 
-		lblCommonName.setText("Common Name:");
+		lblCommonName.setText(
+			Messages.getString("wizard.certificate.attributes.label.common.name", "Common Name:"));
 
-		lblOrganization.setText("Organisation:");
+		lblOrganization.setText(Messages
+			.getString("wizard.certificate.attributes.label.organisation", "Organisation:"));
 
-		lblOrganizationUnit.setText("Organisation Unit:");
+		lblOrganizationUnit.setText(Messages.getString(
+			"wizard.certificate.attributes.label.organisation.unit", "Organisation Unit:"));
 
-		lblCountryCode.setText("Country Code:");
+		lblCountryCode.setText(Messages
+			.getString("wizard.certificate.attributes.label.country.code", "Country Code:"));
 
-		lblState.setText("State:");
+		lblState.setText(Messages.getString("wizard.certificate.attributes.label.state", "State:"));
 
-		lblLocation.setText("Location:");
+		lblLocation.setText(
+			Messages.getString("wizard.certificate.attributes.label.location", "Location:"));
 	}
 
 	@Override

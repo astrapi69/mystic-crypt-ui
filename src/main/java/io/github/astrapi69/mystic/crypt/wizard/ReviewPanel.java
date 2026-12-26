@@ -98,7 +98,7 @@ public class ReviewPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 
 		reviewFormModel = new ReviewPanelModel();
 
-		lblHeader = new JLabel("Review");
+		lblHeader = new JLabel(Messages.getString("wizard.certificate.review.header", "Review"));
 
 		txtPreview = new JMTextArea(16, 60);
 		txtPreview.setName("txtPreview");
@@ -108,19 +108,22 @@ public class ReviewPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 			LambdaModel.of(reviewFormModel::getPreview, reviewFormModel::setPreview));
 		scrPreview = new JScrollPane(txtPreview);
 
-		lblFileName = new JLabel("File name:");
+		lblFileName = new JLabel(
+			Messages.getString("wizard.certificate.review.label.file.name", "File name:"));
 		txtFileName = new JMTextField(24);
 		txtFileName.setName("txtFileName");
 		txtFileName.setPropertyModel(
 			LambdaModel.of(reviewFormModel::getFileName, reviewFormModel::setFileName));
 
-		lblDirectory = new JLabel("Save in:");
+		lblDirectory = new JLabel(
+			Messages.getString("wizard.certificate.review.label.save.directory", "Save in:"));
 		txtSaveDirectory = new JMTextField(24);
 		txtSaveDirectory.setName("txtSaveDirectory");
 		txtSaveDirectory.setPropertyModel(LambdaModel.of(reviewFormModel::getSaveDirectoryPath,
 			reviewFormModel::setSaveDirectoryPath));
 
-		btnBrowseDirectory = new JButton("Browse...");
+		btnBrowseDirectory = new JButton(
+			Messages.getString("wizard.certificate.review.button.browse", "Browse..."));
 		btnBrowseDirectory.setName("btnBrowseDirectory");
 		btnBrowseDirectory.addActionListener(event -> onBrowseDirectory());
 
@@ -165,7 +168,9 @@ public class ReviewPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 		JFileChooser directoryChooser = TextAsWritten
 			.inTheNamesOf(new JFileChooser(reviewFormModel.getSaveDirectory()));
 		directoryChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-		directoryChooser.setDialogTitle("Choose the folder to save the certificate in");
+		directoryChooser
+			.setDialogTitle(Messages.getString("wizard.certificate.review.dialog.directory.title",
+				"Choose the folder to save the certificate in"));
 		if (directoryChooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
 		{
 			reviewFormModel.setSaveDirectory(directoryChooser.getSelectedFile());
