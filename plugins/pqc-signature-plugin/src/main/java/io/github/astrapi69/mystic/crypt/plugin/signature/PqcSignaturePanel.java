@@ -31,6 +31,7 @@ import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.SignatureException;
 import java.util.Base64;
 
 import javax.swing.*;
@@ -313,23 +314,43 @@ public class PqcSignaturePanel extends JPanel
 
 	private void onVerify()
 	{
+		if (modelObject.getSignature().isBlank())
+		{
+			showResult("there is no signature to check");
+			return;
+		}
+		run("checked", () -> {
+			PublicKey publicKey = publicKey();
+			boolean valid = isValid(algorithmFor(publicKey), publicKey, dataToSign(),
+				modelObject.getSignature());
+			return valid ? "signature is valid" : "signature is not valid";
+		});
+	}
+
+	/**
+	 * Whether the signature belongs to the data and the key. What is no signature at all does not:
+	 * text that is not Base64, and bytes a verifier refuses to look at. A key or a file that could
+	 * not be read is not answered here, it says nothing about the signature
+	 */
+	private static boolean isValid(final String algorithm, final PublicKey publicKey,
+		final byte[] data, final String base64Signature) throws Exception
+	{
+		byte[] signature;
 		try
 		{
-			PublicKey publicKey = publicKey();
-			String signature = modelObject.getSignature();
-			if (signature.isBlank())
-			{
-				showResult("there is no signature to check");
-				return;
-			}
-			boolean valid = SignatureSupport.verify(algorithmFor(publicKey), publicKey,
-				dataToSign(), Base64.getDecoder().decode(signature.trim()));
-			showResult(valid ? "signature is valid" : "signature is not valid");
+			signature = Base64.getDecoder().decode(base64Signature.trim());
 		}
-		catch (Exception exception)
+		catch (IllegalArgumentException notBase64)
 		{
-			// a signature that does not belong to the data can also make the verifier throw
-			showResult("signature is not valid");
+			return false;
+		}
+		try
+		{
+			return SignatureSupport.verify(algorithm, publicKey, data, signature);
+		}
+		catch (SignatureException noSignatureOfThisAlgorithm)
+		{
+			return false;
 		}
 	}
 
@@ -350,7 +371,8 @@ public class PqcSignaturePanel extends JPanel
 	private void onLoadSignature()
 	{
 		run("loaded", () -> {
-			File source = requireFile(modelObject.getSignatureFile(), "a signature file");
+			File source = requireReadable(
+				requireFile(modelObject.getSignatureFile(), "a signature file"));
 			showSignature(Base64.getEncoder().encodeToString(Files.readAllBytes(source.toPath())));
 			return "loaded the signature from " + source.getName();
 		});
@@ -366,7 +388,7 @@ public class PqcSignaturePanel extends JPanel
 		if (!privateKeyFile.isBlank())
 		{
 			PrivateKey privateKey = SignatureSupport
-				.readPrivateKey(new File(privateKeyFile.trim()));
+				.readPrivateKey(requireReadable(new File(privateKeyFile.trim())));
 			showPublicKey(describe(privateKey));
 			return privateKey;
 		}
@@ -388,7 +410,7 @@ public class PqcSignaturePanel extends JPanel
 		String publicKeyFile = modelObject.getPublicKeyFile();
 		if (!publicKeyFile.isBlank())
 		{
-			return SignatureSupport.readPublicKey(new File(publicKeyFile.trim()));
+			return SignatureSupport.readPublicKey(requireReadable(new File(publicKeyFile.trim())));
 		}
 		KeyPair keyPair = modelObject.getKeyPair();
 		if (keyPair == null)
@@ -415,10 +437,20 @@ public class PqcSignaturePanel extends JPanel
 	{
 		if (modelObject.isUseFile())
 		{
-			return Files
-				.readAllBytes(requireFile(modelObject.getDataFile(), "a file to sign").toPath());
+			return Files.readAllBytes(
+				requireReadable(requireFile(modelObject.getDataFile(), "a file to sign")).toPath());
 		}
 		return modelObject.getMessage().getBytes(StandardCharsets.UTF_8);
+	}
+
+	/** What a reader says about a file that is not there is its path alone, so it is asked first */
+	private static File requireReadable(final File file)
+	{
+		if (!file.isFile() || !file.canRead())
+		{
+			throw new IllegalArgumentException("'" + file + "' is not a file that could be read");
+		}
+		return file;
 	}
 
 	private File requireFile(final String path, final String what)
