@@ -149,5 +149,8 @@ class KeygenSettingsContributionTest
 
 		store(KeygenSettingsContribution.KEY_KEY_SIZE, "not a key size");
 		assertEquals(KeySize.KEYSIZE_2048, KeygenSettingsContribution.keySize());
+
+		store(KeygenSettingsContribution.KEY_KEY_SIZE, KeySize.UNKNOWN.name());
+		assertEquals(KeySize.KEYSIZE_2048, KeygenSettingsContribution.keySize());
 	}
 }
