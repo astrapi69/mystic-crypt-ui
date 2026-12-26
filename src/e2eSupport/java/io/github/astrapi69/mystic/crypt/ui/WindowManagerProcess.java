@@ -34,10 +34,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The fluxbox that manages the windows of this display, for a test that has to meet it at a certain
- * point of its work: it can be held there and told to go on
+ * point of its work: it can be held there and told to go on. Used by one thread
  */
 final class WindowManagerProcess
 {
@@ -50,11 +53,21 @@ final class WindowManagerProcess
 
 	private static final String NAME = "fluxbox";
 
+	/**
+	 * How long a hold lasts at most: long for a request to the X server, short for a test that
+	 * waits for the window manager
+	 */
+	private static final long LONGEST_HOLD_MILLIS = 100;
+
+	private static final ScheduledThreadPoolExecutor RELEASES = releases();
+
 	private static final MethodHandle KILL = Linker.nativeLinker().downcallHandle(
 		Linker.nativeLinker().defaultLookup().find("kill").orElseThrow(),
 		FunctionDescriptor.of(JAVA_INT, JAVA_INT, JAVA_INT));
 
 	private final int pid;
+
+	private Future<?> release;
 
 	private WindowManagerProcess(final long pid)
 	{
@@ -93,15 +106,35 @@ final class WindowManagerProcess
 		}
 	}
 
-	/** Holds the window manager where it is, until {@link #goOn()} */
+	private static ScheduledThreadPoolExecutor releases()
+	{
+		ScheduledThreadPoolExecutor releases = new ScheduledThreadPoolExecutor(1,
+			Thread.ofPlatform().daemon().name("window-manager-goes-on").factory());
+		releases.setRemoveOnCancelPolicy(true);
+		return releases;
+	}
+
+	/**
+	 * Holds the window manager where it is, until {@link #goOn()} or for
+	 * {@link #LONGEST_HOLD_MILLIS}. It can be held while it has the X server for itself
+	 * ({@code XGrabServer}). The server then answers nobody else until the window manager goes on,
+	 * so a caller that asked the server something would never come back to let it go on, and no
+	 * later test could connect to the display (#962)
+	 */
 	void hold()
 	{
 		signal(STOP);
+		release = RELEASES.schedule(() -> signal(CONTINUE), LONGEST_HOLD_MILLIS,
+			TimeUnit.MILLISECONDS);
 	}
 
 	/** Lets the window manager go on */
 	void goOn()
 	{
+		if (release != null)
+		{
+			release.cancel(false);
+		}
 		signal(CONTINUE);
 	}
 

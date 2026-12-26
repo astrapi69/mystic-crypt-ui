@@ -96,6 +96,25 @@ class DeadWindowsUiTest extends AbstractUiTest
 		}
 	}
 
+	@Test
+	@DisplayName("a window manager that is held and that nobody lets go on frames a new window all the same (#962)")
+	void aHeldWindowManagerGoesOnByItself()
+	{
+		WindowManagerProcess windowManager = WindowManagerProcess.ofThisDisplay();
+		windowManager.hold();
+		try (XConnection living = new XConnection())
+		{
+			String id = "0x" + Long.toHexString(living.showAWindow());
+
+			assertTrue(isFramedInTime(id), "the window manager is still held after " + LIMIT
+				+ ": the window " + id + " is not put into a frame");
+		}
+		finally
+		{
+			windowManager.goOn();
+		}
+	}
+
 	private static boolean isFramedInTime(final String id)
 	{
 		long deadline = System.nanoTime() + LIMIT.toNanos();
