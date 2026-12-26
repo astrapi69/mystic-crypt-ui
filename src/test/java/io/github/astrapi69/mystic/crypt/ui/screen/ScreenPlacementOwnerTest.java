@@ -116,9 +116,8 @@ class ScreenPlacementOwnerTest
 	{
 		SwingUtilities.invokeAndWait(() -> {
 			aSignInDialogOfAMainWindowNotShownYet();
-			// the frame a window manager puts around a window moves the window while it appears,
-			// and
-			// the dialog is placed over where it was in that moment
+			// a window manager's frame moves the owner while it appears, and the dialog would be
+			// centred over the place it had in that moment
 			owner.setUndecorated(true);
 			owner.setBounds(100, 100, 800, 600);
 			owner.setVisible(true);
