@@ -64,8 +64,10 @@ pages of the two dialogs on this page.
      leave it.
    - **Key File:** checked - **Create key file...** opens the **Create new private key** dialog,
      which generates an RSA key pair (default key size 2048) and writes the private key in PEM
-     format, by default into the application configuration directory. **Browse..** selects a
-     private key file you already have.
+     format, by default into the application configuration directory. If a file of that name
+     exists, the question **Replace this key file?** comes first, and only **Yes** replaces it.
+     **Browse..** selects a private key file you already have. The key file chosen last is the
+     one that opens the database.
    - Both checked - do both of the above.
 4. **OK** encrypts the (still empty) database and writes it to the file.
 5. You are back in the sign-in dialog, with the new file selected in **Application File**. Its
@@ -170,6 +172,9 @@ and the tools that declare that they work without a database (Checksum and Passw
 - The content is switched away for the neutral desktop pane, so nothing of the database is on
   screen any more. Tool windows open on the desktop are closed, and the toolbar's search field is
   emptied.
+- A dialog that is open, for example **Edit Crypt Entry** when the workspace locks by itself, stays
+  open and keeps what you typed. It shows "The workspace is locked." and the button **Unlock...**
+  until you unlock, and then comes back as it was.
 - The clipboard is cleared, so a password copied before the lock cannot be pasted afterwards.
 - The menus and toolbar buttons that belong to a signed-in session are disabled, the
   application behaves as if nobody were signed in: what stays enabled is the same short list as

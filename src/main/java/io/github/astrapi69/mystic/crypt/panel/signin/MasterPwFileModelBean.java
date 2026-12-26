@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.panel.signin;
 
+import java.io.File;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
@@ -127,6 +128,21 @@ public class MasterPwFileModelBean implements Serializable
 	@ToString.Exclude
 	@EqualsAndHashCode.Exclude
 	transient char[] repeatPw;
+
+	/**
+	 * Takes the key file the user chose, or none. The key in memory goes with it, since it belongs
+	 * to an earlier choice and both the writer and the reader of a database prefer it to the file:
+	 * a database made that way is written with a key the chosen file does not hold, and the next
+	 * start refuses the file
+	 *
+	 * @param chosenKeyFile
+	 *            the chosen key file, or null when none is chosen
+	 */
+	public void chooseKeyFile(final File chosenKeyFile)
+	{
+		keyFileInfo = chosenKeyFile == null ? null : FileInfo.toFileInfo(chosenKeyFile);
+		privateKeyInfo = null;
+	}
 
 	/**
 	 * Replaces the master password, overwriting the array it replaces first.

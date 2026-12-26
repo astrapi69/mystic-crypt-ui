@@ -52,6 +52,7 @@ import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWiz
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardModel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardPanel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardState;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.swing.component.factory.JComponentFactory;
 import io.github.astrapi69.swing.enumeration.FrameMode;
 import io.github.astrapi69.swing.util.JInternalFrameExtensions;
@@ -278,8 +279,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(dialog,
-				"Could not create the key store: " + exception.getMessage(),
+			OwnedDialogs.tell(dialog, "Could not create the key store: " + exception.getMessage(),
 				"Key store creation failed", JOptionPane.ERROR_MESSAGE);
 		}
 	}

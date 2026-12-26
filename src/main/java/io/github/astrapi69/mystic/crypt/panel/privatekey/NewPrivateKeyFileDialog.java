@@ -66,9 +66,8 @@ public class NewPrivateKeyFileDialog extends CentredPanelDialog<NewPrivateKeyMod
 		{
 
 			@Override
-			protected void onSave(ActionEvent actionEvent)
+			protected void onKeyFileWritten()
 			{
-				super.onSave(actionEvent);
 				NewPrivateKeyFileDialog.this.onSave();
 			}
 
@@ -81,6 +80,9 @@ public class NewPrivateKeyFileDialog extends CentredPanelDialog<NewPrivateKeyMod
 		};
 	}
 
+	/**
+	 * Called once the key file is written, never when the user kept the file that was there
+	 */
 	protected void onSave()
 	{
 	}

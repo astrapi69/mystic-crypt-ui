@@ -79,8 +79,13 @@ final class ScreenText
 			.noneMatch(secret -> onScreen.stream().anyMatch(text -> text.contains(secret)));
 	}
 
+	/** What is hidden, with everything in it, is not readable, however open its window is */
 	private static void collectText(final Component component, final List<String> texts)
 	{
+		if (!component.isVisible())
+		{
+			return;
+		}
 		switch (component)
 		{
 			case JLabel label -> texts.add(String.valueOf(label.getText()));

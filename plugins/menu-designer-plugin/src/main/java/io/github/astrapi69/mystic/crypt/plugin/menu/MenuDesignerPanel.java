@@ -33,6 +33,7 @@ import javax.swing.*;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 
@@ -64,7 +65,7 @@ public class MenuDesignerPanel extends JPanel
 	private final transient MenuDesignerPanelModel modelObject = new MenuDesignerPanelModel();
 
 	private final JMTextArea txtMenuXml = new JMTextArea(24, 90);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	public MenuDesignerPanel()
 	{

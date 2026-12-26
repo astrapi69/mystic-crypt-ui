@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 
 /**
  * What the sign-in shows and logs for a failure of the read or of taking over what it read.
@@ -86,7 +87,8 @@ public final class SignInRefusal
 	 */
 	static String asTheDialogShowsIt(final String title, final String text)
 	{
-		return "<html><body width='350'><h2>" + title + "</h2><p>" + text;
+		return "<html><body width='350'><h2>" + TextAsWritten.inMarkup(title) + "</h2><p>"
+			+ TextAsWritten.inMarkup(text);
 	}
 
 	/**

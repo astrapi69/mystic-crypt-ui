@@ -33,6 +33,7 @@ import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileStoreWorker;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import lombok.extern.java.Log;
 
 /**
@@ -90,7 +91,8 @@ public final class GuardedSave
 				"<html><body><div>The database could not be saved.</div>"
 					+ "<div>File: %1$s</div><div>Reason: %2$s</div>"
 					+ "<div>Your changes are still open and still unsaved.</div></body></html>"),
-			whereItWouldHaveGone(applicationModelBean), reasonOf(exception));
+			TextAsWritten.inMarkup(whereItWouldHaveGone(applicationModelBean)),
+			TextAsWritten.inMarkup(reasonOf(exception)));
 		JOptionPane.showMessageDialog(parent, message,
 			Messages.getString("dialog.save.failed.title", "The database could not be saved"),
 			JOptionPane.ERROR_MESSAGE);

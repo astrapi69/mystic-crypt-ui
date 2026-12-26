@@ -26,6 +26,8 @@ package io.github.astrapi69.mystic.crypt.write;
 
 import java.io.File;
 
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+
 /**
  * Whether writing a file needs an answer first, and what that answer is asked for (#300).
  * <p>
@@ -63,13 +65,14 @@ public final class OverwriteDecision
 	 */
 	public static String messageFor(final DataClass dataClass, final String fileName)
 	{
+		String shownName = TextAsWritten.inMarkup(fileName);
 		if (dataClass.isIrreplaceable())
 		{
-			return "<html><body>" + "<div>'" + fileName + "' already exists.</div>"
+			return "<html><body>" + "<div>'" + shownName + "' already exists.</div>"
 				+ "<div>Replacing it destroys what it holds, and nothing can produce it again.</div>"
 				+ "<div>Replace it?</div>" + "</body></html>";
 		}
-		return "<html><body>" + "<div>'" + fileName + "' already exists.</div>"
+		return "<html><body>" + "<div>'" + shownName + "' already exists.</div>"
 			+ "<div>Replace it?</div>" + "</body></html>";
 	}
 

@@ -35,6 +35,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 
 import io.github.astrapi69.browser.BrowserControlExtensions;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 
 /**
@@ -58,7 +59,7 @@ public class LethenonBeforeYouStartPanel extends JPanel
 
 	private final LaunchCheckTableModel tableModel = new LaunchCheckTableModel();
 
-	private final JTable tblLaunchChecks = new JTable(tableModel);
+	private final JTable tblLaunchChecks = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 
 	private final JLabel lblNotLegalAdvice = new JLabel(
 		LaunchChecklist.notice(LethenonMessages::getString));

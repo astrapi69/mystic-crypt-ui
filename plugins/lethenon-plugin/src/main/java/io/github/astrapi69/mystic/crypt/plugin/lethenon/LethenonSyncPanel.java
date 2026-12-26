@@ -39,6 +39,7 @@ import javax.swing.SwingWorker;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.transport.Sync;
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -112,7 +113,7 @@ public class LethenonSyncPanel extends JPanel
 			"an empty file has nothing to check the first block against, so it is taken from the "
 				+ "node as it is; every later sync checks against it"));
 
-	private final JLabel lblResult = new JLabel(" ");
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	/** Where a failure shows, in the pattern of draft 07 (#710, #712) */
 	private final transient FailureView failureView;

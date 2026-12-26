@@ -45,6 +45,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.RememberedKeyFileSupport;
 import io.github.astrapi69.mystic.crypt.settings.LookAndFeelChoice;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.SettingsPanel;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Opens the modal settings dialog (Plugins, Plugin settings and General tabs). The settings are
@@ -203,7 +204,7 @@ public class NewSettingsFrameAction extends AbstractAction
 			"Key files still remembered");
 		if (keptAside.isEmpty())
 		{
-			JOptionPane.showMessageDialog(frame, notice, title, JOptionPane.WARNING_MESSAGE);
+			OwnedDialogs.tell(frame, notice, title, JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 		if (theUserAsksToDelete(frame, notice, title) && theUserConfirms(frame, keptAside))
@@ -252,8 +253,8 @@ public class NewSettingsFrameAction extends AbstractAction
 		String delete = Messages.getString("settings.general.remember.key.files.delete",
 			"Delete these files");
 		String keep = Messages.getString("settings.general.remember.key.files.keep", "Keep them");
-		return JOptionPane.showOptionDialog(frame, notice, title, JOptionPane.DEFAULT_OPTION,
-			JOptionPane.WARNING_MESSAGE, null, new Object[] { delete, keep }, keep) == 0;
+		return OwnedDialogs.ask(frame, notice, title, JOptionPane.DEFAULT_OPTION,
+			JOptionPane.WARNING_MESSAGE, new Object[] { delete, keep }, keep) == 0;
 	}
 
 	/**
@@ -268,10 +269,11 @@ public class NewSettingsFrameAction extends AbstractAction
 			Messages.getString("settings.general.remember.key.files.delete.question",
 				"Delete these files? They cannot be restored:"));
 		keptAside.forEach(copy -> question.append('\n').append(copy.getAbsolutePath()));
-		return JOptionPane.showConfirmDialog(frame, question.toString(),
+		return OwnedDialogs.ask(frame, question.toString(),
 			Messages.getString("settings.general.remember.key.files.delete.title",
 				"Delete the copies?"),
-			JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+			JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+			null) == JOptionPane.YES_OPTION;
 	}
 
 	/** Says which copies are gone and which stay, with the reason */
@@ -292,7 +294,7 @@ public class NewSettingsFrameAction extends AbstractAction
 				"Not deleted:"));
 			deletion.notDeleted().forEach(refused -> report.append('\n').append(describe(refused)));
 		}
-		JOptionPane.showMessageDialog(frame, report.toString().strip(), title,
+		OwnedDialogs.tell(frame, report.toString().strip(), title,
 			deletion.notDeleted().isEmpty()
 				? JOptionPane.INFORMATION_MESSAGE
 				: JOptionPane.WARNING_MESSAGE);

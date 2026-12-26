@@ -51,6 +51,7 @@ import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizar
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizardPanel;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizardState;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.TargetPanel;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Contributes the conversion wizard to the host's "Plugins" menu, replacing the two former menu
@@ -284,9 +285,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			JOptionPane.showMessageDialog(dialog,
-				"Could not convert the file: " + exception.getMessage(), "Conversion failed",
-				JOptionPane.ERROR_MESSAGE);
+			OwnedDialogs.tell(dialog, "Could not convert the file: " + exception.getMessage(),
+				"Conversion failed", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 

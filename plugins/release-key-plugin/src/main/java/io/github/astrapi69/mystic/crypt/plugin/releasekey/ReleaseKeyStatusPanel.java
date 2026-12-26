@@ -37,6 +37,7 @@ import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
@@ -73,8 +74,8 @@ public class ReleaseKeyStatusPanel extends JPanel
 			return false;
 		}
 	};
-	private final JTable tblKeys = new JTable(keyModel);
-	private final JLabel lblResult = new JLabel(" ");
+	private final JTable tblKeys = TextAsWritten.inTheCellsOf(new JTable(keyModel));
+	private final JLabel lblResult = TextAsWritten.label(" ");
 
 	/**
 	 * Builds the view and reads the configured home

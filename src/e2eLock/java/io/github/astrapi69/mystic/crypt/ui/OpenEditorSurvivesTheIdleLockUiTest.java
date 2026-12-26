@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import javax.swing.text.JTextComponent;
+
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.FrameFixture;
@@ -104,15 +106,16 @@ class OpenEditorSurvivesTheIdleLockUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * What the open editor holds as the title
+	 * What the open editor holds as the title, also while the editor waits covered behind the lock
 	 *
 	 * @param editor
 	 *            the open "Edit Crypt Entry" dialog
 	 * @return the title typed into it
 	 */
-	private static String theEditorHolds(final DialogFixture editor)
+	private String theEditorHolds(final DialogFixture editor)
 	{
-		return GuiActionRunner.execute(() -> editor.textBox("txtEntryName").target().getText());
+		return GuiActionRunner.execute(() -> robot.finder()
+			.findByName(editor.target(), "txtEntryName", JTextComponent.class, false).getText());
 	}
 
 	/**

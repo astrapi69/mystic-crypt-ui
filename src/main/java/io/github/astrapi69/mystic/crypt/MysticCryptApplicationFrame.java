@@ -91,8 +91,10 @@ import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
+import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.swing.base.ApplicationPanelFrame;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -503,8 +505,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		{
 			return;
 		}
-		SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, notice,
-			PluginStartNotice.title(), JOptionPane.WARNING_MESSAGE));
+		SwingUtilities.invokeLater(() -> OwnedDialogs.tell(this, notice, PluginStartNotice.title(),
+			JOptionPane.WARNING_MESSAGE));
 	}
 
 	/**
@@ -517,10 +519,10 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	private void tellThatKeyFilesAreNotRemembered(
 		final UnreadableFileNotices.KeyFilesNotRemembered notRemembered)
 	{
-		SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, String.format(
-			Messages.getString("dialog.key.files.not.remembered.message",
-				"The settings file %1$s could not be read, so key files are not remembered: the setting "
-					+ "in it may be off. Saving the settings writes the file anew."),
+		SwingUtilities.invokeLater(() -> OwnedDialogs.tell(this, String.format(Messages.getString(
+			"dialog.key.files.not.remembered.message",
+			"The settings file %1$s could not be read, so key files are not remembered: the setting "
+				+ "in it may be off. Saving the settings writes the file anew."),
 			notRemembered.settingsFile().getAbsolutePath()),
 			Messages.getString("dialog.key.files.not.remembered.title",
 				"Key files are not remembered"),
@@ -536,10 +538,10 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 */
 	private void tellAboutAFileKeptAside(final UnreadableFileNotices.SetAside setAside)
 	{
-		SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this, String.format(
-			Messages.getString("dialog.file.kept.aside.message",
-				"The file %1$s could not be read, so the application went on with its defaults. Before "
-					+ "writing it anew, it kept the old file beside it as %2$s, so nothing in it is lost."),
+		SwingUtilities.invokeLater(() -> OwnedDialogs.tell(this, String.format(Messages.getString(
+			"dialog.file.kept.aside.message",
+			"The file %1$s could not be read, so the application went on with its defaults. Before "
+				+ "writing it anew, it kept the old file beside it as %2$s, so nothing in it is lost."),
 			setAside.original().getAbsolutePath(), setAside.keptAs().getName()),
 			Messages.getString("dialog.file.kept.aside.title", "A file could not be read"),
 			JOptionPane.WARNING_MESSAGE));
@@ -869,6 +871,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 */
 	public void closeOpenVault()
 	{
+		// a dialog that waited behind the lock belongs to the vault that goes away now
+		WindowsBehindTheLock.close();
 		announceVaultClosing();
 		VaultCloseSupport.closeVault(getModelObject());
 		// a password copied out of the vault would otherwise still be pasteable after it is closed.
@@ -921,7 +925,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 
 	private void showWhyItIsReadOnly(final String reason)
 	{
-		JOptionPane.showMessageDialog(this, reason,
+		OwnedDialogs.tell(this, reason,
 			Messages.getString("dialog.read.only.newer.format.title", "Opened read-only"),
 			JOptionPane.WARNING_MESSAGE);
 	}

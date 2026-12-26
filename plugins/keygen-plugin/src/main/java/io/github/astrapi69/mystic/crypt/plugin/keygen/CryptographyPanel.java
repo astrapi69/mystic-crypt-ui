@@ -39,6 +39,7 @@ import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateInfoPanel;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
@@ -456,7 +457,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 		{
 			log.log(Level.SEVERE, couldNotWriteTheCertificate.getLocalizedMessage(),
 				couldNotWriteTheCertificate);
-			JOptionPane.showMessageDialog(this,
+			OwnedDialogs.tell(this,
 				"The certificate was not written: " + couldNotWriteTheCertificate.getMessage(),
 				"Creation of certificate failed", JOptionPane.ERROR_MESSAGE);
 		}

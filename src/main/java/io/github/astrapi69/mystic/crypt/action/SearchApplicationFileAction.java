@@ -97,7 +97,7 @@ public class SearchApplicationFileAction extends AbstractAction
 			.findFirstMatch(treePanel.getModelObject(), term);
 		if (match == null)
 		{
-			JOptionPane.showMessageDialog(frame,
+			OwnedDialogs.tell(frame,
 				String.format(
 					Messages.getString("search.no.match.message", "No match found for \"%s\"."),
 					term),

@@ -590,7 +590,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 		getModelObject().setSelectedKeyFilePath(selectedKeyFilePath);
 		if (StringUtils.isEmpty(selectedKeyFilePath))
 		{
-			getModelObject().setKeyFileInfo(null);
+			getModelObject().chooseKeyFile(null);
 			btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 		}
 		else
@@ -598,7 +598,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 			File selectedKeyFile = new File(selectedKeyFilePath);
 			if (selectedKeyFile.exists())
 			{
-				getModelObject().setKeyFileInfo(FileInfo.toFileInfo(selectedKeyFile));
+				getModelObject().chooseKeyFile(selectedKeyFile);
 				if (!getModelObject().getKeyFilePaths().contains(selectedKeyFile.getAbsolutePath()))
 				{
 					getModelObject().getKeyFilePaths().add(selectedKeyFile.getAbsolutePath());
@@ -608,7 +608,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 			}
 			else if (!selectedKeyFile.exists())
 			{
-				getModelObject().setKeyFileInfo(null);
+				getModelObject().chooseKeyFile(null);
 				cmbKeyFileModel.removeElement(selectedKeyFilePath);
 				btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 			}
@@ -792,7 +792,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 			cmbKeyFileModel.addElement(absolutePath);
 			cmbKeyFileModel.setSelectedItem(absolutePath);
 			getModelObject().setSelectedKeyFilePath(absolutePath);
-			getModelObject().setKeyFileInfo(FileInfo.toFileInfo(selectedKeyFile));
+			getModelObject().chooseKeyFile(selectedKeyFile);
 			btnOkStateMachine.onSetKeyFile(btnOkStateMachine);
 			keyFileFormatNotice().tellWhenNotTaken(getModelObject());
 		}
