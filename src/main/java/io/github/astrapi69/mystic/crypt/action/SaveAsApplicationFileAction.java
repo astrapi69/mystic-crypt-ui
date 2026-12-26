@@ -29,13 +29,14 @@ import java.io.File;
 import java.io.Serial;
 
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import io.github.astrapi69.component.model.enumeration.visibility.RenderMode;
 import io.github.astrapi69.design.pattern.observer.event.EventObject;
 import io.github.astrapi69.file.create.model.FileInfo;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
+import io.github.astrapi69.mystic.crypt.panel.signin.DatabaseFileChoice;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
@@ -73,9 +74,9 @@ public class SaveAsApplicationFileAction extends AbstractAction
 		}
 		JFileChooser fileChooser = TextAsWritten
 			.inTheNamesOf(new JFileChooser(frame.getConfigurationDirectory()));
-		fileChooser.setDialogTitle("Save the database as");
 		fileChooser
-			.setFileFilter(new FileNameExtensionFilter("Mystic crypt files (*.mcrdb)", "mcrdb"));
+			.setDialogTitle(Messages.getString("dialog.save.as.title", "Save the database as"));
+		fileChooser.setFileFilter(DatabaseFileChoice.databaseFiles());
 
 		if (fileChooser.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION)
 		{

@@ -346,8 +346,7 @@ abstract class AbstractUiTest
 					// dialog.getTitle() is set by the JDialog constructor before the app thread
 					// finishes assembling and showing the content, so also require isShowing() -
 					// otherwise this can match a dialog whose content pane is still empty
-					return SignInDialogDiagnostics.SIGN_IN_TITLE.equals(dialog.getTitle())
-						&& dialog.isShowing();
+					return SignInTitles.signIn().equals(dialog.getTitle()) && dialog.isShowing();
 				}
 			}).withTimeout(15, TimeUnit.SECONDS).using(robot);
 		}

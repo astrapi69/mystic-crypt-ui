@@ -28,7 +28,6 @@ import java.awt.event.ActionEvent;
 import java.io.File;
 
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.model.BaseModel;
@@ -37,6 +36,7 @@ import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.lock.WorkspaceLockDecision;
+import io.github.astrapi69.mystic.crypt.panel.signin.DatabaseFileChoice;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.NewMasterPwFileDialog;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
@@ -95,10 +95,7 @@ public class NewApplicationFileAction extends AbstractAction
 		}
 		JFileChooser fileChooser = TextAsWritten.inTheNamesOf(
 			new JFileChooser(mysticCryptApplicationFrame.getConfigurationDirectory()));
-		fileChooser.setDialogTitle("Specify the database file to save");
-		FileNameExtensionFilter fileNameExtensionFilter = new FileNameExtensionFilter(
-			"Mystic crypt files (*.mcrdb)", "mcrdb");
-		fileChooser.setFileFilter(fileNameExtensionFilter);
+		DatabaseFileChoice.ofANewDatabase(fileChooser);
 
 		final int returnVal = fileChooser.showSaveDialog(mysticCryptApplicationFrame);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
@@ -120,7 +117,7 @@ public class NewApplicationFileAction extends AbstractAction
 				.selectedApplicationFilePath(selectedApplicationFilePath).minPasswordLength(6)
 				.withKeyFile(false).withMasterPw(false).showMasterPw(false).build());
 			NewMasterPwFileDialog dialog = new NewMasterPwFileDialog(mysticCryptApplicationFrame,
-				"Create your master key", true, model)
+				NewMasterPwFileDialog.dialogTitle(), true, model)
 			{
 				@Override
 				protected void onOk(ActionEvent actionEvent)
