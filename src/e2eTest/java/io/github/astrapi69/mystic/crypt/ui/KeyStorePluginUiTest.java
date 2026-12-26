@@ -102,7 +102,17 @@ class KeyStorePluginUiTest extends AbstractUiTest
 		assertEquals(2, rowCount(frame),
 			"the imported certificate must show up as a second entry: " + result(frame));
 
+		// deleting a mistyped alias deletes nothing and says so
+		GuiActionRunner.execute(() -> frame.textBox("txtAlias").target().setText("trusty"));
+		robot.waitForIdle();
+		GuiActionRunner.execute(() -> frame.button("btnDelete").target().doClick());
+		robot.waitForIdle();
+		assertEquals("not deleted: 'trusty' does not exist in e2e.p12", result(frame));
+		assertEquals(2, rowCount(frame), "both entries must still be there");
+
 		// and delete the imported one again
+		GuiActionRunner.execute(() -> frame.textBox("txtAlias").target().setText("trusted"));
+		robot.waitForIdle();
 		GuiActionRunner.execute(() -> frame.button("btnDelete").target().doClick());
 		robot.waitForIdle();
 		assertEquals(1, rowCount(frame), "deleting must remove the alias: " + result(frame));
