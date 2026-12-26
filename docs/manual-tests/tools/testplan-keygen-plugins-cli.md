@@ -133,7 +133,10 @@ The canonical inventory is the `plugins:` target in the Makefile.
 ## TS-0016 The command line
 
 - [ ] TC-0160 `--cli` answers with the library's root command help, no stack trace. -
-      automated by `MysticCryptUiCliTest`
+      automated by
+      `CommandLineStandardErrorTest#withoutACommand_theCommandLineAnswersWithTheHelpOfTheRootCommand`
+      (`--cli` with nothing after it, in a JVM of its own, without plugins and with the shipped
+      ones: the help the `help` command prints, exit code 0, nothing on standard error)
 - [ ] TC-0161 One hash and one checksum command against a real file; verify the checksum
       against `sha256sum`. - automated by
       `CommandLineHashAndChecksumTest#theChecksumOfAFile_isTheOneTheCoreutilsProgramComputes`
