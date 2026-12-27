@@ -154,14 +154,14 @@ public class OpenPrivateKeyAction extends OpenFileAction
 		pf.setFocusable(true);
 		pf.setRequestFocusEnabled(true);
 		JPanel panel = new JPanel(new MigLayout(""));
-		panel.add(new JLabel("Password:"));
+		panel.add(new JLabel(Messages.getString("private.key.open.password.label", "Password:")));
 		panel.add(pf, "growy");
 
 		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION);
 
 		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane, "Enter Password");
+			optionPane, Messages.getString("private.key.open.password.title", "Enter Password"));
 		dialog.addWindowFocusListener(new RequestFocusListener(pf));
 		dialog.pack();
 		ScreenPlacement.centerOnScreenOf(dialog, MysticCryptApplicationFrame.getInstance());
@@ -179,8 +179,9 @@ public class OpenPrivateKeyAction extends OpenFileAction
 		{
 			instance.switchToDesktopPane();
 		}
-		final JInternalFrame internalFrame = JComponentFactory.newInternalFrame("Private key view",
-			true, true, true, true);
+		final JInternalFrame internalFrame = JComponentFactory.newInternalFrame(
+			Messages.getString("private.key.view.title", "Private key view"), true, true, true,
+			true);
 		JInternalFrameExtensions.addInternalFrameToMainFrame(
 			PrivateKeyPanel.of(key, privateKeyText), internalFrame, instance);
 	}

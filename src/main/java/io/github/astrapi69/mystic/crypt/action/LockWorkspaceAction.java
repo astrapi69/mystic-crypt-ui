@@ -147,7 +147,10 @@ public class LockWorkspaceAction extends AbstractAction
 	}
 
 	/** The title of the unlock prompt, also used to find it again when it has to be dismissed */
-	private static final String UNLOCK_PROMPT_TITLE = "Unlock workspace";
+	private static String unlockPromptTitle()
+	{
+		return Messages.getString("unlock.prompt.title", "Unlock workspace");
+	}
 
 	private void promptForUnlock(MysticCryptApplicationFrame frame)
 	{
@@ -158,7 +161,7 @@ public class LockWorkspaceAction extends AbstractAction
 		}
 		UnlockFields fields = unlockFields(frame, credentials);
 		int option = OwnedDialogs.selectedOption(frame, fields.panel(), JOptionPane.PLAIN_MESSAGE,
-			JOptionPane.OK_CANCEL_OPTION, UNLOCK_PROMPT_TITLE,
+			JOptionPane.OK_CANCEL_OPTION, unlockPromptTitle(),
 			fields.password() != null ? fields.password() : fields.keyFile());
 		if (option != JOptionPane.OK_OPTION)
 		{
@@ -478,7 +481,7 @@ public class LockWorkspaceAction extends AbstractAction
 		for (java.awt.Window window : java.awt.Window.getWindows())
 		{
 			if (window instanceof java.awt.Dialog dialog && dialog.isShowing()
-				&& UNLOCK_PROMPT_TITLE.equals(dialog.getTitle()))
+				&& unlockPromptTitle().equals(dialog.getTitle()))
 			{
 				dialog.setVisible(false);
 				dialog.dispose();
