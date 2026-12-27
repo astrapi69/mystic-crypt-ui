@@ -60,12 +60,14 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem keyExchange = new JMenuItem("Key Exchange");
+		String keyExchangeText = KemDemoMessages.getString("kemdemo.menu.key.exchange",
+			"Key Exchange");
+		JMenuItem keyExchange = new JMenuItem(keyExchangeText);
 		keyExchange
-			.addActionListener(event -> openInternalFrame("Key Exchange", new KeyExchangePanel()));
-		JMenuItem kemDemo = new JMenuItem("Key Encapsulation Demo");
-		kemDemo.addActionListener(
-			event -> openInternalFrame("Key Encapsulation Demo", new KemDemoPanel()));
+			.addActionListener(event -> openInternalFrame(keyExchangeText, new KeyExchangePanel()));
+		String demoText = KemDemoMessages.getString("kemdemo.menu.demo", "Key Encapsulation Demo");
+		JMenuItem kemDemo = new JMenuItem(demoText);
+		kemDemo.addActionListener(event -> openInternalFrame(demoText, new KemDemoPanel()));
 		return List.of(keyExchange, kemDemo);
 	}
 
@@ -78,7 +80,7 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Key Encapsulation";
+		return KemDemoMessages.getString("kemdemo.menu.name", "Key Encapsulation");
 	}
 
 	private void openInternalFrame(String title, Component panel)

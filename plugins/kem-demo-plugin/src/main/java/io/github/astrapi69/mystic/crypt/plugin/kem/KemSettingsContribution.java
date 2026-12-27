@@ -59,7 +59,7 @@ public class KemSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Key Encapsulation";
+		return KemDemoMessages.getString("kemdemo.settings.name", "Key Encapsulation");
 	}
 
 	@Override
@@ -76,10 +76,11 @@ public class KemSettingsContribution implements PluginSettingsContribution
 	{
 		return switch (key)
 		{
-			case KEY_ALGORITHM -> "what the demo starts with: "
-				+ String.join(", ", KemDemoPanel.ALGORITHMS);
-			case KEY_EXCHANGE_ALGORITHM -> "what the exchange starts with: "
-				+ String.join(", ", KeyExchangeSupport.algorithms());
+			case KEY_ALGORITHM -> KemDemoMessages.format("kemdemo.settings.demo.algorithm",
+				"what the demo starts with: {0}", String.join(", ", KemDemoPanel.ALGORITHMS));
+			case KEY_EXCHANGE_ALGORITHM -> KemDemoMessages.format(
+				"kemdemo.settings.exchange.algorithm", "what the exchange starts with: {0}",
+				String.join(", ", KeyExchangeSupport.algorithms()));
 			default -> null;
 		};
 	}
