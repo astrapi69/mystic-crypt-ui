@@ -8,19 +8,21 @@ files under `gradle/`, `src/main/izpack/install.xml` and `.claude/rules/release-
 
 - **JDK 25.** `build.gradle` sets both `sourceCompatibility` and the Java toolchain from
   the `projectSourceCompatibility` property in `gradle.properties`, which is `25`.
-- **A pinned `JAVA_HOME`.** The `Makefile` pins it with `:=`, not `?=`:
+- **A pinned `JAVA_HOME`.** The `Makefile` takes the JDK that `.sdkmanrc` names, from the
+  user's SDKMAN! directory:
 
   ```makefile
-  JAVA_HOME := /home/astrapi69/.sdkman/candidates/java/25-tem
+  PINNED_JAVA_HOME := $(HOME)/.sdkman/candidates/java/$(shell sed -n 's/^java=//p' .sdkmanrc)
+  JAVA_HOME := $(if $(wildcard $(PINNED_JAVA_HOME)),$(PINNED_JAVA_HOME),$(JAVA_HOME))
   ```
 
   The comment above it states the reason: the shell's `JAVA_HOME` (for example sdkman's
   "current") may point at an older JDK, and running the JDK-25-built jar on it fails with
   `UnsupportedClassVersionError`. Every Make target prefixes its Gradle call with this
-  value. On a machine where the JDK lives elsewhere, that line is the single place to
-  change.
-- **The Gradle wrapper.** `gradle/wrapper/gradle-wrapper.properties` pins
-  `gradle-9.7.0-bin.zip`. Always call `./gradlew`, never a system Gradle.
+  value. Where that JDK is not installed, the shell's `JAVA_HOME` is taken; packaging takes no
+  such fallback and stops.
+- **The Gradle wrapper.** `gradle/wrapper/gradle-wrapper.properties` pins the version and its
+  checksum. Always call `./gradlew`, never a system Gradle.
 - **Python 3.9 or newer** for `scripts/merge_pr.py` and its test suite
   `scripts/merge_pr_test.py` (standard library only, no packages). `make merge-pr` runs the
   script, `make plugins` runs the suite, so the CI build job needs it too (the GitHub runner
