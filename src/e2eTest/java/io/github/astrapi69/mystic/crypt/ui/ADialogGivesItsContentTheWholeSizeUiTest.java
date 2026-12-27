@@ -32,6 +32,8 @@ import java.io.File;
 import java.util.concurrent.TimeUnit;
 
 import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
 
@@ -42,8 +44,11 @@ import org.assertj.swing.fixture.DialogFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.model.BaseModel;
+import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordDialog;
+import io.github.astrapi69.mystic.crypt.ui.screen.CentredPanelDialog;
 
 /**
  * The size a dialog is given is the size of its content. How wide the frame around it is, the
@@ -71,6 +76,31 @@ class ADialogGivesItsContentTheWholeSizeUiTest extends AbstractUiTest
 
 		DialogFixture newKey = newDatabase.checkKeyFile().generateAKeyNamed("whole-size.pem");
 		assertContentHas(950, 560, newKey.target());
+	}
+
+	@Test
+	@DisplayName("content that needs more than the size it is given gets what it needs")
+	void contentThatNeedsMore_getsIt()
+	{
+		JPanel wide = new JPanel();
+		wide.setMinimumSize(new Dimension(1000, 100));
+		JFrame owner = GuiActionRunner.execute(() -> new JFrame("owner"));
+		CentredPanelDialog<String> dialog = GuiActionRunner
+			.execute(() -> new CentredPanelDialog<>(owner, "wide", false, BaseModel.of(""))
+			{
+				@Override
+				protected JPanel newContent(final IModel<String> model)
+				{
+					return wide;
+				}
+			});
+		GuiActionRunner.execute(() -> {
+			dialog.sizeToContent(300, 200);
+			dialog.setVisible(true);
+		});
+
+		assertContentHas(1000, 200, dialog);
+		GuiActionRunner.execute(owner::dispose);
 	}
 
 	private DialogFixture findDialog(final String title)
