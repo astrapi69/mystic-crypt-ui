@@ -50,6 +50,8 @@ import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.editor.DeleteRowButtonEditor;
@@ -120,7 +122,9 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		}
 		fileChooser.setFileFilter(fileNameExtensionFilter);
 		final int returnVal = fileChooser.showSaveDialog(ObfuscationOperationRuleTablePanel.this);
-		if (returnVal == JFileChooser.APPROVE_OPTION)
+		// a file that is there is not replaced without asking (#300)
+		if (returnVal == JFileChooser.APPROVE_OPTION && OverwriteConfirmation.allowsWriting(this,
+			fileChooser.getSelectedFile(), DataClass.DERIVED))
 		{
 			List<RuleTableRow<Character, ObfuscationOperationRule<Character, Character>>> rows = getModelObject()
 				.getTableModel().getData();

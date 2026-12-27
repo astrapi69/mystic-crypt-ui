@@ -385,7 +385,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 				super.onSave();
 			}
 		};
-		dialog.setSize(950, 560);
+		dialog.sizeToContent(950, 560);
 		dialog.setVisible(true);
 	}
 
@@ -413,7 +413,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 				super.onOk();
 			}
 		};
-		dialog.setSize(600, 420);
+		dialog.sizeToContent(600, 420);
 		dialog.setVisible(true);
 	}
 

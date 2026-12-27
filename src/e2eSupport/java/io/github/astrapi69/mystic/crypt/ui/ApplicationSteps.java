@@ -230,6 +230,13 @@ final class ApplicationSteps
 		return message;
 	}
 
+	/** Opens the KeePass import dialog via the File menu and leaves it open */
+	DialogFixture openTheKeePassImport()
+	{
+		clickMenuItem(MenuId.IMPORT_KEEPASS.propertiesKey());
+		return findDialogWithTitle(KeePassDialogTexts.importTitle());
+	}
+
 	/** Opens the KeePass import dialog via the File menu and cancels it - nothing is imported */
 	ApplicationSteps importKeePassCancel()
 	{
@@ -291,15 +298,7 @@ final class ApplicationSteps
 	 */
 	ApplicationSteps exportKeePassDatabase(File destinationFile, String password)
 	{
-		clickMenuItem(MenuId.EXPORT_KEEPASS.propertiesKey());
-
-		DialogFixture exportDialog = findDialogWithTitle(KeePassDialogTexts.exportTitle());
-		browseAndPickFile(exportDialog, "btnFile", destinationFile);
-		GuiActionRunner
-			.execute(() -> exportDialog.textBox("txtPassword").target().setText(password));
-		robot.waitForIdle();
-		UiTestSpeed.step();
-		clickDialogButton(exportDialog, "OK");
+		confirmTheKeePassExport(destinationFile, password);
 
 		dismissMessageDialog(KeePassDialogTexts.exportDoneTitle(), KEY_DERIVATION_TIMEOUT_SECONDS);
 		return this;
@@ -347,15 +346,7 @@ final class ApplicationSteps
 	String exportKeePassDatabaseReadingTheRefusal(File destinationFile, String password,
 		String refusalTitle)
 	{
-		clickMenuItem(MenuId.EXPORT_KEEPASS.propertiesKey());
-
-		DialogFixture exportDialog = findDialogWithTitle(KeePassDialogTexts.exportTitle());
-		browseAndPickFile(exportDialog, "btnFile", destinationFile);
-		GuiActionRunner
-			.execute(() -> exportDialog.textBox("txtPassword").target().setText(password));
-		robot.waitForIdle();
-		UiTestSpeed.step();
-		clickDialogButton(exportDialog, "OK");
+		confirmTheKeePassExport(destinationFile, password);
 
 		return readAndDismissMessageDialog(refusalTitle);
 	}
@@ -396,6 +387,54 @@ final class ApplicationSteps
 		}, 10000);
 
 		return readAndDismissMessageDialog(refusalTitle);
+	}
+
+	/**
+	 * Fills in the KeePass export of the File menu and presses OK
+	 *
+	 * @param destinationFile
+	 *            the KeePass file to write
+	 * @param password
+	 *            the password of the file
+	 */
+	void confirmTheKeePassExport(File destinationFile, String password)
+	{
+		clickMenuItem(MenuId.EXPORT_KEEPASS.propertiesKey());
+
+		DialogFixture exportDialog = findDialogWithTitle(KeePassDialogTexts.exportTitle());
+		browseAndPickFile(exportDialog, "btnFile", destinationFile);
+		GuiActionRunner
+			.execute(() -> exportDialog.textBox("txtPassword").target().setText(password));
+		robot.waitForIdle();
+		UiTestSpeed.step();
+		clickDialogButton(exportDialog, "OK");
+	}
+
+	/**
+	 * Waits for the question with the given title, answers it and waits until it is gone
+	 *
+	 * @param title
+	 *            the title of the question
+	 * @param button
+	 *            the button to press
+	 * @return the question, as the user reads it
+	 */
+	String answerTheQuestion(String title, String button)
+	{
+		DialogFixture question = findDialogWithTitle(title);
+		javax.swing.JOptionPane optionPane = robot.finder().findByType(question.target(),
+			javax.swing.JOptionPane.class);
+		String message = GuiActionRunner.execute(() -> String.valueOf(optionPane.getMessage()));
+		clickDialogButton(question, button);
+		Pause.pause(new Condition("the question '" + title + "' is answered")
+		{
+			@Override
+			public boolean test()
+			{
+				return !question.target().isShowing();
+			}
+		}, 10000);
+		return message;
 	}
 
 	/** Opens the KeePass export dialog via the File menu and leaves it open */

@@ -216,7 +216,8 @@ buttons:
 - `Add File` opens a file chooser and takes the chosen file into the entry.
 - `Remove` drops the selected row.
 - `Save to` writes the selected attachment's content back out to a file you choose. The save dialog
-  ("Specify a file to save") opens with the attachment's own name. When the entry belongs to a
+  ("Specify a file to save") opens with the attachment's own name, and a file that is there is
+  replaced only after the question **Replace the existing file?**. When the entry belongs to a
   plugin - a Lethenon wallet, for example - the plugin first says in one line what the file is,
   and you confirm **Save outside the vault?**; after writing, **Attachment saved** shows where the
   file went and its SHA-256, to compare a copy with.

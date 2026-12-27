@@ -72,7 +72,8 @@ reports what the last button did.
 8. **Export a certificate**: select its row in the table (or type its name into **Alias:**) and
    press **Export certificate as PEM**. Result: `exported 'server' to server.pem`. When
    **Certificate file:** is empty, the file is written next to the key store as
-   `<alias>.pem`, and the field is filled in with the path that was used.
+   `<alias>.pem`, and the field is filled in with the path that was used. A file that is there is
+   replaced only after the question **Replace the existing file?**.
 9. **Look at a certificate in full**: select the row and press **Details...**. A dialog
    "Certificate of 'server'" shows *Issued to*, *Issued by*, *Valid from*, *Valid until* (with
    `(expired)` appended when that date has passed), *Key*, *Signed with*, *Serial number*,

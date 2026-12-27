@@ -41,6 +41,8 @@ import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -474,6 +476,10 @@ public class KeyStorePanel extends JPanel
 			File target = modelObject.getCertificateFilePath().isBlank()
 				? new File(file().getParentFile(), alias + ".pem")
 				: new File(modelObject.getCertificateFilePath());
+			if (!mayReplace(target, DataClass.DERIVED))
+			{
+				return modelObject.getResultMessage();
+			}
 			KeyStoreSupport.exportCertificate(modelObject.getKeyStore(), alias, target);
 			// where the certificate went is part of what this panel holds, so it goes into the
 			// model and the field shows what the model says
@@ -481,6 +487,20 @@ public class KeyStorePanel extends JPanel
 			txtCertificateFile.setText(modelObject.getCertificateFilePath());
 			return "exported '" + alias + "' to " + target.getName();
 		});
+	}
+
+	/**
+	 * Whether the file may be written, asking first when one is there already (#300)
+	 *
+	 * @param target
+	 *            the file about to be written
+	 * @param dataClass
+	 *            what the file holds, which decides how the question is put
+	 * @return true when nothing is there, or when the user says it may go
+	 */
+	boolean mayReplace(final File target, final DataClass dataClass)
+	{
+		return OverwriteConfirmation.allowsWriting(this, target, dataClass);
 	}
 
 	/**
