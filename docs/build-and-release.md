@@ -362,7 +362,7 @@ directory**, not to the source tree. That is why the installer definition refers
 `app.url` and `app.subpath`, all derived from `gradle.properties`.
 
 IzPack records for every packed file where it came from, by its absolute path, and the installer lays
-those records down on the user's machine too, in `.installationinformation`. So `izPackCreateInstaller`
+the build directory down on the user's machine too, in `.installationinformation`. So `izPackCreateInstaller`
 ends with `scripts/installer-build-path.py remove`, which makes these paths relative to the project
 (#920): `/<somewhere>/build/../README.md` becomes `build/../README.md`. The build
 fails when it finds none or when one is left. `make verify-installer` checks the finished file again

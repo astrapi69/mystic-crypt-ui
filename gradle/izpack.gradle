@@ -23,10 +23,10 @@ interface InstallerExecOperations {
     ExecOperations getExecOperations()
 }
 
-// IzPack records where every packed file came from, by its absolute path, and the installer lays those records down on
-// the user's machine as well. As soon as it has written the installer, the paths become relative to the project (#920);
-// verify-installer checks that none is left. It is part of the task that writes the installer, so a build that does not
-// get through it fails, and the checksums are taken afterwards.
+// IzPack records where every packed file came from, by its absolute path, and the installer lays the build directory
+// down on the user's machine as well. As soon as it has written the installer, the paths become relative to the
+// project (#920); verify-installer checks that none is left. It is part of the task that writes the installer, so a
+// build that does not get through it fails, and the checksums are taken afterwards.
 izPackCreateInstaller {
     File installer = file("${layout.buildDirectory.get()}/distributions/$rootProject.name-${projectVersion}-installer.jar")
     File script = file("scripts/installer-build-path.py")
