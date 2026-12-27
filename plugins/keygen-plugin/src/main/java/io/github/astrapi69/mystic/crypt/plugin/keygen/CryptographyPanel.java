@@ -275,11 +275,11 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 		applyMinimumKeyAreaSize(scpPrivateKey);
 		txtPrivateKey.getAccessibleContext().setAccessibleDescription("");
 
-		btnGenerate.setText("Generate keys");
+		btnGenerate.setText(KeygenMessages.getString("keygen.button.generate", "Generate keys"));
 
-		lblPrivateKey.setText("Private key");
+		lblPrivateKey.setText(KeygenMessages.getString("keygen.label.private.key", "Private key"));
 
-		lblKeySize.setText("Keysize");
+		lblKeySize.setText(KeygenMessages.getString("keygen.label.key.size", "Keysize"));
 
 		cmbKeySize.setToolTipText(KeygenMessages.getString("keygen.tooltip.key.size",
 			"the RSA key size - disabled for every other algorithm, which already has a fixed size"));
@@ -306,15 +306,19 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 		scpPublicKey.setViewportView(txtPublicKey);
 		applyMinimumKeyAreaSize(scpPublicKey);
 
-		lblPublicKey.setText("Public key");
+		lblPublicKey.setText(KeygenMessages.getString("keygen.label.public.key", "Public key"));
 
-		btnClear.setText("Clear keys");
+		btnClear.setText(KeygenMessages.getString("keygen.button.clear", "Clear keys"));
 
-		btnSavePrivateKey.setText("Save private key");
-		btnSavePrivKeyWithPw.setText("Save private key with password");
+		btnSavePrivateKey.setText(
+			KeygenMessages.getString("keygen.button.save.private.key", "Save private key"));
+		btnSavePrivKeyWithPw.setText(KeygenMessages.getString(
+			"keygen.button.save.private.key.with.password", "Save private key with password"));
 
-		btnSavePublicKey.setText("Save public key");
-		btnSaveCertificate.setText("Save certificate...");
+		btnSavePublicKey
+			.setText(KeygenMessages.getString("keygen.button.save.public.key", "Save public key"));
+		btnSaveCertificate.setText(
+			KeygenMessages.getString("keygen.button.save.certificate", "Save certificate..."));
 		setCertificateAvailable(false, KeygenMessages.getString(
 			"keygen.certificate.unavailable.reason",
 			"Only RSA and EC keys can be used for a self-signed certificate. Choose one of them and press Generate."));
@@ -408,7 +412,8 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION);
 		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane, "Create certificate");
+			optionPane,
+			KeygenMessages.getString("keygen.certificate.dialog.title", "Create certificate"));
 		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtIssuer()));
 		dialog.pack();
 		ScreenPlacement.centerOnScreenOf(dialog, this);
@@ -458,8 +463,12 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 			log.log(Level.SEVERE, couldNotWriteTheCertificate.getLocalizedMessage(),
 				couldNotWriteTheCertificate);
 			OwnedDialogs.tell(this,
-				"The certificate was not written: " + couldNotWriteTheCertificate.getMessage(),
-				"Creation of certificate failed", JOptionPane.ERROR_MESSAGE);
+				KeygenMessages.format("keygen.certificate.not.written.message",
+					"The certificate was not written: {0}",
+					String.valueOf(couldNotWriteTheCertificate.getMessage())),
+				KeygenMessages.getString("keygen.certificate.not.written.title",
+					"Creation of certificate failed"),
+				JOptionPane.ERROR_MESSAGE);
 		}
 	}
 

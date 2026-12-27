@@ -33,6 +33,7 @@ import javax.swing.event.DocumentListener;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import lombok.Getter;
@@ -115,7 +116,7 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		lblEncrypted = new JLabel();
 		lblReason = new JLabel(" ");
 
-		lblToEncrypt.setText("Text to encrypt");
+		lblToEncrypt.setText(Messages.getString("endecrypt.label.to.encrypt", "Text to encrypt"));
 
 		// stable component names for UI tests (AssertJ-Swing lookups by name); this panel is
 		// shared by the obfuscation and keygen plugins, which drive it through these names
@@ -131,10 +132,10 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		txtToEncrypt.setRows(5);
 		scpToEncrypt.setViewportView(txtToEncrypt);
 
-		btnEncrypt.setText("Encrypt >");
+		btnEncrypt.setText(Messages.getString("endecrypt.button.encrypt", "Encrypt >"));
 		btnEncrypt.addActionListener(actionEvent -> onEncrypt(actionEvent));
 
-		btnDecrypt.setText("< Decrypt");
+		btnDecrypt.setText(Messages.getString("endecrypt.button.decrypt", "< Decrypt"));
 		btnDecrypt.addActionListener(actionEvent -> onDecrypt(actionEvent));
 
 		followTheContentOf(txtToEncrypt);
@@ -145,7 +146,7 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		txtEncrypted.setRows(5);
 		scpEncrypted.setViewportView(txtEncrypted);
 
-		lblEncrypted.setText("Encrypted text");
+		lblEncrypted.setText(Messages.getString("endecrypt.label.encrypted", "Encrypted text"));
 
 	}
 

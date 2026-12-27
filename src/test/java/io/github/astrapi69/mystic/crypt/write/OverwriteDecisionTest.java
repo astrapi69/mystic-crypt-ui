@@ -30,10 +30,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The display-free half of the overwrite question (#300): whether one has to be asked at all, and
@@ -108,5 +114,41 @@ class OverwriteDecisionTest
 		assertTrue(DataClass.PRIVATE_KEY.isIrreplaceable());
 		assertTrue(DataClass.IRREPLACEABLE.isIrreplaceable());
 		assertFalse(DataClass.DERIVED.isIrreplaceable());
+	}
+
+	/**
+	 * The key of each text of the question and of the placeholder in a failed save, with what it
+	 * says in English and in German
+	 */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+		overwrite.title.database           | Replace this database?     | Diese Datenbank ersetzen?
+		overwrite.title.key.file           | Replace this key file?     | Diese Schlüsseldatei ersetzen?
+		overwrite.title.file               | Replace the existing file? | Die vorhandene Datei ersetzen?
+		dialog.save.failed.no.file         | no file is set for this database | für diese Datenbank ist keine Datei festgelegt
+		""")
+	@DisplayName("every text of the question is in the English and in the German file (#150)")
+	void everyText_isInBothBundles(final String key, final String english, final String german)
+	{
+		assertEquals(english, bundle(Locale.ROOT).getString(key));
+		assertEquals(german, bundle(Locale.GERMAN).getString(key));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "overwrite.message", "overwrite.message.irreplaceable" })
+	@DisplayName("the question names the file in both languages (#150)")
+	void theQuestion_namesTheFileInBothLanguages(final String key)
+	{
+		for (Locale language : List.of(Locale.ROOT, Locale.GERMAN))
+		{
+			String question = String.format(bundle(language).getString(key), "100% mine.pem");
+			assertTrue(question.contains("'100% mine.pem'"), question);
+		}
+	}
+
+	private static ResourceBundle bundle(final Locale language)
+	{
+		return ResourceBundle.getBundle("ui.messages", language,
+			ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_DEFAULT));
 	}
 }
