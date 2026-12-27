@@ -321,6 +321,7 @@ io.github.astrapi69.mystic.crypt.signing.HardenedSigning | limitFor | MathMutato
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | limitFor | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::limitFor
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | notSigned | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | notSigned | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::notSigned
+io.github.astrapi69.mystic.crypt.signing.HardenedSigning | send | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::send
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | send | MathMutator | Replaced integer addition with subtraction
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | send | MathMutator | Replaced integer multiplication with division
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | send | NegateConditionalsMutator | negated conditional
@@ -336,11 +337,11 @@ io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | Negate
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::signInAChild
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::signInAChild
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::signInAChild
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::signInAChild
-io.github.astrapi69.mystic.crypt.signing.HardenedSigning | signInAChild | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/signing/HardenedSigning::send
 # io.github.astrapi69.mystic.crypt.signing.SigningSession
 io.github.astrapi69.mystic.crypt.signing.SigningSession | close | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/signing/SigningSession::end
 io.github.astrapi69.mystic.crypt.signing.SigningSession | deleteTheWorkDirectory | VoidMethodCallMutator | removed call to java/nio/file/Files::delete
