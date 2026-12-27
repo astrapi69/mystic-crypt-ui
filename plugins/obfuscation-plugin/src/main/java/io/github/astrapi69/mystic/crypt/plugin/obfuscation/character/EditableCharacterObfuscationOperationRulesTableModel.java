@@ -34,6 +34,7 @@ import com.google.common.collect.HashBiMap;
 
 import io.github.astrapi69.crypt.api.obfuscation.rule.Operation;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.swing.table.model.GenericTableModel;
 import lombok.Builder;
@@ -52,22 +53,28 @@ public class EditableCharacterObfuscationOperationRulesTableModel
 {
 
 	/** The Constant DELETE. */
-	public static final String DELETE = "Delete";
+	public static final String DELETE = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.delete", "Delete");
 
 	/** The Constant EDIT. */
-	public static final String EDIT = "Edit";
+	public static final String EDIT = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.edit", "Edit");
 
 	/** The Constant INDEXES. */
-	public static final String INDEXES = "Indexes";
+	public static final String INDEXES = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.indexes", "Indexes");
 
 	/** The Constant REPLACE_WITH. */
-	public static final String OPERATION = "Operation";
+	public static final String OPERATION = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.operation", "Operation");
 
 	/** The Constant ORIGINAL_CHAR. */
-	public static final String ORIGINAL_CHAR = "Original character";
+	public static final String ORIGINAL_CHAR = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.original.char", "Original character");
 
 	/** The Constant REPLACE_WITH. */
-	public static final String REPLACE_WITH = "Replace with";
+	public static final String REPLACE_WITH = ObfuscationMessages
+		.getString("obfuscation.rule.table.column.replace.with", "Replace with");
 
 	/**
 	 * The constant serialVersionUID.

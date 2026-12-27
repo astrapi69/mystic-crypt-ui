@@ -103,14 +103,17 @@ public class ObfuscationRulePanel extends BasePanel<ObfuscationModelBean>
 		btnAdd = new javax.swing.JButton();
 		lblObfuscationOperationRule = new javax.swing.JLabel();
 
-		lblOriginalChar.setText("Original Character");
+		lblOriginalChar.setText(ObfuscationMessages
+			.getString("obfuscation.rule.label.original.char", "Original Character"));
 
-		lblReplaceWith.setText("Replace with");
+		lblReplaceWith.setText(
+			ObfuscationMessages.getString("obfuscation.rule.label.replace.with", "Replace with"));
 
-		btnAdd.setText("Add");
+		btnAdd.setText(ObfuscationMessages.getString("obfuscation.rule.button.add", "Add"));
 
 		lblObfuscationOperationRule.setFont(new java.awt.Font("Ubuntu", 1, 12)); // NOI18N
-		lblObfuscationOperationRule.setText("Obfuscation Rule");
+		lblObfuscationOperationRule.setText(
+			ObfuscationMessages.getString("obfuscation.rule.label.heading", "Obfuscation Rule"));
 
 		// stable component names for UI tests (AssertJ-Swing lookups by name)
 		txtOriginalChar.setName("txtOriginalChar");

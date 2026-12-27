@@ -131,18 +131,23 @@ public class ObfuscationOperationRulePanel extends BasePanel<ObfuscationOperatio
 		lblOperation = new javax.swing.JLabel();
 		cmbOperation = new JMComboBox<>(new EnumComboBoxModel<>(Operation.class));
 
-		lblOriginalChar.setText("Original Character");
+		lblOriginalChar.setText(ObfuscationMessages
+			.getString("obfuscation.rule.label.original.char", "Original Character"));
 
-		lblReplaceWith.setText("Replace with");
+		lblReplaceWith.setText(
+			ObfuscationMessages.getString("obfuscation.rule.label.replace.with", "Replace with"));
 
-		btnAdd.setText("Add");
+		btnAdd.setText(ObfuscationMessages.getString("obfuscation.rule.button.add", "Add"));
 
 		lblObfuscationOperationRule.setFont(new java.awt.Font("Ubuntu", 1, 12)); // NOI18N
-		lblObfuscationOperationRule.setText("Obfuscation Operation Rule");
+		lblObfuscationOperationRule.setText(ObfuscationMessages
+			.getString("obfuscation.operation.rule.label.heading", "Obfuscation Operation Rule"));
 
-		lblIndexes.setText("Indexes");
+		lblIndexes.setText(
+			ObfuscationMessages.getString("obfuscation.operation.rule.label.indexes", "Indexes"));
 
-		lblOperation.setText("Operation");
+		lblOperation.setText(ObfuscationMessages
+			.getString("obfuscation.operation.rule.label.operation", "Operation"));
 
 		// stable component names for UI tests (AssertJ-Swing lookups by name), those of the simple
 		// window's form where the two forms have the same component
