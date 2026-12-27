@@ -45,7 +45,7 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
 | checksum | checksums of files and text | `plugins/checksum-plugin` |
 | console | an output console | `plugins/console-plugin` |
 | conversion | convert keys and certificates between PEM, DER, PKCS#1 and PKCS#8 | `plugins/conversion-plugin` |
-| file-crypt | encrypt and decrypt files and text with a passphrase, in the `MCFILE1` format on the same envelope as the vault | `docs/vault-format.md:351-361` |
+| file-crypt | encrypt and decrypt files and text with a passphrase, in the `MCFILE` format on the same envelope as the vault | `docs/vault-format.md:351-361` |
 | kem-demo | ML-KEM-512/768/1024 and a hybrid X25519 + ML-KEM encapsulation between two parties | `NativeKemExchange`, `KemRoundTripTest` |
 | keygen | generate key pairs | `plugins/keygen-plugin`, `KeygenEveryAlgorithmUiTest` |
 | keystore | inspect and manage Java key stores | `plugins/keystore-plugin` |
