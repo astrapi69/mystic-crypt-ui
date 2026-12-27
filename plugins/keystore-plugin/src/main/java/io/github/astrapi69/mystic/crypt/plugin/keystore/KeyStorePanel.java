@@ -30,6 +30,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -61,8 +62,13 @@ public class KeyStorePanel extends JPanel
 
 	private static final long serialVersionUID = 1L;
 
-	private static final String[] COLUMNS = { "alias", "kind", "algorithm", "subject",
-			"valid until", "SHA-256 fingerprint" };
+	private static final String[] COLUMNS = {
+			KeyStoreMessages.getString("keystore.column.alias", "alias"),
+			KeyStoreMessages.getString("keystore.column.kind", "kind"),
+			KeyStoreMessages.getString("keystore.column.algorithm", "algorithm"),
+			KeyStoreMessages.getString("keystore.column.subject", "subject"),
+			KeyStoreMessages.getString("keystore.column.valid.until", "valid until"),
+			KeyStoreMessages.getString("keystore.column.fingerprint", "SHA-256 fingerprint") };
 
 	/** The height the certificate view keeps even in the minimum layout */
 	private static final int MINIMUM_CERTIFICATE_HEIGHT = 120;
@@ -156,38 +162,50 @@ public class KeyStorePanel extends JPanel
 		JButton btnBrowse = button("btnBrowse", "...",
 			event -> onBrowse(txtKeyStoreFile, keyStoreFilePathModel()),
 			KeyStoreMessages.getString("keystore.tooltip.browse", "choose the key store file"));
-		JButton btnOpen = button("btnOpen", "Open", event -> onOpen(),
+		JButton btnOpen = button("btnOpen",
+			KeyStoreMessages.getString("keystore.button.open", "Open"), event -> onOpen(),
 			KeyStoreMessages.getString("keystore.tooltip.open", "opens the key store file above"));
-		JButton btnCreate = button("btnCreate", "Create", event -> onCreate(),
+		JButton btnCreate = button("btnCreate",
+			KeyStoreMessages.getString("keystore.button.create", "Create"), event -> onCreate(),
 			KeyStoreMessages.getString("keystore.tooltip.create",
 				"creates a new, empty key store at the file above - refuses to overwrite an "
 					+ "existing one"));
-		JButton btnAddKeyPair = button("btnAddKeyPair", "Add key pair", event -> onAddKeyPair(),
+		JButton btnAddKeyPair = button("btnAddKeyPair",
+			KeyStoreMessages.getString("keystore.button.add.key.pair", "Add key pair"),
+			event -> onAddKeyPair(),
 			KeyStoreMessages.getString("keystore.tooltip.add.key.pair",
 				"generates a new key pair with a self-signed certificate and adds it under the "
 					+ "alias above"));
-		JButton btnDelete = button("btnDelete", "Delete alias", event -> onDelete(),
-			KeyStoreMessages.getString("keystore.tooltip.delete",
+		JButton btnDelete = button("btnDelete",
+			KeyStoreMessages.getString("keystore.button.delete", "Delete alias"),
+			event -> onDelete(), KeyStoreMessages.getString("keystore.tooltip.delete",
 				"removes the selected alias from the key store"));
 		JButton btnBrowseCertificate = button("btnBrowseCertificate", "...",
 			event -> onBrowse(txtCertificateFile, certificateFilePathModel()), KeyStoreMessages
 				.getString("keystore.tooltip.browse.certificate", "choose the certificate file"));
-		JButton btnImport = button("btnImport", "Import certificate", event -> onImport(),
-			KeyStoreMessages.getString("keystore.tooltip.import",
+		JButton btnImport = button("btnImport",
+			KeyStoreMessages.getString("keystore.button.import", "Import certificate"),
+			event -> onImport(), KeyStoreMessages.getString("keystore.tooltip.import",
 				"imports the certificate file above under the alias"));
-		JButton btnExport = button("btnExport", "Export certificate as PEM", event -> onExport(),
+		JButton btnExport = button("btnExport",
+			KeyStoreMessages.getString("keystore.button.export", "Export certificate as PEM"),
+			event -> onExport(),
 			KeyStoreMessages.getString("keystore.tooltip.export",
 				"exports the selected alias's certificate as PEM to the certificate file above, "
 					+ "or next to the key store file if left blank"));
-		JButton btnImportKeyPair = button("btnImportKeyPair", "Import key + certificate",
+		JButton btnImportKeyPair = button("btnImportKeyPair",
+			KeyStoreMessages.getString("keystore.button.import.key.pair",
+				"Import key + certificate"),
 			event -> onImportKeyPair(),
 			KeyStoreMessages.getString("keystore.tooltip.import.key.pair",
 				"imports the private key and certificate files above together, under the alias"));
-		JButton btnAddSecretKey = button("btnAddSecretKey", "Add secret key",
+		JButton btnAddSecretKey = button("btnAddSecretKey",
+			KeyStoreMessages.getString("keystore.button.add.secret.key", "Add secret key"),
 			event -> onAddSecretKey(), KeyStoreMessages.getString("keystore.tooltip.add.secret.key",
 				"adds a new AES secret key under the alias above"));
-		JButton btnDetails = button("btnDetails", "Details...", event -> onShowDetails(),
-			KeyStoreMessages.getString("keystore.tooltip.details",
+		JButton btnDetails = button("btnDetails",
+			KeyStoreMessages.getString("keystore.button.details", "Details..."),
+			event -> onShowDetails(), KeyStoreMessages.getString("keystore.tooltip.details",
 				"shows the full details of the selected alias's certificate"));
 
 		ToolForm.sized(txtKeyStoreFile);
@@ -197,12 +215,12 @@ public class KeyStorePanel extends JPanel
 		ToolForm.sized(txtCertificateFile);
 		ToolForm.sized(txtPrivateKeyFile);
 
-		add(new JLabel("Key store file:"));
+		add(new JLabel(KeyStoreMessages.getString("keystore.label.file", "Key store file:")));
 		add(txtKeyStoreFile, ToolForm.FIELD + ", split 2");
 		add(btnBrowse);
-		add(new JLabel("Type:"));
+		add(new JLabel(KeyStoreMessages.getString("keystore.label.type", "Type:")));
 		add(cmbType, ToolForm.FIELD);
-		add(new JLabel("Store password:"));
+		add(new JLabel(KeyStoreMessages.getString("keystore.label.password", "Store password:")));
 		add(pwdStore, ToolForm.FIELD);
 		add(ToolForm.buttons(btnOpen, btnCreate), ToolForm.BUTTON_ROW);
 
@@ -215,18 +233,22 @@ public class KeyStorePanel extends JPanel
 			new Dimension(ToolForm.MINIMUM_FIELD_WIDTH, MINIMUM_ENTRY_TABLE_HEIGHT));
 		add(entryScrollPane, ToolForm.GROWING);
 
-		add(new JLabel("Alias:"));
+		add(new JLabel(KeyStoreMessages.getString("keystore.label.alias", "Alias:")));
 		add(txtAlias, ToolForm.FIELD);
-		add(new JLabel("Distinguished name:"));
+		add(new JLabel(KeyStoreMessages.getString("keystore.label.distinguished.name",
+			"Distinguished name:")));
 		add(txtDistinguishedName, ToolForm.FIELD);
-		add(new JLabel("Key algorithm:"));
+		add(new JLabel(
+			KeyStoreMessages.getString("keystore.label.key.algorithm", "Key algorithm:")));
 		add(cmbKeyAlgorithm, ToolForm.FIELD);
 		add(ToolForm.buttons(btnAddKeyPair, btnDelete), ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Certificate file:"));
+		add(new JLabel(
+			KeyStoreMessages.getString("keystore.label.certificate.file", "Certificate file:")));
 		add(txtCertificateFile, ToolForm.FIELD + ", split 2");
 		add(btnBrowseCertificate);
-		add(new JLabel("Private key file:"));
+		add(new JLabel(
+			KeyStoreMessages.getString("keystore.label.private.key.file", "Private key file:")));
 		add(txtPrivateKeyFile, ToolForm.FIELD + ", split 2");
 		add(button("btnBrowsePrivateKey", "...",
 			event -> onBrowse(txtPrivateKeyFile, privateKeyFilePathModel()), KeyStoreMessages
@@ -304,7 +326,8 @@ public class KeyStorePanel extends JPanel
 		{
 			fileChooser.setSelectedFile(new File(chosenFile.getObject()));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, KeyStoreMessages.getString("keystore.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			chosenFile.setObject(fileChooser.getSelectedFile().getAbsolutePath());
 			field.setText(chosenFile.getObject());
@@ -313,55 +336,65 @@ public class KeyStorePanel extends JPanel
 
 	private void onOpen()
 	{
-		run("opened", () -> {
-			// the file says what kind of store it is; the combo only decides when it does not
-			KeystoreType detected = KeyStoreSupport.detectType(file(), password());
-			KeystoreType type = detected != null ? detected : type();
-			modelObject.setKeyStore(KeyStoreSupport.open(file(), type, password()));
-			if (detected != null && detected != type())
-			{
-				cmbType.setSelectedItem(detected);
-				return "opened " + file().getName() + " - it is a " + detected + " store";
-			}
-			return "opened " + file().getName();
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.opened", "not opened: {0}", reason),
+			() -> {
+				// the file says what kind of store it is; the combo only decides when it does not
+				KeystoreType detected = KeyStoreSupport.detectType(file(), password());
+				KeystoreType type = detected != null ? detected : type();
+				modelObject.setKeyStore(KeyStoreSupport.open(file(), type, password()));
+				if (detected != null && detected != type())
+				{
+					cmbType.setSelectedItem(detected);
+					return KeyStoreMessages.format("keystore.opened.as",
+						"opened {0} - it is a {1} store", file().getName(), detected.toString());
+				}
+				return KeyStoreMessages.format("keystore.opened", "opened {0}", file().getName());
+			});
 	}
 
 	private void onImportKeyPair()
 	{
-		run("imported", () -> {
-			requireOpenKeyStore();
-			String alias = requireFreeAlias();
-			KeyStoreSupport.importKeyPair(modelObject.getKeyStore(), file(), password(), alias,
-				new File(modelObject.getPrivateKeyFilePath().trim()),
-				new File(modelObject.getCertificateFilePath().trim()));
-			return "imported the key and its certificate as '" + alias + "'";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.imported", "not imported: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = requireFreeAlias();
+				KeyStoreSupport.importKeyPair(modelObject.getKeyStore(), file(), password(), alias,
+					new File(modelObject.getPrivateKeyFilePath().trim()),
+					new File(modelObject.getCertificateFilePath().trim()));
+				return KeyStoreMessages.format("keystore.imported.key.pair",
+					"imported the key and its certificate as ''{0}''", alias);
+			});
 	}
 
 	private void onAddSecretKey()
 	{
-		run("added", () -> {
-			requireOpenKeyStore();
-			String alias = requireFreeAlias();
-			KeyStoreSupport.addSecretKey(modelObject.getKeyStore(), file(), password(), alias,
-				"AES", KeyStoreSettings.secretKeySize());
-			return "added the " + KeyStoreSettings.secretKeySize() + " bit AES key '" + alias + "'";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.added", "not added: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = requireFreeAlias();
+				KeyStoreSupport.addSecretKey(modelObject.getKeyStore(), file(), password(), alias,
+					"AES", KeyStoreSettings.secretKeySize());
+				return KeyStoreMessages.format("keystore.added.secret.key",
+					"added the {0} bit AES key ''{1}''",
+					String.valueOf(KeyStoreSettings.secretKeySize()), alias);
+			});
 	}
 
 	private void onShowDetails()
 	{
-		run("shown", () -> {
-			requireOpenKeyStore();
-			String alias = selectedAlias();
-			modelObject
-				.setCertificateDetails(KeyStoreSupport.details(modelObject.getKeyStore(), alias));
-			JComponent detailsPanel = newDetailsPanel(modelObject.getCertificateDetails());
-			JOptionPane.showMessageDialog(this, detailsPanel, "Certificate of '" + alias + "'",
-				JOptionPane.PLAIN_MESSAGE);
-			return "showed the details of '" + alias + "'";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.shown", "not shown: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = selectedAlias();
+				modelObject.setCertificateDetails(
+					KeyStoreSupport.details(modelObject.getKeyStore(), alias));
+				JComponent detailsPanel = newDetailsPanel(modelObject.getCertificateDetails());
+				JOptionPane.showMessageDialog(this, detailsPanel, KeyStoreMessages
+					.format("keystore.details.title", "Certificate of ''{0}''", alias),
+					JOptionPane.PLAIN_MESSAGE);
+				return KeyStoreMessages.format("keystore.shown.details",
+					"showed the details of ''{0}''", alias);
+			});
 	}
 
 	/**
@@ -371,16 +404,35 @@ public class KeyStorePanel extends JPanel
 	protected JComponent newDetailsPanel(KeyStoreSupport.CertificateDetails details)
 	{
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		addDetail(panel, "Issued to", details.subject());
-		addDetail(panel, "Issued by", details.issuer());
-		addDetail(panel, "Valid from", details.validFrom());
-		addDetail(panel, "Valid until",
-			details.validUntil() + (details.expired() ? "  (expired)" : ""));
-		addDetail(panel, "Key", details.keyAlgorithm());
-		addDetail(panel, "Signed with", details.signatureAlgorithm());
-		addDetail(panel, "Serial number", details.serialNumber());
-		addDetail(panel, "X.509 version", String.valueOf(details.version()));
-		addDetail(panel, "SHA-256", details.fingerprint());
+		addDetail(panel, "Issuedto",
+			KeyStoreMessages.getString("keystore.details.issued.to", "Issued to:"),
+			details.subject());
+		addDetail(panel, "Issuedby",
+			KeyStoreMessages.getString("keystore.details.issued.by", "Issued by:"),
+			details.issuer());
+		addDetail(panel, "Validfrom",
+			KeyStoreMessages.getString("keystore.details.valid.from", "Valid from:"),
+			details.validFrom());
+		addDetail(panel, "Validuntil",
+			KeyStoreMessages.getString("keystore.details.valid.until", "Valid until:"),
+			details.expired()
+				? KeyStoreMessages.format("keystore.details.expired", "{0}  (expired)",
+					details.validUntil())
+				: details.validUntil());
+		addDetail(panel, "Key", KeyStoreMessages.getString("keystore.details.key", "Key:"),
+			details.keyAlgorithm());
+		addDetail(panel, "Signedwith",
+			KeyStoreMessages.getString("keystore.details.signed.with", "Signed with:"),
+			details.signatureAlgorithm());
+		addDetail(panel, "Serialnumber",
+			KeyStoreMessages.getString("keystore.details.serial.number", "Serial number:"),
+			details.serialNumber());
+		addDetail(panel, "X.509version",
+			KeyStoreMessages.getString("keystore.details.version", "X.509 version:"),
+			String.valueOf(details.version()));
+		addDetail(panel, "SHA-256",
+			KeyStoreMessages.getString("keystore.details.fingerprint", "SHA-256:"),
+			details.fingerprint());
 
 		// a snapshot of what the store holds, not state the user edits: a model backed
 		// component here would carry a property model that nothing ever reads
@@ -404,89 +456,100 @@ public class KeyStorePanel extends JPanel
 	 *
 	 * @param panel
 	 *            the form the line is added to
+	 * @param name
+	 *            what the field is named after, the same in every language
 	 * @param label
 	 *            the label in front of the value
 	 * @param value
 	 *            the value the certificate holds
 	 */
-	private void addDetail(JPanel panel, String label, String value)
+	private void addDetail(JPanel panel, String name, String label, String value)
 	{
-		panel.add(new JLabel(label + ":"));
+		panel.add(new JLabel(label));
 		// the same: this shows one line of the certificate that was just read
 		JTextField field = new JTextField(value, 52);
-		field.setName("txtDetail" + label.replace(" ", ""));
+		field.setName("txtDetail" + name);
 		field.setEditable(false);
 		panel.add(ToolForm.sized(field), ToolForm.FIELD);
 	}
 
 	private void onCreate()
 	{
-		run("created", () -> {
-			requireFreeFile();
-			modelObject.setKeyStore(KeyStoreSupport.create(file(), type(), password()));
-			return "created " + file().getName();
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.created", "not created: {0}", reason),
+			() -> {
+				requireFreeFile();
+				modelObject.setKeyStore(KeyStoreSupport.create(file(), type(), password()));
+				return KeyStoreMessages.format("keystore.created", "created {0}", file().getName());
+			});
 	}
 
 	private void onAddKeyPair()
 	{
-		run("added", () -> {
-			requireOpenKeyStore();
-			String alias = requireFreeAlias();
-			KeyPairGeneratorAlgorithm algorithm = modelObject.getKeyAlgorithm();
-			long started = System.currentTimeMillis();
-			KeyStoreSupport.addKeyPair(modelObject.getKeyStore(), file(), password(), alias,
-				modelObject.getDistinguishedName(), algorithm,
-				PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_KEY_SIZE,
-					KeyStoreSupport.DEFAULT_KEY_SIZE),
-				KeyStoreSupport.signatureAlgorithmFor(algorithm),
-				PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_DAYS_VALID,
-					KeyStoreSupport.DEFAULT_DAYS_VALID));
-			return "added '" + alias + "' (" + algorithm + ") in "
-				+ (System.currentTimeMillis() - started) + " ms";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.added", "not added: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = requireFreeAlias();
+				KeyPairGeneratorAlgorithm algorithm = modelObject.getKeyAlgorithm();
+				long started = System.currentTimeMillis();
+				KeyStoreSupport.addKeyPair(modelObject.getKeyStore(), file(), password(), alias,
+					modelObject.getDistinguishedName(), algorithm,
+					PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_KEY_SIZE,
+						KeyStoreSupport.DEFAULT_KEY_SIZE),
+					KeyStoreSupport.signatureAlgorithmFor(algorithm),
+					PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_DAYS_VALID,
+						KeyStoreSupport.DEFAULT_DAYS_VALID));
+				return KeyStoreMessages.format("keystore.added.key.pair",
+					"added ''{0}'' ({1}) in {2} ms", alias, algorithm.toString(),
+					String.valueOf(System.currentTimeMillis() - started));
+			});
 	}
 
 	private void onDelete()
 	{
-		run("deleted", () -> {
-			requireOpenKeyStore();
-			String alias = selectedAlias();
-			modelObject.setKeyStore(KeyStoreSupport.deleteAlias(file(), type(), password(), alias));
-			return "deleted '" + alias + "'";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.deleted", "not deleted: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = selectedAlias();
+				modelObject
+					.setKeyStore(KeyStoreSupport.deleteAlias(file(), type(), password(), alias));
+				return KeyStoreMessages.format("keystore.deleted", "deleted ''{0}''", alias);
+			});
 	}
 
 	private void onImport()
 	{
-		run("imported", () -> {
-			requireOpenKeyStore();
-			String alias = requireFreeAlias();
-			KeyStoreSupport.importCertificate(modelObject.getKeyStore(), file(), password(), alias,
-				new File(modelObject.getCertificateFilePath()));
-			return "imported the certificate as '" + alias + "'";
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.imported", "not imported: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = requireFreeAlias();
+				KeyStoreSupport.importCertificate(modelObject.getKeyStore(), file(), password(),
+					alias, new File(modelObject.getCertificateFilePath()));
+				return KeyStoreMessages.format("keystore.imported.certificate",
+					"imported the certificate as ''{0}''", alias);
+			});
 	}
 
 	private void onExport()
 	{
-		run("exported", () -> {
-			requireOpenKeyStore();
-			String alias = selectedAlias();
-			File target = modelObject.getCertificateFilePath().isBlank()
-				? new File(file().getParentFile(), alias + ".pem")
-				: new File(modelObject.getCertificateFilePath());
-			if (!mayReplace(target, DataClass.DERIVED))
-			{
-				return modelObject.getResultMessage();
-			}
-			KeyStoreSupport.exportCertificate(modelObject.getKeyStore(), alias, target);
-			// where the certificate went is part of what this panel holds, so it goes into the
-			// model and the field shows what the model says
-			modelObject.setCertificateFilePath(target.getAbsolutePath());
-			txtCertificateFile.setText(modelObject.getCertificateFilePath());
-			return "exported '" + alias + "' to " + target.getName();
-		});
+		run(reason -> KeyStoreMessages.format("keystore.not.exported", "not exported: {0}", reason),
+			() -> {
+				requireOpenKeyStore();
+				String alias = selectedAlias();
+				File target = modelObject.getCertificateFilePath().isBlank()
+					? new File(file().getParentFile(), alias + ".pem")
+					: new File(modelObject.getCertificateFilePath());
+				if (!mayReplace(target, DataClass.DERIVED))
+				{
+					return modelObject.getResultMessage();
+				}
+				KeyStoreSupport.exportCertificate(modelObject.getKeyStore(), alias, target);
+				// where the certificate went is part of what this panel holds, so it goes into the
+				// model and the field shows what the model says
+				modelObject.setCertificateFilePath(target.getAbsolutePath());
+				txtCertificateFile.setText(modelObject.getCertificateFilePath());
+				return KeyStoreMessages.format("keystore.exported", "exported ''{0}'' to {1}",
+					alias, target.getName());
+			});
 	}
 
 	/**
@@ -507,8 +570,13 @@ public class KeyStorePanel extends JPanel
 	 * Runs an operation, refreshes the table from the store afterwards and reports either the
 	 * message the operation returned or why it failed. Keeping this in one place is what keeps
 	 * every button from having to repeat the same try-catch and the same refresh.
+	 *
+	 * @param failure
+	 *            says that the operation failed, given why
+	 * @param operation
+	 *            the operation, which returns what it has to say
 	 */
-	private void run(String what, KeyStoreOperation operation)
+	private void run(UnaryOperator<String> failure, KeyStoreOperation operation)
 	{
 		try
 		{
@@ -516,7 +584,7 @@ public class KeyStorePanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("not " + what + ": " + message(exception));
+			showResult(failure.apply(message(exception)));
 		}
 		refreshEntries();
 	}
@@ -551,7 +619,8 @@ public class KeyStorePanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("the entries could not be read: " + message(exception));
+			showResult(KeyStoreMessages.format("keystore.entries.not.read",
+				"the entries could not be read: {0}", message(exception)));
 		}
 	}
 
@@ -559,7 +628,8 @@ public class KeyStorePanel extends JPanel
 	{
 		if (modelObject.getKeyStore() == null)
 		{
-			throw new IllegalStateException("open or create a key store first");
+			throw new IllegalStateException(KeyStoreMessages.getString("keystore.refusal.no.store",
+				"open or create a key store first"));
 		}
 	}
 
@@ -568,7 +638,8 @@ public class KeyStorePanel extends JPanel
 		String alias = modelObject.getAlias().trim();
 		if (alias.isEmpty())
 		{
-			throw new IllegalStateException("enter an alias");
+			throw new IllegalStateException(
+				KeyStoreMessages.getString("keystore.refusal.no.alias", "enter an alias"));
 		}
 		return alias;
 	}
@@ -589,8 +660,9 @@ public class KeyStorePanel extends JPanel
 		String alias = requireAlias();
 		if (modelObject.getKeyStore().containsAlias(alias))
 		{
-			throw new IllegalStateException("'" + alias + "' already exists in " + file().getName()
-				+ "; delete it first or choose another alias");
+			throw new IllegalStateException(KeyStoreMessages.format("keystore.refusal.alias.exists",
+				"''{0}'' already exists in {1}; delete it first or choose another alias", alias,
+				file().getName()));
 		}
 		return alias;
 	}

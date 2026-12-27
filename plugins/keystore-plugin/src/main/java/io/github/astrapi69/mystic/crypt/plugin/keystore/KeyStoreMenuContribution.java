@@ -78,10 +78,13 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem manageKeyStore = new JMenuItem("Manage Key Store");
-		manageKeyStore
-			.addActionListener(event -> openInternalFrame("Manage Key Store", new KeyStorePanel()));
-		JMenuItem createKeyStore = new JMenuItem("Create Key Store...");
+		JMenuItem manageKeyStore = new JMenuItem(
+			KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"));
+		manageKeyStore.addActionListener(event -> openInternalFrame(
+			KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"),
+			new KeyStorePanel()));
+		JMenuItem createKeyStore = new JMenuItem(
+			KeyStoreMessages.getString("keystore.menu.create", "Create Key Store..."));
 		createKeyStore.addActionListener(event -> openCreateWizard());
 		return List.of(manageKeyStore, createKeyStore);
 	}
@@ -95,7 +98,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Key Stores";
+		return KeyStoreMessages.getString("keystore.menu.name", "Key Stores");
 	}
 
 	private void openInternalFrame(String title, Component panel)
@@ -115,7 +118,8 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
 		CreateKeyStoreWizardModel model = new CreateKeyStoreWizardModel();
 
-		final JDialog dialog = new JDialog(frame, "Create Key Store", true);
+		final JDialog dialog = new JDialog(frame,
+			KeyStoreMessages.getString("keystore.wizard.title", "Create Key Store"), true);
 		dialog.setName("dlgCreateKeyStoreWizard");
 		CreateKeyStoreWizardPanel wizardPanel = newWizardPanel(dialog, model);
 		sizeAndShow(dialog, wizardPanel, frame);
@@ -234,8 +238,11 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		String type = model.getKeystoreType() == null ? "-" : model.getKeystoreType().toString();
 		String entry = model.isAddKeyPairNow()
 			? keyPairSummary(model)
-			: "no key pair - an empty store" + " will be created";
-		return String.join("\n", "File: " + filePath, "Type: " + type, entry);
+			: KeyStoreMessages.getString("keystore.wizard.summary.no.key.pair",
+				"no key pair - an empty store will be created");
+		return String.join("\n",
+			KeyStoreMessages.format("keystore.wizard.summary.file", "File: {0}", filePath),
+			KeyStoreMessages.format("keystore.wizard.summary.type", "Type: {0}", type), entry);
 	}
 
 	private static String keyPairSummary(CreateKeyStoreWizardModel model)
@@ -243,9 +250,13 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		String algorithm = model.getKeyAlgorithm() == null
 			? "-"
 			: model.getKeyAlgorithm().toString();
-		return String.join("\n", "Alias: " + blankToPlaceholder(model.getAlias()),
-			"Distinguished name: " + blankToPlaceholder(model.getDistinguishedName()),
-			"Key algorithm: " + algorithm);
+		return String.join("\n",
+			KeyStoreMessages.format("keystore.wizard.summary.alias", "Alias: {0}",
+				blankToPlaceholder(model.getAlias())),
+			KeyStoreMessages.format("keystore.wizard.summary.distinguished.name",
+				"Distinguished name: {0}", blankToPlaceholder(model.getDistinguishedName())),
+			KeyStoreMessages.format("keystore.wizard.summary.key.algorithm", "Key algorithm: {0}",
+				algorithm));
 	}
 
 	/**
@@ -264,12 +275,18 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		{
 			KeyStoreCreation.create(model);
 			dialog.dispose();
-			openInternalFrame("Manage Key Store", new KeyStorePanel());
+			openInternalFrame(
+				KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"),
+				new KeyStorePanel());
 		}
 		catch (Exception exception)
 		{
-			OwnedDialogs.tell(dialog, "Could not create the key store: " + exception.getMessage(),
-				"Key store creation failed", JOptionPane.ERROR_MESSAGE);
+			OwnedDialogs.tell(dialog,
+				KeyStoreMessages.format("keystore.wizard.failed.text",
+					"Could not create the key store: {0}", String.valueOf(exception.getMessage())),
+				KeyStoreMessages.getString("keystore.wizard.failed.title",
+					"Key store creation failed"),
+				JOptionPane.ERROR_MESSAGE);
 		}
 	}
 

@@ -2288,6 +2288,12 @@ final class ApplicationSteps
 	 */
 	DialogFixture openKeyStoreWizard()
 	{
+		return openKeyStoreWizard("Create Key Store...", "Create Key Store");
+	}
+
+	/** Like {@link #openKeyStoreWizard()}, for a run in another language */
+	DialogFixture openKeyStoreWizard(final String item, final String title)
+	{
 		JMenuItem menuItem = robot.finder()
 			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
 			{
@@ -2295,11 +2301,11 @@ final class ApplicationSteps
 				protected boolean isMatching(JMenuItem candidate)
 				{
 					return !(candidate instanceof javax.swing.JMenu)
-						&& "Create Key Store...".equals(candidate.getText());
+						&& item.equals(candidate.getText());
 				}
 			});
 		SwingUtilities.invokeLater(menuItem::doClick);
-		return findDialogWithTitle("Create Key Store");
+		return findDialogWithTitle(title);
 	}
 
 	/** Clicks the Help menu's Donate item, which shows a popup of donation targets */

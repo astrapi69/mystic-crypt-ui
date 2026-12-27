@@ -68,7 +68,8 @@ public class CreateKeyStoreReviewPanel
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Review");
+		lblHeader = new JLabel(
+			KeyStoreMessages.getString("keystore.label.wizard.review.header", "Review"));
 		txtSummary = new JMTextArea(10, 60);
 		txtSummary.setName("txtSummary");
 		txtSummary.setEditable(false);

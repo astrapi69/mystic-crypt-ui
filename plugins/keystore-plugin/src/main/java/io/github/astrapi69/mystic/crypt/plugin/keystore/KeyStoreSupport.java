@@ -115,7 +115,8 @@ public final class KeyStoreSupport
 			case ML_DSA_65 -> "ML-DSA-65";
 			case ML_DSA_87 -> "ML-DSA-87";
 			default -> throw new IllegalArgumentException(
-				"'" + algorithm + "' cannot sign a certificate");
+				KeyStoreMessages.format("keystore.refusal.cannot.sign",
+					"''{0}'' cannot sign a certificate", algorithm.toString()));
 		};
 	}
 
@@ -214,9 +215,11 @@ public final class KeyStoreSupport
 	{
 		if (keyStore.entryInstanceOf(alias, KeyStore.SecretKeyEntry.class))
 		{
-			return "secret key";
+			return KeyStoreMessages.getString("keystore.kind.secret.key", "secret key");
 		}
-		return keyStore.isKeyEntry(alias) ? "private key" : "certificate";
+		return keyStore.isKeyEntry(alias)
+			? KeyStoreMessages.getString("keystore.kind.private.key", "private key")
+			: KeyStoreMessages.getString("keystore.kind.certificate", "certificate");
 	}
 
 	/**
@@ -296,10 +299,10 @@ public final class KeyStoreSupport
 		}
 		catch (final IllegalArgumentException invalidDistinguishedName)
 		{
-			throw new IllegalArgumentException(
-				"'" + distinguishedName + "' is not a valid distinguished name - use the form "
-					+ "'CN=name', for example 'CN=example.com': "
-					+ invalidDistinguishedName.getMessage(),
+			throw new IllegalArgumentException(KeyStoreMessages.format(
+				"keystore.refusal.distinguished.name",
+				"''{0}'' is not a valid distinguished name - use the form ''CN=name'', for example ''CN=example.com'': {1}",
+				distinguishedName, invalidDistinguishedName.getMessage()),
 				invalidDistinguishedName);
 		}
 	}
@@ -383,7 +386,8 @@ public final class KeyStoreSupport
 		Certificate certificate = KeyStoreExtensions.getCertificate(keyStore, alias);
 		if (!(certificate instanceof X509Certificate x509))
 		{
-			throw new IllegalArgumentException("'" + alias + "' holds no X.509 certificate");
+			throw new IllegalArgumentException(KeyStoreMessages.format(
+				"keystore.refusal.no.certificate", "''{0}'' holds no X.509 certificate", alias));
 		}
 		CertificateWriter.writeInPemFormat(x509, target);
 	}
@@ -438,7 +442,8 @@ public final class KeyStoreSupport
 		Certificate certificate = KeyStoreExtensions.getCertificate(keyStore, alias);
 		if (!(certificate instanceof X509Certificate x509))
 		{
-			throw new IllegalArgumentException("'" + alias + "' holds no X.509 certificate");
+			throw new IllegalArgumentException(KeyStoreMessages.format(
+				"keystore.refusal.no.certificate", "''{0}'' holds no X.509 certificate", alias));
 		}
 		return new CertificateDetails(alias, CertificateExtensions.getSubject(x509),
 			CertificateExtensions.getIssuedBy(x509), String.valueOf(x509.getNotBefore()),
@@ -476,10 +481,10 @@ public final class KeyStoreSupport
 		X509Certificate certificate = AnyKeyFileReader.readCertificate(certificateFile);
 		if (!belongTogether(privateKey, certificate))
 		{
-			throw new IllegalArgumentException(
-				"the private key and the certificate do not belong " + "together - the key is "
-					+ privateKey.getAlgorithm() + ", the certificate holds a "
-					+ certificate.getPublicKey().getAlgorithm() + " key");
+			throw new IllegalArgumentException(KeyStoreMessages.format(
+				"keystore.refusal.do.not.belong.together",
+				"the private key and the certificate do not belong together - the key is {0}, the certificate holds a {1} key",
+				privateKey.getAlgorithm(), certificate.getPublicKey().getAlgorithm()));
 		}
 		KeyStoreExtensions.addAndStorePrivateKey(keyStore, file, alias, privateKey,
 			storePassword.toCharArray(), new Certificate[] { certificate });
@@ -676,8 +681,8 @@ public final class KeyStoreSupport
 	{
 		if (file.exists() && file.length() > 0)
 		{
-			throw new IllegalStateException(
-				"'" + file.getName() + "' already exists; open it instead, or choose another file");
+			throw new IllegalStateException(KeyStoreMessages.format("keystore.refusal.file.exists",
+				"''{0}'' already exists; open it instead, or choose another file", file.getName()));
 		}
 	}
 
@@ -707,7 +712,8 @@ public final class KeyStoreSupport
 		if (!keyStore.containsAlias(alias))
 		{
 			throw new IllegalArgumentException(
-				"'" + alias + "' does not exist in " + file.getName());
+				KeyStoreMessages.format("keystore.refusal.alias.missing",
+					"''{0}'' does not exist in {1}", alias, file.getName()));
 		}
 		keyStore.deleteEntry(alias);
 		KeyStoreExtensions.store(keyStore, file, storePassword);
@@ -750,7 +756,8 @@ public final class KeyStoreSupport
 		Certificate certificate = KeyStoreExtensions.getCertificate(keyStore, alias);
 		if (!(certificate instanceof X509Certificate x509))
 		{
-			throw new IllegalArgumentException("'" + alias + "' holds no X.509 certificate");
+			throw new IllegalArgumentException(KeyStoreMessages.format(
+				"keystore.refusal.no.certificate", "''{0}'' holds no X.509 certificate", alias));
 		}
 		return CertificateExtensions.getSerialNumber(x509);
 	}

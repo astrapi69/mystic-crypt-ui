@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.keystore.wizard;
 
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.plugin.keystore.KeyStoreMessages;
 import io.github.astrapi69.swing.wizard.AbstractWizardPanel;
 import io.github.astrapi69.swing.wizard.BaseWizardContentPanel;
 
@@ -83,7 +84,21 @@ public class CreateKeyStoreWizardPanel extends AbstractWizardPanel<CreateKeyStor
 	protected void onAfterInitializeComponents()
 	{
 		super.onAfterInitializeComponents();
+		nameTheButtons();
 		updateButtonState();
+	}
+
+	/** The library names the buttons in English only */
+	private void nameTheButtons()
+	{
+		getNavigationPanel().getBtnPrevious()
+			.setText(KeyStoreMessages.getString("keystore.wizard.button.previous", "Previous"));
+		getNavigationPanel().getBtnNext()
+			.setText(KeyStoreMessages.getString("keystore.wizard.button.next", "Next"));
+		getNavigationPanel().getBtnCancel()
+			.setText(KeyStoreMessages.getString("keystore.wizard.button.cancel", "Cancel"));
+		getNavigationPanel().getBtnFinish()
+			.setText(KeyStoreMessages.getString("keystore.wizard.button.finish", "Finish"));
 	}
 
 	protected void onCancel()

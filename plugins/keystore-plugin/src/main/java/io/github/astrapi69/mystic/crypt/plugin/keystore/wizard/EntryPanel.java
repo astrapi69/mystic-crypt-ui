@@ -73,19 +73,23 @@ public class EntryPanel extends BasePanel<BaseWizardStateMachineModel<CreateKeyS
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Entry");
-		chkAddKeyPairNow = new JMCheckBox("Add a key pair now");
+		lblHeader = new JLabel(
+			KeyStoreMessages.getString("keystore.label.wizard.entry.header", "Entry"));
+		chkAddKeyPairNow = new JMCheckBox(
+			KeyStoreMessages.getString("keystore.wizard.entry.add.key.pair", "Add a key pair now"));
 		chkAddKeyPairNow.setName("chkAddKeyPairNow");
 
-		lblAlias = new JLabel("Alias:");
+		lblAlias = new JLabel(KeyStoreMessages.getString("keystore.label.alias", "Alias:"));
 		txtAlias = new JMTextField(20);
 		txtAlias.setName("txtAlias");
 
-		lblDistinguishedName = new JLabel("Distinguished name:");
+		lblDistinguishedName = new JLabel(
+			KeyStoreMessages.getString("keystore.label.distinguished.name", "Distinguished name:"));
 		txtDistinguishedName = new JMTextField(30);
 		txtDistinguishedName.setName("txtDistinguishedName");
 
-		lblKeyAlgorithm = new JLabel("Key algorithm:");
+		lblKeyAlgorithm = new JLabel(
+			KeyStoreMessages.getString("keystore.label.key.algorithm", "Key algorithm:"));
 		cmbKeyAlgorithm = new JMComboBox<>(
 			offeredValues(KeyPairGeneratorAlgorithm.class, KeyStoreSupport.KEY_ALGORITHMS));
 		cmbKeyAlgorithm.setName("cmbKeyAlgorithm");

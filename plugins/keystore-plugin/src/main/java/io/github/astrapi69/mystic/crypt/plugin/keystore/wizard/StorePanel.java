@@ -79,24 +79,28 @@ public class StorePanel extends BasePanel<BaseWizardStateMachineModel<CreateKeyS
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel("Store");
-		lblKeyStoreFile = new JLabel("Key store file:");
+		lblHeader = new JLabel(
+			KeyStoreMessages.getString("keystore.label.wizard.store.header", "Store"));
+		lblKeyStoreFile = new JLabel(
+			KeyStoreMessages.getString("keystore.label.file", "Key store file:"));
 		txtKeyStoreFile = new JMTextField(38);
 		txtKeyStoreFile.setName("txtKeyStoreFile");
 		btnBrowseKeyStoreFile = new JButton("...");
 		btnBrowseKeyStoreFile.setName("btnBrowseKeyStoreFile");
 		btnBrowseKeyStoreFile.addActionListener(event -> onBrowse());
 
-		lblType = new JLabel("Type:");
+		lblType = new JLabel(KeyStoreMessages.getString("keystore.label.type", "Type:"));
 		cmbKeystoreType = new JMComboBox<>(
 			offeredValues(KeystoreType.class, KeyStoreSupport.USABLE_TYPES));
 		cmbKeystoreType.setName("cmbKeystoreType");
 
-		lblPassword = new JLabel("Store password:");
+		lblPassword = new JLabel(
+			KeyStoreMessages.getString("keystore.label.password", "Store password:"));
 		pwdStorePassword = new JMPasswordField(20);
 		pwdStorePassword.setName("pwdStorePassword");
 
-		lblPasswordRepeated = new JLabel("Repeat password:");
+		lblPasswordRepeated = new JLabel(
+			KeyStoreMessages.getString("keystore.label.password.repeated", "Repeat password:"));
 		pwdStorePasswordRepeated = new JMPasswordField(20);
 		pwdStorePasswordRepeated.setName("pwdStorePasswordRepeated");
 
@@ -154,7 +158,8 @@ public class StorePanel extends BasePanel<BaseWizardStateMachineModel<CreateKeyS
 		{
 			fileChooser.setSelectedFile(new File(currentPath));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, KeyStoreMessages.getString("keystore.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			txtKeyStoreFile.setText(fileChooser.getSelectedFile().getAbsolutePath());
 		}
