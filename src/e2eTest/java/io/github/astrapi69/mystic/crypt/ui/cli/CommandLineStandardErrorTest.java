@@ -477,8 +477,10 @@ class CommandLineStandardErrorTest
 		return printed.toString(StandardCharsets.UTF_8);
 	}
 
-	/** An RSA private key the JDK makes, written as the DER of its PKCS#8 encoding */
-	/** A key file only its owner can read: the commands warn about one that others can read */
+	/**
+	 * An RSA private key the JDK makes, written as the DER of its PKCS#8 encoding. Only its owner
+	 * can read the file: the commands warn about one that others can read
+	 */
 	private static void writeRsaPrivateKeyAsDer() throws Exception
 	{
 		KeyPair keyPair = KeyPairGenerator.getInstance("RSA").generateKeyPair();

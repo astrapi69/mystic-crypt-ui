@@ -62,13 +62,18 @@ def unmerged_fragments(fragments, state_of):
     return [path for path in fragments if state_of(parse_name(path)[0]) != "MERGED"]
 
 
-def pull_request_state(number):
-    """The state gh reports for the pull request, or UNKNOWN when gh cannot say."""
-    completed = subprocess.run(["gh", "pr", "view", number, "--json", "state"],
-                               capture_output=True, text=True)
+def pull_request_state(number, run=subprocess.run):
+    """MERGED, or the state GitHub's REST interface reports for the pull request (OPEN, CLOSED). Not
+    `gh pr view`: that asks the GraphQL interface, which not every session may use, while `gh api` works
+    wherever merge_pr.py does. A call that fails is refused with gh's reason: it says nothing about the
+    pull request, so its fragment is not called unmerged. ``run`` is subprocess.run, a parameter so that
+    a test can answer for gh."""
+    completed = run(["gh", "api", f"repos/{{owner}}/{{repo}}/pulls/{number}"], capture_output=True, text=True)
     if completed.returncode != 0:
-        return "UNKNOWN"
-    return json.loads(completed.stdout).get("state", "UNKNOWN")
+        raise SystemExit(f"assemble-changelog: gh cannot say whether pull request #{number} is merged:"
+                         f" {completed.stderr.strip()}")
+    pull = json.loads(completed.stdout)
+    return "MERGED" if pull["merged"] else pull["state"].upper()
 
 
 def gh_advisory(path, run=subprocess.run):
