@@ -65,7 +65,7 @@ class FileCryptOpensWhatEncryptWroteUiTest extends AbstractUiTest
 			"the library's encrypt must seal the file");
 		assertEquals("MCFILE",
 			new String(Files.readAllBytes(encrypted.toPath()), 0, 6, StandardCharsets.US_ASCII),
-			"encrypt writes its own marker, not the window's");
+			"encrypt writes the marker of the library's format");
 
 		installPluginRequiringItBuilt(FILE_CRYPT_ZIP);
 		File databaseFile = new File(tempHome, "file-crypt-database.mcrdb");
