@@ -26,6 +26,7 @@
 # DOUBLE_BUILD_INIT: optional init script for the measurement.
 set -uo pipefail
 repo=$1; commit=$2; java=$3; keystore=$4; alias=$5; mode=${6:-installer}
+scripts=$(cd "$(dirname "$0")" && pwd) || exit 2
 # offline in the archives mode: everything it needs is in the Gradle cache, and Central throttles.
 # DOUBLE_BUILD_ONLINE: set, the archives mode may download, for a machine that starts without that cache (a CI runner).
 offline=(); [ "$mode" = archives ] && [ -z "${DOUBLE_BUILD_ONLINE:-}" ] && offline=(--offline)
@@ -70,6 +71,7 @@ build()
 		if [ "$mode" = archives ]; then
 			gradle_call jar withAllDependendiesJar
 		else
+			"$scripts/stand-in-signatures.sh" "$dir" >> "$work/build$n.log" 2>&1 &&
 			gradle_call createAllDependendiesJar -PcreateIzPackInstaller=true &&
 			gradle_call checksumInstaller
 		fi) \
