@@ -168,10 +168,13 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		btnImport.setName("btnImport");
 		btnExport.setName("btnExport");
 
-		lblKeyRules.setText("Table of key rules for obfuscate");
+		lblKeyRules.setText(ObfuscationMessages.getString("obfuscation.rule.table.label",
+			"Table of key rules for obfuscate"));
 
-		btnImport.setText("Import");
-		btnExport.setText("Export");
+		btnImport.setText(
+			ObfuscationMessages.getString("obfuscation.rule.table.button.import", "Import"));
+		btnExport.setText(
+			ObfuscationMessages.getString("obfuscation.rule.table.button.export", "Export"));
 
 		// disabled while the signed-in database has no key to encrypt or decrypt with, rather than
 		// enabled and throwing on the ordinary case of a master-password-only database (#357);
@@ -216,7 +219,16 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 
 		final TableColumn deleteValueColumn = tblKeyRules.getColumn(deleteText);
 
-		deleteValueColumn.setCellEditor(new DeleteRowButtonEditor());
+		deleteValueColumn.setCellEditor(new DeleteRowButtonEditor()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			protected String onSetText(final Object value)
+			{
+				return deleteText;
+			}
+		});
 
 		deleteValueColumn
 			.setCellRenderer(TableCellButtonRendererFactory.newTableCellButtonRenderer(deleteText));
@@ -230,8 +242,8 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 			? application.getConfigurationDirectory()
 			: new File(System.getProperty("user.home"))));
 
-		fileNameExtensionFilter = new FileNameExtensionFilter(
-			"Mystic crypt obfuscation files (*.obf)", "obf");
+		fileNameExtensionFilter = new FileNameExtensionFilter(ObfuscationMessages.getString(
+			"obfuscation.rule.table.file.filter", "Mystic crypt obfuscation files (*.obf)"), "obf");
 	}
 
 	/**

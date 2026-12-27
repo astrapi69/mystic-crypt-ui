@@ -56,7 +56,7 @@ public class ObfuscationSettingsContribution implements PluginSettingsContributi
 	@Override
 	public String getDisplayName()
 	{
-		return "Obfuscation";
+		return ObfuscationMessages.getString("obfuscation.settings.name", "Obfuscation");
 	}
 
 	@Override
@@ -71,7 +71,8 @@ public class ObfuscationSettingsContribution implements PluginSettingsContributi
 	public String getDescription(String key)
 	{
 		return KEY_CLEAR_INPUT.equals(key)
-			? "true or false: empty the field that was read after obfuscating or disentangling"
+			? ObfuscationMessages.getString("obfuscation.settings.clear.input",
+				"true or false: empty the field that was read after obfuscating or disentangling")
 			: null;
 	}
 

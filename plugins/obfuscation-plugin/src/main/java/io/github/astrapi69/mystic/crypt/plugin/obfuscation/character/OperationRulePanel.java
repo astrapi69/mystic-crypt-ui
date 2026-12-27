@@ -39,6 +39,7 @@ import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.EmptyRuleTable;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ModeContext;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
+import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleRefusal;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
@@ -78,13 +79,12 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 		final ObfuscationOperationRulePanelModel typed = simpleRulePanel.getRuleModelObject();
 		if (typed.getOriginalCharacter().isEmpty())
 		{
-			warn("Original character is empty", "Please choose a value for the original character");
+			RuleRefusal.originalIsMissing(this);
 			return;
 		}
 		if (typed.getReplaceWith().isEmpty())
 		{
-			warn("Replace with character is empty",
-				"Please choose a value for the replace with character");
+			RuleRefusal.replacementIsMissing(this);
 			return;
 		}
 		final RuleIndexes indexes = RuleIndexes.of(typed.getIndexes());
@@ -121,7 +121,7 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 			if (!edited.getReplaceWith().equals(rule.getReplaceWith())
 				&& isReplacement(rule.getReplaceWith()))
 			{
-				warnOfACharacterInUse("Replace with character already exists");
+				RuleRefusal.replacementIsInUse(this);
 				return false;
 			}
 			edited.setReplaceWith(rule.getReplaceWith());
@@ -137,12 +137,12 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 	{
 		if (getModelObject().getTableModel().toMap().containsKey(rule.getCharacter()))
 		{
-			warnOfACharacterInUse("Original character already exists");
+			RuleRefusal.originalIsInUse(this);
 			return false;
 		}
 		if (isReplacement(rule.getReplaceWith()))
 		{
-			warnOfACharacterInUse("Replace with character already exists");
+			RuleRefusal.replacementIsInUse(this);
 			return false;
 		}
 		getModelObject().getTableModel().add(RuleTableRow.of(rule.getCharacter(), rule));
@@ -168,12 +168,6 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 		simpleRuleTablePanel.revalidate();
 	}
 
-	private void warnOfACharacterInUse(final String title)
-	{
-		warn(title, "Please choose a character that is not in use. <br><br> "
-			+ "<p>Disentangle process can not be executed if same characters exists");
-	}
-
 	private void warnOfAnIndexThatIsNone(final String index)
 	{
 		OwnedDialogs.tell(this,
@@ -183,13 +177,6 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 				index, String.valueOf(Integer.MAX_VALUE)),
 			ObfuscationMessages.getString("obfuscation.operation.rule.dialog.index.title",
 				"Index is not a position"),
-			JOptionPane.WARNING_MESSAGE);
-	}
-
-	private void warn(final String title, final String sentence)
-	{
-		JOptionPane.showMessageDialog(this,
-			"<html><body width='350'><h2>" + title + "</h2><p> " + sentence, title,
 			JOptionPane.WARNING_MESSAGE);
 	}
 
@@ -270,8 +257,10 @@ public class OperationRulePanel extends BasePanel<ObfuscationOperationModelBean>
 				OperationRulePanel.this.onEncrypt(actionEvent);
 			}
 		};
-		enDecryptPanel.getBtnEncrypt().setText("Obfuscate >");
-		enDecryptPanel.getBtnDecrypt().setText("< Disentangle");
+		enDecryptPanel.getBtnEncrypt()
+			.setText(ObfuscationMessages.getString("obfuscation.button.obfuscate", "Obfuscate >"));
+		enDecryptPanel.getBtnDecrypt().setText(
+			ObfuscationMessages.getString("obfuscation.button.disentangle", "< Disentangle"));
 	}
 
 	@Override

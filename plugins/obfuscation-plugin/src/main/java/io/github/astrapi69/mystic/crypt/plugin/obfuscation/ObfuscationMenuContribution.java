@@ -71,13 +71,16 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem simpleObfuscation = new JMenuItem("Simple Obfuscation");
-		simpleObfuscation
-			.addActionListener(event -> openInternalFrame("Simple Obfuscation", new RulePanel()));
+		String simple = ObfuscationMessages.getString("obfuscation.menu.simple",
+			"Simple Obfuscation");
+		JMenuItem simpleObfuscation = new JMenuItem(simple);
+		simpleObfuscation.addActionListener(event -> openInternalFrame(simple, new RulePanel()));
 
-		JMenuItem operatedObfuscation = new JMenuItem("Operated Obfuscation");
-		operatedObfuscation.addActionListener(
-			event -> openInternalFrame("Operated Obfuscation", new OperationRulePanel()));
+		String operated = ObfuscationMessages.getString("obfuscation.menu.operated",
+			"Operated Obfuscation");
+		JMenuItem operatedObfuscation = new JMenuItem(operated);
+		operatedObfuscation
+			.addActionListener(event -> openInternalFrame(operated, new OperationRulePanel()));
 
 		return List.of(simpleObfuscation, operatedObfuscation);
 	}
@@ -91,7 +94,7 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Obfuscation";
+		return ObfuscationMessages.getString("obfuscation.menu.name", "Obfuscation");
 	}
 
 	private void openInternalFrame(String title, Component panel)
