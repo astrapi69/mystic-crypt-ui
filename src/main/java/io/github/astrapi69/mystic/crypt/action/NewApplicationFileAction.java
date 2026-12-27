@@ -130,7 +130,7 @@ public class NewApplicationFileAction extends AbstractAction
 					mysticCryptApplicationFrame.onEnableMenu();
 				}
 			};
-			dialog.setSize(840, 520);
+			dialog.sizeToContent(840, 520);
 			dialog.setVisible(true);
 		}
 	}

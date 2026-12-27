@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.ui.screen;
 
+import java.awt.Dimension;
 import java.awt.Frame;
 
 import io.github.astrapi69.model.api.IModel;
@@ -63,6 +64,25 @@ public class CentredPanelDialog<T> extends PanelDialog<T>
 		final IModel<T> model)
 	{
 		super(owner, title, modal, model);
+	}
+
+	/**
+	 * Gives the content the given size, or more where it needs more, and the window the size that
+	 * takes with the frame around it. A size given to the window itself includes the frame, which
+	 * the desktop draws as wide as it likes: the content lost up to ten pixels to it, and texts of
+	 * another language did not fit any more (#1535)
+	 *
+	 * @param width
+	 *            the width of the content when that is enough
+	 * @param height
+	 *            the height of the content when that is enough
+	 */
+	public void sizeToContent(final int width, final int height)
+	{
+		Dimension needed = getContentPane().getMinimumSize();
+		getContentPane().setPreferredSize(
+			new Dimension(Math.max(width, needed.width), Math.max(height, needed.height)));
+		pack();
 	}
 
 	/**
