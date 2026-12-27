@@ -27,10 +27,8 @@ is open, add your rules one character at a time, and press **Obfuscate >**. The 
 only in that window; **Export** saves it as a file encrypted with the key of your database, which
 works when the database was opened with a key file.
 
-The two windows differ in the way back. **Simple Obfuscation** reverses a text with
-**< Disentangle**. **Operated Obfuscation** veils a text, but its own **< Disentangle** does not
-work in this release; the command line's `disentangle` reverses both kinds of rule, given the same
-rules that produced the text:
+Both windows turn a text back with **< Disentangle**, and so does the command line's `disentangle`,
+given the same rules that produced the text:
 
 ```
 mystic-crypt obfuscate   --rule a=x:UPPERCASE@1,4 --rule b=y --rule c=z --text "cabbage"   ->  zAyyAge
