@@ -51,6 +51,7 @@ import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.DatabaseViewText;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.swing.base.BaseMenuId;
 import io.github.astrapi69.swing.enumeration.FrameMode;
@@ -481,15 +482,39 @@ final class ApplicationSteps
 	ApplicationSteps addNodeToTreeRoot(org.assertj.swing.fixture.FrameFixture frame, String name)
 	{
 		rightClickBelowTheTreeNodes(frame);
-		chooseFromShowingPopup("add node...");
+		chooseFromShowingPopup(DatabaseViewText.NODE_ADD.text());
 
-		DialogFixture newNodeDialog = findDialogWithTitle("New node");
+		DialogFixture newNodeDialog = findDialogWithTitle(newNodeTitle());
 		GuiActionRunner.execute(() -> newNodeDialog.textBox().target().setText(name));
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		clickDialogButton(newNodeDialog, "OK");
 		awaitDialogClosed(newNodeDialog, "new-node dialog");
 		return this;
+	}
+
+	/** The title of the "New node" dialog in the language the application runs in */
+	private static String newNodeTitle()
+	{
+		return Messages.getString("dialog.new.node.entry.title", "New node");
+	}
+
+	/** The title of the "Edit node" dialog in the language the application runs in */
+	private static String editNodeTitle()
+	{
+		return Messages.getString("dialog.edit.node.entry.title", "Edit node");
+	}
+
+	/** The title of the "Name for duplicate" dialog in the language the application runs in */
+	private static String duplicateNodeTitle()
+	{
+		return Messages.getString("dialog.duplicate.node.entry.title", "Name for duplicate");
+	}
+
+	/** The title of the "Move node" dialog in the language the application runs in */
+	private static String moveNodeTitle()
+	{
+		return Messages.getString("dialog.move.node.title", "Move node");
 	}
 
 	/**
@@ -499,7 +524,7 @@ final class ApplicationSteps
 	ApplicationSteps openNewNodeDialog(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickBelowTheTreeNodes(frame);
-		chooseFromShowingPopup("add node...");
+		chooseFromShowingPopup(DatabaseViewText.NODE_ADD.text());
 		return this;
 	}
 
@@ -507,8 +532,8 @@ final class ApplicationSteps
 	ApplicationSteps addNodeButCancel(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickBelowTheTreeNodes(frame);
-		chooseFromShowingPopup("add node...");
-		disposeDialog("New node");
+		chooseFromShowingPopup(DatabaseViewText.NODE_ADD.text());
+		disposeDialog(newNodeTitle());
 		return this;
 	}
 
@@ -518,8 +543,8 @@ final class ApplicationSteps
 	DialogFixture openEditNodeDialog(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Edit node...");
-		return findDialogWithTitle("Edit node");
+		chooseFromShowingPopup(DatabaseViewText.NODE_EDIT.text());
+		return findDialogWithTitle(editNodeTitle());
 	}
 
 	/**
@@ -549,9 +574,9 @@ final class ApplicationSteps
 		String name, String shippedPath)
 	{
 		rightClickBelowTheTreeNodes(frame);
-		chooseFromShowingPopup("add node...");
+		chooseFromShowingPopup(DatabaseViewText.NODE_ADD.text());
 
-		DialogFixture newNodeDialog = findDialogWithTitle("New node");
+		DialogFixture newNodeDialog = findDialogWithTitle(newNodeTitle());
 		GuiActionRunner.execute(() -> newNodeDialog.textBox().target().setText(name));
 		selectNodeDialogIcon(newNodeDialog, shippedPath);
 		clickDialogButton(newNodeDialog, "OK");
@@ -568,9 +593,9 @@ final class ApplicationSteps
 	ApplicationSteps editNodeIcon(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
 		String shippedPath)
 	{
-		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+		chooseFromTreeNodePopup(frame, nodeName, DatabaseViewText.NODE_EDIT.text());
 
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		DialogFixture editNodeDialog = findDialogWithTitle(editNodeTitle());
 		selectNodeDialogIcon(editNodeDialog, shippedPath);
 		clickDialogButton(editNodeDialog, "OK");
 		awaitDialogClosed(editNodeDialog, "edit-node dialog");
@@ -581,9 +606,9 @@ final class ApplicationSteps
 	ApplicationSteps editNodeAndConfirmUntouched(org.assertj.swing.fixture.FrameFixture frame,
 		String nodeName)
 	{
-		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+		chooseFromTreeNodePopup(frame, nodeName, DatabaseViewText.NODE_EDIT.text());
 
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		DialogFixture editNodeDialog = findDialogWithTitle(editNodeTitle());
 		clickDialogButton(editNodeDialog, "OK");
 		awaitDialogClosed(editNodeDialog, "edit-node dialog");
 		return this;
@@ -595,8 +620,8 @@ final class ApplicationSteps
 	 */
 	Object iconFieldOfEditDialogShows(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
-		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		chooseFromTreeNodePopup(frame, nodeName, DatabaseViewText.NODE_EDIT.text());
+		DialogFixture editNodeDialog = findDialogWithTitle(editNodeTitle());
 		Object shown = GuiActionRunner
 			.execute(() -> editNodeDialog.comboBox().target().getSelectedItem());
 		GuiActionRunner.execute(() -> editNodeDialog.target().dispose());
@@ -658,7 +683,7 @@ final class ApplicationSteps
 	ApplicationSteps moveNodeUp(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Move up");
+		chooseFromShowingPopup(DatabaseViewText.NODE_MOVE_UP.text());
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		return this;
@@ -668,7 +693,7 @@ final class ApplicationSteps
 	ApplicationSteps moveNodeDown(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Move down");
+		chooseFromShowingPopup(DatabaseViewText.NODE_MOVE_DOWN.text());
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		return this;
@@ -730,55 +755,58 @@ final class ApplicationSteps
 	boolean treeContextMenuHasItem(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
 		String menuItemText)
 	{
+		return treeNodePopupTexts(frame, nodeName).contains(menuItemText);
+	}
+
+	/** The texts of the context menu of the given node, in its order; the menu is closed again */
+	List<String> treeNodePopupTexts(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
+	{
 		rightClickTreeNodeByName(frame, nodeName);
-		GenericTypeMatcher<JMenuItem> itemMatcher = new GenericTypeMatcher<JMenuItem>(
-			JMenuItem.class, true)
+		return textsOfTheShowingPopup("context menu of '" + nodeName + "'");
+	}
+
+	/** The texts of the context menu below the tree nodes, in its order; it is closed again */
+	List<String> treeRootPopupTexts(org.assertj.swing.fixture.FrameFixture frame)
+	{
+		rightClickBelowTheTreeNodes(frame);
+		return textsOfTheShowingPopup("context menu below the nodes");
+	}
+
+	/** The texts of the context menu of the selected entry, in its order; it is closed again */
+	List<String> selectedEntryPopupTexts(org.assertj.swing.fixture.FrameFixture frame)
+	{
+		rightClickSelectedTableRow(frame);
+		return textsOfTheShowingPopup("context menu of the selected entry");
+	}
+
+	private List<String> textsOfTheShowingPopup(String description)
+	{
+		GenericTypeMatcher<javax.swing.JPopupMenu> anyPopup = new GenericTypeMatcher<javax.swing.JPopupMenu>(
+			javax.swing.JPopupMenu.class, true)
 		{
 			@Override
-			protected boolean isMatching(JMenuItem candidate)
+			protected boolean isMatching(javax.swing.JPopupMenu candidate)
 			{
-				return menuItemText.equals(candidate.getText());
+				return true;
 			}
 		};
-		// wait for the popup itself, not for the entry: the entry is what is being asked about
-		Pause.pause(new Condition("context menu of '" + nodeName + "' is showing")
+		// the popup itself is waited for, not one of its entries: those are what is asked about
+		Pause.pause(new Condition(description + " is showing")
 		{
 			@Override
 			public boolean test()
 			{
-				return !robot.finder().findAll(new GenericTypeMatcher<javax.swing.JPopupMenu>(
-					javax.swing.JPopupMenu.class, true)
-				{
-					@Override
-					protected boolean isMatching(javax.swing.JPopupMenu candidate)
-					{
-						return true;
-					}
-				}).isEmpty();
+				return !robot.finder().findAll(anyPopup).isEmpty();
 			}
 		}, 10000);
-		boolean present;
-		try
-		{
-			robot.finder().find(itemMatcher);
-			present = true;
-		}
-		catch (org.assertj.swing.exception.ComponentLookupException notThere)
-		{
-			present = false;
-		}
-		GuiActionRunner.execute(() -> robot.finder().findAll(
-			new GenericTypeMatcher<javax.swing.JPopupMenu>(javax.swing.JPopupMenu.class, true)
-			{
-				@Override
-				protected boolean isMatching(javax.swing.JPopupMenu candidate)
-				{
-					return true;
-				}
-			}).forEach(popupMenu -> popupMenu.setVisible(false)));
+		List<String> texts = GuiActionRunner.execute(() -> robot.finder().findAll(anyPopup).stream()
+			.flatMap(popup -> Arrays.stream(popup.getComponents()))
+			.filter(JMenuItem.class::isInstance).map(item -> ((JMenuItem)item).getText()).toList());
+		GuiActionRunner.execute(() -> robot.finder().findAll(anyPopup)
+			.forEach(popupMenu -> popupMenu.setVisible(false)));
 		robot.waitForIdle();
 		UiTestSpeed.step();
-		return present;
+		return texts;
 	}
 
 	/**
@@ -789,9 +817,9 @@ final class ApplicationSteps
 		String targetNodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Move to node...");
+		chooseFromShowingPopup(DatabaseViewText.NODE_MOVE_TO.text());
 
-		DialogFixture moveDialog = findDialogWithTitle("Move node");
+		DialogFixture moveDialog = findDialogWithTitle(moveNodeTitle());
 		GuiActionRunner.execute(() -> {
 			javax.swing.JComboBox<?> chooser = moveDialog.comboBox("cmbMoveTarget").target();
 			for (int index = 0; index < chooser.getItemCount(); index++)
@@ -987,8 +1015,8 @@ final class ApplicationSteps
 		String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Edit node...");
-		disposeDialog("Edit node");
+		chooseFromShowingPopup(DatabaseViewText.NODE_EDIT.text());
+		disposeDialog(editNodeTitle());
 		return this;
 	}
 
@@ -999,9 +1027,9 @@ final class ApplicationSteps
 	ApplicationSteps addChildNode(org.assertj.swing.fixture.FrameFixture frame, String parentName,
 		String childName)
 	{
-		chooseFromTreeNodePopup(frame, parentName, "add node...");
+		chooseFromTreeNodePopup(frame, parentName, DatabaseViewText.NODE_ADD.text());
 
-		DialogFixture newNodeDialog = findDialogWithTitle("New node");
+		DialogFixture newNodeDialog = findDialogWithTitle(newNodeTitle());
 		GuiActionRunner.execute(() -> newNodeDialog.textBox().target().setText(childName));
 		robot.waitForIdle();
 		UiTestSpeed.step();
@@ -1017,9 +1045,9 @@ final class ApplicationSteps
 	ApplicationSteps editNodeLeaf(org.assertj.swing.fixture.FrameFixture frame, String nodeName,
 		boolean leaf)
 	{
-		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
+		chooseFromTreeNodePopup(frame, nodeName, DatabaseViewText.NODE_EDIT.text());
 
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		DialogFixture editNodeDialog = findDialogWithTitle(editNodeTitle());
 		GuiActionRunner.execute(() -> {
 			javax.swing.JCheckBox leafBox = editNodeDialog.checkBox().target();
 			if (leafBox.isSelected() != leaf)
@@ -1040,8 +1068,8 @@ final class ApplicationSteps
 	 */
 	boolean editDialogShowsLeafTicked(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
-		chooseFromTreeNodePopup(frame, nodeName, "Edit node...");
-		DialogFixture editNodeDialog = findDialogWithTitle("Edit node");
+		chooseFromTreeNodePopup(frame, nodeName, DatabaseViewText.NODE_EDIT.text());
+		DialogFixture editNodeDialog = findDialogWithTitle(editNodeTitle());
 		boolean ticked = GuiActionRunner
 			.execute(() -> editNodeDialog.checkBox().target().isSelected());
 		GuiActionRunner.execute(() -> editNodeDialog.target().dispose());
@@ -1079,9 +1107,9 @@ final class ApplicationSteps
 		String duplicateName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Duplicate node...");
+		chooseFromShowingPopup(DatabaseViewText.NODE_DUPLICATE.text());
 
-		DialogFixture duplicateDialog = findDialogWithTitle("Name for duplicate");
+		DialogFixture duplicateDialog = findDialogWithTitle(duplicateNodeTitle());
 		GuiActionRunner.execute(() -> duplicateDialog.textBox().target().setText(duplicateName));
 		robot.waitForIdle();
 		UiTestSpeed.step();
@@ -1095,8 +1123,8 @@ final class ApplicationSteps
 		String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("Duplicate node...");
-		disposeDialog("Name for duplicate");
+		chooseFromShowingPopup(DatabaseViewText.NODE_DUPLICATE.text());
+		disposeDialog(duplicateNodeTitle());
 		return this;
 	}
 
@@ -1107,8 +1135,8 @@ final class ApplicationSteps
 	ApplicationSteps deleteNode(org.assertj.swing.fixture.FrameFixture frame, String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("delete");
-		confirmOptionPaneDialog("Confirm deletion");
+		chooseFromShowingPopup(DatabaseViewText.DELETE.text());
+		confirmOptionPaneDialog(DatabaseViewText.DELETE_TITLE.text());
 		return this;
 	}
 
@@ -1120,8 +1148,8 @@ final class ApplicationSteps
 		String nodeName)
 	{
 		rightClickTreeNodeByName(frame, nodeName);
-		chooseFromShowingPopup("delete");
-		cancelOptionPaneDialog("Confirm deletion");
+		chooseFromShowingPopup(DatabaseViewText.DELETE.text());
+		cancelOptionPaneDialog(DatabaseViewText.DELETE_TITLE.text());
 		return this;
 	}
 
@@ -1206,7 +1234,7 @@ final class ApplicationSteps
 	{
 		javax.swing.JTable table = frame.table().target();
 		dispatchRightClick(table, 20, 10);
-		chooseFromShowingPopup("add...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_ADD.text());
 		return findDialogWithTitle(
 			Messages.getString("dialog.new.crypt.entry.title", "New Crypt Entry"));
 	}
@@ -1306,7 +1334,7 @@ final class ApplicationSteps
 	EditCryptEntrySteps openTheEditDialog(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("edit...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 		return new EditCryptEntrySteps(this, robot, findDialogWithTitle("Edit Crypt Entry"));
 	}
 
@@ -1324,7 +1352,7 @@ final class ApplicationSteps
 		String newTitle)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("edit...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 
 		DialogFixture editDialog = findDialogWithTitle("Edit Crypt Entry");
 		GuiActionRunner
@@ -1342,7 +1370,7 @@ final class ApplicationSteps
 		String newTitle)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("edit...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 
 		DialogFixture editDialog = findDialogWithTitle("Edit Crypt Entry");
 		GuiActionRunner
@@ -1363,7 +1391,7 @@ final class ApplicationSteps
 		String repeat)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("edit...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 
 		DialogFixture editDialog = findDialogWithTitle("Edit Crypt Entry");
 		GuiActionRunner.execute(() -> editDialog.textBox("txtRepeat").target().setText(repeat));
@@ -1385,7 +1413,7 @@ final class ApplicationSteps
 		String shippedPath)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("edit...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 
 		DialogFixture editDialog = findDialogWithTitle("Edit Crypt Entry");
 		// item 0 of the chooser is "no icon", the shipped icons follow in the order of the offer
@@ -1432,7 +1460,7 @@ final class ApplicationSteps
 		String duplicateTitle)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("duplicate...");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_DUPLICATE.text());
 
 		DialogFixture duplicateDialog = findDialogWithTitle("New title for duplicate");
 		GuiActionRunner.execute(() -> duplicateDialog.textBox().target().setText(duplicateTitle));
@@ -1450,8 +1478,8 @@ final class ApplicationSteps
 	ApplicationSteps deleteSelectedEntry(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("delete");
-		confirmOptionPaneDialog("Confirm deletion");
+		chooseFromShowingPopup(DatabaseViewText.DELETE.text());
+		confirmOptionPaneDialog(DatabaseViewText.DELETE_TITLE.text());
 		return this;
 	}
 
@@ -1462,8 +1490,8 @@ final class ApplicationSteps
 	ApplicationSteps deleteSelectedEntryButCancel(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("delete");
-		cancelOptionPaneDialog("Confirm deletion");
+		chooseFromShowingPopup(DatabaseViewText.DELETE.text());
+		cancelOptionPaneDialog(DatabaseViewText.DELETE_TITLE.text());
 		return this;
 	}
 
@@ -1471,7 +1499,7 @@ final class ApplicationSteps
 	ApplicationSteps copyUsernameOfSelectedEntry(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("Copy Username");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_COPY_USERNAME.text());
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		return this;
@@ -1481,7 +1509,7 @@ final class ApplicationSteps
 	ApplicationSteps copyPasswordOfSelectedEntry(org.assertj.swing.fixture.FrameFixture frame)
 	{
 		rightClickSelectedTableRow(frame);
-		chooseFromShowingPopup("Copy Password");
+		chooseFromShowingPopup(DatabaseViewText.ENTRY_COPY_PASSWORD.text());
 		robot.waitForIdle();
 		UiTestSpeed.step();
 		return this;

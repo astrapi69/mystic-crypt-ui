@@ -31,6 +31,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.mystic.crypt.Messages;
 
 /**
  * What to show when someone opens an attachment.
@@ -61,7 +62,7 @@ public final class AttachmentContent
 		byte[] content = fileContentInfo.getContent();
 		if (content == null || content.length == 0)
 		{
-			return "This attachment is empty.";
+			return Messages.getString("attachment.shown.empty", "This attachment is empty.");
 		}
 		if (LARGEST_TEXT_SHOWN < content.length)
 		{
@@ -117,16 +118,17 @@ public final class AttachmentContent
 	 */
 	private static String describe(final FileContentInfo fileContentInfo, final int length)
 	{
-		StringBuilder description = new StringBuilder();
-		description.append(fileContentInfo.getName()).append(System.lineSeparator()).append(length)
-			.append(" bytes, not shown as text.").append(System.lineSeparator())
-			.append("Use \"Save to\" to write it to a file.");
-		if (fileContentInfo.getChecksum() != null)
+		String description = String.format(
+			Messages.getString("attachment.shown.not.text",
+				"%1$s%n%2$d bytes, not shown as text.%nUse \"Save to\" to write it to a file."),
+			fileContentInfo.getName(), length);
+		if (fileContentInfo.getChecksum() == null)
 		{
-			description.append(System.lineSeparator()).append("Checksum: ")
-				.append(fileContentInfo.getChecksum());
+			return description;
 		}
-		return description.toString();
+		return description + System.lineSeparator()
+			+ String.format(Messages.getString("attachment.shown.checksum", "Checksum: %s"),
+				fileContentInfo.getChecksum());
 	}
 
 }

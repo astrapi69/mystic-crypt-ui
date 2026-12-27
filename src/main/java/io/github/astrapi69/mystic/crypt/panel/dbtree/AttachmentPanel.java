@@ -363,7 +363,7 @@ public class AttachmentPanel extends BasePanel<MysticCryptEntryModelBean>
 	protected File chooseTargetFor(final FileContentInfo fileContentInfo)
 	{
 		JFileChooser saveChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
-		saveChooser.setDialogTitle("Specify a file to save");
+		saveChooser.setDialogTitle(DatabaseViewText.ATTACHMENT_SAVE_TITLE.text());
 		saveChooser.setSelectedFile(proposedTargetFor(fileContentInfo));
 		return saveChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION
 			? saveChooser.getSelectedFile()

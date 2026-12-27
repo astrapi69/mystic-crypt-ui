@@ -70,6 +70,7 @@ import io.github.astrapi69.mystic.crypt.MenuId;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.app.file.xml.SampleVaults;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.DatabaseViewText;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
@@ -222,7 +223,7 @@ class ApplicationScreenshotsUiTest extends AbstractUiTest
 			}
 		});
 		robot.waitForIdle();
-		application.chooseFromShowingPopup("edit...");
+		application.chooseFromShowingPopup(DatabaseViewText.ENTRY_EDIT.text());
 	}
 
 	private void photograph(final Path out, final String language, final String look,
