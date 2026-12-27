@@ -316,7 +316,7 @@ public class MysticCryptEntryPanel extends BasePanel<MysticCryptEntryModelBean>
 				super.onOk();
 			}
 		};
-		dialog.setSize(600, 420);
+		dialog.sizeToContent(600, 420);
 		dialog.setVisible(true);
 	}
 

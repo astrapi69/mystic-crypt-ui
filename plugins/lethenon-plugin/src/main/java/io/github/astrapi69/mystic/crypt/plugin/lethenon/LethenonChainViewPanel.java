@@ -174,7 +174,10 @@ public class LethenonChainViewPanel extends JPanel
 			setRows(rows);
 			setResult(
 				LethenonMessages.getString("lethenon.result.accepted", "the chain was accepted")
-					+ ": " + rows.size() + " blocks");
+					+ ": "
+					+ LethenonMessages.format("lethenon.verify.blocks",
+						"{0,choice,0#none|1#1 block|1<{0,number,integer} blocks}",
+						Locale.getDefault(), rows.size()));
 		}
 		catch (ChainRejected | IllegalArgumentException refused)
 		{

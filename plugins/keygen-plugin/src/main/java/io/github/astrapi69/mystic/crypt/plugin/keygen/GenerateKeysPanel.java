@@ -158,9 +158,8 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 */
 	private static String whyPkcs1IsNotOffered(final KeyPairGeneratorAlgorithm algorithm)
 	{
-		return String.format(
-			KeygenMessages.getString("keygen.keyformat.unavailable.reason",
-				"a %1$s private key has no traditional form - PKCS#8 is the only encoding it has"),
+		return KeygenMessages.format("keygen.keyformat.unavailable.reason",
+			"a {0} private key has no traditional form - PKCS#8 is the only encoding it has",
 			algorithm.getAlgorithm());
 	}
 
@@ -251,8 +250,9 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		}
 		catch (Exception notDecrypted)
 		{
-			tellWhatFailed(KeygenMessages.getString("keygen.decrypt.failed.message",
-				"The text could not be decrypted: %1$s\n\nOnly a text that was encrypted with the key pair of this window can be decrypted here."),
+			tellWhatFailed(KeygenMessages.format("keygen.decrypt.failed.message",
+				"The text could not be decrypted: {0}\n\nOnly a text that was encrypted with the key pair of this window can be decrypted here.",
+				reasonOf(notDecrypted)),
 				KeygenMessages.getString("keygen.decrypt.failed.title", "Decryption failed"),
 				notDecrypted);
 		}
@@ -282,8 +282,8 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		catch (Exception notEncrypted)
 		{
 			tellWhatFailed(
-				KeygenMessages.getString("keygen.encrypt.failed.message",
-					"The text could not be encrypted: %1$s"),
+				KeygenMessages.format("keygen.encrypt.failed.message",
+					"The text could not be encrypted: {0}", reasonOf(notEncrypted)),
 				KeygenMessages.getString("keygen.encrypt.failed.title", "Encryption failed"),
 				notEncrypted);
 		}
@@ -294,7 +294,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 * log only, so a click that failed looked like a click that was not taken.
 	 *
 	 * @param message
-	 *            the text, with the place of the reason as {@code %1$s}
+	 *            what failed, and why
 	 * @param title
 	 *            the title of the message
 	 * @param failure
@@ -303,8 +303,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	private void tellWhatFailed(final String message, final String title, final Exception failure)
 	{
 		log.log(Level.SEVERE, failure.getLocalizedMessage(), failure);
-		OwnedDialogs.tell(this, String.format(message, reasonOf(failure)), title,
-			JOptionPane.ERROR_MESSAGE);
+		OwnedDialogs.tell(this, message, title, JOptionPane.ERROR_MESSAGE);
 	}
 
 	/**
@@ -344,8 +343,10 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	protected void onGenerate(final ActionEvent actionEvent)
 	{
 		final KeyPairGeneratorAlgorithm algorithm = getModelObject().getAlgorithm();
-		getCryptographyPanel().getTxtPrivateKey().setText("Generating private key...");
-		getCryptographyPanel().getTxtPublicKey().setText("Generating public key...");
+		getCryptographyPanel().getTxtPrivateKey().setText(
+			KeygenMessages.getString("keygen.generating.private.key", "Generating private key..."));
+		getCryptographyPanel().getTxtPublicKey().setText(
+			KeygenMessages.getString("keygen.generating.public.key", "Generating public key..."));
 		try
 		{
 			showGenerated(newKeyPair(algorithm), algorithm);
@@ -356,8 +357,8 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 			// save buttons write either
 			forgetTheKeyPair();
 			tellWhatFailed(
-				KeygenMessages.getString("keygen.generate.failed.message",
-					"The key pair was not generated: %1$s"),
+				KeygenMessages.format("keygen.generate.failed.message",
+					"The key pair was not generated: {0}", reasonOf(notGenerated)),
 				KeygenMessages.getString("keygen.generate.failed.title", "Key generation failed"),
 				notGenerated);
 		}
@@ -392,7 +393,8 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 			catch (Exception thisMachineDoesNotKnowThatCurve)
 			{
 				throw new NoSuchAlgorithmException(
-					"this machine cannot generate a key on the curve '" + curve + "'",
+					KeygenMessages.format("keygen.refusal.curve",
+						"this machine cannot generate a key on the curve ''{0}''", curve),
 					thisMachineDoesNotKnowThatCurve);
 			}
 		}
@@ -449,7 +451,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	{
 		super.onInitializeComponents();
 
-		lblAlgorithm = new JLabel("Algorithm");
+		lblAlgorithm = new JLabel(KeygenMessages.getString("keygen.label.algorithm", "Algorithm"));
 		cmbCurve = new JMComboBox<>(KeygenSupport.CURVES.toArray(new String[0]));
 		cmbCurve.setName("cmbCurve");
 		cmbCurve.setToolTipText(KeygenMessages.getString("keygen.tooltip.curve",
@@ -593,11 +595,12 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		JPanel choices = new JPanel(ToolForm.newLayout());
 		choices.add(lblAlgorithm);
 		choices.add(cmbAlgorithm, ToolForm.FIELD);
-		choices.add(new javax.swing.JLabel("Curve (EC):"));
+		choices.add(new JLabel(KeygenMessages.getString("keygen.label.curve", "Curve (EC):")));
 		choices.add(cmbCurve, ToolForm.FIELD);
-		choices.add(new javax.swing.JLabel("Private key file format:"));
+		choices.add(new JLabel(
+			KeygenMessages.getString("keygen.label.key.format", "Private key file format:")));
 		choices.add(cmbKeyFormat, ToolForm.FIELD);
-		choices.add(new javax.swing.JLabel("Save as:"));
+		choices.add(new JLabel(KeygenMessages.getString("keygen.label.save.format", "Save as:")));
 		choices.add(cmbSaveFormat, ToolForm.FIELD);
 
 		// each area gets the height it needs, and the keys what the window has beyond that: two
@@ -649,7 +652,11 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		}
 		catch (final Exception couldNotWriteTheKey)
 		{
-			tellNotWritten("The private key was not written", "Saving the private key failed",
+			tellNotWritten(
+				KeygenMessages.format("keygen.private.key.not.written.message",
+					"The private key was not written: {0}", reasonOf(couldNotWriteTheKey)),
+				KeygenMessages.getString("keygen.private.key.not.written.title",
+					"Saving the private key failed"),
 				couldNotWriteTheKey);
 		}
 	}
@@ -676,7 +683,11 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		}
 		catch (final Exception couldNotWriteTheKey)
 		{
-			tellNotWritten("The private key was not written", "Saving the private key failed",
+			tellNotWritten(
+				KeygenMessages.format("keygen.private.key.not.written.message",
+					"The private key was not written: {0}", reasonOf(couldNotWriteTheKey)),
+				KeygenMessages.getString("keygen.private.key.not.written.title",
+					"Saving the private key failed"),
 				couldNotWriteTheKey);
 		}
 	}
@@ -700,7 +711,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 * Tells the user that a file was not written, and why
 	 *
 	 * @param whatFailed
-	 *            what was not written
+	 *            what was not written, and why
 	 * @param title
 	 *            the title of the message
 	 * @param reason
@@ -709,9 +720,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	protected void tellNotWritten(final String whatFailed, final String title,
 		final Exception reason)
 	{
-		log.log(Level.SEVERE, reason.getLocalizedMessage(), reason);
-		OwnedDialogs.tell(this, whatFailed + ": " + reasonOf(reason), title,
-			JOptionPane.ERROR_MESSAGE);
+		tellWhatFailed(whatFailed, title, reason);
 	}
 
 	protected void onSavePrivateKeyWithPassword(final ActionEvent actionEvent)
@@ -769,7 +778,11 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		}
 		catch (final Exception couldNotWriteTheKey)
 		{
-			tellNotWritten("The public key was not written", "Saving the public key failed",
+			tellNotWritten(
+				KeygenMessages.format("keygen.public.key.not.written.message",
+					"The public key was not written: {0}", reasonOf(couldNotWriteTheKey)),
+				KeygenMessages.getString("keygen.public.key.not.written.title",
+					"Saving the public key failed"),
 				couldNotWriteTheKey);
 		}
 	}

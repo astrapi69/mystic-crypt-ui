@@ -149,9 +149,8 @@ before it reaches your code. Every plugin therefore pins:
 languageVersion = JavaLanguageVersion.of(25)
 ```
 
-The Makefile passes the same JDK explicitly (`JAVA_HOME := /home/astrapi69/.sdkman/candidates/java/25-tem`
-at the top of the file), so `make plugin-{name}` works even when the shell's `JAVA_HOME` points
-somewhere else.
+The Makefile passes the same JDK explicitly, the one `.sdkmanrc` names (`PINNED_JAVA_HOME` at the top
+of the file), so `make plugin-{name}` works even when the shell's `JAVA_HOME` points somewhere else.
 
 ### Why every dependency is compileOnly
 
