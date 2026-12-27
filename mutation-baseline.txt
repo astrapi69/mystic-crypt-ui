@@ -269,6 +269,8 @@ io.github.astrapi69.mystic.crypt.menu.MenuLayoutSupport | validate | EmptyObject
 io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder | lambda$orderedNames$0 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/menu/PluginMenuOrder::lambda$orderedNames$0
 io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder | orderedNames | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/menu/PluginMenuOrder::orderedNames
 # io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings
+io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getInterfaceLanguage | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getInterfaceLanguage | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/MysticCryptSettings::getInterfaceLanguage
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getViewMode | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getViewMode | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/MysticCryptSettings::getViewMode
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | load | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/MysticCryptSettings::load
