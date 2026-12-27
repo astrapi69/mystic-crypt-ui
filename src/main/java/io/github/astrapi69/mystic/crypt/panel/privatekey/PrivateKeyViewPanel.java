@@ -31,6 +31,7 @@ import javax.swing.*;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import lombok.Getter;
@@ -85,17 +86,17 @@ public class PrivateKeyViewPanel extends BasePanel<PrivateKeyModelBean>
 		txtPublicKey = new JMTextArea();
 		bindToModel();
 
-		lblKeySize.setText("Keysize");
+		lblKeySize.setText(Messages.getString("private.key.label.key.size", "Keysize"));
 
 		lblKeySizeDisplay.setText("");
 
-		lblPrivateKey.setText("Private key");
+		lblPrivateKey.setText(Messages.getString("private.key.label.private.key", "Private key"));
 
 		txtPrivateKey.setColumns(20);
 		txtPrivateKey.setRows(5);
 		scpPrivateKey.setViewportView(txtPrivateKey);
 
-		lblPublicKey.setText("Public key");
+		lblPublicKey.setText(Messages.getString("private.key.label.public.key", "Public key"));
 
 		txtPublicKey.setColumns(20);
 		txtPublicKey.setRows(5);
