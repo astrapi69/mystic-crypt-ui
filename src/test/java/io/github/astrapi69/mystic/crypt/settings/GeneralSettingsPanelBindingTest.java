@@ -121,19 +121,18 @@ class GeneralSettingsPanelBindingTest
 	}
 
 	/**
-	 * The General tab offers no language setting until #150 delivers one that works: the old combo
-	 * box stored a value nothing ever read, and a control that does nothing is forbidden
-	 * (architecture.md, dead settings). The stored value itself survives, which
-	 * {@code MysticCryptSettingsTest} pins
+	 * The General tab offers the language again (#150): the combo box of 8.14 stored a value
+	 * nothing read and was removed for that (#885), this one is read at the next start
 	 */
 	@Test
-	void theGeneralTab_offersNoLanguageSetting()
+	void theGeneralTab_offersTheLanguage()
 	{
-		MysticCryptSettings settings = new MysticCryptSettings();
-		GeneralSettingsPanel panel = new GeneralSettingsPanel(settings);
+		GeneralSettingsPanel panel = new GeneralSettingsPanel(new MysticCryptSettings());
 
-		assertEquals(null, named(panel, "cmbLanguage", JComboBox.class),
-			"the language combo box is gone until #150 brings a working one (#885)");
+		JComboBox<?> languages = named(panel, "cmbLanguage", JComboBox.class);
+
+		assertNotNull(languages, "the language combo box is in the General tab");
+		assertNotNull(languages.getToolTipText(), "and says when the choice takes effect");
 	}
 
 	/**
