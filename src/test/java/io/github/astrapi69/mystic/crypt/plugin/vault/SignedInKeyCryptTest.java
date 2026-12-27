@@ -30,10 +30,22 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
+import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.stream.Stream;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,6 +55,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
+import io.github.astrapi69.crypt.data.model.AesRsaCryptModel;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyStringDecryptor;
@@ -83,19 +96,43 @@ class SignedInKeyCryptTest
 	}
 
 	@Test
-	@DisplayName("it reads and writes the files the plugin wrote with the key itself before #678")
-	void theFormat_isTheOneThePluginWroteBefore() throws Exception
+	@DisplayName("it reads and writes what the library's own encryptor and decryptor do with the same key")
+	void theFormat_isTheOneOfTheLibrary() throws Exception
 	{
 		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
 		SignedInKeyCrypt crypt = new SignedInKeyCrypt(() -> withKeyFile(keyPair));
-		byte[] writtenBefore = RuntimeExceptionDecorator
+		byte[] writtenByTheLibrary = RuntimeExceptionDecorator
 			.decorate(() -> new PublicKeyStringEncryptor(keyPair.getPublic()).encrypt(RULE_TABLE));
 
-		assertEquals(RULE_TABLE, crypt.decrypt(writtenBefore));
+		assertEquals(RULE_TABLE, crypt.decrypt(writtenByTheLibrary));
 		assertEquals(RULE_TABLE,
 			RuntimeExceptionDecorator
 				.decorate(() -> new PrivateKeyStringDecryptor(keyPair.getPrivate())
 					.decrypt(crypt.encrypt(RULE_TABLE))));
+	}
+
+	@Test
+	@DisplayName("a file of 8.18 and earlier, a serialized Java object, still opens (#1259)")
+	void aFileOfAnEarlierRelease_opens() throws Exception
+	{
+		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
+		SignedInKeyCrypt crypt = new SignedInKeyCrypt(() -> withKeyFile(keyPair));
+		byte[] ofAnEarlierRelease = asTheReleasesUpTo818Wrote(keyPair.getPublic(), RULE_TABLE);
+
+		assertEquals("aced0005", HexFormat.of().formatHex(ofAnEarlierRelease, 0, 4));
+		assertEquals(RULE_TABLE, crypt.decrypt(ofAnEarlierRelease));
+	}
+
+	@Test
+	@DisplayName("what it writes names its format: the marker MCKE and the version 1 (#1259)")
+	void whatItWrites_namesItsFormat() throws Exception
+	{
+		ApplicationModelBean signedIn = withKeyFile(KeyPairFactory.newKeyPair("RSA"));
+
+		byte[] encrypted = new SignedInKeyCrypt(() -> signedIn).encrypt(RULE_TABLE);
+
+		assertEquals("MCKE", new String(encrypted, 0, 4, StandardCharsets.US_ASCII));
+		assertEquals(1, encrypted[4]);
 	}
 
 	@Test
@@ -137,6 +174,41 @@ class SignedInKeyCryptTest
 		assertThrows(VaultAccessRefusedException.class, () -> crypt.encrypt(RULE_TABLE), which);
 		assertThrows(VaultAccessRefusedException.class, () -> crypt.decrypt(new byte[] { 1 }),
 			which);
+	}
+
+	/**
+	 * The bytes as mystic-crypt before 14.0 wrote them, built by hand, because the encryptor on the
+	 * class path writes the new format: the text as a serialized string, encrypted with AES-GCM and
+	 * a nonce in front, beside its key, which is encrypted with RSA and OAEP, both in one
+	 * serialized object
+	 */
+	private static byte[] asTheReleasesUpTo818Wrote(final PublicKey publicKey, final String text)
+		throws Exception
+	{
+		KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+		keyGenerator.init(128);
+		SecretKey contentKey = keyGenerator.generateKey();
+		byte[] nonce = new byte[12];
+		new SecureRandom().nextBytes(nonce);
+		Cipher contentCipher = Cipher.getInstance("AES/GCM/NoPadding");
+		contentCipher.init(Cipher.ENCRYPT_MODE, contentKey, new GCMParameterSpec(128, nonce));
+		byte[] sealedText = contentCipher.doFinal(serialized(text));
+		byte[] content = Arrays.copyOf(nonce, nonce.length + sealedText.length);
+		System.arraycopy(sealedText, 0, content, nonce.length, sealedText.length);
+		Cipher keyCipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA1AndMGF1Padding");
+		keyCipher.init(Cipher.ENCRYPT_MODE, publicKey);
+		return serialized(
+			new AesRsaCryptModel(keyCipher.doFinal(contentKey.getEncoded()), content));
+	}
+
+	private static byte[] serialized(final Serializable object) throws IOException
+	{
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ObjectOutputStream stream = new ObjectOutputStream(bytes))
+		{
+			stream.writeObject(object);
+		}
+		return bytes.toByteArray();
 	}
 
 	private static String decryptedOrNull(final SignedInKeyCrypt crypt, final byte[] encrypted)
