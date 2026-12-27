@@ -48,6 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.key.KeyFormat;
@@ -180,8 +181,58 @@ class GenerateKeysPanelBindingTest
 
 		assertEquals(KeyPairGeneratorAlgorithm.RSA, panel.getModelObject().getAlgorithm(),
 			"clearing has to put the configured algorithm back into the model");
-		assertEquals(KeySize.KEYSIZE_1024, panel.getModelObject().getKeySize());
+		assertEquals(KeySize.KEYSIZE_2048, panel.getModelObject().getKeySize());
 		assertTrue(panel.getCryptographyPanel().getCmbKeySize().isEnabled());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(value = KeySize.class, mode = EnumSource.Mode.EXCLUDE, names = "UNKNOWN")
+	@DisplayName("clearing puts the configured key size back, whichever it is")
+	void clearPutsTheConfiguredKeySizeBack(final KeySize configured) throws Exception
+	{
+		store(KeygenSettingsContribution.KEY_KEY_SIZE, configured.name());
+		GenerateKeysPanel panel = new GenerateKeysPanel();
+		KeySize other = configured == KeySize.KEYSIZE_4096
+			? KeySize.KEYSIZE_8192
+			: KeySize.KEYSIZE_4096;
+		panel.getCryptographyPanel().getCmbKeySize().setSelectedItem(other);
+
+		panel.getCryptographyPanel().getBtnClear().doClick();
+
+		assertEquals(configured, panel.getCryptographyPanel().getCmbKeySize().getSelectedItem());
+		assertEquals(configured, panel.getModelObject().getKeySize());
+	}
+
+	@ParameterizedTest(name = "{0}: key size {1}, key format {2}")
+	@CsvSource({ "RSA, true, true", "EC, false, true", "X25519, false, false",
+			"ML_DSA_65, false, false" })
+	@DisplayName("a new window and a cleared one offer only what the configured algorithm takes")
+	void aNewWindowAndAClearedOneOfferWhatTheConfiguredAlgorithmTakes(final String configured,
+		final boolean keySizeOffered, final boolean keyFormatOffered) throws Exception
+	{
+		store(KeygenSettingsContribution.KEY_ALGORITHM, configured);
+
+		GenerateKeysPanel panel = new GenerateKeysPanel();
+
+		assertEquals(keySizeOffered, panel.getCryptographyPanel().getCmbKeySize().isEnabled(),
+			"the key size box of a new window");
+		assertEquals(keyFormatOffered, panel.getCmbKeyFormat().isEnabled(),
+			"the key format box of a new window");
+
+		panel.getCmbAlgorithm().setSelectedItem(KeyPairGeneratorAlgorithm.RSA);
+		panel.getCryptographyPanel().getBtnClear().doClick();
+
+		assertEquals(keySizeOffered, panel.getCryptographyPanel().getCmbKeySize().isEnabled(),
+			"the key size box after Clear");
+		assertEquals(keyFormatOffered, panel.getCmbKeyFormat().isEnabled(),
+			"the key format box after Clear");
+	}
+
+	private void store(final String key, final String setting) throws Exception
+	{
+		KeygenSettingsContribution contribution = new KeygenSettingsContribution();
+		PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+			contribution.getDefaults(), Map.of(key, setting));
 	}
 
 	@Test

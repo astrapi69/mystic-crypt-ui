@@ -37,7 +37,6 @@ import javax.swing.*;
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.key.KeyFileFormat;
 import io.github.astrapi69.crypt.api.key.KeyFormat;
-import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.PrivateKeyExtensions;
 import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
@@ -89,13 +88,21 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 
 	/**
 	 * Callback for the algorithm dropdown: the bound box has already written the chosen algorithm
-	 * into the model, so this only keeps the key size relevant for RSA, since the modern algorithms
-	 * have fixed parameter sets, and closes the key format box down to PKCS#8 outside RSA and EC.
+	 * into the model, so this only offers what that algorithm takes
 	 *
 	 * @param actionEvent
 	 *            the action event
 	 */
 	protected void onChangeAlgorithm(final ActionEvent actionEvent)
+	{
+		offerWhatTheAlgorithmTakes();
+	}
+
+	/**
+	 * Keeps the key size relevant for RSA, since the modern algorithms have fixed parameter sets,
+	 * and closes the key format box down to PKCS#8 outside RSA and EC
+	 */
+	private void offerWhatTheAlgorithmTakes()
 	{
 		final KeyPairGeneratorAlgorithm algorithm = getModelObject().getAlgorithm();
 		if (algorithm != null)
@@ -184,12 +191,10 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 */
 	protected void onClear(final ActionEvent actionEvent)
 	{
-		final KeyPairGeneratorAlgorithm configuredAlgorithm = KeygenSettingsContribution
-			.algorithm();
-		cmbAlgorithm.setSelectedItem(configuredAlgorithm);
-		getCryptographyPanel().getCmbKeySize().setEnabled(true);
-		getCryptographyPanel().getCmbKeySize().setSelectedItem(KeySize.KEYSIZE_1024);
-		applyKeyFormatAvailability(configuredAlgorithm);
+		cmbAlgorithm.setSelectedItem(KeygenSettingsContribution.algorithm());
+		getCryptographyPanel().getCmbKeySize()
+			.setSelectedItem(KeygenSettingsContribution.keySize());
+		offerWhatTheAlgorithmTakes();
 		getEnDecryptPanel().getTxtEncrypted().setText("");
 		getEnDecryptPanel().getTxtToEncrypt().setText("");
 		forgetTheKeyPair();
@@ -546,6 +551,8 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 				GenerateKeysPanel.this.onEncrypt(actionEvent);
 			}
 		};
+		// the configured algorithm was set before the listener was there
+		offerWhatTheAlgorithmTakes();
 	}
 
 

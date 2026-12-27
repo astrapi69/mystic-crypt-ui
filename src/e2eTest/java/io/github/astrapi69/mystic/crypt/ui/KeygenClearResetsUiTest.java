@@ -35,6 +35,7 @@ import org.assertj.swing.fixture.FrameFixture;
 import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
+import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
@@ -67,7 +68,7 @@ class KeygenClearResetsUiTest extends AbstractUiTest
 			!GuiActionRunner.execute(() -> frame.comboBox("cmbKeySize").target().isEnabled()),
 			"selecting a modern algorithm must disable the key size combo");
 
-		// Clear must put the panel back to its RSA default
+		// Clear must put the panel back to what the settings say: RSA with 2048 bits
 		GuiActionRunner
 			.execute(() -> frame.button(JButtonMatcher.withText("Clear keys")).target().doClick());
 		robot.waitForIdle();
@@ -78,5 +79,8 @@ class KeygenClearResetsUiTest extends AbstractUiTest
 			"Clear must reset the algorithm back to RSA");
 		assertTrue(GuiActionRunner.execute(() -> frame.comboBox("cmbKeySize").target().isEnabled()),
 			"Clear must re-enable the key size combo");
+		assertEquals(KeySize.KEYSIZE_2048,
+			GuiActionRunner.execute(() -> frame.comboBox("cmbKeySize").target().getSelectedItem()),
+			"Clear must put the configured key size back");
 	}
 }
