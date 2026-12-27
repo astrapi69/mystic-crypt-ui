@@ -42,7 +42,9 @@ recommended the first. The code this describes is built after the tests for it a
      can follow both accounts in the chain, as the address already lets them follow the first. It is
      written when a wallet is created, taken over or restored, and added to an older entry the next
      time its attachment is unsealed. Like the address it is a copy: every unseal derives the key from
-     the wallet and compares it with the property, names a difference, and overwrites neither.
+     the wallet and compares it with the property. When they differ, a dialog says that the overview
+     counts an account the wallet does not have, with "Close" as the default, which changes nothing;
+     only "Use the wallet's key" writes the wallet's own key on the entry.
    The title reads `lethenon wallet (testnet)` or `lethenon wallet (mainnet)` for people; the plugin
    reads the property, not the title.
 

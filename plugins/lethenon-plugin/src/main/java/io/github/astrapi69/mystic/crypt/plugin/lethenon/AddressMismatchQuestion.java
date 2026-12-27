@@ -31,6 +31,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -40,7 +41,8 @@ import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 /**
  * What the person answers when an entry's address is not the address of its wallet (#716, T6 and
  * T6a): "Close" by default, which changes nothing; a replacement only after a second question that
- * names the old and the new address
+ * names the old and the new address. The key of the entry's ML-DSA-65 account is asked about in the
+ * same way (#700)
  */
 interface AddressMismatchQuestion
 {
@@ -48,9 +50,9 @@ interface AddressMismatchQuestion
 	/** What the person answered */
 	enum Answer
 	{
-		/** keep both addresses as they are */
+		/** keep the entry as it is */
 		CLOSE,
-		/** replace the entry's address with the wallet's, confirmed */
+		/** replace what the entry records with the wallet's own, confirmed */
 		REPLACE
 	}
 
@@ -58,27 +60,20 @@ interface AddressMismatchQuestion
 	AddressMismatchQuestion NOBODY = mismatch -> Answer.CLOSE;
 
 	/** Asks with dialogs on the event thread, in the language the application started in */
-	AddressMismatchQuestion ASK = mismatch -> {
-		AtomicReference<Answer> answer = new AtomicReference<>(Answer.CLOSE);
-		Runnable asking = () -> answer.set(Dialogs.ask(mismatch, Locale.getDefault()));
-		if (SwingUtilities.isEventDispatchThread())
+	AddressMismatchQuestion ASK = new AddressMismatchQuestion()
+	{
+		@Override
+		public Answer ask(final AddressMismatch mismatch)
 		{
-			asking.run();
-			return answer.get();
+			return Dialogs.onTheEventThread(() -> Dialogs.ask(mismatch, Locale.getDefault()));
 		}
-		try
+
+		@Override
+		public Answer askAboutTheAccountKey()
 		{
-			SwingUtilities.invokeAndWait(asking);
+			return Dialogs
+				.onTheEventThread(() -> Dialogs.askAboutTheAccountKey(Locale.getDefault()));
 		}
-		catch (InterruptedException interrupted)
-		{
-			Thread.currentThread().interrupt();
-		}
-		catch (InvocationTargetException failed)
-		{
-			throw new IllegalStateException("the address warning could not be shown", failed);
-		}
-		return answer.get();
 	};
 
 	/**
@@ -90,12 +85,63 @@ interface AddressMismatchQuestion
 	 */
 	Answer ask(AddressMismatch mismatch);
 
-	/** The two dialogs of T6 and T6a */
+	/**
+	 * Asks what to do about an ML-DSA-65 account key that is not the wallet's: the overview reads
+	 * the balance of the account the entry names
+	 *
+	 * @return the answer; without a window to ask in, {@link Answer#CLOSE}
+	 */
+	default Answer askAboutTheAccountKey()
+	{
+		return Answer.CLOSE;
+	}
+
+	/** The two dialogs of T6 and T6a, and the one about the account key */
 	final class Dialogs
 	{
 
 		private Dialogs()
 		{
+		}
+
+		static Answer onTheEventThread(final Supplier<Answer> question)
+		{
+			if (SwingUtilities.isEventDispatchThread())
+			{
+				return question.get();
+			}
+			AtomicReference<Answer> answer = new AtomicReference<>(Answer.CLOSE);
+			try
+			{
+				SwingUtilities.invokeAndWait(() -> answer.set(question.get()));
+			}
+			catch (InterruptedException interrupted)
+			{
+				Thread.currentThread().interrupt();
+			}
+			catch (InvocationTargetException failed)
+			{
+				throw new IllegalStateException("the warning about the entry could not be shown",
+					failed);
+			}
+			return answer.get();
+		}
+
+		static Answer askAboutTheAccountKey(final Locale locale)
+		{
+			String close = text("lethenon.account.key.close", "Close", locale);
+			String use = text("lethenon.account.key.use", "Use the wallet's key", locale);
+			String warning = text("lethenon.account.key.consequence",
+				"The balance in the overview counts that account instead of the wallet's own. "
+					+ "Find out where the difference comes from.",
+				locale) + "\n\n"
+				+ text("lethenon.account.key.nothing.changed", "Nothing was changed.", locale);
+			int chosen = OwnedDialogs.ask(parent(), warning,
+				text("lethenon.account.key.title",
+					"The quantum-safe account in this entry does not belong to its wallet", locale),
+				JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+				new Object[] { close, use }, close);
+			return chosen == 1 ? Answer.REPLACE : Answer.CLOSE;
 		}
 
 		static Answer ask(final AddressMismatch mismatch, final Locale locale)

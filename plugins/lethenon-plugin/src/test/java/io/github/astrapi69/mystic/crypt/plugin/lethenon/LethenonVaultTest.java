@@ -133,7 +133,8 @@ class LethenonVaultTest
 			UnsealedWallet opened = vault.open(id, PASSWORD);
 
 			assertEquals(vault.wallets().get(0).address(), opened.wallet().address().toText());
-			assertTrue(opened.addressWarning().isEmpty());
+			assertTrue(opened.addressMismatch().isEmpty());
+			assertFalse(opened.accountKeyDiffers());
 			assertThrows(SecurityException.class, () -> vault.open(id, ThrowawayPasswords.next()));
 		}
 	}

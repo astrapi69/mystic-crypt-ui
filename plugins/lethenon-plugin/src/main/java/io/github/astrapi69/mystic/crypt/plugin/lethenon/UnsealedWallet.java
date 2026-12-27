@@ -29,16 +29,16 @@ import java.util.Optional;
 import io.github.astrapi69.lethenon.Wallet;
 
 /**
- * A wallet unsealed in memory for one action, with the warning to show when the address the entry
- * records is not the address of the wallet in its attachment
+ * A wallet unsealed in memory for one action, with what its entry records about it and is not true:
+ * the address, and the public key of its ML-DSA-65 account
  *
  * @param wallet
  *            the unsealed wallet; it is not kept beyond the action
- * @param addressWarning
- *            the warning, naming both addresses, or empty when they agree
  * @param addressMismatch
  *            both addresses when the recorded one is not the wallet's, for the question of #716
+ * @param accountKeyDiffers
+ *            whether the entry records the key of an ML-DSA-65 account the wallet does not have
  */
-record UnsealedWallet(Wallet wallet, Optional<String> addressWarning,
-	Optional<AddressMismatch> addressMismatch) {
+record UnsealedWallet(Wallet wallet, Optional<AddressMismatch> addressMismatch,
+	boolean accountKeyDiffers) {
 }

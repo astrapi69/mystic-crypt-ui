@@ -40,6 +40,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -227,7 +228,8 @@ class WalletVaultTest
 			UnsealedWallet unsealed = WalletVault.unseal(created.entry(), PASSWORD);
 
 			assertEquals(created.entry().addressForCheck(), unsealed.wallet().address().toText());
-			assertTrue(unsealed.addressWarning().isEmpty());
+			assertTrue(unsealed.addressMismatch().isEmpty());
+			assertFalse(unsealed.accountKeyDiffers());
 			assertEquals(before, filesIn(directory), "unsealing happens in memory only");
 		}
 	}
@@ -245,9 +247,10 @@ class WalletVaultTest
 
 			UnsealedWallet unsealed = WalletVault.unseal(entry, PASSWORD);
 
-			String warning = unsealed.addressWarning().orElseThrow();
-			assertTrue(warning.contains(foreign), warning);
-			assertTrue(warning.contains(unsealed.wallet().address().toText()), warning);
+			assertEquals(
+				Optional.of(new AddressMismatch(foreign, unsealed.wallet().address().toText())),
+				unsealed.addressMismatch());
+			assertFalse(unsealed.accountKeyDiffers(), "the account key is the wallet's");
 			assertEquals(foreign, entry.addressForCheck(), "the recorded address stays as it is");
 			assertArrayEquals(sealed, entry.sealed(), "the attachment stays as it is");
 		}
@@ -264,7 +267,7 @@ class WalletVaultTest
 			change.accept(created.entry());
 
 			assertEquals(warned,
-				WalletVault.unseal(created.entry(), PASSWORD).addressWarning().isPresent());
+				WalletVault.unseal(created.entry(), PASSWORD).addressMismatch().isPresent());
 		}
 	}
 
