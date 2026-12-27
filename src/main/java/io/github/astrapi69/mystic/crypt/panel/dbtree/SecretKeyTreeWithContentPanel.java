@@ -488,8 +488,8 @@ public class SecretKeyTreeWithContentPanel
 			// clicked next to the nodes: the root is hidden, so this is the only way left to put a
 			// node on the top level
 			JPopupMenu rootPopup = JPopupMenuFactory.newJPopupMenu();
-			JMenuItem addTopLevelNode = JMenuItemFactory.newJMenuItem("add node...",
-				actionEvent -> this.onAddNewTopLevelTreeNode());
+			JMenuItem addTopLevelNode = JMenuItemFactory.newJMenuItem(
+				DatabaseViewText.NODE_ADD.text(), actionEvent -> this.onAddNewTopLevelTreeNode());
 			addTopLevelNode.setName("treeAddTopLevelNode");
 			rootPopup.add(addTopLevelNode);
 			rootPopup.show(tree, x, y);
@@ -499,48 +499,51 @@ public class SecretKeyTreeWithContentPanel
 			JPopupMenu popup = JPopupMenuFactory.newJPopupMenu();
 			if (selectedTreeNodeElement.isNode())
 			{
-				popup.add(JMenuItemFactory.newJMenuItem("add node...",
+				popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.NODE_ADD.text(),
 					actionEvent -> this.onAddNewChildTreeNode(mouseEvent)));
 			}
 
-			popup.add(JMenuItemFactory.newJMenuItem("Edit node...",
+			popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.NODE_EDIT.text(),
 				actionEvent -> this.onEditSelectedTreeNode(mouseEvent)));
 
 
 			if (!selectedTreeNodeElement.isRoot())
 			{
-				popup.add(JMenuItemFactory.newJMenuItem("Duplicate node...",
+				popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.NODE_DUPLICATE.text(),
 					actionEvent -> this.onDuplicateSelectedTreeNode(mouseEvent)));
 
-				popup.add(JMenuItemFactory.newJMenuItem("delete",
+				popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.DELETE.text(),
 					actionEvent -> this.onDeleteSelectedTreeNode(mouseEvent)));
 
 				popup.addSeparator();
 
 				// moving is only offered where it can do something: the first child cannot go up,
 				// the last cannot go down, and the root has no siblings at all
-				JMenuItem moveUp = JMenuItemFactory.newJMenuItem("Move up",
+				JMenuItem moveUp = JMenuItemFactory.newJMenuItem(
+					DatabaseViewText.NODE_MOVE_UP.text(),
 					actionEvent -> this.onMoveSelectedTreeNode(mouseEvent, -1));
 				moveUp.setName("treeMoveUp");
 				moveUp.setEnabled(canMove(selectedTreeNodeElement, -1));
 				popup.add(moveUp);
 
-				JMenuItem moveDown = JMenuItemFactory.newJMenuItem("Move down",
+				JMenuItem moveDown = JMenuItemFactory.newJMenuItem(
+					DatabaseViewText.NODE_MOVE_DOWN.text(),
 					actionEvent -> this.onMoveSelectedTreeNode(mouseEvent, 1));
 				moveDown.setName("treeMoveDown");
 				moveDown.setEnabled(canMove(selectedTreeNodeElement, 1));
 				popup.add(moveDown);
 
-				JMenuItem moveTo = JMenuItemFactory.newJMenuItem("Move to node...",
+				JMenuItem moveTo = JMenuItemFactory.newJMenuItem(
+					DatabaseViewText.NODE_MOVE_TO.text(),
 					actionEvent -> this.onMoveSelectedTreeNodeToAnotherParent(mouseEvent));
 				moveTo.setName("treeMoveTo");
 				popup.add(moveTo);
 			}
 
-			popup.add(JMenuItemFactory.newJMenuItem("Collapse node",
+			popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.NODE_COLLAPSE.text(),
 				actionEvent -> this.onCollapseSelectedTreeNode(mouseEvent)));
 
-			popup.add(JMenuItemFactory.newJMenuItem("Expand node",
+			popup.add(JMenuItemFactory.newJMenuItem(DatabaseViewText.NODE_EXPAND.text(),
 				actionEvent -> this.onExpandSelectedTreeNode(mouseEvent)));
 
 			popup.show(tree, x, y);
@@ -603,7 +606,8 @@ public class SecretKeyTreeWithContentPanel
 				add(getTxtName(), new CC().grow().width("120px"));
 			}
 		};
-		String newName = clonedTreeNode.getDisplayValue() + "-Copy";
+		NodePanelLabels.inTheRunningLanguage(panel);
+		String newName = clonedTreeNode.getDisplayValue() + DatabaseViewText.COPY_ENDING.text();
 		panel.getModelObject().setName(newName);
 		panel.getTxtName().setText(newName);
 		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
@@ -758,9 +762,8 @@ public class SecretKeyTreeWithContentPanel
 			// two siblings that are equal by name would collapse into one here, which would
 			// lose a node; refuse the move instead of silently dropping it
 			DialogExtensions.showMessageDialog(SecretKeyTreeWithContentPanel.this,
-				"Move not possible",
-				"Two nodes of the same name are on this level. Rename one of them first.",
-				JOptionPane.WARNING_MESSAGE);
+				DatabaseViewText.MOVE_REFUSED_TITLE.text(),
+				DatabaseViewText.MOVE_REFUSED_SAME_NAME.text(), JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 		parentTreeNode.setChildren(reordered);
@@ -796,15 +799,15 @@ public class SecretKeyTreeWithContentPanel
 				if (targets.isEmpty())
 				{
 					DialogExtensions.showMessageDialog(SecretKeyTreeWithContentPanel.this,
-						"Move not possible",
-						"There is no other node this one could be moved under.",
+						DatabaseViewText.MOVE_REFUSED_TITLE.text(),
+						DatabaseViewText.MOVE_REFUSED_NO_TARGET.text(),
 						JOptionPane.INFORMATION_MESSAGE);
 					return;
 				}
 				JMComboBox<BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>, ?> targetChooser = newMoveTargetChooser(
 					targets);
 				JPanel panel = new JPanel();
-				panel.add(new JLabel("Move under:"));
+				panel.add(new JLabel(DatabaseViewText.MOVE_UNDER.text()));
 				panel.add(targetChooser);
 				int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 					JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
@@ -826,9 +829,8 @@ public class SecretKeyTreeWithContentPanel
 				if (!newParentTreeNode.isNode() || newParentTreeNode.isDescendant(selectedTreeNode))
 				{
 					DialogExtensions.showMessageDialog(SecretKeyTreeWithContentPanel.this,
-						"Move not possible",
-						"A node cannot be moved into a leaf or into one of its own children.",
-						JOptionPane.WARNING_MESSAGE);
+						DatabaseViewText.MOVE_REFUSED_TITLE.text(),
+						DatabaseViewText.MOVE_REFUSED_TARGET.text(), JOptionPane.WARNING_MESSAGE);
 					return;
 				}
 				oldParentTreeNode.getChildren().removeIf(child -> child == selectedTreeNode);
@@ -992,7 +994,8 @@ public class SecretKeyTreeWithContentPanel
 		}
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parentTreeNode = treeNodeOf(
 			parentSwingNode);
-		NodePanel panel = new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel()));
+		NodePanel panel = NodePanelLabels
+			.inTheRunningLanguage(new NodePanel(BaseModel.<NodeModel> of(NodeIcons.newModel())));
 		int option = askForTypedWork(panel, JOptionPane.PLAIN_MESSAGE,
 			Messages.getString("dialog.new.node.entry.title", "New node."), panel.getTxtName());
 		if (option != JOptionPane.OK_OPTION)
@@ -1044,8 +1047,8 @@ public class SecretKeyTreeWithContentPanel
 		}
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
 			selectedDefaultMutableTreeNode);
-		NodePanel panel = new NodePanel(
-			BaseModel.<NodeModel> of(NodeIcons.modelOf(selectedTreeNode.getValue())));
+		NodePanel panel = NodePanelLabels.inTheRunningLanguage(new NodePanel(
+			BaseModel.<NodeModel> of(NodeIcons.modelOf(selectedTreeNode.getValue()))));
 		int option = askForTypedWork(panel, JOptionPane.INFORMATION_MESSAGE,
 			Messages.getString("dialog.edit.node.entry.title", "Edit node."), panel.getTxtName());
 		if (option == JOptionPane.OK_OPTION)
@@ -1136,12 +1139,7 @@ public class SecretKeyTreeWithContentPanel
 			return;
 		}
 		{
-			int option = OwnedDialogs.confirm(SecretKeyTreeWithContentPanel.this,
-				"Confirm deletion",
-				"<div width='450'>Are you sure<br></div>"
-					+ "<div>The delete action is not recoverable</div>",
-				JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-			if (option == JOptionPane.OK_OPTION)
+			if (confirmsTheDeletion())
 			{
 				DefaultMutableTreeNode selectedTreeNode = selectedTreeNodeToDelete;
 				BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> currentSelectedTreeNode = treeNodeOf(
@@ -1215,17 +1213,19 @@ public class SecretKeyTreeWithContentPanel
 
 		JPopupMenu popup = JPopupMenuFactory.newJPopupMenu();
 
-		JMenuItem copyUsername = JMenuItemFactory.newJMenuItem("Copy Username",
+		JMenuItem copyUsername = JMenuItemFactory.newJMenuItem(
+			DatabaseViewText.ENTRY_COPY_USERNAME.text(),
 			actionEvent -> this.onCopyUsernameTableEntry());
 		copyUsername.setEnabled(singleSelectedRow);
 		popup.add(copyUsername);
 
-		JMenuItem copyPassword = JMenuItemFactory.newJMenuItem("Copy Password",
+		JMenuItem copyPassword = JMenuItemFactory.newJMenuItem(
+			DatabaseViewText.ENTRY_COPY_PASSWORD.text(),
 			actionEvent -> this.onCopyPasswordTableEntry());
 		copyPassword.setEnabled(singleSelectedRow);
 		popup.add(copyPassword);
 
-		JMenuItem openUrl = JMenuItemFactory.newJMenuItem("Open url",
+		JMenuItem openUrl = JMenuItemFactory.newJMenuItem(DatabaseViewText.ENTRY_OPEN_URL.text(),
 			actionEvent -> this.onOpenUrlOfTableEntry());
 		openUrl.setEnabled(validUrl);
 		popup.add(openUrl);
@@ -1233,21 +1233,21 @@ public class SecretKeyTreeWithContentPanel
 		// Separator
 		popup.addSeparator();
 
-		JMenuItem add = JMenuItemFactory.newJMenuItem("add...",
+		JMenuItem add = JMenuItemFactory.newJMenuItem(DatabaseViewText.ENTRY_ADD.text(),
 			actionEvent -> this.onAddTableEntry());
 		popup.add(add);
 
-		JMenuItem edit = JMenuItemFactory.newJMenuItem("edit...",
+		JMenuItem edit = JMenuItemFactory.newJMenuItem(DatabaseViewText.ENTRY_EDIT.text(),
 			actionEvent -> this.onEditTableEntry());
 		edit.setEnabled(singleSelectedRow);
 		popup.add(edit);
 
-		JMenuItem duplicate = JMenuItemFactory.newJMenuItem("duplicate...",
+		JMenuItem duplicate = JMenuItemFactory.newJMenuItem(DatabaseViewText.ENTRY_DUPLICATE.text(),
 			actionEvent -> this.onDuplicateTableEntry());
 		duplicate.setEnabled(singleSelectedRow);
 		popup.add(duplicate);
 
-		JMenuItem delete = JMenuItemFactory.newJMenuItem("delete",
+		JMenuItem delete = JMenuItemFactory.newJMenuItem(DatabaseViewText.DELETE.text(),
 			actionEvent -> this.onDeleteTableEntry());
 		delete.setEnabled(rowsSelected);
 		popup.add(delete);
@@ -1267,13 +1267,15 @@ public class SecretKeyTreeWithContentPanel
 		// Separator
 		popup.addSeparator();
 
-		JMenuItem selectAll = JMenuItemFactory.newJMenuItem("select all",
+		JMenuItem selectAll = JMenuItemFactory.newJMenuItem(
+			DatabaseViewText.ENTRIES_SELECT_ALL.text(),
 			actionEvent -> this.onSelectAllTableEntries());
 		selectAll.setEnabled(0 < getTblTreeEntryTable().getRowCount());
 
 		popup.add(selectAll);
 
-		JMenuItem clearSelection = JMenuItemFactory.newJMenuItem("clear selection",
+		JMenuItem clearSelection = JMenuItemFactory.newJMenuItem(
+			DatabaseViewText.ENTRIES_CLEAR_SELECTION.text(),
 			actionEvent -> this.onDeselectAllTableEntries());
 		clearSelection.setEnabled(rowsSelected);
 
@@ -1337,7 +1339,8 @@ public class SecretKeyTreeWithContentPanel
 			MysticCryptEntryModelBean clonedMysticCryptEntry = EntryIdentitySupport
 				.duplicateAsNewEntry(selectedTableEntry);
 
-			String newName = EntryText.asText(clonedMysticCryptEntry.getTitle()) + "-Copy";
+			String newName = EntryText.asText(clonedMysticCryptEntry.getTitle())
+				+ DatabaseViewText.COPY_ENDING.text();
 			NewTableEntryModel newTableEntryModel = NewTableEntryModel.builder().name(newName)
 				.labelModelName(LabelModel.builder()
 					.text(Messages.getString("dialog.duplicate.crypt.entry.new.title.name",
@@ -1415,17 +1418,23 @@ public class SecretKeyTreeWithContentPanel
 		}
 	}
 
+	/** Asks before a node or an entry is deleted, which nothing brings back */
+	private boolean confirmsTheDeletion()
+	{
+		return OwnedDialogs.confirm(SecretKeyTreeWithContentPanel.this,
+			DatabaseViewText.DELETE_TITLE.text(),
+			"<div width='450'>" + DatabaseViewText.DELETE_SURE.text() + "<br></div><div>"
+				+ DatabaseViewText.DELETE_FINAL.text() + "</div>",
+			JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION;
+	}
+
 	protected void onDeleteTableEntry()
 	{
 		if (refusesAChange())
 		{
 			return;
 		}
-		int option = OwnedDialogs.confirm(SecretKeyTreeWithContentPanel.this, "Confirm deletion",
-			"<div width='450'>Are you sure<br></div>"
-				+ "<div>The delete action is not recoverable</div>",
-			JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-		if (option == JOptionPane.OK_OPTION)
+		if (confirmsTheDeletion())
 		{
 			List<MysticCryptEntryModelBean> defaultContent = getSelectedBaseTreeNode().getValue()
 				.getDefaultContent();

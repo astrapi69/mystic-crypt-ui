@@ -35,6 +35,7 @@ import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.ApplicationPanel;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.lock.WorkspaceLockDecision;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.DatabaseViewText;
 import io.github.astrapi69.swing.component.factory.JComponentFactory;
 import io.github.astrapi69.swing.enumeration.FrameMode;
 import io.github.astrapi69.swing.panel.desktoppane.JDesktopPanePanel;
@@ -51,9 +52,6 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 	/** The Constant serialVersionUID. */
 	@Serial
 	private static final long serialVersionUID = 1L;
-
-	/** The title of the database tree's internal frame - also used to find it again */
-	private static final String DATABASE_TREE_FRAME_TITLE = "Key database";
 
 	/**
 	 * Instantiates a new action
@@ -170,7 +168,7 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 	 */
 	public static boolean isDatabaseTreeFrame(final JInternalFrame internalFrame)
 	{
-		return DATABASE_TREE_FRAME_TITLE.equals(internalFrame.getTitle());
+		return DatabaseViewText.WINDOW_TITLE.text().equals(internalFrame.getTitle());
 	}
 
 	private static void newDatabaseTreeFrame(final MysticCryptApplicationFrame instance,
@@ -178,7 +176,7 @@ public class OpenDatabaseTreeFrameAction extends AbstractAction
 	{
 		final ApplicationPanel component = instance.getApplicationPanel();
 		final JInternalFrame internalFrame = JComponentFactory
-			.newInternalFrame(DATABASE_TREE_FRAME_TITLE, true, true, true, true);
+			.newInternalFrame(DatabaseViewText.WINDOW_TITLE.text(), true, true, true, true);
 		JInternalFrameExtensions.addComponentToFrame(internalFrame, component);
 		int screenHeight = desktopPanePanel.getDesktopPane().getHeight();
 		int screenWidth = desktopPanePanel.getDesktopPane().getWidth();
