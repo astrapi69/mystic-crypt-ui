@@ -31,6 +31,7 @@ import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetEncoder;
 import java.nio.charset.CoderResult;
 import java.nio.charset.StandardCharsets;
@@ -196,10 +197,14 @@ public final class HardenedSigning
 				child.getOutputStream().close();
 				return new SigningAnswer(Outcome.NOT_HARDENED, missing.get(), hardening);
 			}
-			send(passphrase, child.getOutputStream());
+			Optional<IOException> notTaken = send(passphrase, child.getOutputStream());
 			Duration limit = limitFor(request.file());
 			if (!child.waitFor(limit.toMillis(), TimeUnit.MILLISECONDS))
 			{
+				if (notTaken.isPresent())
+				{
+					throw notTaken.get();
+				}
 				return new SigningAnswer(Outcome.FAILED,
 					"the hardened child did not end within " + limit.toSeconds() + " seconds",
 					hardening);
@@ -252,9 +257,14 @@ public final class HardenedSigning
 	/**
 	 * Writes the passphrase as one UTF-8 line and closes the child's standard input, with every
 	 * byte array that held it overwritten with zeros
+	 *
+	 * @return why the child did not take it, which is no failure of its own: a child that finds the
+	 *         file or the key missing ends without reading its input, and its answer says so
+	 * @throws CharacterCodingException
+	 *             if the passphrase has no UTF-8 bytes, in which case nothing is sent
 	 */
-	private static void send(final char[] passphrase, final OutputStream standardInput)
-		throws IOException
+	private static Optional<IOException> send(final char[] passphrase,
+		final OutputStream standardInput) throws CharacterCodingException
 	{
 		CharsetEncoder encoder = StandardCharsets.UTF_8.newEncoder();
 		byte[] line = new byte[Math.max(SMALLEST_WRITE,
@@ -270,6 +280,15 @@ public final class HardenedSigning
 			encoder.flush(encoded);
 			encoded.put((byte)'\n');
 			standardInput.write(line);
+			return Optional.empty();
+		}
+		catch (CharacterCodingException noUtf8)
+		{
+			throw noUtf8;
+		}
+		catch (IOException closed)
+		{
+			return Optional.of(closed);
 		}
 		finally
 		{
