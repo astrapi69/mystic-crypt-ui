@@ -242,6 +242,45 @@ class HardenedSigningWithAScriptedChildTest
 		assertTrue(child.wasEnded(), "the child was ended");
 	}
 
+	/**
+	 * A child that finds the file or the key missing ends without reading its input. Whether the
+	 * parent then writes into a closed pipe depends on the platform and on who is faster
+	 */
+	@ParameterizedTest(name = "exit code {0} is {1}")
+	@CsvSource({ "1, REFUSED", "2, FAILED" })
+	void aChildThatEndsBeforeItTakesThePassphraseSaysWhy(final int exitCode, final Outcome expected)
+		throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", exitCode)
+			.thatRefusesInput(new IOException("The pipe has been ended"));
+		char[] passphrase = TestPasswords.throwawayChars();
+
+		SigningAnswer answer = HardenedSigning.sign(request(), passphrase,
+			(request, madeForTheChild) -> {
+				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+					"notes.txt is not a file\n", StandardCharsets.UTF_8);
+				return child;
+			});
+
+		assertEquals(expected, answer.outcome(), answer.toString());
+		assertEquals("notes.txt is not a file", answer.detail());
+		assertArrayEquals(new char[passphrase.length], passphrase);
+		byte[] given = child.givenArrays().getFirst();
+		assertArrayEquals(new byte[given.length], given, "the array the passphrase was sent in");
+	}
+
+	@Test
+	void aSignatureWrittenWithoutThePassphraseIsReported() throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0)
+			.thatRefusesInput(new IOException("Broken pipe"));
+
+		SigningAnswer answer = sign(TestPasswords.throwawayChars(), child);
+
+		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals("signed: notes.txt", answer.detail());
+	}
+
 	@Test
 	void aChildThatDoesNotEndInTimeIsEndedAndItsWorkDirectoryDeleted() throws IOException
 	{
