@@ -96,7 +96,7 @@ class LethenonChainViewPanelBindingTest
 			panel.getModelObject().getRows().getFirst().pun().startsWith("only the genesis"));
 		assertEquals(panel.getModelObject().getRows(), panel.getTableModel().getData(),
 			"the table shows exactly what the model holds");
-		assertEquals("the chain was accepted: 1 blocks", panel.getModelObject().getResultText());
+		assertEquals("the chain was accepted: 1 block", panel.getModelObject().getResultText());
 	}
 
 	@Test
