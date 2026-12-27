@@ -102,13 +102,13 @@ the same options:
   -i, --in=<in>            The file to encrypt, or '-' for standard input.
   -o, --out=<out>          The file to write. Without it the result is printed
                              as base64.
-  -p, --passphrase=<passphrase>
-                           The passphrase. Deprecated, it puts the secret into
-                             the process arguments and goes away in 14.0: use
-                             --passphrase-stdin, or leave both out to be asked
-                             in a terminal.
+      --passphrase-file=<passphraseFile>
+                           Read the passphrase from the first line of the given
+                             file; a file descriptor such as /dev/fd/3 works
+                             too.
       --passphrase-stdin   Read the passphrase from the first line of standard
-                             input.
+                             input; without it and without --passphrase-file it
+                             is asked for in a terminal.
   -t, --text=<text>        The text to encrypt instead of a file.
       --text-stdin         Read the text to encrypt from standard input.
 ```
@@ -155,11 +155,11 @@ a short note
 
 A text given as `-t` stands in the shell history and in the process list just like a passphrase
 would; for a text that is itself secret, write it into a file and encrypt that with `-i`.
-`--text-stdin` and `--passphrase-stdin` cannot be combined, because both want standard input.
+`--text-stdin` and `--passphrase-stdin` cannot be combined, because both want standard input; with
+`--text-stdin` the passphrase comes from `--passphrase-file`.
 
-The `-p` option still works in this release, but it prints a warning on standard error, because
-a passphrase given as an argument stands in the shell history and in the process list of every
-user on the machine; it goes away in mystic-crypt 14.0.
+There is no option that takes the passphrase itself: an argument stands in the shell history and in
+the process list of every user on the machine. `-p`, which did, is gone since mystic-crypt 14.0.
 
 `encrypt` ends with exit code 0 when it encrypted and 2 on an error. `decrypt` ends with 0 when
 it decrypted, 1 when the passphrase was wrong or the data was altered, and 2 on an error before

@@ -183,10 +183,10 @@ error: unknown MAC algorithm 'SHA-256'. Use a JDK MAC name such as HmacSHA256, H
 
 Where there is no terminal to ask in and no `--key-stdin`, nothing is computed and the command
 exits with 2, saying
-`error: a MAC key is required: pass --key-stdin, or run in a terminal to be asked for it`. The
-`--key` option, which takes the key as an argument, still works in this release but prints a
-warning on standard error: an argument stands in the process list, where anyone on the machine
-can read it, and in the shell history. It goes away in mystic-crypt 14.0.
+`error: a MAC key is required: pass --key-stdin, or run in a terminal to be asked for it`. There
+is no option that takes the key itself: an argument stands in the process list, where anyone on
+the machine can read it, and in the shell history. `--key`, which did, is gone since mystic-crypt
+14.0.
 
 The key is used exactly as the window uses it, its characters as UTF-8, so the same file and the
 same key produce the same code on both sides, and the plain digest of a file is the one the

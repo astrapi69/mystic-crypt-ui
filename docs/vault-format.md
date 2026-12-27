@@ -26,15 +26,15 @@ the user signs in.
 | Sign-in variant | Written by | On-disk shape |
 |---|---|---|
 | Master password only | `ApplicationXmlFileStoreWorker.saveToFileWithPassword` | MCRDB2, described below |
-| Private key file only | `saveToFileWithPrivateKey` | serialized `AesRsaCryptModel`, no marker |
-| Password and private key file | `saveToFileWithPasswordAndPrivateKey` | serialized `AesRsaCryptModel`, no marker |
+| Private key file only | `saveToFileWithPrivateKey` | the key envelope of the library, marker `MCKE` |
+| Password and private key file | `saveToFileWithPasswordAndPrivateKey` | the key envelope of the library, marker `MCKE` |
 
-Only the master-password variant has a versioned, marked format. That is the one called "the vault
-format" in this repository, and the rest of this page is mostly about it; the key file variants get
-their own section at the end.
+The format of the master-password variant is the one called "the vault format" in this repository,
+and the rest of this page is mostly about it; the key file variants get their own section at the end.
 
-Note that the file does not record which variant produced it. The routing comes from the sign-in
-dialog's model, not from the bytes. A key-file database therefore does not carry the MCRDB2 marker,
+Note that the file does not record which variant produced it: both key file variants carry the same
+marker, and up to 8.18 they carried none. The routing comes from the sign-in dialog's model, not from
+the bytes. A key-file database therefore does not carry the MCRDB2 marker,
 and reading it through the password-only path will not yield the XML.
 
 This is the format of 8.x. From 9.0 the XML inside the envelope gives way to a versioned container, whose
@@ -282,14 +282,28 @@ the new file somewhere other than where the old one was read from.
 
 Neither key file variant writes with `PasswordVaultFormat`, `PassphraseEnvelope`, PBKDF2 or a marker
 (reading what 8 wrote borrows `PasswordVaultFormat.decryptLegacy`, below). They use
-the mystic-crypt library's public-key encryptors, and the shape on disk is a Java-serialized
-`AesRsaCryptModel` produced by `SerializationUtils.serialize`, holding two fields:
+the mystic-crypt library's public-key encryptors, which from 14.0 on, and so from 8.19 on, write the
+library's key envelope. Its class `KeyEnvelope` has the layout:
 
-- `encryptedKey`: a freshly generated 128-bit AES key
-  (`SecretKeyFactoryExtensions.newSecretKey(AesAlgorithm.AES.getAlgorithm(), 128)`), encrypted with
-  the public key, default transformation `RSA/ECB/OAEPWithSHA1AndMGF1Padding`.
-- `symmetricKeyEncryptedObject`: nonce followed by the AES-GCM ciphertext of the payload, with
-  `MysticSymmetricAlgorithm.AES_GCM_NO_PADDING` as the transformation.
+| Offset | Bytes | Content |
+|---|---|---|
+| 0 | 4 | marker `MCKE` |
+| 4 | 1 | version of the envelope, 1 |
+| 5 | 1 | how the content key is encrypted: 1 is RSA-OAEP with SHA-1 and MGF1 over SHA-1, the library's default, which this application uses |
+| 6 | 1 | cipher of the content: 1 is AES/GCM/NoPadding, which this application uses |
+| 7 | 2 | length n of the encrypted content key, unsigned big-endian |
+| 9 | n | the content key, encrypted with the public key: a 128-bit AES key made for each save (`SecretKeyFactoryExtensions.newSecretKey(AesAlgorithm.AES.getAlgorithm(), 128)`) |
+| 9+n | 1 | length m of the nonce |
+| 10+n | m | the nonce |
+| 10+n+m | rest | the AES-GCM ciphertext of the payload, with its tag |
+
+Every byte before the ciphertext is authenticated with it.
+
+**Up to 8.18 the shape was a Java-serialized `AesRsaCryptModel`**, without a marker, which held the
+encrypted content key, and the nonce with the ciphertext. Such a file still opens: input that starts
+with the header of a serialization stream (`AC ED`) is read the way it was written, through a filter
+that accepts only the classes of such a file. The next save writes the envelope. The other way does not work: a
+database saved with a key file by 8.19 opens in no release before it.
 
 Differences that matter when working on these paths:
 
@@ -304,7 +318,7 @@ Differences that matter when working on these paths:
   whose algorithm string is `PBEWITHSHA1AND128BITAES-CBC-BC`. It exists only in the Bouncy Castle
   provider, which is why the format tests register that provider before touching anything.
 - **What 8 wrote is read as well, one layer after the other.** 8 wrapped the key the same way, but
-  wrote the layers under it in older formats, and nothing in the file says which format a layer is
+  wrote the layers under it in older formats, and nothing in its file says which format a layer is
   in: each layer is read in the current format first, and in 8's format when that fails. The next
   save writes every layer in the current format, so a database leaves 8's formats by being used
   (#650). In `ApplicationXmlFileReader`:
@@ -347,9 +361,9 @@ Differences that matter when working on these paths:
       .decorate(() -> PasswordVaultFormat.encrypt(xml, password));
   ```
 
-- **Nothing about these variants is versioned.** No marker, no recorded cost, no associated data. A
-  change to them cannot be detected from the file, which is an argument for giving them a marked
-  format rather than for leaving them as they are.
+- **The envelope is versioned, the password layer inside it is not.** The marker, the version and the
+  numbers of the two ciphers are in the authenticated header. The layer that a password adds under it
+  still has no marker and records no cost.
 
 ## The same construction, one more user
 

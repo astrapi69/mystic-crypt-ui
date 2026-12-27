@@ -126,8 +126,7 @@ with exit code 2. Split and combine on the same side.
 
 ```
 Usage: mystic-crypt share split [-hV] [--secret-stdin] [--file=<file>]
-                                -n=<shares> [-o=<out>] [--secret=<secret>]
-                                -t=<threshold>
+                                -n=<shares> [-o=<out>] -t=<threshold>
 Split a secret into shares, one per line. Exit code 0 = split, 2 = error.
       --file=<file>       Split the contents of this file instead of a text
                             secret.
@@ -135,11 +134,9 @@ Split a secret into shares, one per line. Exit code 0 = split, 2 = error.
   -n, --shares=<shares>   How many shares to produce.
   -o, --out=<out>         Write the shares to this file instead of printing
                             them.
-      --secret=<secret>   The secret to split. Deprecated, it puts the secret
-                            into the process arguments and goes away in 14.0:
-                            use --secret-stdin, or leave both out to be asked
-                            in a terminal.
-      --secret-stdin      Read the secret from the first line of standard input.
+      --secret-stdin      Read the secret from the first line of standard
+                            input; without it and without --file the secret is
+                            asked for in a terminal.
   -t, --threshold=<threshold>
                           How many shares are needed to reconstruct the secret.
   -V, --version           Print version information and exit.
@@ -163,9 +160,8 @@ mcs1:45cae493ecc3f0f2:3:5:5:qSC4y1f4x-wjnX3NvfGNOcA:b94c15f8
 
 The prompt only comes up in a terminal. In a script, `--secret-stdin` takes the secret from the
 first line of standard input; [[The-Command-Line]] shows how to fill that line without the secret
-appearing in any command. `--secret` with the secret as its value still works in this release,
-prints a warning, because every process on the machine can read an argument, and goes away with
-mystic-crypt 14.0.
+appearing in any command. There is no option that takes the secret itself, because every process on
+the machine can read an argument; `--secret`, which did, is gone since mystic-crypt 14.0.
 
 Split a file rather than a typed secret with `--file`, and write the shares straight to a file
 with `-o`:
@@ -178,10 +174,9 @@ mystic-crypt share split --file ~/keys/master.key -t 3 -n 5 -o ~/shares.txt
 wrote 5 shares to /home/you/shares.txt; any 3 of them reconstruct the secret
 ```
 
-Without a terminal and without any of `--secret-stdin`, `--file` and `--secret`, the command says
+Without a terminal and without `--secret-stdin` or `--file`, the command says
 `error: a secret is required: pass --secret-stdin, or run in a terminal to be asked for it` and
-exits with 2. They are not refused as a combination: given more than one, `--file` wins over
-`--secret-stdin`, which wins over `--secret`. An existing `-o` target is **overwritten without
+exits with 2. The two are not refused as a combination: given both, `--file` wins. An existing `-o` target is **overwritten without
 asking**, unlike **Save shares** in the window, so point `-o` at a name that is still free. The
 command line also refuses more shares than the secret has bytes, in its own words:
 `error: totalShares (10) must not exceed the secret length in bytes (4)`.

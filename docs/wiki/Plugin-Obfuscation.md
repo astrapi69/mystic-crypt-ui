@@ -237,7 +237,8 @@ table applied to a text with one extra leading space produces a different result
 disentangling only works for a text of the same shape.
 
 **A rule file belongs to one key file.** Export encrypts with the key file of the database
-you are signed in to, and only a database with the same key file imports that file.
+you are signed in to, and only a database with the same key file imports that file. A file exported
+by version 8.19 or later cannot be imported by an earlier version; the other way round works.
 
 **A simple rule file and an operated rule file share the `*.obf` extension but are not
 interchangeable.** A file exported from Simple Obfuscation carries no operation and no

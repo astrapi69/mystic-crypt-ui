@@ -147,8 +147,7 @@ Every subcommand takes the store with `-f`/`--file` and `-t`/`--type` (PKCS12, J
 default `PKCS12`). The password is never typed on the command line: run the command in a terminal
 and it asks for it with a hidden prompt, `key store password:`. In a script use
 `--password-stdin`, which reads it from the first line of standard input. The old
-`-p`/`--password` option with a value still works in this release, prints a warning on standard
-error and goes away in mystic-crypt 14.0.
+`-p`/`--password` option is gone since mystic-crypt 14.0.
 
 Create a store and put a key pair into it:
 
