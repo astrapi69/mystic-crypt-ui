@@ -42,10 +42,10 @@ locked, it is greyed out.
    where they went before, a terminal you may have started the application from included, and
    erases what the console showed.
 
-To go back to the tree and table filling the whole window, choose `APPLICATION_PANEL` in the
+To go back to the tree and table filling the whole window, choose `Single panel` in the
 **View:** box on the **General** tab of **File > Settings...**; the application takes that view
 when you close the settings dialog. The console stays open meanwhile and keeps collecting output:
-it lives on the desktop, so it is out of sight in the panel view, and `DESKTOP_PANE` in the same
+it lives on the desktop, so it is out of sight in the panel view, and `Desktop with windows` in the same
 box shows it again.
 
 ## Settings

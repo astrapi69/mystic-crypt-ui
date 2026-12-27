@@ -112,23 +112,12 @@ public class GeneralSettingsPanel extends JPanel
 
 		cmbLookAndFeel.setName("cmbLookAndFeel");
 		cmbLanguage.setName("cmbLanguage");
-		cmbLanguage.setRenderer(new DefaultListCellRenderer()
-		{
-			private static final long serialVersionUID = 1L;
-
-			@Override
-			public Component getListCellRendererComponent(final JList<?> list, final Object value,
-				final int index, final boolean selected, final boolean focused)
-			{
-				return super.getListCellRendererComponent(list,
-					value instanceof InterfaceLanguage language ? nameOf(language) : value, index,
-					selected, focused);
-			}
-		});
+		cmbLanguage.setRenderer(new NamedChoiceRenderer());
 		cmbLanguage.setToolTipText(Messages.getString("settings.general.tooltip.language",
 			"the language of the application's windows; the running application keeps the one it "
 				+ "started with"));
 		cmbViewMode.setName("cmbViewMode");
+		cmbViewMode.setRenderer(new NamedChoiceRenderer());
 		cmbViewMode.setToolTipText(Messages.getString("settings.general.tooltip.view.mode",
 			"whether the application opens as a desktop-style window manager or a single panel"));
 		chkTooltipsEnabled.setName("chkTooltipsEnabled");
@@ -196,6 +185,38 @@ public class GeneralSettingsPanel extends JPanel
 			"Clear a copied password after seconds (0 = off):")));
 		form.add(spnClipboardClearSeconds);
 		add(form, BorderLayout.NORTH);
+	}
+
+	/** Shows a language and a view by their names, and everything else as it is */
+	private static final class NamedChoiceRenderer extends DefaultListCellRenderer
+	{
+
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		public Component getListCellRendererComponent(final JList<?> list, final Object value,
+			final int index, final boolean selected, final boolean focused)
+		{
+			Object shown = switch (value)
+			{
+				case InterfaceLanguage language -> nameOf(language);
+				case FrameMode viewMode -> nameOf(viewMode);
+				case null, default -> value;
+			};
+			return super.getListCellRendererComponent(list, shown, index, selected, focused);
+		}
+	}
+
+	/** The name of a view, which the constant of the code is not */
+	private static String nameOf(final FrameMode viewMode)
+	{
+		return switch (viewMode)
+		{
+			case APPLICATION_PANEL -> Messages.getString("settings.general.view.single.panel",
+				"Single panel");
+			case DESKTOP_PANE -> Messages.getString("settings.general.view.desktop",
+				"Desktop with windows");
+		};
 	}
 
 	/**

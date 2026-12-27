@@ -299,9 +299,9 @@ address in your standard browser.
 The window can present itself in two ways, chosen with **View:** in **File > Settings... >
 General**:
 
-- `APPLICATION_PANEL` shows the tree and the entries table filling the window. This is the
+- `Single panel` shows the tree and the entries table filling the window. This is the
   default.
-- `DESKTOP_PANE` shows a desktop pane, a multi-window surface, where the tree and its table sit in
+- `Desktop with windows` shows a desktop pane, a multi-window surface, where the tree and its table sit in
   a resizable internal window titled "Key database", next to the windows of the tools.
 
 The choice is applied when you close the settings dialog, and again after every sign-in and
