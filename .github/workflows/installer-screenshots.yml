@@ -121,6 +121,8 @@ jobs:
           for plugin in plugins/*/; do
             ./gradlew -p "$plugin" pluginZip -x test
           done
+          # install.xml packs a signature beside each plugin zip, and nobody signs here
+          scripts/stand-in-signatures.sh .
           ./gradlew createAllDependendiesJar -PcreateIzPackInstaller=true \
             -Prelease.mystic-crypt.store.file="$RUNNER_TEMP/throwaway.p12" \
             -Prelease.mystic-crypt.store.type=PKCS12 -Prelease.mystic-crypt.key.alias=throwaway

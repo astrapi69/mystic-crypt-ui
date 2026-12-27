@@ -3,6 +3,9 @@
 
 The stub records the arguments and the GRADLE_USER_HOME of every call and leaves the files the script
 copies, so no real build runs and no real keystore is involved.
+Like IzPack it refuses to build an installer when a plugin zip has no .asc beside it.
+
+stand-in-signatures.sh, which writes those files where nobody signs, is tested here as well.
 
 Run: python3 scripts/double_build_test.py
 """
@@ -16,6 +19,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "double-build.sh"
+STAND_INS = SCRIPT.parent / "stand-in-signatures.sh"
 ALIAS = "throwaway-alias"
 INHERITED_HOME = "inherited-home"
 
@@ -27,6 +31,11 @@ STUB_GRADLEW = """#!/bin/sh
   for argument in "$@"; do printf 'ARG=%s\\n' "$argument"; done
 } >> "$STUB_LOG"
 mkdir -p build/libs build/signed build/distributions
+case " $* " in *" checksumInstaller "*)
+  for zip in plugins/*/build/plugin-dist/*.zip; do
+    if [ ! -s "$zip.asc" ]; then echo "CompilerException: $zip.asc" >&2; exit 1; fi
+  done
+esac
 if [ -n "${STUB_BUILDS_NOTHING-}" ]; then exit 0; fi
 echo jar > build/libs/mystic-crypt-ui-1.jar
 echo all > build/libs/mystic-crypt-ui-1-all.jar
@@ -223,6 +232,48 @@ class DoubleBuildTest(unittest.TestCase):
             for argument in call["args"]:
                 self.assertNotIn(self.store_password, argument)
                 self.assertNotIn(self.key_password, argument)
+
+
+class StandInSignaturesTest(unittest.TestCase):
+
+    def setUp(self):
+        self._directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self._directory.cleanup)
+        self.tree = Path(self._directory.name)
+
+    def zip_of(self, plugin):
+        path = self.tree / "plugins" / plugin / "build" / "plugin-dist" / f"{plugin}-1.0.0.zip"
+        path.parent.mkdir(parents=True)
+        path.write_text("zip")
+        return path
+
+    def stand_ins(self):
+        return subprocess.run(["bash", str(STAND_INS), str(self.tree)], capture_output=True, text=True, timeout=30)
+
+    def test_every_plugin_zip_gets_a_file_that_says_it_is_no_signature(self):
+        zips = [self.zip_of("alpha-plugin"), self.zip_of("beta-plugin")]
+
+        run = self.stand_ins()
+
+        self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+        for zipped in zips:
+            self.assertIn("no signature", Path(f"{zipped}.asc").read_text())
+
+    def test_a_signature_that_is_there_is_never_replaced(self):
+        signature = Path(f"{self.zip_of('alpha-plugin')}.asc")
+        signature.write_text("a signature")
+
+        run = self.stand_ins()
+
+        self.assertNotEqual(0, run.returncode, run.stdout + run.stderr)
+        self.assertIn(str(signature), run.stderr)
+        self.assertEqual("a signature", signature.read_text())
+
+    def test_a_tree_without_plugin_zips_is_a_failure(self):
+        run = self.stand_ins()
+
+        self.assertNotEqual(0, run.returncode, run.stdout + run.stderr)
+        self.assertIn("no plugin zip", run.stderr)
 
 
 if __name__ == "__main__":

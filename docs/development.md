@@ -382,11 +382,13 @@ gh workflow run installer-screenshots.yml --ref <branch> -f installer=build
 ```
 
 `installer=build` builds the installer from the commit of `<branch>` with a keystore made for the run (nothing of
-the release keystore is used); `-f installer=<version>`, for example `8.18`, photographs the published installer of
-that release, checked against its published checksum, and is best started with the ref of that release's tag, since
-the pages the run expects come from `src/main/izpack/install.xml` of the checked-out commit in both cases. The run
-needs no display of yours: `installerScreenshotTest` (`gradle/installer-screenshots.gradle`) is a test task and gets
-its own Xvfb with a window manager like every other (`lessons-learned.md`).
+the release keystore is used) and with files in the place of the plugin zips' signatures
+(`scripts/stand-in-signatures.sh`), so no plugin of it would load; `-f installer=<version>`, for example `8.18`,
+photographs the published installer of that release, checked against its published checksum, and is best started
+with the ref of that release's tag, since the pages the run expects come from `src/main/izpack/install.xml` of the
+checked-out commit in both cases. The run needs no display of yours: `installerScreenshotTest`
+(`gradle/installer-screenshots.gradle`) is a test task and gets its own Xvfb with a window manager like every other
+(`lessons-learned.md`).
 
 The installer is started in its graphical mode in a throwaway home, and a java agent in its JVM walks it through the
 language dialog (only where `install.xml` has more than one language pack, as IzPack shows it then), every panel
