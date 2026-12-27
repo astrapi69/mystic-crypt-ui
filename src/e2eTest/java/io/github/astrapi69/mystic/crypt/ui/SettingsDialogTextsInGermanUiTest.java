@@ -180,13 +180,25 @@ class SettingsDialogTextsInGermanUiTest
 	@DisplayName("each language stands in its own words, so whoever does not read German finds the way back")
 	void theLanguages_areNamedInTheirOwnWords(@TempDir File directory)
 	{
-		JComboBox<?> languages = allOf(panel(directory)).stream()
-			.filter(component -> "cmbLanguage".equals(component.getName()))
-			.map(JComboBox.class::cast).findFirst().orElseThrow();
-		BasicJComboBoxCellReader shownName = new BasicJComboBoxCellReader();
-
 		assertEquals(List.of("Systemsprache", "English", "Deutsch"),
-			IntStream.range(0, languages.getItemCount())
-				.mapToObj(index -> shownName.valueAt(languages, index)).toList());
+			shownChoices(directory, "cmbLanguage"));
+	}
+
+	@Test
+	void theViews_areShownInGerman(@TempDir File directory)
+	{
+		assertEquals(List.of("Desktop mit Fenstern", "Eine Fläche"),
+			shownChoices(directory, "cmbViewMode"));
+	}
+
+	/** What the combo box of the given name shows, entry by entry */
+	private static List<String> shownChoices(final File directory, final String name)
+	{
+		JComboBox<?> choices = allOf(panel(directory)).stream()
+			.filter(component -> name.equals(component.getName())).map(JComboBox.class::cast)
+			.findFirst().orElseThrow();
+		BasicJComboBoxCellReader shown = new BasicJComboBoxCellReader();
+		return IntStream.range(0, choices.getItemCount())
+			.mapToObj(index -> shown.valueAt(choices, index)).toList();
 	}
 }

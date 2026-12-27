@@ -35,12 +35,16 @@ import java.awt.Container;
 
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JSpinner;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 
@@ -180,6 +184,21 @@ class GeneralSettingsPanelBindingTest
 
 		assertEquals(FrameMode.DESKTOP_PANE, settings.getViewMode(),
 			"what was chosen in the box did not reach the settings");
+	}
+
+	@ParameterizedTest(name = "{0} is shown as {1}")
+	@CsvSource({ "APPLICATION_PANEL, Single panel", "DESKTOP_PANE, Desktop with windows" })
+	@DisplayName("a view is shown by its name, not as the constant of the code")
+	void aViewIsShownByItsName(final FrameMode viewMode, final String expected)
+	{
+		@SuppressWarnings("unchecked")
+		JComboBox<Object> views = named(new GeneralSettingsPanel(new MysticCryptSettings()),
+			"cmbViewMode", JComboBox.class);
+
+		Component shown = views.getRenderer().getListCellRendererComponent(new JList<>(), viewMode,
+			0, false, false);
+
+		assertEquals(expected, ((JLabel)shown).getText());
 	}
 
 	@Test
