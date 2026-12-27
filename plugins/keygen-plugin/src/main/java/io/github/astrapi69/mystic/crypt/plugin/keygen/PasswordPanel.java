@@ -76,9 +76,10 @@ public class PasswordPanel extends BasePanel<PasswordBean>
 		getModelObject().setRepeatPassword(new char[0]);
 		bindComponents();
 
-		lblPassword.setText("Password");
+		lblPassword.setText(KeygenMessages.getString("keygen.label.password", "Password"));
 
-		lblRepeatPassword.setText("Repeat password");
+		lblRepeatPassword
+			.setText(KeygenMessages.getString("keygen.label.repeat.password", "Repeat password"));
 
 		txtPassword.setToolTipText(KeygenMessages.getString("keygen.tooltip.password",
 			"the password the private key file is encrypted with"));

@@ -63,15 +63,17 @@ public class KeygenMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem keyGeneration = new JMenuItem("Key Generation");
+		JMenuItem keyGeneration = new JMenuItem(
+			KeygenMessages.getString("keygen.menu.name", "Key Generation"));
 		keyGeneration.addActionListener(event -> {
 			MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
 			if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
 			{
 				instance.switchToDesktopPane();
 			}
-			JInternalFrame internalFrame = JComponentFactory.newInternalFrame("Key generation demo",
-				true, true, true, true);
+			JInternalFrame internalFrame = JComponentFactory.newInternalFrame(
+				KeygenMessages.getString("keygen.window.title", "Key generation demo"), true, true,
+				true, true);
 			IModel<GenerateKeysModelBean> model = BaseModel
 				.of(GenerateKeysModelBean.builder().build());
 			JInternalFrameExtensions.addInternalFrameToMainFrame(new GenerateKeysPanel(model),
@@ -89,7 +91,7 @@ public class KeygenMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Key Generation";
+		return KeygenMessages.getString("keygen.menu.name", "Key Generation");
 	}
 
 }
