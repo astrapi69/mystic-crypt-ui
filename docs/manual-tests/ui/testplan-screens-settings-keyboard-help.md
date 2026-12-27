@@ -69,8 +69,7 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `ReleaseSmokeTest#aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart`
       (the installed release, ended and started again as a process: the desktop view, then the
       panel view)
-- [ ] TC-0112 Change the look, restart: the look is still there (no window offers the language
-      since #885). - automated by
+- [ ] TC-0112 Change the look, restart: the look is still there. - automated by
       `LookAndFeelSurvivesRestartUiTest#theLookChosenInTheSettingsIsStillActiveAfterARestart`
       (chosen in the settings dialog, restart in the same JVM) and
       `SignInDialogLookAndFeelUiTest#thePersistedLookAndFeelIsAlreadyActiveOnTheSignInDialog`
@@ -78,6 +77,14 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `ReleaseSmokeTest#aViewAndALookChosenInTheSettingsAreThoseOfTheNextStart`
       (the installed release, ended and started again as a process: a dark look, then the light
       one, read off the sign-in dialog and off the main window)
+- [ ] TC-0189 Choose `Deutsch` as the language in the General tab, close the dialog: the
+      running application stays in its language; after a restart the sign-in dialog, the menu
+      and the plugins' windows speak German. Choose `System language` again and restart: the
+      language is that of the desktop. - automated in part by
+      `TheChosenLanguageUiTest#theLanguageChosenInTheSettings_isSpokenFromTheNextStartOn`
+      (the start is a JVM of its own, read off the sign-in dialog) and
+      `TheChosenLanguageUiTest#aStart_speaksWhatTheSettingsFileSays` (English and German
+      desktops, and the settings files of earlier versions)
 
 ## TS-0012 Keyboard
 

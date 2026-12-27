@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.settings;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.GridLayout;
 import java.awt.Window;
 import java.util.Arrays;
@@ -45,8 +46,8 @@ import io.github.astrapi69.swing.model.component.JMSpinner;
 /**
  * The "General" tab of the settings dialog: choose the Swing look and feel (applied live), written
  * straight into the shared {@link MysticCryptSettings} so the dialog can persist it when it closes.
- * A language setting returns with #150, which brings the code that reads it; until then the tab
- * offers none (#885), while a language stored up to 8.14 stays in the settings file untouched.
+ * The language is written there as well and takes effect at the next start (#150), since the texts
+ * of a run are read once.
  * <p>
  * That settings object is the model of this panel: the combo boxes are bound to it, so a choice is
  * in the model the moment it is made, and the look-and-feel switch reads the name from there
@@ -65,6 +66,9 @@ public class GeneralSettingsPanel extends JPanel
 
 	private final JMComboBox<FrameMode, EnumComboBoxModel<FrameMode>> cmbViewMode = new JMComboBox<>(
 		new EnumComboBoxModel<>(FrameMode.class));
+
+	private final JMComboBox<InterfaceLanguage, EnumComboBoxModel<InterfaceLanguage>> cmbLanguage = new JMComboBox<>(
+		new EnumComboBoxModel<>(InterfaceLanguage.class));
 
 	private final JMCheckBox chkTooltipsEnabled = new JMCheckBox(
 		Messages.getString("settings.general.checkbox.tooltips", "Show tooltips"));
@@ -107,6 +111,23 @@ public class GeneralSettingsPanel extends JPanel
 		this.settings = settings;
 
 		cmbLookAndFeel.setName("cmbLookAndFeel");
+		cmbLanguage.setName("cmbLanguage");
+		cmbLanguage.setRenderer(new DefaultListCellRenderer()
+		{
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public Component getListCellRendererComponent(final JList<?> list, final Object value,
+				final int index, final boolean selected, final boolean focused)
+			{
+				return super.getListCellRendererComponent(list,
+					value instanceof InterfaceLanguage language ? nameOf(language) : value, index,
+					selected, focused);
+			}
+		});
+		cmbLanguage.setToolTipText(Messages.getString("settings.general.tooltip.language",
+			"the language of the application's windows; the running application keeps the one it "
+				+ "started with"));
 		cmbViewMode.setName("cmbViewMode");
 		cmbViewMode.setToolTipText(Messages.getString("settings.general.tooltip.view.mode",
 			"whether the application opens as a desktop-style window manager or a single panel"));
@@ -152,6 +173,9 @@ public class GeneralSettingsPanel extends JPanel
 		form.add(new JLabel(
 			Messages.getString("settings.general.label.look.and.feel", "Look and feel:")));
 		form.add(cmbLookAndFeel);
+		form.add(new JLabel(Messages.getString("settings.general.label.language",
+			"Language (from the next start on):")));
+		form.add(cmbLanguage);
 		form.add(new JLabel(Messages.getString("settings.general.label.view", "View:")));
 		form.add(cmbViewMode);
 		form.add(new JLabel(Messages.getString("settings.general.label.tooltips", "Tooltips:")));
@@ -175,6 +199,20 @@ public class GeneralSettingsPanel extends JPanel
 	}
 
 	/**
+	 * The name of a language in its own words, so whoever does not read the present one finds it
+	 */
+	private static String nameOf(final InterfaceLanguage language)
+	{
+		return switch (language)
+		{
+			case SYSTEM -> Messages.getString("settings.general.language.system",
+				"System language");
+			case ENGLISH -> "English";
+			case GERMAN -> "Deutsch";
+		};
+	}
+
+	/**
 	 * Binds every component to the settings object, so that a choice lands there as it is made and
 	 * the components start on what the settings already hold
 	 */
@@ -182,6 +220,8 @@ public class GeneralSettingsPanel extends JPanel
 	{
 		cmbLookAndFeel
 			.setPropertyModel(LambdaModel.of(settings::getLookAndFeel, settings::setLookAndFeel));
+		cmbLanguage.setPropertyModel(
+			LambdaModel.of(settings::getInterfaceLanguage, settings::setInterfaceLanguage));
 		cmbViewMode.setPropertyModel(LambdaModel.of(settings::getViewMode, settings::setViewMode));
 		chkTooltipsEnabled.setPropertyModel(
 			LambdaModel.of(settings::isTooltipsEnabled, settings::setTooltipsEnabled));
