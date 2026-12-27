@@ -25,6 +25,8 @@
 package io.github.astrapi69.mystic.crypt;
 
 import io.github.astrapi69.awt.screen.ScreenSizeExtensions;
+import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
+import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 import io.github.astrapi69.mystic.crypt.ui.cli.MysticCryptUiCli;
 
 /**
@@ -36,7 +38,9 @@ public class StartMysticCryptApplication
 	/**
 	 * The main method that start this {@link MysticCryptApplicationFrame}, or, when the first
 	 * argument is {@code --cli}, runs a command line command instead and exits with its exit code -
-	 * without ever creating a window, so it also works on a machine without a display
+	 * without ever creating a window, so it also works on a machine without a display. The language
+	 * chosen in the settings is put in place before the frame is loaded, whose texts are read once
+	 * (#150)
 	 *
 	 * @param args
 	 *            the arguments
@@ -47,6 +51,8 @@ public class StartMysticCryptApplication
 		{
 			System.exit(MysticCryptUiCli.execute(MysticCryptUiCli.stripCliArgument(args)));
 		}
+		MysticCryptSettings.load(PluginSettings.configurationDirectory()).getInterfaceLanguage()
+			.speak();
 		MysticCryptApplicationFrame frame = new MysticCryptApplicationFrame();
 		while (!frame.isVisible())
 		{

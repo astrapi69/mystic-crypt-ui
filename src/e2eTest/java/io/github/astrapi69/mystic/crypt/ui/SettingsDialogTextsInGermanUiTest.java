@@ -34,13 +34,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 
+import org.assertj.swing.driver.BasicJComboBoxCellReader;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pf4j.DefaultPluginManager;
@@ -165,11 +169,24 @@ class SettingsDialogTextsInGermanUiTest
 			}
 		}
 
-		assertEquals(
-			List.of("Erscheinungsbild:", "Ansicht:", "Tooltips:", "Beim Sperren speichern:",
-				"Schlüsseldatei merken:", "Nach Leerlauf-Minuten sperren (0 = aus):",
-				"Gesperrte Datenbank nach Minuten schließen (0 = aus):",
-				"Kopiertes Passwort nach Sekunden löschen (0 = aus):"),
-			labels);
+		assertEquals(List.of("Erscheinungsbild:", "Sprache (gilt ab dem nächsten Start):",
+			"Ansicht:", "Tooltips:", "Beim Sperren speichern:", "Schlüsseldatei merken:",
+			"Nach Leerlauf-Minuten sperren (0 = aus):",
+			"Gesperrte Datenbank nach Minuten schließen (0 = aus):",
+			"Kopiertes Passwort nach Sekunden löschen (0 = aus):"), labels);
+	}
+
+	@Test
+	@DisplayName("each language stands in its own words, so whoever does not read German finds the way back")
+	void theLanguages_areNamedInTheirOwnWords(@TempDir File directory)
+	{
+		JComboBox<?> languages = allOf(panel(directory)).stream()
+			.filter(component -> "cmbLanguage".equals(component.getName()))
+			.map(JComboBox.class::cast).findFirst().orElseThrow();
+		BasicJComboBoxCellReader shownName = new BasicJComboBoxCellReader();
+
+		assertEquals(List.of("Systemsprache", "English", "Deutsch"),
+			IntStream.range(0, languages.getItemCount())
+				.mapToObj(index -> shownName.valueAt(languages, index)).toList());
 	}
 }

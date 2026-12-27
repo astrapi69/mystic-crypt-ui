@@ -45,7 +45,7 @@ command line reads.
 | Setting | What it does | Default |
 |---|---|---|
 | **Look and feel:** | A dropdown of the look and feels installed in your Java runtime, plus FlatLaf Light, FlatLaf Dark, FlatLaf IntelliJ and FlatLaf Darcula. The choice is applied immediately to every open window, so you see the result while the dialog is still open. A look and feel that turns out to be unavailable is skipped silently, the dialog stays usable. | FlatLaf Light |
-| **Language (applies after restart):** | `en` or `de`. The choice is stored, but this version does not apply it: the texts that have a German translation follow the language of your system instead. | `en` |
+| **Language (from the next start on):** | The language of the application's windows: `System language`, `English` or `Deutsch`. The running application keeps the language it started with. `System language` is German on a German system and English on every other one. A `de` stored up to 8.14, when the choice was kept but not applied, counts as `Deutsch`; the `en` of that time is what every settings file had and counts as `System language`. The `--cli` commands do not read this setting. | `System language` |
 | **View:** | `APPLICATION_PANEL`, the tree and the table filling the window, or `DESKTOP_PANE`, a desktop with the database in a window of its own. See [[The-Entry-Tree]]. | `APPLICATION_PANEL` |
 | **Tooltips:** | **Show tooltips** turns the tool tips of the whole application on or off, at once. | on |
 | **Save when locking:** | Whether locking the workspace writes pending changes to the file first. Off, a lock never commits a change you had not decided about. | off |

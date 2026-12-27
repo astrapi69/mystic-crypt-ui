@@ -71,7 +71,7 @@ public final class StartedLookAndFeelProbe
 		System.exit(0);
 	}
 
-	private static void awaitCount(final String what, final java.util.function.IntSupplier count)
+	static void awaitCount(final String what, final java.util.function.IntSupplier count)
 		throws InterruptedException
 	{
 		long deadline = System.currentTimeMillis() + TIMEOUT_MILLIS;

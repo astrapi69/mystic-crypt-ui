@@ -88,7 +88,8 @@ class MysticCryptSettingsTest
 		@TempDir File configurationDirectory)
 	{
 		MysticCryptSettings settings = new MysticCryptSettings("Metal", "de",
-			FrameMode.DESKTOP_PANE, false, 30, true, 45, 10, false, MetalThemeChoice.STEEL);
+			FrameMode.DESKTOP_PANE, false, 30, true, 45, 10, false, MetalThemeChoice.STEEL,
+			InterfaceLanguage.ENGLISH);
 		settings.save(configurationDirectory);
 		assertTrue(new File(configurationDirectory, MysticCryptSettings.JSON_FILENAME).exists(),
 			"saving must write the settings json");
@@ -111,6 +112,9 @@ class MysticCryptSettingsTest
 			"the choice not to remember key files did not survive the round trip (#997)");
 		assertEquals(MetalThemeChoice.STEEL, loaded.getMetalTheme(),
 			"the theme of Metal did not survive the round trip (#1065)");
+		assertEquals(InterfaceLanguage.ENGLISH, loaded.getInterfaceLanguage(),
+			"the chosen language did not survive the round trip, or the tag of 8.14 won over it "
+				+ "(#150)");
 	}
 
 	@Test
@@ -138,9 +142,8 @@ class MysticCryptSettingsTest
 	}
 
 	/**
-	 * The language the General tab stored up to 8.14 survives, although no window offers it any
-	 * more (#885): the stored value stays readable and a save does not delete it, so the setting
-	 * can return with #150 without anyone losing their choice
+	 * The language the General tab stored up to 8.14, which nothing read (#885), is the language
+	 * the application speaks now that the setting is back (#150), and a save does not lose it
 	 */
 	@Test
 	void aSettingsFileOfEightFourteen_keepsItsLanguageThroughASave(
@@ -154,6 +157,8 @@ class MysticCryptSettingsTest
 
 		MysticCryptSettings loaded = MysticCryptSettings.load(configurationDirectory);
 		assertEquals("de", loaded.getLanguage(), "the stored language is still readable");
+		assertEquals(InterfaceLanguage.GERMAN, loaded.getInterfaceLanguage(),
+			"and is the choice it was meant to be");
 
 		loaded.save(configurationDirectory);
 
@@ -162,6 +167,20 @@ class MysticCryptSettingsTest
 			"a save keeps the language key in the file: " + savedJson);
 		assertEquals("de", MysticCryptSettings.load(configurationDirectory).getLanguage(),
 			"the language survives the save round trip");
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "{ \"language\": \"en\" }", "{ \"interfaceLanguage\": null }",
+			"{ \"interfaceLanguage\": \"KLINGON\" }", "{}" })
+	@DisplayName("without a choice of the language the application speaks that of the system")
+	void withoutAChoice_theLanguageIsThatOfTheSystem(final String json,
+		@TempDir File configurationDirectory) throws Exception
+	{
+		Files.writeString(
+			new File(configurationDirectory, MysticCryptSettings.JSON_FILENAME).toPath(), json);
+
+		assertEquals(InterfaceLanguage.SYSTEM,
+			MysticCryptSettings.load(configurationDirectory).getInterfaceLanguage());
 	}
 
 	@ParameterizedTest(name = "a settings file that says {0} for the view mode opens the default view")

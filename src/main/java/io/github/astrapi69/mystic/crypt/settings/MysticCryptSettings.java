@@ -58,9 +58,8 @@ public class MysticCryptSettings
 	private String lookAndFeel = "FlatLaf Light";
 
 	/**
-	 * The UI language tag; defaults to English. No window offers it since #885 - the General tab's
-	 * combo box stored a value nothing read - but the field stays, so a file written up to 8.14
-	 * keeps its choice through every save and #150 can bring the setting back without losing it
+	 * The language tag the General tab stored up to 8.14, which nothing read (#885). It is kept for
+	 * {@link #getInterfaceLanguage()}, which takes a choice of that time over
 	 */
 	private String language = "en";
 
@@ -134,6 +133,27 @@ public class MysticCryptSettings
 	 * leaves it at {@code null}, which keeps the runtime's default theme (#1065)
 	 */
 	private MetalThemeChoice metalTheme;
+
+	/**
+	 * The language chosen in the General tab, or {@code null} when none was chosen: a file written
+	 * before the choice was read has no such field (#150)
+	 */
+	private InterfaceLanguage interfaceLanguage;
+
+	/**
+	 * The language the application speaks from its next start on.
+	 * <p>
+	 * Written by hand for the same reason as {@link #getViewMode()}: json turns a missing field and
+	 * a name this version does not know into a null one
+	 *
+	 * @return the language, never null
+	 */
+	public InterfaceLanguage getInterfaceLanguage()
+	{
+		return interfaceLanguage == null
+			? InterfaceLanguage.ofTheTagUpTo814(language)
+			: interfaceLanguage;
+	}
 
 	/**
 	 * The view the application opens in.
