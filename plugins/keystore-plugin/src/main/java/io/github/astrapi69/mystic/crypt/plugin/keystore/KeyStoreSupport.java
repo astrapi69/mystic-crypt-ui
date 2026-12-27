@@ -125,7 +125,7 @@ public final class KeyStoreSupport
 	 * @param alias
 	 *            the name the entry is stored under
 	 * @param entryKind
-	 *            "private key" or "certificate"
+	 *            "private key", "secret key" for a symmetric one, or "certificate"
 	 * @param algorithm
 	 *            the key or signature algorithm, empty when it cannot be determined
 	 * @param subject
@@ -192,7 +192,6 @@ public final class KeyStoreSupport
 		List<EntryInfo> entries = new ArrayList<>();
 		for (String alias : Collections.list(keyStore.aliases()))
 		{
-			boolean isKey = keyStore.isKeyEntry(alias);
 			Certificate certificate = keyStore.getCertificate(alias);
 			String algorithm = "";
 			String subject = "";
@@ -205,10 +204,19 @@ public final class KeyStoreSupport
 				validUntil = String.valueOf(x509.getNotAfter());
 				fingerprint = CertificateExtensions.getFingerprint(x509, HashAlgorithm.SHA256);
 			}
-			entries.add(new EntryInfo(alias, isKey ? "private key" : "certificate", algorithm,
-				subject, validUntil, fingerprint));
+			entries.add(new EntryInfo(alias, kindOf(keyStore, alias), algorithm, subject,
+				validUntil, fingerprint));
 		}
 		return entries;
+	}
+
+	private static String kindOf(final KeyStore keyStore, final String alias) throws Exception
+	{
+		if (keyStore.entryInstanceOf(alias, KeyStore.SecretKeyEntry.class))
+		{
+			return "secret key";
+		}
+		return keyStore.isKeyEntry(alias) ? "private key" : "certificate";
 	}
 
 	/**
@@ -674,7 +682,7 @@ public final class KeyStoreSupport
 	}
 
 	/**
-	 * Removes an alias from a key store file
+	 * Removes an alias from a key store file, which keeps its type
 	 *
 	 * @param file
 	 *            the key store file
@@ -685,14 +693,25 @@ public final class KeyStoreSupport
 	 * @param alias
 	 *            the alias to remove
 	 * @return the key store as it is after the removal
+	 * @throws IllegalArgumentException
+	 *             if the store holds no entry under the alias
 	 * @throws Exception
 	 *             if the store cannot be read or written
 	 */
 	public static KeyStore deleteAlias(final File file, final KeystoreType type,
 		final String storePassword, final String alias) throws Exception
 	{
-		KeyStoreExtensions.deleteAlias(file, alias, storePassword);
-		return open(file, type, storePassword);
+		// not KeyStoreExtensions.deleteAlias, which opens every file as JKS up to crypt-data 13.4
+		// (crypt-data#186) and does not say when there is no such entry
+		KeyStore keyStore = open(file, type, storePassword);
+		if (!keyStore.containsAlias(alias))
+		{
+			throw new IllegalArgumentException(
+				"'" + alias + "' does not exist in " + file.getName());
+		}
+		keyStore.deleteEntry(alias);
+		KeyStoreExtensions.store(keyStore, file, storePassword);
+		return keyStore;
 	}
 
 	/**

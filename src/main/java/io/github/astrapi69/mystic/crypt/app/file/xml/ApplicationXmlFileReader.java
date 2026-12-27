@@ -28,6 +28,7 @@ import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.ObjectStreamException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
@@ -67,6 +68,9 @@ public class ApplicationXmlFileReader
 
 	/** The first four bytes of a Java serialization stream: the magic number and the version */
 	private static final byte[] OBJECT_STREAM_HEADER = { (byte)0xAC, (byte)0xED, 0x00, 0x05 };
+
+	/** The first four bytes of the key envelope that mystic-crypt writes from 14.0 on */
+	private static final byte[] KEY_ENVELOPE_MAGIC = "MCKE".getBytes(StandardCharsets.US_ASCII);
 
 	public static ApplicationModelBean read(@NonNull MasterPwFileModelBean modelObject)
 	{
@@ -306,11 +310,11 @@ public class ApplicationXmlFileReader
 	 * content a wrong key could leave, is such a failed decryption, not a database that was
 	 * decrypted ({@link VaultNotDecryptedException}, #1188). A database of the key file alone,
 	 * opened with a password as well, says that it opens with its key file alone, and a file that
-	 * starts with the header of a serialization stream, which is how the layer of a key file
-	 * begins, opened with the password alone, says that it is protected with a key file
-	 * ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown, and the
-	 * log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only a
-	 * failure that carries a message written for the user, such as a missing key file, keeps
+	 * starts as the layer of a key file does, with the header of a serialization stream or the
+	 * magic of the key envelope, opened with the password alone, says that it is protected with a
+	 * key file ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown,
+	 * and the log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only
+	 * a failure that carries a message written for the user, such as a missing key file, keeps
 	 * showing it.
 	 *
 	 * @param factors
@@ -401,11 +405,10 @@ public class ApplicationXmlFileReader
 	 * Whether opening failed because the file is no database of this application: the format reader
 	 * refused it ({@link IllegalArgumentException}), or, on a path that reads the key first, the
 	 * envelope is not a serialized stream or ends early. A block size no password database has
-	 * counts too, but only on the password path, and not when the file starts with the header of a
-	 * serialization stream: that is a key file's database, refused as
-	 * {@link VaultNeedsItsKeyFileException} before this is asked. On a key file path the same
-	 * exception also comes from a foreign key smaller than the database's, which is a wrong key
-	 * file
+	 * counts too, but only on the password path, and not when the file starts as the layer of a key
+	 * file does: that is a key file's database, refused as {@link VaultNeedsItsKeyFileException}
+	 * before this is asked. On a key file path the same exception also comes from a foreign key
+	 * smaller than the database's, which is a wrong key file
 	 */
 	private static boolean isNoDatabase(final Factors factors, final Exception exception)
 	{
@@ -539,10 +542,11 @@ public class ApplicationXmlFileReader
 	}
 
 	/**
-	 * Whether a file begins with the header of a Java serialization stream, which is how the layer
-	 * of a key file begins in every release that wrote one. A database of the password alone begins
-	 * with the marker of the current format, or with the first block of a cipher, which is these
-	 * four bytes about once in 2^32 files
+	 * Whether a file begins the way the layer of a key file does: with the header of a Java
+	 * serialization stream, as every release up to mystic-crypt 13 wrote it, or with the magic of
+	 * the key envelope that mystic-crypt writes from 14.0 on. A database of the password alone
+	 * begins with the marker of the current format, or with the first block of a cipher, which is
+	 * one of these about once in 2^31 files
 	 *
 	 * @param fileBytes
 	 *            the database file
@@ -550,8 +554,14 @@ public class ApplicationXmlFileReader
 	 */
 	private static boolean isAKeyFileEnvelope(final byte[] fileBytes)
 	{
-		return fileBytes.length >= OBJECT_STREAM_HEADER.length && Arrays
-			.equals(Arrays.copyOf(fileBytes, OBJECT_STREAM_HEADER.length), OBJECT_STREAM_HEADER);
+		return startsWith(fileBytes, OBJECT_STREAM_HEADER)
+			|| startsWith(fileBytes, KEY_ENVELOPE_MAGIC);
+	}
+
+	private static boolean startsWith(final byte[] fileBytes, final byte[] header)
+	{
+		return fileBytes.length >= header.length
+			&& Arrays.equals(Arrays.copyOf(fileBytes, header.length), header);
 	}
 
 	public static ApplicationModelBean getApplicationModelBean(File applicationFile,
@@ -781,7 +791,8 @@ public class ApplicationXmlFileReader
 	 * key and stays a wrong key file; a failed GCM tag means the key was right and the content
 	 * older, so the content is read the way 8 wrote it, and the next save writes the current format
 	 * (#650). Content that neither reads is reported as an unknown format, never as a wrong key
-	 * file.
+	 * file, and so is the content of an envelope that names its cipher, which is refused for 8's
+	 * (an {@link IllegalArgumentException} of the library from 14.0 on).
 	 *
 	 * @param privateKey
 	 *            the key from the key file
@@ -805,7 +816,8 @@ public class ApplicationXmlFileReader
 			{
 				return decryptedWith(privateKey, AesAlgorithm.AES, encryptedBytes);
 			}
-			catch (GeneralSecurityException | IOException notTheFormatOfEight)
+			catch (GeneralSecurityException | IOException
+				| IllegalArgumentException notTheFormatOfEight)
 			{
 				notTheFormatOfEight.addSuppressed(notTheCurrentFormat);
 				throw new VaultFormatUnknownException(notTheFormatOfEight);

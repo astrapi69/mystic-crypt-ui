@@ -29,6 +29,7 @@ import io.github.astrapi69.design.pattern.observer.event.EventObject;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.design.pattern.state.wizard.model.NavigationEventState;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.state.CertificateWizardState;
 import io.github.astrapi69.swing.wizard.AbstractWizardPanel;
@@ -93,7 +94,21 @@ public class CertificateWizardPanel extends AbstractWizardPanel<CertificateInfoM
 	protected void onAfterInitializeComponents()
 	{
 		super.onAfterInitializeComponents();
+		nameTheButtons();
 		updateButtonState();
+	}
+
+	/** The library names the buttons in English only */
+	private void nameTheButtons()
+	{
+		getNavigationPanel().getBtnPrevious()
+			.setText(Messages.getString("wizard.certificate.button.previous", "Previous"));
+		getNavigationPanel().getBtnNext()
+			.setText(Messages.getString("wizard.certificate.button.next", "Next"));
+		getNavigationPanel().getBtnCancel()
+			.setText(Messages.getString("wizard.certificate.button.cancel", "Cancel"));
+		getNavigationPanel().getBtnFinish()
+			.setText(Messages.getString("wizard.certificate.button.finish", "Finish"));
 	}
 
 	protected void onCancel()

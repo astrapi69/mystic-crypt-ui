@@ -201,7 +201,8 @@ public final class SignatureSupport
 		{
 			// a key agreement key, for example, which reaches this from a key file
 			throw new IllegalArgumentException(
-				"'" + name + "' is not a signature algorithm this tool knows");
+				SignatureMessages.format("signature.refusal.unknown.algorithm",
+					"''{0}'' is not a signature algorithm this tool knows", name));
 		}
 		return KeyPairGeneratorAlgorithm.valueOf(parameterSet.replace('-', '_'));
 	}

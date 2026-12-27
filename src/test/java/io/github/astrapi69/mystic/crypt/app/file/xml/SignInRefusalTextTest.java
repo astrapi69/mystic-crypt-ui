@@ -166,8 +166,10 @@ class SignInRefusalTextTest
 				(Attempt)test -> test.openTextFileOf40Bytes(
 					ofTheFile -> UnauthenticatedVaults.aPasswordPassing(ofTheFile)),
 				MESSAGE_FOR_A_WRONG_MASTER),
-			Arguments.of("a database cut to half, key file alone",
-				(Attempt)test -> test.openKeyAloneCut(), NOT_A_DATABASE),
+			Arguments.of("a database whose key file layer is a serialized object, cut to half",
+				(Attempt)test -> test.openKeyAloneOnASerializedLayerCutToHalf(), NOT_A_DATABASE),
+			Arguments.of("a database of today's writer, cut within the key of its key file layer",
+				(Attempt)test -> test.openKeyAloneCutWithinTheKey(), NOT_A_DATABASE),
 			Arguments.of("a text file as the database, key file alone",
 				(Attempt)test -> test.openKeyAloneOn(test.textFile(36)), NOT_A_DATABASE),
 			Arguments.of("a password-only database, opened with password and key file",
@@ -409,14 +411,28 @@ class SignInRefusalTextTest
 		return open(writtenWithKeyAlone(newKey(2048)), keyFileToOpenWith, null);
 	}
 
-	private RuntimeException openKeyAloneCut() throws Exception
+	private RuntimeException openKeyAloneOnASerializedLayerCutToHalf() throws Exception
 	{
 		KeyPair key = newKey(2048);
-		File vault = writtenWithKeyAlone(key);
+		byte[] layer = UnauthenticatedVaults.keyFileLayerAsEightWroteIt(key.getPublic(),
+			new byte[1024]);
 		File keyFile = new File(directory, "own-key.pem");
-		byte[] content = Files.readAllBytes(vault.toPath());
+		PrivateKeyWriter.writeInPemFormat(key.getPrivate(), keyFile);
+		return openKeyAloneOnTheStartOf(layer, layer.length / 2, keyFile);
+	}
+
+	/** A key of 2048 bits is encrypted to 256 bytes, so 100 bytes end before it does */
+	private RuntimeException openKeyAloneCutWithinTheKey() throws Exception
+	{
+		byte[] layer = Files.readAllBytes(writtenWithKeyAlone(newKey(2048)).toPath());
+		return openKeyAloneOnTheStartOf(layer, 100, new File(directory, "own-key.pem"));
+	}
+
+	private RuntimeException openKeyAloneOnTheStartOf(final byte[] layer, final int length,
+		final File keyFile) throws Exception
+	{
 		File cut = new File(directory, "key-only-cut.mcrdb");
-		Files.write(cut.toPath(), Arrays.copyOf(content, content.length / 2));
+		Files.write(cut.toPath(), Arrays.copyOf(layer, length));
 		return open(cut, keyFile, null);
 	}
 

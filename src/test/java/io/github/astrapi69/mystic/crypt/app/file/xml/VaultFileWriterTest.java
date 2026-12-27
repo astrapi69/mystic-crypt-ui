@@ -191,6 +191,43 @@ class VaultFileWriterTest
 	}
 
 	/**
+	 * Creating a database makes its empty file first, so its first save has no previous state to
+	 * keep. An empty backup would look like one to whoever finds it beside the database
+	 */
+	@Test
+	@DisplayName("the first save of a new database keeps no backup")
+	void aNewDatabaseKeepsNoBackup(@TempDir File directory) throws Exception
+	{
+		File vault = new File(directory, "new-database.mcrdb");
+		MasterPwFileModelBean credentials = credentialsFor(vault);
+
+		ApplicationXmlFileFactory.newApplicationFileWithPassword(credentials);
+
+		assertTrue(vault.length() > 0, "the database is written");
+		assertArrayEquals(new String[] { vault.getName() }, directory.list(),
+			"the new database lies alone in its directory");
+	}
+
+	/**
+	 * A database file that was emptied, by a full disk for instance, is no previous state either,
+	 * and must not take the place of a backup that holds one
+	 */
+	@Test
+	@DisplayName("an empty file does not replace the backup that is there")
+	void anEmptyFileDoesNotReplaceTheBackup(@TempDir File directory) throws Exception
+	{
+		File vault = new File(directory, "emptied.mcrdb");
+		assertTrue(vault.createNewFile());
+		File backup = new File(directory, vault.getName() + VaultFileWriter.BACKUP_SUFFIX);
+		byte[] kept = "the state before the last save".getBytes(StandardCharsets.UTF_8);
+		Files.write(backup.toPath(), kept);
+
+		VaultFileWriter.write(vault, "a new database".getBytes(StandardCharsets.UTF_8));
+
+		assertArrayEquals(kept, Files.readAllBytes(backup.toPath()));
+	}
+
+	/**
 	 * The first successful read removes the backup, since a read is the proof the new file is good,
 	 * and a second copy of the encrypted data does not stay longer than needed (#847); a read
 	 * without a backup has nothing to do and does not fail

@@ -26,18 +26,12 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import javax.swing.AbstractButton;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JTabbedPane;
-import javax.swing.JTable;
 
 import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
@@ -84,12 +78,13 @@ class TheEntryWindowSpeaksGermanUiTest extends AbstractUiTest
 
 		assertEquals(List.of("Allgemein", "Anhänge", "Eigenschaften"), GuiActionRunner
 			.execute(() -> List.of(tabs.getTitleAt(0), tabs.getTitleAt(1), tabs.getTitleAt(2))));
-		assertEquals(List.of(), missingIn(tabs.getComponentAt(0), "Titel", "Benutzername",
-			"Passwort", "Wiederholung", "URL", "Notizen", "Symbol", "Läuft ab", "Erzeugen"));
-		assertEquals(List.of(), missingIn(tabs.getComponentAt(1), "Datei hinzufügen", "Entfernen",
-			"Speichern unter", "Name", "Pfad", "Prüfsumme"));
 		assertEquals(List.of(),
-			missingIn(tabs.getComponentAt(2), "Eigenschaft hinzufügen", "Entfernen", "Bearbeiten"));
+			ShownTexts.missingIn(tabs.getComponentAt(0), "Titel", "Benutzername", "Passwort",
+				"Wiederholung", "URL", "Notizen", "Symbol", "Läuft ab", "Erzeugen"));
+		assertEquals(List.of(), ShownTexts.missingIn(tabs.getComponentAt(1), "Datei hinzufügen",
+			"Entfernen", "Speichern unter", "Name", "Pfad", "Prüfsumme"));
+		assertEquals(List.of(), ShownTexts.missingIn(tabs.getComponentAt(2),
+			"Eigenschaft hinzufügen", "Entfernen", "Bearbeiten"));
 		assertEquals(List.of(), CutOffContent.onceLaidOut(entryWindow.target()));
 	}
 
@@ -103,45 +98,11 @@ class TheEntryWindowSpeaksGermanUiTest extends AbstractUiTest
 			.findDialogWithTitle("Passwort erzeugen");
 
 		assertEquals(List.of(),
-			missingIn(generator.target(), "Passwort aus diesen Zeichen erzeugen",
+			ShownTexts.missingIn(generator.target(), "Passwort aus diesen Zeichen erzeugen",
 				"Länge des Passworts", "Kleinbuchstaben (abc...)", "Großbuchstaben (ABC...)",
 				"Ziffern (123...)", "Unterstrich (_)", "Sonderzeichen (#@$%^&*?!)",
 				"Weitere (°§=~.:,;µ|€²³^)", "Klammern ({}[]()...)", "Leerzeichen", "Minus (-)",
 				"Plus (+)", "Passwort erzeugen", "Abbrechen"));
 		assertEquals(List.of(), CutOffContent.onceLaidOut(generator.target()));
-	}
-
-	private static List<String> missingIn(final Component shown, final String... texts)
-	{
-		List<String> found = GuiActionRunner.execute(() -> textsIn(shown));
-		return List.of(texts).stream().filter(text -> !found.contains(text)).toList();
-	}
-
-	private static List<String> textsIn(final Component component)
-	{
-		List<String> texts = new ArrayList<>();
-		if (component instanceof JLabel label)
-		{
-			texts.add(label.getText());
-		}
-		if (component instanceof AbstractButton button)
-		{
-			texts.add(button.getText());
-		}
-		if (component instanceof JTable table)
-		{
-			for (int column = 0; column < table.getColumnCount(); column++)
-			{
-				texts.add(table.getColumnName(column));
-			}
-		}
-		if (component instanceof Container container)
-		{
-			for (Component child : container.getComponents())
-			{
-				texts.addAll(textsIn(child));
-			}
-		}
-		return texts;
 	}
 }

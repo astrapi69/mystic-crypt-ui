@@ -66,7 +66,8 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 {
 
 	/** What the choice is called when the extension is not one of the understood ones */
-	public static final String OTHER_EXTENSION = "Other (object id)";
+	public static final String OTHER_EXTENSION = Messages
+		.getString("wizard.certificate.extensions.kind.other", "Other (object id)");
 
 
 	JLabel lblHeader;
@@ -110,9 +111,14 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		extensionFormModel = new ExtensionsPanelModel();
 
-		lblHeader = new JLabel("Extensions");
+		lblHeader = new JLabel(
+			Messages.getString("wizard.certificate.extensions.header", "Extensions"));
 
-		tableModel = new DefaultTableModel(new Object[] { "Extension ID", "Critical", "Value" }, 0);
+		tableModel = new DefaultTableModel(new Object[] {
+				Messages.getString("wizard.certificate.extensions.column.id", "Extension ID"),
+				Messages.getString("wizard.certificate.extensions.column.critical", "Critical"),
+				Messages.getString("wizard.certificate.extensions.column.value", "Value") },
+			0);
 		tblExtensions = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 		// JTable defaults preferredViewportSize to a fixed 450x400 regardless of row count - an
 		// empty table would otherwise reserve that much room before a single extension is added
@@ -122,7 +128,8 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		txtExtensionId = new JMTextField(20);
 		txtExtensionValue = new JMTextField(20);
-		chkCritical = new JMCheckBox("Critical");
+		chkCritical = new JMCheckBox(
+			Messages.getString("wizard.certificate.extensions.checkbox.critical", "Critical"));
 
 		// the three extensions that actually come up can be picked by name; nobody should have to
 		// know that "basic constraints" is 2.5.29.19
@@ -148,9 +155,12 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 			LambdaModel.of(extensionFormModel::isCritical, extensionFormModel::setCritical));
 		onChangeExtensionKind();
 
-		btnAddExtension = new JButton("Add");
-		btnEditExtension = new JButton("Edit");
-		btnDeleteExtension = new JButton("Delete");
+		btnAddExtension = new JButton(
+			Messages.getString("wizard.certificate.extensions.button.add", "Add"));
+		btnEditExtension = new JButton(
+			Messages.getString("wizard.certificate.extensions.button.edit", "Edit"));
+		btnDeleteExtension = new JButton(
+			Messages.getString("wizard.certificate.extensions.button.delete", "Delete"));
 
 		btnAddExtension.setName("btnAddExtension");
 		btnEditExtension.setName("btnEditExtension");
@@ -195,16 +205,19 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		add(lblHeader, "span, align center, wrap 10");
 
-		add(new JLabel("Extension:"));
+		add(new JLabel(
+			Messages.getString("wizard.certificate.extensions.label.kind", "Extension:")));
 		add(cmbExtensionKind, "wrap");
 
-		add(new JLabel("Extension ID:"));
+		add(new JLabel(
+			Messages.getString("wizard.certificate.extensions.label.id", "Extension ID:")));
 		add(txtExtensionId, "wrap");
 
-		add(new JLabel("Critical:"));
+		add(new JLabel(
+			Messages.getString("wizard.certificate.extensions.label.critical", "Critical:")));
 		add(chkCritical, "wrap");
 
-		add(new JLabel("Value:"));
+		add(new JLabel(Messages.getString("wizard.certificate.extensions.label.value", "Value:")));
 		add(txtExtensionValue, "wrap");
 
 		add(new JLabel(""));
@@ -298,8 +311,11 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		}
 		catch (IllegalArgumentException exception)
 		{
-			showErrorDialog("This extension cannot be built", "<html><body width='420'>"
-				+ TextAsWritten.inMarkup(exception.getMessage()) + "</body></html>");
+			showErrorDialog(
+				Messages.getString("wizard.certificate.extensions.error.title",
+					"This extension cannot be built"),
+				"<html><body width='420'>" + TextAsWritten.inMarkup(exception.getMessage())
+					+ "</body></html>");
 			return false;
 		}
 	}

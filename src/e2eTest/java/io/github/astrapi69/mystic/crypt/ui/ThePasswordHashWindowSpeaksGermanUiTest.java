@@ -27,16 +27,11 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import javax.swing.AbstractButton;
 import javax.swing.JInternalFrame;
-import javax.swing.JLabel;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.JInternalFrameFixture;
@@ -83,7 +78,7 @@ class ThePasswordHashWindowSpeaksGermanUiTest extends AbstractUiTest
 	{
 		JInternalFrame window = tool.target();
 
-		List<String> shown = GuiActionRunner.execute(() -> textsIn(window));
+		List<String> shown = ShownTexts.in(window);
 		assertEquals(List.of(),
 			List.of("Algorithmus:", "Passwort:", "Hash:", "Passwort prüfen:", "Hashen", "Prüfen",
 				"braucht viel Speicher; die richtige Wahl, wenn nichts anderes verlangt ist")
@@ -130,26 +125,5 @@ class ThePasswordHashWindowSpeaksGermanUiTest extends AbstractUiTest
 	private String answer()
 	{
 		return GuiActionRunner.execute(() -> tool.label("lblResult").target().getText());
-	}
-
-	private static List<String> textsIn(final Component component)
-	{
-		List<String> texts = new ArrayList<>();
-		if (component instanceof JLabel label)
-		{
-			texts.add(label.getText());
-		}
-		if (component instanceof AbstractButton button)
-		{
-			texts.add(button.getText());
-		}
-		if (component instanceof Container container)
-		{
-			for (Component child : container.getComponents())
-			{
-				texts.addAll(textsIn(child));
-			}
-		}
-		return texts;
 	}
 }
