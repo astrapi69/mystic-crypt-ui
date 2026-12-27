@@ -2194,6 +2194,13 @@ final class ApplicationSteps
 	 */
 	DialogFixture openConversionWizard()
 	{
+		return openConversionWizard("Convert Key/Certificate...",
+			"Convert Key or Certificate File");
+	}
+
+	/** Like {@link #openConversionWizard()}, for a run in another language */
+	DialogFixture openConversionWizard(final String item, final String title)
+	{
 		JMenuItem menuItem = robot.finder()
 			.find(new GenericTypeMatcher<JMenuItem>(JMenuItem.class, false)
 			{
@@ -2201,11 +2208,11 @@ final class ApplicationSteps
 				protected boolean isMatching(JMenuItem candidate)
 				{
 					return !(candidate instanceof javax.swing.JMenu)
-						&& "Convert Key/Certificate...".equals(candidate.getText());
+						&& item.equals(candidate.getText());
 				}
 			});
 		SwingUtilities.invokeLater(menuItem::doClick);
-		return findDialogWithTitle("Convert Key or Certificate File");
+		return findDialogWithTitle(title);
 	}
 
 	/**

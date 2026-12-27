@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.conversion.wizard;
 
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionMessages;
 import io.github.astrapi69.swing.wizard.AbstractWizardPanel;
 import io.github.astrapi69.swing.wizard.BaseWizardContentPanel;
 
@@ -83,7 +84,21 @@ public class ConversionWizardPanel extends AbstractWizardPanel<ConversionWizardM
 	protected void onAfterInitializeComponents()
 	{
 		super.onAfterInitializeComponents();
+		nameTheButtons();
 		updateButtonState();
+	}
+
+	/** The library names the buttons in English only */
+	private void nameTheButtons()
+	{
+		getNavigationPanel().getBtnPrevious()
+			.setText(ConversionMessages.getString("conversion.wizard.button.previous", "Previous"));
+		getNavigationPanel().getBtnNext()
+			.setText(ConversionMessages.getString("conversion.wizard.button.next", "Next"));
+		getNavigationPanel().getBtnCancel()
+			.setText(ConversionMessages.getString("conversion.wizard.button.cancel", "Cancel"));
+		getNavigationPanel().getBtnFinish()
+			.setText(ConversionMessages.getString("conversion.wizard.button.finish", "Finish"));
 	}
 
 	protected void onCancel()

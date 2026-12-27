@@ -122,7 +122,9 @@ public final class ConversionSupport
 	{
 		if (file == null || !file.isFile())
 		{
-			throw new IllegalArgumentException("'" + file + "' is not a file that could be read");
+			throw new IllegalArgumentException(
+				ConversionMessages.format("conversion.refusal.not.a.file",
+					"''{0}'' is not a file that could be read", String.valueOf(file)));
 		}
 		String openPgpBlock = openPgpBlockOf(file);
 		if (openPgpBlock != null)
@@ -138,7 +140,8 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readPrivateKey(file);
-			return new FileKind(false, PemType.PRIVATE_KEY, "a private key in DER form");
+			return new FileKind(false, PemType.PRIVATE_KEY, ConversionMessages
+				.getString("conversion.holds.der.private.key", "a private key in DER form"));
 		}
 		catch (Exception notAPrivateKey)
 		{
@@ -147,7 +150,8 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readCertificate(file);
-			return new FileKind(false, PemType.CERTIFICATE, "a certificate in DER form");
+			return new FileKind(false, PemType.CERTIFICATE, ConversionMessages
+				.getString("conversion.holds.der.certificate", "a certificate in DER form"));
 		}
 		catch (Exception notACertificate)
 		{
@@ -156,11 +160,13 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readPublicKey(file);
-			return new FileKind(false, PemType.PUBLIC_KEY, "a public key in DER form");
+			return new FileKind(false, PemType.PUBLIC_KEY, ConversionMessages
+				.getString("conversion.holds.der.public.key", "a public key in DER form"));
 		}
 		catch (Exception notAPublicKeyEither)
 		{
-			return new FileKind(false, PemType.UNKNOWN, "nothing this tool recognises");
+			return new FileKind(false, PemType.UNKNOWN, ConversionMessages
+				.getString("conversion.holds.nothing", "nothing this tool recognises"));
 		}
 	}
 
@@ -194,8 +200,11 @@ public final class ConversionSupport
 		String what = firstLine
 			.substring(OPEN_PGP_ARMOUR_PREFIX.length(), firstLine.length() - ARMOUR_SUFFIX.length())
 			.trim().toLowerCase(java.util.Locale.ROOT);
-		return "an OpenPGP " + (what.isEmpty() ? "block" : what)
-			+ ", which this tool does not convert";
+		return what.isEmpty()
+			? ConversionMessages.getString("conversion.holds.openpgp.block",
+				"an OpenPGP block, which this tool does not convert")
+			: ConversionMessages.format("conversion.holds.openpgp",
+				"an OpenPGP {0}, which this tool does not convert", what);
 	}
 
 	/**
@@ -238,19 +247,32 @@ public final class ConversionSupport
 	{
 		return switch (pemType)
 		{
-			case RSA_PRIVATE_KEY -> "an RSA private key, PKCS#1";
-			case EC_PRIVATE_KEY -> "an EC private key, SEC1";
-			case DSA_PRIVATE_KEY -> "a DSA private key";
-			case PRIVATE_KEY -> "a private key, PKCS#8";
-			case PUBLIC_KEY -> "a public key";
-			case RSA_PUBLIC_KEY -> "an RSA public key";
-			case CERTIFICATE -> "a certificate";
-			case CERTIFICATE_REQUEST, NEW_CERTIFICATE_REQUEST -> "a certificate request";
-			case X509_CRL -> "a certificate revocation list";
-			case PKCS7_KEY -> "a PKCS#7 bundle";
-			case PGP_PRIVATE_KEY -> "a PGP private key";
-			case PGP_PUBLIC_KEY -> "a PGP public key";
-			default -> "something this tool does not recognise";
+			case RSA_PRIVATE_KEY -> ConversionMessages.getString("conversion.holds.pkcs1",
+				"an RSA private key, PKCS#1");
+			case EC_PRIVATE_KEY -> ConversionMessages.getString("conversion.holds.sec1",
+				"an EC private key, SEC1");
+			case DSA_PRIVATE_KEY -> ConversionMessages.getString("conversion.holds.dsa",
+				"a DSA private key");
+			case PRIVATE_KEY -> ConversionMessages.getString("conversion.holds.pkcs8",
+				"a private key, PKCS#8");
+			case PUBLIC_KEY -> ConversionMessages.getString("conversion.holds.public.key",
+				"a public key");
+			case RSA_PUBLIC_KEY -> ConversionMessages.getString("conversion.holds.rsa.public.key",
+				"an RSA public key");
+			case CERTIFICATE -> ConversionMessages.getString("conversion.holds.certificate",
+				"a certificate");
+			case CERTIFICATE_REQUEST, NEW_CERTIFICATE_REQUEST -> ConversionMessages
+				.getString("conversion.holds.certificate.request", "a certificate request");
+			case X509_CRL -> ConversionMessages.getString("conversion.holds.crl",
+				"a certificate revocation list");
+			case PKCS7_KEY -> ConversionMessages.getString("conversion.holds.pkcs7",
+				"a PKCS#7 bundle");
+			case PGP_PRIVATE_KEY -> ConversionMessages.getString("conversion.holds.pgp.private.key",
+				"a PGP private key");
+			case PGP_PUBLIC_KEY -> ConversionMessages.getString("conversion.holds.pgp.public.key",
+				"a PGP public key");
+			default -> ConversionMessages.getString("conversion.holds.unknown.pem",
+				"something this tool does not recognise");
 		};
 	}
 
@@ -269,7 +291,8 @@ public final class ConversionSupport
 		PemObject pemObject = PemObjectReader.getPemObject(source);
 		if (pemObject == null)
 		{
-			throw new IllegalArgumentException("'" + source + "' is not a pem file");
+			throw new IllegalArgumentException(ConversionMessages.format(
+				"conversion.refusal.not.pem", "''{0}'' is not a pem file", source.toString()));
 		}
 		Files.write(newFileFor(target, pemObject.getType()), PemObjectReader.toDer(pemObject));
 	}
@@ -289,11 +312,14 @@ public final class ConversionSupport
 		FileKind kind = kindOf(source);
 		if (kind.pem())
 		{
-			throw new IllegalArgumentException("'" + source + "' is already pem");
+			throw new IllegalArgumentException(ConversionMessages.format(
+				"conversion.refusal.already.pem", "''{0}'' is already pem", source.toString()));
 		}
 		if (kind.pemType() == PemType.UNKNOWN)
 		{
-			throw new IllegalArgumentException("'" + source + "' holds " + kind.description());
+			throw new IllegalArgumentException(
+				ConversionMessages.format("conversion.refusal.not.convertible", "''{0}'' holds {1}",
+					source.toString(), kind.description()));
 		}
 		writePem(target, kind.pemType().getName(), Files.readAllBytes(source.toPath()));
 	}
@@ -357,9 +383,10 @@ public final class ConversionSupport
 	{
 		if (pem.startsWith(PKCS8_PEM_HEADER))
 		{
-			throw new IllegalArgumentException("PKCS#1 was asked for, but a '"
-				+ privateKey.getAlgorithm()
-				+ "' private key has no traditional form - PKCS#8 is the only encoding it has.");
+			throw new IllegalArgumentException(ConversionMessages.format(
+				"conversion.refusal.no.pkcs1",
+				"PKCS#1 was asked for, but a ''{0}'' private key has no traditional form - PKCS#8 is the only encoding it has.",
+				privateKey.getAlgorithm()));
 		}
 	}
 
@@ -436,12 +463,15 @@ public final class ConversionSupport
 	{
 		if (target == null)
 		{
-			throw new IllegalArgumentException("choose a file to write");
+			throw new IllegalArgumentException(ConversionMessages
+				.getString("conversion.refusal.no.target", "choose a file to write"));
 		}
 		if (target.exists())
 		{
 			throw new IllegalArgumentException(
-				"'" + target + "' already exists - pick another name or remove it first");
+				ConversionMessages.format("conversion.refusal.file.exists",
+					"''{0}'' already exists - pick another name or remove it first",
+					target.toString()));
 		}
 		return target;
 	}

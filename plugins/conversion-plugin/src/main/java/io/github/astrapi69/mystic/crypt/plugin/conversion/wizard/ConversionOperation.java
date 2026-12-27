@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.plugin.conversion.wizard;
 import java.io.File;
 
 import io.github.astrapi69.crypt.api.key.PemType;
+import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionMessages;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionSupport;
 
 /**
@@ -38,7 +39,9 @@ public enum ConversionOperation
 {
 
 	/** Writes a PEM file as the binary DER encoding */
-	PEM_TO_DER("to DER") {
+	PEM_TO_DER(ConversionMessages.getString("conversion.operation.pem.to.der", "to DER"),
+		ConversionMessages.getString("conversion.wizard.target.tooltip.operation.pem_to_der",
+			"converts the source PEM file to the binary DER encoding")) {
 		@Override
 		public boolean isValidFor(final ConversionSupport.FileKind fileKind, final File sourceFile)
 		{
@@ -59,7 +62,9 @@ public enum ConversionOperation
 	},
 
 	/** Writes a DER file as PEM, under the header that fits what it holds */
-	DER_TO_PEM("to PEM") {
+	DER_TO_PEM(ConversionMessages.getString("conversion.operation.der.to.pem", "to PEM"),
+		ConversionMessages.getString("conversion.wizard.target.tooltip.operation.der_to_pem",
+			"converts the source DER file to the text PEM encoding")) {
 		@Override
 		public boolean isValidFor(final ConversionSupport.FileKind fileKind, final File sourceFile)
 		{
@@ -81,7 +86,9 @@ public enum ConversionOperation
 	},
 
 	/** Writes a private key file as PKCS#8 - what Java reads and writes */
-	TO_PKCS8("to PKCS#8 (Java)") {
+	TO_PKCS8(ConversionMessages.getString("conversion.operation.to.pkcs8", "to PKCS#8 (Java)"),
+		ConversionMessages.getString("conversion.wizard.target.tooltip.operation.to_pkcs8",
+			"converts the source private key to PKCS#8, the encoding Java reads")) {
 		@Override
 		public boolean isValidFor(final ConversionSupport.FileKind fileKind, final File sourceFile)
 		{
@@ -102,7 +109,9 @@ public enum ConversionOperation
 	},
 
 	/** Writes a private key file as PKCS#1 - what openssl and nginx expect */
-	TO_PKCS1("to PKCS#1 (openssl)") {
+	TO_PKCS1(ConversionMessages.getString("conversion.operation.to.pkcs1", "to PKCS#1 (openssl)"),
+		ConversionMessages.getString("conversion.wizard.target.tooltip.operation.to_pkcs1",
+			"converts the source private key to PKCS#1, the encoding openssl reads")) {
 		@Override
 		public boolean isValidFor(final ConversionSupport.FileKind fileKind, final File sourceFile)
 		{
@@ -124,9 +133,12 @@ public enum ConversionOperation
 
 	private final String label;
 
-	ConversionOperation(final String label)
+	private final String tooltip;
+
+	ConversionOperation(final String label, final String tooltip)
 	{
 		this.label = label;
+		this.tooltip = tooltip;
 	}
 
 	/**
@@ -137,6 +149,16 @@ public enum ConversionOperation
 	public String getLabel()
 	{
 		return label;
+	}
+
+	/**
+	 * What the Target step says about this conversion when the pointer rests on its button
+	 *
+	 * @return the tooltip
+	 */
+	public String getTooltip()
+	{
+		return tooltip;
 	}
 
 	/**

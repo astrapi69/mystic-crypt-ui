@@ -98,13 +98,15 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 
 	private void initializeWhatItHoldsLabel()
 	{
-		lblHeader = new JLabel("Target");
+		lblHeader = new JLabel(
+			ConversionMessages.getString("conversion.label.target.header", "Target"));
 		lblIntro = ToolForm.intro(ConversionMessages.getString("conversion.target.intro",
 			"Choose what to convert the file into and where to write the result. A format the "
 				+ "source cannot produce is refused rather than written in another shape, and an "
 				+ "existing file is never overwritten."));
 		lblIntro.setName("lblIntro");
-		lblWhatItHoldsCaption = new JLabel("It holds:");
+		lblWhatItHoldsCaption = new JLabel(
+			ConversionMessages.getString("conversion.label.what.it.holds", "It holds:"));
 		lblWhatItHolds = TextAsWritten.label(ConversionWizardModel.NOTHING_TO_SAY);
 		lblWhatItHolds.setName("lblTargetWhatItHolds");
 		lblWhatItHolds.setToolTipText(
@@ -115,7 +117,8 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		// so the one question a reader had was the one the screen did not answer (#297). Read-only:
 		// the source is chosen in the previous step, and offering to change it here would be a
 		// second place to do the same thing
-		lblSourceFileCaption = new JLabel("From file:");
+		lblSourceFileCaption = new JLabel(
+			ConversionMessages.getString("conversion.label.target.source.file", "From file:"));
 		txtSourceFileOnTarget = new JTextField();
 		txtSourceFileOnTarget.setName("txtSourceFileOnTarget");
 		txtSourceFileOnTarget.setEditable(false);
@@ -136,9 +139,7 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 			JRadioButton radioButton = new JRadioButton(operation.getLabel());
 			radioButton.setName("rdo" + capitalize(operation));
 			radioButton.setEnabled(false);
-			radioButton.setToolTipText(ConversionMessages.getString(
-				"conversion.wizard.target.tooltip.operation." + operation.name().toLowerCase(),
-				operation.getLabel()));
+			radioButton.setToolTipText(operation.getTooltip());
 			radioButton.addActionListener(event -> onOperationSelected(operation));
 			operationGroup.add(radioButton);
 			operationButtons.put(operation, radioButton);
@@ -147,7 +148,8 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 
 	private void initializeTargetField()
 	{
-		lblTargetFile = new JLabel("Write to:");
+		lblTargetFile = new JLabel(
+			ConversionMessages.getString("conversion.label.target.file", "Write to:"));
 		txtTargetFile = new JMTextField(38);
 		txtTargetFile.setName("txtTargetFile");
 		txtTargetFile.setToolTipText(
@@ -329,7 +331,8 @@ public class TargetPanel extends BasePanel<BaseWizardStateMachineModel<Conversio
 		{
 			fileChooser.setSelectedFile(new File(currentPath));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, ConversionMessages.getString("conversion.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			txtTargetFile.setText(fileChooser.getSelectedFile().getAbsolutePath());
 			targetWasDerived = false;

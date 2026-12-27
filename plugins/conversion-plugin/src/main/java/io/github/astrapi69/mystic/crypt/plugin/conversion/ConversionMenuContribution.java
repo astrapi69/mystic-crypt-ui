@@ -76,7 +76,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem convert = new JMenuItem("Convert Key/Certificate...");
+		JMenuItem convert = new JMenuItem(
+			ConversionMessages.getString("conversion.menu.convert", "Convert Key/Certificate..."));
 		convert.addActionListener(event -> openWizard());
 		return List.of(convert);
 	}
@@ -90,7 +91,7 @@ public class ConversionMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Conversion";
+		return ConversionMessages.getString("conversion.menu.name", "Conversion");
 	}
 
 	private void openWizard()
@@ -98,7 +99,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
 		ConversionWizardModel model = new ConversionWizardModel();
 
-		final JDialog dialog = new JDialog(frame, "Convert Key or Certificate File", true);
+		final JDialog dialog = new JDialog(frame, ConversionMessages
+			.getString("conversion.wizard.title", "Convert Key or Certificate File"), true);
 		dialog.setName("dlgConversionWizard");
 		ConversionWizardPanel wizardPanel = newWizardPanel(dialog, model);
 		sizeAndShow(dialog, wizardPanel, frame);
@@ -257,8 +259,13 @@ public class ConversionMenuContribution implements PluginMenuContribution
 			// summary says so rather than the review step blowing up before Finish was ever pressed
 			targetPath = ConversionWizardModel.NOTHING_TO_SAY;
 		}
-		return String.join("\n", "Source: " + sourcePath, "It holds: " + kindDescription,
-			"Conversion: " + operationLabel, "Write to: " + targetPath);
+		return String.join("\n",
+			ConversionMessages.format("conversion.summary.source", "Source: {0}", sourcePath),
+			ConversionMessages.format("conversion.summary.what.it.holds", "It holds: {0}",
+				kindDescription),
+			ConversionMessages.format("conversion.summary.operation", "Conversion: {0}",
+				operationLabel),
+			ConversionMessages.format("conversion.summary.target", "Write to: {0}", targetPath));
 	}
 
 	/**
@@ -285,8 +292,11 @@ public class ConversionMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			OwnedDialogs.tell(dialog, "Could not convert the file: " + exception.getMessage(),
-				"Conversion failed", JOptionPane.ERROR_MESSAGE);
+			OwnedDialogs.tell(dialog,
+				ConversionMessages.format("conversion.failed.text",
+					"Could not convert the file: {0}", String.valueOf(exception.getMessage())),
+				ConversionMessages.getString("conversion.failed.title", "Conversion failed"),
+				JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -301,7 +311,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 	{
 		if (sourceFilePath == null || sourceFilePath.isBlank())
 		{
-			throw new IllegalArgumentException("choose a file to convert");
+			throw new IllegalArgumentException(ConversionMessages
+				.getString("conversion.refusal.no.source", "choose a file to convert"));
 		}
 		return new File(sourceFilePath.trim());
 	}
@@ -317,7 +328,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 	{
 		if (operation == null)
 		{
-			throw new IllegalStateException("choose a conversion");
+			throw new IllegalStateException(ConversionMessages
+				.getString("conversion.refusal.no.operation", "choose a conversion"));
 		}
 		return operation;
 	}
