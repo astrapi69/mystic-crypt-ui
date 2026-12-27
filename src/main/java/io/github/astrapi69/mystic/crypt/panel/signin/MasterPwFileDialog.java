@@ -30,6 +30,7 @@ import java.awt.event.ActionEvent;
 import javax.swing.*;
 
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.swing.base.PanelDialog;
 
@@ -41,6 +42,16 @@ public class MasterPwFileDialog extends PanelDialog<MasterPwFileModelBean>
 	 * carry an initializer - one would run after that and wipe it out again.
 	 */
 	private MasterPwWithApplicationFilePanel signinPanel;
+
+	/**
+	 * The title of this dialog, in the language of the run
+	 *
+	 * @return the title
+	 */
+	public static String dialogTitle()
+	{
+		return Messages.getString("signin.dialog.title", "Enter your credentials");
+	}
 
 	public MasterPwFileDialog(Frame owner, String title, boolean modal,
 		IModel<MasterPwFileModelBean> model)

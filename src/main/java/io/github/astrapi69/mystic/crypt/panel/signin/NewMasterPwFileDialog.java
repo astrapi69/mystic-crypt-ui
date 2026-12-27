@@ -30,10 +30,21 @@ import java.awt.event.ActionEvent;
 import javax.swing.*;
 
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.screen.CentredPanelDialog;
 
 public class NewMasterPwFileDialog extends CentredPanelDialog<MasterPwFileModelBean>
 {
+	/**
+	 * The title of this dialog, in the language of the run
+	 *
+	 * @return the title
+	 */
+	public static String dialogTitle()
+	{
+		return Messages.getString("signin.create.dialog.title", "Create your master key");
+	}
+
 	public NewMasterPwFileDialog(Frame owner, String title, boolean modal,
 		IModel<MasterPwFileModelBean> model)
 	{

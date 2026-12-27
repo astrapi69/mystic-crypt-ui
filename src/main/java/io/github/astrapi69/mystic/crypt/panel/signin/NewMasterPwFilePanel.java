@@ -50,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordDialog;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkComponentStateEnum;
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkStateMachine;
+import io.github.astrapi69.mystic.crypt.ui.form.ColumnWidth;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
@@ -133,6 +134,27 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		onInitializeGroupLayout();
 	}
 
+	/** Labels the components in the language of the run */
+	private void showTexts()
+	{
+		btnKeyFileChooser
+			.setText(Messages.getString("signin.create.button.browse.key.file", "Browse.."));
+		btnHelp.setText(Messages.getString("signin.button.help", "Help"));
+		btnOk.setText(Messages.getString("signin.button.ok", "OK"));
+		btnCancel.setText(Messages.getString("signin.button.cancel", "Cancel"));
+		lblImageHeader.setText(Messages.getString("signin.create.header", "Create Master Key"));
+		cbxMasterPw.setText(Messages.getString("signin.label.master.password", "Master Password:"));
+		cbxKeyFile.setText(Messages.getString("signin.label.key.file", "Key File:"));
+		lblRepeatPw
+			.setText(Messages.getString("signin.create.label.repeat.password", "Repeat Password:"));
+		btnCreateKeyFile.setText(
+			Messages.getString("signin.create.button.create.key.file", "Create key file..."));
+		lblApplicationFile
+			.setText(Messages.getString("signin.label.application.file", "Application File"));
+		btnApplicationFileChooser.setText(Messages.getString("signin.button.browse", "Browse..."));
+		btnGeneratePw.setText(Messages.getString("signin.create.button.generate", "Generate"));
+	}
+
 	@Override
 	protected void onInitializeComponents()
 	{
@@ -154,35 +176,13 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		btnApplicationFileChooser = new javax.swing.JButton();
 		btnGeneratePw = new javax.swing.JButton();
 
-		btnKeyFileChooser.setText("Browse..");
-
-		btnHelp.setText("Help");
-
-		btnOk.setText("OK");
-
-		btnCancel.setText("Cancel");
-
-		lblImageHeader.setText("Create Master Key");
-
-		cbxMasterPw.setText("Master Password:");
-
-		cbxKeyFile.setText("Key File:");
+		showTexts();
 
 		txtRepeatPw.setText("");
 
 		btnMasterPw.setText("***");
 
-		lblRepeatPw.setText("Repeat Password:");
-
 		txtMasterPw.setText("");
-
-		btnCreateKeyFile.setText("Create key file...");
-
-		lblApplicationFile.setText("Application File");
-
-		btnApplicationFileChooser.setText("Browse...");
-
-		btnGeneratePw.setText("Generate");
 
 		// stable component names for UI tests (AssertJ-Swing lookups by name)
 		btnKeyFileChooser.setName("btnKeyFileChooser");
@@ -370,7 +370,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 	{
 		privateKeyModelBean = NewPrivateKeyModelBean.builder().build();
 		NewPrivateKeyFileDialog dialog = new NewPrivateKeyFileDialog(
-			MysticCryptApplicationFrame.getInstance(), "Create new private key", true,
+			MysticCryptApplicationFrame.getInstance(), NewPrivateKeyFileDialog.dialogTitle(), true,
 			BaseModel.of(privateKeyModelBean))
 		{
 			@Override
@@ -484,15 +484,16 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 										.addGroup(layout.createSequentialGroup().addGroup(layout
 											.createParallelGroup(
 												javax.swing.GroupLayout.Alignment.LEADING)
-											.addGroup(
-												layout.createSequentialGroup().addGap(8, 516,
-													Short.MAX_VALUE).addComponent(btnCreateKeyFile,
-														javax.swing.GroupLayout.PREFERRED_SIZE, 163,
-														javax.swing.GroupLayout.PREFERRED_SIZE)
-													.addGap(18, 18, 18).addComponent(
-														btnKeyFileChooser,
-														javax.swing.GroupLayout.PREFERRED_SIZE, 111,
-														javax.swing.GroupLayout.PREFERRED_SIZE))
+											.addGroup(layout.createSequentialGroup()
+												.addGap(8, 516, Short.MAX_VALUE)
+												.addComponent(btnCreateKeyFile,
+													javax.swing.GroupLayout.PREFERRED_SIZE,
+													ColumnWidth.atLeast(163, btnCreateKeyFile),
+													javax.swing.GroupLayout.PREFERRED_SIZE)
+												.addGap(18, 18, 18).addComponent(btnKeyFileChooser,
+													javax.swing.GroupLayout.PREFERRED_SIZE,
+													ColumnWidth.atLeast(111, btnKeyFileChooser),
+													javax.swing.GroupLayout.PREFERRED_SIZE))
 											.addGroup(javax.swing.GroupLayout.Alignment.TRAILING,
 												layout
 													.createSequentialGroup().addGap(0, 212,
@@ -520,10 +521,11 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 																javax.swing.GroupLayout.PREFERRED_SIZE,
 																161,
 																javax.swing.GroupLayout.PREFERRED_SIZE)))
-													.addComponent(
-														lblRepeatPw,
+													.addComponent(lblRepeatPw,
 														javax.swing.GroupLayout.Alignment.TRAILING,
-														javax.swing.GroupLayout.PREFERRED_SIZE, 134,
+														javax.swing.GroupLayout.PREFERRED_SIZE,
+														ColumnWidth.atLeast(134,
+															lblRepeatPw),
 														javax.swing.GroupLayout.PREFERRED_SIZE))
 													.addPreferredGap(
 														javax.swing.LayoutStyle.ComponentPlacement.RELATED,

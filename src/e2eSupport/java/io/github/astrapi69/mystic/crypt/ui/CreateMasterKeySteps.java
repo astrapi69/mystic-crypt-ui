@@ -198,7 +198,7 @@ final class CreateMasterKeySteps
 				@Override
 				protected boolean isMatching(java.awt.Dialog candidate)
 				{
-					return "Create new private key".equals(candidate.getTitle())
+					return SignInTitles.newKeyFile().equals(candidate.getTitle())
 						&& candidate.isShowing();
 				}
 			}).withTimeout(10, java.util.concurrent.TimeUnit.SECONDS).using(robot);

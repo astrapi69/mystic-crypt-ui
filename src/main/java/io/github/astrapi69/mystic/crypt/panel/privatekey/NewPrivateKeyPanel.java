@@ -95,6 +95,23 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 		super(model);
 	}
 
+	/** Labels the components in the language of the run */
+	private void showTexts()
+	{
+		btnGenerate.setText(Messages.getString("private.key.button.generate", "Generate key"));
+		lblPrivateKey.setText(Messages.getString("private.key.label.private.key", "Private key"));
+		lblKeySize.setText(Messages.getString("private.key.label.key.size", "Keysize"));
+		btnClear.setText(Messages.getString("private.key.button.clear", "Clear key"));
+		btnCancel.setText(Messages.getString("private.key.button.cancel", "Cancel"));
+		btnSave.setText(Messages.getString("private.key.button.save", "Save private key"));
+		lblFilenameOfPrivateKey
+			.setText(Messages.getString("private.key.label.filename", "File name for private key"));
+		lblDirectoryOfPrivateKey.setText(
+			Messages.getString("private.key.label.directory", "Directory to save the private key"));
+		btnDirectoryOfPrivateKey
+			.setText(Messages.getString("private.key.button.browse", "Browse..."));
+	}
+
 	@Override
 	protected void onInitializeComponents()
 	{
@@ -130,23 +147,7 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 		scpPrivateKey.setViewportView(txtPrivateKey);
 		txtPrivateKey.getAccessibleContext().setAccessibleDescription("");
 
-		btnGenerate.setText("Generate key");
-
-		lblPrivateKey.setText("Private key");
-
-		lblKeySize.setText("Keysize");
-
-		btnClear.setText("Clear key");
-
-		btnCancel.setText("Cancel");
-
-		btnSave.setText("Save private key");
-
-		lblFilenameOfPrivateKey.setText("File name for private key");
-
-		lblDirectoryOfPrivateKey.setText("Directory to save the private key");
-
-		btnDirectoryOfPrivateKey.setText("Browse...");
+		showTexts();
 
 		cmbKeySize.setToolTipText(Messages.getString("private.key.tooltip.key.size",
 			"the size of the RSA key to generate"));
@@ -271,7 +272,8 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 	protected void onGenerate(final ActionEvent actionEvent)
 	{
 		final KeySize selected = (KeySize)getCmbKeySize().getSelectedItem();
-		getTxtPrivateKey().setText("Generating private key...");
+		getTxtPrivateKey()
+			.setText(Messages.getString("private.key.generating", "Generating private key..."));
 		try
 		{
 			final KeyPair keyPair = KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA,
@@ -373,14 +375,14 @@ public class NewPrivateKeyPanel extends BasePanel<NewPrivateKeyModelBean>
 							javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
 				.addGroup(layout
 					.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-					.addComponent(txtFilenameOfPrivateKey)
+					.addComponent(txtFilenameOfPrivateKey, 0, 0, Short.MAX_VALUE)
 					.addComponent(lblPrivateKey, javax.swing.GroupLayout.PREFERRED_SIZE, 147,
 						javax.swing.GroupLayout.PREFERRED_SIZE)
 					.addComponent(scpPrivateKey)
 					.addGroup(javax.swing.GroupLayout.Alignment.TRAILING,
 						layout.createSequentialGroup().addGroup(layout
 							.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-							.addComponent(txtDirectoryOfPrivateKey)
+							.addComponent(txtDirectoryOfPrivateKey, 0, 0, Short.MAX_VALUE)
 							.addGroup(layout.createSequentialGroup()
 								.addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED,
 									273, Short.MAX_VALUE)

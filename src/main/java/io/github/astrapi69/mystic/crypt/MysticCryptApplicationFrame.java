@@ -252,8 +252,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	{
 		GeneralSettingsPanel.applyLookAndFeel(persistedSettings.getLookAndFeel(),
 			persistedSettings.getMetalTheme());
-		MasterPwFileDialog dialog = new MasterPwFileDialog(this, "Enter your credentials", true,
-			model);
+		MasterPwFileDialog dialog = new MasterPwFileDialog(this, MasterPwFileDialog.dialogTitle(),
+			true, model);
 		dialog.sizeAndCentre(920, 380);
 		dialog.addWindowListener(new WindowAdapter()
 		{

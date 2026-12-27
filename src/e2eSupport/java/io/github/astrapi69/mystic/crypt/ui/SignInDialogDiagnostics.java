@@ -58,9 +58,6 @@ import org.assertj.swing.hierarchy.NewHierarchy;
 final class SignInDialogDiagnostics
 {
 
-	/** The title of the sign-in dialog */
-	static final String SIGN_IN_TITLE = "Enter your credentials";
-
 	private static final AtomicInteger METHODS_IN_THIS_JVM = new AtomicInteger();
 
 	private final List<Mark> marks = new CopyOnWriteArrayList<>();
@@ -190,10 +187,11 @@ final class SignInDialogDiagnostics
 	{
 		if (dialogs.isEmpty())
 		{
-			report.append("no window titled \"").append(SIGN_IN_TITLE).append("\" exists\n");
+			report.append("no window titled \"").append(SignInTitles.signIn())
+				.append("\" exists\n");
 			return;
 		}
-		report.append(dialogs.size()).append(" window(s) titled \"").append(SIGN_IN_TITLE)
+		report.append(dialogs.size()).append(" window(s) titled \"").append(SignInTitles.signIn())
 			.append("\":\n");
 		for (DialogFacts dialog : dialogs)
 		{
@@ -241,7 +239,7 @@ final class SignInDialogDiagnostics
 		Object filter = filterOf(robot);
 		for (Window window : Window.getWindows())
 		{
-			if (window instanceof Dialog dialog && SIGN_IN_TITLE.equals(dialog.getTitle()))
+			if (window instanceof Dialog dialog && SignInTitles.signIn().equals(dialog.getTitle()))
 			{
 				List<WindowFacts> owners = new ArrayList<>();
 				for (Window owner = window.getOwner(); owner != null; owner = owner.getOwner())

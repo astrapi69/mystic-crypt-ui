@@ -280,7 +280,7 @@ final class SignInDialogSteps
 				@Override
 				protected boolean isMatching(Dialog candidate)
 				{
-					return "Create your master key".equals(candidate.getTitle())
+					return SignInTitles.newDatabase().equals(candidate.getTitle())
 						&& candidate.isShowing();
 				}
 			}).withTimeout(10, TimeUnit.SECONDS).using(robot);
