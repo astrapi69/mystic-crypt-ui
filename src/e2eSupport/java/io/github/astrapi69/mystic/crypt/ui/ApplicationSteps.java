@@ -49,6 +49,7 @@ import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.MenuId;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.action.NewSettingsFrameAction;
 import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.DatabaseViewText;
@@ -2217,7 +2218,7 @@ final class ApplicationSteps
 	DialogFixture openSettingsDialog()
 	{
 		clickMenuItem(MenuId.SETTINGS.propertiesKey());
-		return findDialogWithTitle("Settings");
+		return findDialogWithTitle(NewSettingsFrameAction.dialogTitle());
 	}
 
 	/**

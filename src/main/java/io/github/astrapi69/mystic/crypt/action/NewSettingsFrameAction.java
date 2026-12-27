@@ -59,6 +59,10 @@ public class NewSettingsFrameAction extends AbstractAction
 	@Serial
 	private static final long serialVersionUID = 1L;
 
+	private static final int LEAST_WIDTH = 640;
+
+	private static final int HEIGHT = 420;
+
 	public NewSettingsFrameAction(final String name)
 	{
 		super(name);
@@ -125,7 +129,11 @@ public class NewSettingsFrameAction extends AbstractAction
 		south.add(closeButton);
 		dialog.getContentPane().add(south, BorderLayout.SOUTH);
 
-		dialog.setSize(640, 420);
+		// packed for its width only: how wide the texts are is a matter of the language and the
+		// look,
+		// while the height the tables ask for is more than the dialog needs
+		dialog.pack();
+		dialog.setSize(Math.max(LEAST_WIDTH, dialog.getWidth()), HEIGHT);
 		dialog.setLocationRelativeTo(frame);
 		dialog.setVisible(true);
 	}
