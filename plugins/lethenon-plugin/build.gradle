@@ -106,6 +106,10 @@ dependencies {
     // the shared tool window layout comes from the host, which brings MigLayout with it
     compileOnly libs.miglayout.swing
 
+    // the properties of a vault entry are KeyValuePairs (LethenonVault, WalletInVault); the host
+    // carries silly-bean at runtime
+    compileOnly libs.silly.bean
+
     compileOnly libs.pf4j
     // required so the @Extension annotation processor runs and writes META-INF/extensions.idx
     annotationProcessor libs.pf4j

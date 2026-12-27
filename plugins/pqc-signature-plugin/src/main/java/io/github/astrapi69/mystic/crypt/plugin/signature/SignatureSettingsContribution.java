@@ -62,7 +62,7 @@ public class SignatureSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "Signatures";
+		return SignatureMessages.getString("signature.settings.name", "Signatures");
 	}
 
 	@Override
@@ -79,8 +79,10 @@ public class SignatureSettingsContribution implements PluginSettingsContribution
 	{
 		return switch (key)
 		{
-			case KEY_ALGORITHM -> "one of " + String.join(", ", SignatureSupport.algorithms());
-			case KEY_MESSAGE -> "what the message field starts with";
+			case KEY_ALGORITHM -> SignatureMessages.format("signature.settings.algorithm",
+				"one of {0}", String.join(", ", SignatureSupport.algorithms()));
+			case KEY_MESSAGE -> SignatureMessages.getString("signature.settings.message",
+				"what the message field starts with");
 			default -> null;
 		};
 	}
