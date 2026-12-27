@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.write;
 
 import java.io.File;
 
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 
 /**
@@ -66,14 +67,16 @@ public final class OverwriteDecision
 	public static String messageFor(final DataClass dataClass, final String fileName)
 	{
 		String shownName = TextAsWritten.inMarkup(fileName);
-		if (dataClass.isIrreplaceable())
-		{
-			return "<html><body>" + "<div>'" + shownName + "' already exists.</div>"
-				+ "<div>Replacing it destroys what it holds, and nothing can produce it again.</div>"
-				+ "<div>Replace it?</div>" + "</body></html>";
-		}
-		return "<html><body>" + "<div>'" + shownName + "' already exists.</div>"
-			+ "<div>Replace it?</div>" + "</body></html>";
+		return dataClass.isIrreplaceable()
+			? String.format(Messages.getString("overwrite.message.irreplaceable",
+				"<html><body><div>'%1$s' already exists.</div>"
+					+ "<div>Replacing it destroys what it holds, and nothing can produce it "
+					+ "again.</div><div>Replace it?</div></body></html>"),
+				shownName)
+			: String.format(Messages.getString("overwrite.message",
+				"<html><body><div>'%1$s' already exists.</div>"
+					+ "<div>Replace it?</div></body></html>"),
+				shownName);
 	}
 
 	/**
@@ -88,9 +91,12 @@ public final class OverwriteDecision
 	{
 		return switch (dataClass)
 		{
-			case IRREPLACEABLE -> "Replace this database?";
-			case PRIVATE_KEY -> "Replace this key file?";
-			case DERIVED -> "Replace the existing file?";
+			case IRREPLACEABLE -> Messages.getString("overwrite.title.database",
+				"Replace this database?");
+			case PRIVATE_KEY -> Messages.getString("overwrite.title.key.file",
+				"Replace this key file?");
+			case DERIVED -> Messages.getString("overwrite.title.file",
+				"Replace the existing file?");
 		};
 	}
 }
