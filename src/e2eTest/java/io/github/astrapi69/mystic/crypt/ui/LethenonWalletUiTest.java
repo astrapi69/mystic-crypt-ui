@@ -60,6 +60,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.ChainFile;
+import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
 import io.github.astrapi69.lethenon.transport.Node;
@@ -91,6 +92,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 	/** The property of the wallet's entry that holds the address */
 	private static final String ADDRESS = "lethenon.address";
+
+	/** The property of the wallet's entry that holds the public key of its quantum-safe account */
+	private static final String ACCOUNT_KEY = "lethenon.account.ml-dsa-65";
 
 	/** The property of the wallet's entry that holds the day of the last successful check */
 	private static final String CHECKED_ON = "lethenon.backupVerified";
@@ -553,14 +557,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		assertEquals(foreign, onTheEntry(ADDRESS), "Close changes nothing");
 
 		// after Close the words show, as asked for; leaving them keeps the wallet
-		Pause.pause(new Condition("the words are shown after Close")
-		{
-			@Override
-			public boolean test()
-			{
-				return !labelOf(tool, "lblWord24").isEmpty();
-			}
-		}, 10000);
+		Pause.pause(theWordsShown(tool), 10000);
 		click(tool, "btnWordsCancelled");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 		JOptionPaneFixture again = openTheWords(tool, walletPassword);
@@ -593,6 +590,60 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 		assertEquals(actual, onTheEntry(ADDRESS),
 			"the confirmed replacement wrote the wallet's address");
+	}
+
+	@Test
+	@DisplayName("an entry with the key of a quantum-safe account its wallet does not have says so when the wallet is opened; Close changes nothing, \"Use the wallet's key\" writes the wallet's own (#700)")
+	void anEntryWithAForeignAccountKey_saysSo_andTakesTheWalletsKeyOnRequest() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-account-key.mcrdb");
+		Wallet wallet = Wallet.create();
+		String walletPassword = restore(tool, wallet);
+		String own = accountKeyOf(wallet);
+		assertEquals(own, onTheEntry(ACCOUNT_KEY), "the entry records the wallet's own key");
+		String foreign = accountKeyOf(Wallet.create());
+		recordOnTheEntry(ACCOUNT_KEY, foreign);
+
+		JOptionPaneFixture warning = openTheWords(tool, walletPassword);
+		assertEquals("The quantum-safe account in this entry does not belong to its wallet",
+			GuiActionRunner
+				.execute(() -> ((java.awt.Dialog)SwingUtilities.getWindowAncestor(warning.target()))
+					.getTitle()));
+		String message = GuiActionRunner
+			.execute(() -> String.valueOf(warning.target().getMessage()));
+		assertTrue(message.contains("The balance in the overview counts that account"), message);
+		assertTrue(message.contains("Nothing was changed."), message);
+		assertEquals("Close",
+			GuiActionRunner.execute(() -> String.valueOf(warning.target().getInitialValue())),
+			"Close is the default");
+		warning.buttonWithText("Close").click();
+		robot.waitForIdle();
+		assertEquals(foreign, onTheEntry(ACCOUNT_KEY), "Close changes nothing");
+
+		Pause.pause(theWordsShown(tool), 10000);
+		click(tool, "btnWordsCancelled");
+		Pause.pause(shown(tool, "txtAddress"), 10000);
+		openTheWords(tool, walletPassword).buttonWithText("Use the wallet's key").click();
+		Pause.pause(theWordsShown(tool), 10000);
+		assertEquals(own, onTheEntry(ACCOUNT_KEY), "the entry has the wallet's own key again");
+	}
+
+	private static String accountKeyOf(final Wallet wallet)
+	{
+		return wallet.spendKey(SignatureSuite.ML_DSA_65).toString();
+	}
+
+	/** The words show after a question about the entry is answered, as they were asked for */
+	private Condition theWordsShown(final JInternalFrameFixture tool)
+	{
+		return new Condition("the words are shown")
+		{
+			@Override
+			public boolean test()
+			{
+				return !labelOf(tool, "lblWord24").isEmpty();
+			}
+		};
 	}
 
 	/** Asks for the words on request, which unseals the wallet, and waits for the warning */
