@@ -299,6 +299,12 @@ library's key envelope. Its class `KeyEnvelope` has the layout:
 
 Every byte before the ciphertext is authenticated with it.
 
+A database whose envelope cannot be read is refused with the reason (`VaultKeyEnvelopeRefusedException`,
+#849). An envelope of a version above 1 is in a newer format than this version reads. A header the library
+does not accept, a header that ends early, and a failed tag are a damaged or incomplete database: the tag
+is checked only after the key file has opened the content key, so the key file is the right one. Damage
+within the encrypted content key cannot be told from a wrong key file and is reported as one.
+
 **Up to 8.18 the shape was a Java-serialized `AesRsaCryptModel`**, without a marker, which held the
 encrypted content key, and the nonce with the ciphertext. Such a file still opens: input that starts
 with the header of a serialization stream (`AC ED`) is read the way it was written, through a filter
