@@ -168,16 +168,16 @@ that. The reason is one line on standard error beginning with `error: `, for exa
 `error: a passphrase is required: pass --passphrase-stdin, or run in a terminal to be asked for it`.
 Scripts should check the exit code, not the output.
 
-Three differences from the window are worth knowing:
+The window and the command line write the same format: `decrypt` opens a file or a text from the window,
+and the window opens what `encrypt` wrote. Both also open the older formats, the files the window wrote up
+to 8.18 among them. A file the window writes now opens in the window of mystic-crypt-ui from 8.15 on and
+with the command line from 8.7 on, not in earlier versions (#983).
+
+Two differences from the window are worth knowing:
 
 - **The command line asks for the passphrase once.** There is no second field to catch a typo,
   so an encryption with a mistyped passphrase succeeds and cannot be opened again.
 - **It writes over an existing output file without asking.** The window refuses instead.
-- **It writes a different format, and each side reads the other's.** Files from this window
-  start with the marker `MCFILE1` and are named `.mcenc`; `encrypt` writes files that start with
-  `MCFILE`, and wrote the `MCRYPT` layout before that. The window opens all three, as files and as
-  texts, and `decrypt` opens a file or a text from the window. Only reading is shared: each side
-  still writes its own format (#877).
 
 ## Limits and pitfalls
 

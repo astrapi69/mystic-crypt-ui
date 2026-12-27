@@ -46,12 +46,14 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
+
 /**
  * What the file encryption window makes of the files the library's command line wrote (#877): a
  * file and a text {@code encrypt} sealed, and a file in the layout {@code encrypt} wrote first, all
  * three in {@code filecrypt/compat}, as written by the published mystic-crypt 13.10. Each opens;
  * with a wrong passphrase or an altered byte it does not, and nothing is written. What the window
- * writes stays its own format.
+ * writes is the format {@code encrypt} writes (#983).
  */
 class FileCryptSupportAndTheCommandLinesFilesTest
 {
@@ -136,24 +138,32 @@ class FileCryptSupportAndTheCommandLinesFilesTest
 		assertFalse(back.exists(), "nothing may be written for a file that did not open");
 	}
 
-	/** Reading more is not writing more: a file and a text still get the window's own marker */
+	/**
+	 * Both sides write one format (#983). A header cannot always tell {@code MCFILE} from
+	 * {@code MCFILE1}, which the window wrote before, so the content is opened as the one and as
+	 * nothing else
+	 */
 	@Test
-	void theWindowStillWritesItsOwnMarker(@TempDir File directory) throws Exception
+	void theWindowWritesTheFormatOfTheCommandLine(@TempDir File directory) throws Exception
 	{
+		String passphrase = "throwaway-" + UUID.randomUUID();
 		File source = new File(directory, "plain.txt");
-		Files.writeString(source.toPath(), "still the window's own format");
+		Files.writeString(source.toPath(), "a file sealed in the window: ä ö ü ß");
 
-		File sealedFile = FileCryptSupport.encryptFile(source, null, COMMAND_LINE_FILES_FIXTURE);
+		File sealedFile = FileCryptSupport.encryptFile(source, null, passphrase);
 		byte[] sealedText = Base64.getDecoder()
-			.decode(FileCryptSupport.encryptText("and a text", COMMAND_LINE_FILES_FIXTURE));
+			.decode(FileCryptSupport.encryptText("and a text", passphrase));
 
-		assertEquals("MCFILE1", marker(Files.readAllBytes(sealedFile.toPath())));
-		assertEquals("MCFILE1", marker(sealedText));
+		assertEquals("a file sealed in the window: ä ö ü ß",
+			openedAsMcFile(Files.readAllBytes(sealedFile.toPath()), passphrase));
+		assertEquals("and a text", openedAsMcFile(sealedText, passphrase));
 	}
 
-	private static String marker(final byte[] content)
+	private static String openedAsMcFile(final byte[] content, final String passphrase)
+		throws Exception
 	{
-		return new String(content, 0, FileCryptSupport.MAGIC.length, StandardCharsets.US_ASCII);
+		return new String(PassphraseEnvelope.decrypt("MCFILE".getBytes(StandardCharsets.US_ASCII),
+			content, passphrase.toCharArray()), StandardCharsets.UTF_8);
 	}
 
 	/** Opens the content the way the window does for a file or a text, and returns the plaintext */

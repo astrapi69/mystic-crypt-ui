@@ -61,6 +61,8 @@ dependencies {
     // the test classpath to load it - for the main sources it stays compileOnly like everything else
     testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
     testImplementation libs.pf4j
+    // the tests open what the window sealed with the reader of encrypt's format (#983)
+    testImplementation libs.mystic.crypt
     testImplementation libs.bcprov.jdk18on
     testRuntimeOnly libs.junit.platform.launcher
 }
