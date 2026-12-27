@@ -229,6 +229,13 @@ final class ApplicationSteps
 		return message;
 	}
 
+	/** Opens the KeePass import dialog via the File menu and leaves it open */
+	DialogFixture openTheKeePassImport()
+	{
+		clickMenuItem(MenuId.IMPORT_KEEPASS.propertiesKey());
+		return findDialogWithTitle(KeePassDialogTexts.importTitle());
+	}
+
 	/** Opens the KeePass import dialog via the File menu and cancels it - nothing is imported */
 	ApplicationSteps importKeePassCancel()
 	{

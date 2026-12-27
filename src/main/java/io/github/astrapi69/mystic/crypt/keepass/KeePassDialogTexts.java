@@ -24,6 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.keepass;
 
+import javax.swing.filechooser.FileNameExtensionFilter;
+
 import io.github.astrapi69.mystic.crypt.Messages;
 
 /**
@@ -98,5 +100,88 @@ public final class KeePassDialogTexts
 	public static String exportDoneTitle()
 	{
 		return Messages.getString("keepass.export.done.title", "Export successful");
+	}
+
+	/**
+	 * The label of the KeePass file
+	 *
+	 * @return the label
+	 */
+	public static String fileLabel()
+	{
+		return Messages.getString("keepass.label.file", "KeePass file:");
+	}
+
+	/**
+	 * The label of the password of the KeePass file
+	 *
+	 * @return the label
+	 */
+	public static String passwordLabel()
+	{
+		return Messages.getString("keepass.label.password", "Password:");
+	}
+
+	/**
+	 * The label of the key file of the KeePass file
+	 *
+	 * @return the label
+	 */
+	public static String keyFileLabel()
+	{
+		return Messages.getString("keepass.label.key.file", "Key File:");
+	}
+
+	/**
+	 * The label of the buttons that open a file chooser
+	 *
+	 * @return the label
+	 */
+	public static String browseButton()
+	{
+		return Messages.getString("keepass.button.browse", "Browse...");
+	}
+
+	/**
+	 * The title of the chooser for the KeePass file to import
+	 *
+	 * @return the title
+	 */
+	public static String importChooserTitle()
+	{
+		return Messages.getString("keepass.import.file.chooser.title",
+			"Select the KeePass database file to import");
+	}
+
+	/**
+	 * The title of the chooser for the KeePass file to export to
+	 *
+	 * @return the title
+	 */
+	public static String exportChooserTitle()
+	{
+		return Messages.getString("keepass.export.file.chooser.title",
+			"Specify the KeePass database file to export to");
+	}
+
+	/**
+	 * The title of the chooser for the key file of a KeePass file
+	 *
+	 * @return the title
+	 */
+	public static String keyFileChooserTitle()
+	{
+		return Messages.getString("keepass.key.file.chooser.title", "Select the KeePass key file");
+	}
+
+	/**
+	 * The filter of a file chooser that shows KeePass files only
+	 *
+	 * @return the filter
+	 */
+	public static FileNameExtensionFilter keePassFiles()
+	{
+		return new FileNameExtensionFilter(
+			Messages.getString("keepass.file.filter", "KeePass files (*.kdbx)"), "kdbx");
 	}
 }

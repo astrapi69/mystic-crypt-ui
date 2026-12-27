@@ -61,7 +61,29 @@ class KeePassDialogTextsTest
 				"KeePass-Datenbank erfolgreich exportiert.",
 				(Supplier<String>)KeePassDialogTexts::exportDone),
 			Arguments.of("export done title", "keepass.export.done.title", "Export successful",
-				"Export erfolgreich", (Supplier<String>)KeePassDialogTexts::exportDoneTitle));
+				"Export erfolgreich", (Supplier<String>)KeePassDialogTexts::exportDoneTitle),
+			Arguments.of("file label", "keepass.label.file", "KeePass file:", "KeePass-Datei:",
+				(Supplier<String>)KeePassDialogTexts::fileLabel),
+			Arguments.of("password label", "keepass.label.password", "Password:", "Passwort:",
+				(Supplier<String>)KeePassDialogTexts::passwordLabel),
+			Arguments.of("key file label", "keepass.label.key.file", "Key File:", "Schlüsseldatei:",
+				(Supplier<String>)KeePassDialogTexts::keyFileLabel),
+			Arguments.of("browse button", "keepass.button.browse", "Browse...", "Durchsuchen...",
+				(Supplier<String>)KeePassDialogTexts::browseButton),
+			Arguments.of("import chooser title", "keepass.import.file.chooser.title",
+				"Select the KeePass database file to import",
+				"KeePass-Datenbank zum Importieren wählen",
+				(Supplier<String>)KeePassDialogTexts::importChooserTitle),
+			Arguments.of("export chooser title", "keepass.export.file.chooser.title",
+				"Specify the KeePass database file to export to",
+				"Datei für den KeePass-Export wählen",
+				(Supplier<String>)KeePassDialogTexts::exportChooserTitle),
+			Arguments.of("key file chooser title", "keepass.key.file.chooser.title",
+				"Select the KeePass key file", "Schlüsseldatei der KeePass-Datenbank wählen",
+				(Supplier<String>)KeePassDialogTexts::keyFileChooserTitle),
+			Arguments.of("file filter", "keepass.file.filter", "KeePass files (*.kdbx)",
+				"KeePass-Dateien (*.kdbx)",
+				(Supplier<String>)() -> KeePassDialogTexts.keePassFiles().getDescription()));
 	}
 
 	@ParameterizedTest(name = "{0}: the bundle holds the words in English and in German")
