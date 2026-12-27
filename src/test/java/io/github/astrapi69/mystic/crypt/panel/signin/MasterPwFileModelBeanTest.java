@@ -115,7 +115,7 @@ class MasterPwFileModelBeanTest
 		MasterPwFileModelBean credentials = new MasterPwFileModelBean();
 		credentials.setPrivateKeyInfo(
 			KeyModelExtensions.toKeyModel(KeyPairFactory.newKeyPair("RSA").getPrivate()));
-		File chosen = new File("/keys/chosen.pem");
+		File chosen = new File("/keys/chosen.pem").getAbsoluteFile();
 
 		credentials.chooseKeyFile(chosen);
 
