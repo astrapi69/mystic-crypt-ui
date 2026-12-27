@@ -61,7 +61,8 @@ KDBX 4, save it, and import it again.
 1. Sign in to the database you want to export.
 2. **File > Export to KeePass...**
 3. Click **Browse...** and choose a destination filename (`.kdbx` is appended automatically if
-   omitted). An existing file of that name is replaced without a further question.
+   omitted). If a file of that name is there, **Replace the existing file?** asks
+   after **OK**, and **No** leaves it as it is.
 4. Set the password and/or key file to protect the exported file with - these don't need to
    match your mystic-crypt master key, since the exported file is an independent copy.
 5. Click **OK**. A dialog **Export successful** confirms it.

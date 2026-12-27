@@ -41,6 +41,8 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -488,7 +490,8 @@ public class KeyExchangePanel extends JPanel
 	/** Saves the private key once the question about it has been answered with yes */
 	void saveThePrivateKey()
 	{
-		onSaveToFile(modelObject.getMyPrivateKey(), "private key", OwnersFile::replace);
+		onSaveToFile(modelObject.getMyPrivateKey(), "private key", DataClass.PRIVATE_KEY,
+			OwnersFile::replace);
 	}
 
 	private void onLoadMyKey()
@@ -522,11 +525,12 @@ public class KeyExchangePanel extends JPanel
 
 	private void onSaveToFile(String content, String what)
 	{
-		onSaveToFile(content, what, anyFile -> {
+		onSaveToFile(content, what, DataClass.DERIVED, anyFile -> {
 		});
 	}
 
-	private void onSaveToFile(String content, String what, FilePreparation preparation)
+	private void onSaveToFile(String content, String what, DataClass dataClass,
+		FilePreparation preparation)
 	{
 		run("saved", () -> {
 			if (content == null || content.isBlank())
@@ -534,7 +538,7 @@ public class KeyExchangePanel extends JPanel
 				throw new IllegalStateException("there is no " + what + " to save yet");
 			}
 			File file = chooseFile(true);
-			if (file == null)
+			if (file == null || !mayReplace(file, dataClass))
 			{
 				return modelObject.getResultText();
 			}
@@ -542,6 +546,20 @@ public class KeyExchangePanel extends JPanel
 			Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
 			return "saved the " + what + " to " + file.getName();
 		});
+	}
+
+	/**
+	 * Whether the file may be written, asking first when one is there already (#300)
+	 *
+	 * @param target
+	 *            the file about to be written
+	 * @param dataClass
+	 *            what the file holds, which decides how the question is put
+	 * @return true when nothing is there, or when the user says it may go
+	 */
+	boolean mayReplace(final File target, final DataClass dataClass)
+	{
+		return OverwriteConfirmation.allowsWriting(this, target, dataClass);
 	}
 
 	private void onLoadInto(JMTextArea target, java.util.function.Consumer<String> intoModel)

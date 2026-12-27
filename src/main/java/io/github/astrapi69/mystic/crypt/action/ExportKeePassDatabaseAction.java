@@ -48,6 +48,8 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.SecretKeyTreeWithContentPanel;
 import io.github.astrapi69.mystic.crypt.panel.keepass.ExportKeePassPanel;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
@@ -99,6 +101,11 @@ public class ExportKeePassDatabaseAction extends AbstractAction
 			? panel.getSelectedKeyFile().getAbsolutePath()
 			: null);
 		memoized.save(instance.getConfigurationDirectory());
+		// a file that is there is not replaced without asking (#300)
+		if (!OverwriteConfirmation.allowsWriting(instance, file, DataClass.DERIVED))
+		{
+			return;
+		}
 		try
 		{
 			KdbxCredentials credentials = newCredentials(panel);
