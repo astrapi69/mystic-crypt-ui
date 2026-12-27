@@ -2137,23 +2137,19 @@ final class ApplicationSteps
 	 * dialog. So the step first waits until the dialog is placed, clicks once, and a tab that is
 	 * still not selected fails with the title of the one that is.
 	 * <p>
-	 * The click was lost once more in CI after that wait, and not again in 70 rounds here, so the
-	 * failure also carries where the dialog was placed and a {@link TabClickScene} read right after
-	 * the click and one read when the step gives up: the next lost click says what happened to it.
-	 * The one it caught reached the dialog while no window was active, so the step makes the dialog
-	 * the active window before it clicks ({@link UiTestSpeed#activate}).
+	 * The click was still lost now and then in CI, so the step makes the dialog the active window
+	 * before it clicks ({@link UiTestSpeed#activate}), and a failure carries where the dialog was
+	 * placed, a {@link TabClickScene} read right after the click and one read when the step gives
+	 * up, and the X server's view of both moments ({@link XServerScene}).
 	 * <p>
-	 * After that no click was lost in the 65 runs of the UI tests on develop from 2026-11-26 to the
-	 * start of the 8.17 release on 2026-12-01, 58 green and 7 red for other reasons, which closed
-	 * #962. One was lost the same evening (run 46704671350): the pointer was on the tab, and the
-	 * active window was a dialog the failure named only as {@code dialog0}. #962 is open again, and
-	 * the failure now says whether the dialog was the active window before the click, what the
-	 * active window is and which windows are showing ({@link TabClickScene#describe})
-	 * <p>
-	 * The one lost on 2026-12-11 (run 48754150222) hit the tab of a dialog that had not moved, with
-	 * no window of the application active before or after the click. What took the press is then
-	 * outside Java, so a tab not yet selected right after the click also gets the X server's view
-	 * ({@link XServerScene}), and the failure carries it once more when the step gives up
+	 * What the X server showed was the window manager's empty frame, over a dialog it had left
+	 * directly under the root. A window that is gone and that the window manager still keeps causes
+	 * that state ({@link DeadWindows}), and since 2026-12-26 each test takes such windows off the
+	 * list before it starts. In the 91 runs of the UI tests with that change until 2026-12-27, 35
+	 * of them on develop, 187 tests started with such windows, no dialog had to be repaired
+	 * ({@link WindowManagement}) and no click was lost. In the 168 counted runs before it, from
+	 * 2026-12-18 on, a dialog had to be repaired in two (51870570236 and 51947807237), and neither
+	 * repair helped
 	 *
 	 * @param settings
 	 *            the settings dialog
