@@ -27,9 +27,9 @@ package io.github.astrapi69.mystic.crypt.plugin.keygen;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.NoSuchAlgorithmException;
-import java.security.NoSuchProviderException;
 import java.util.logging.Level;
 
 import javax.swing.*;
@@ -190,17 +190,26 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		getCryptographyPanel().getCmbKeySize().setEnabled(true);
 		getCryptographyPanel().getCmbKeySize().setSelectedItem(KeySize.KEYSIZE_1024);
 		applyKeyFormatAvailability(configuredAlgorithm);
-		getCryptographyPanel().getTxtPrivateKey().setText("");
-		getCryptographyPanel().getTxtPublicKey().setText("");
 		getEnDecryptPanel().getTxtEncrypted().setText("");
 		getEnDecryptPanel().getTxtToEncrypt().setText("");
-		getCryptographyPanel().setCertificateAvailable(false, ONLY_RSA_OR_EC_CAN_CERTIFY);
-		// the algorithm, the key size and both key areas are bound, so setting them above has put
-		// them into the model as well; what is left is the state no component shows
+		forgetTheKeyPair();
+	}
+
+	/**
+	 * Takes the key pair out of the window and out of its model, so that nothing can be saved,
+	 * certified or encrypted with a pair that is no longer on screen
+	 */
+	private void forgetTheKeyPair()
+	{
+		// both key areas are bound, so emptying them empties the model's texts as well; what is
+		// left is the state no component shows
+		getCryptographyPanel().getTxtPrivateKey().setText("");
+		getCryptographyPanel().getTxtPublicKey().setText("");
 		getModelObject().setDecryptor(null);
 		getModelObject().setEncryptor(null);
 		getModelObject().setPrivateKey(null);
 		getModelObject().setPublicKey(null);
+		getCryptographyPanel().setCertificateAvailable(false, ONLY_RSA_OR_EC_CAN_CERTIFY);
 		getEnDecryptPanel().setEnDecryptAvailable(false, ONLY_RSA_OR_EC_CAN_DO_THIS);
 		offerSavingWhatWasGenerated();
 	}
@@ -235,11 +244,13 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 			getEnDecryptPanel().getTxtToEncrypt().setText(decryted);
 			getEnDecryptPanel().getTxtEncrypted().setText("");
 		}
-		catch (Exception e)
+		catch (Exception notDecrypted)
 		{
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
+			tellWhatFailed(KeygenMessages.getString("keygen.decrypt.failed.message",
+				"The text could not be decrypted: %1$s\n\nOnly a text that was encrypted with the key pair of this window can be decrypted here."),
+				KeygenMessages.getString("keygen.decrypt.failed.title", "Decryption failed"),
+				notDecrypted);
 		}
-
 	}
 
 	// callbacks
@@ -263,11 +274,45 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 				.encrypt(getEnDecryptPanel().getModelObject().getLeftContent()));
 			getEnDecryptPanel().getTxtToEncrypt().setText("");
 		}
-		catch (Exception e)
+		catch (Exception notEncrypted)
 		{
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
+			tellWhatFailed(
+				KeygenMessages.getString("keygen.encrypt.failed.message",
+					"The text could not be encrypted: %1$s"),
+				KeygenMessages.getString("keygen.encrypt.failed.title", "Encryption failed"),
+				notEncrypted);
 		}
+	}
 
+	/**
+	 * Tells the user that an operation failed and why. The window used to write the reason into the
+	 * log only, so a click that failed looked like a click that was not taken.
+	 *
+	 * @param message
+	 *            the text, with the place of the reason as {@code %1$s}
+	 * @param title
+	 *            the title of the message
+	 * @param failure
+	 *            what went wrong
+	 */
+	private void tellWhatFailed(final String message, final String title, final Exception failure)
+	{
+		log.log(Level.SEVERE, failure.getLocalizedMessage(), failure);
+		OwnedDialogs.tell(this, String.format(message, reasonOf(failure)), title,
+			JOptionPane.ERROR_MESSAGE);
+	}
+
+	/**
+	 * What a failure has to say: its message, or the name of its type when it has none
+	 *
+	 * @param failure
+	 *            what went wrong
+	 * @return the reason, never empty
+	 */
+	private static String reasonOf(final Exception failure)
+	{
+		final String message = failure.getMessage();
+		return message == null || message.isBlank() ? failure.getClass().getSimpleName() : message;
 	}
 
 	/**
@@ -294,81 +339,103 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	protected void onGenerate(final ActionEvent actionEvent)
 	{
 		final KeyPairGeneratorAlgorithm algorithm = getModelObject().getAlgorithm();
-		final boolean rsa = KeyPairGeneratorAlgorithm.RSA.equals(algorithm);
-		// RSA and EC are the only two of the offered algorithms that can sign a certificate at all
-		// -
-		// X25519/X448 are pure key agreement, ML-KEM-768 is a pure KEM and ML-DSA-65 (post-quantum
-		// signature) is not supported by the certificate builder here (#189)
-		final boolean canCertify = rsa || KeyPairGeneratorAlgorithm.EC.equals(algorithm);
 		getCryptographyPanel().getTxtPrivateKey().setText("Generating private key...");
 		getCryptographyPanel().getTxtPublicKey().setText("Generating public key...");
 		try
 		{
-			final KeyPair keyPair;
-			if (rsa)
-			{
-				final KeySize selected = getModelObject().getKeySize();
-				keyPair = KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA,
-					selected.getKeySize());
-			}
-			else if (KeyPairGeneratorAlgorithm.EC.equals(algorithm))
-			{
-				// an EC key without a named curve leaves the choice to the provider, and what it
-				// chooses is neither written down nor the same everywhere
-				String curve = getModelObject().getCurve();
-				try
-				{
-					keyPair = KeygenSupport.newEcKeyPair(curve);
-				}
-				catch (Exception thisMachineDoesNotKnowThatCurve)
-				{
-					throw new NoSuchAlgorithmException(
-						"this machine cannot generate a key on the curve '" + curve + "'",
-						thisMachineDoesNotKnowThatCurve);
-				}
-			}
-			else
-			{
-				// the modern algorithms (X25519/X448, ML-KEM, ML-DSA) have fixed parameter sets and
-				// take no classical key size
-				keyPair = KeyPairFactory.newKeyPair(algorithm);
-			}
-
-			getModelObject().setPrivateKey(keyPair.getPrivate());
-			getModelObject().setPublicKey(keyPair.getPublic());
-
-			// RSA encrypts with the public key itself, EC goes through ECIES, and the rest cannot
-			// encrypt at all - which of the three it is, is decided in one place (#195)
-			getModelObject().setEncryptor(
-				KeygenSupport.newHexEncryptor(algorithm, getModelObject().getPublicKey()));
-			getModelObject().setDecryptor(
-				KeygenSupport.newHexDecryptor(algorithm, getModelObject().getPrivateKey()));
-			final boolean canEnDecrypt = getModelObject().getEncryptor() != null;
-			if (!canEnDecrypt)
-			{
-				getEnDecryptPanel().getTxtToEncrypt().setText("");
-				getEnDecryptPanel().getTxtEncrypted().setText("");
-			}
-
-			final String privateKeyFormat = PrivateKeyExtensions
-				.toPemFormat(getModelObject().getPrivateKey());
-
-			final String publicKeyFormat = PublicKeyExtensions
-				.toPemFormat(getModelObject().getPublicKey());
-
-			getCryptographyPanel().getTxtPrivateKey().setText("");
-			getCryptographyPanel().getTxtPublicKey().setText("");
-			getCryptographyPanel().getTxtPrivateKey().setText(privateKeyFormat);
-			getCryptographyPanel().getTxtPublicKey().setText(publicKeyFormat);
-			getCryptographyPanel().setCertificateAvailable(canCertify, ONLY_RSA_OR_EC_CAN_CERTIFY);
-			getEnDecryptPanel().setEnDecryptAvailable(canEnDecrypt, ONLY_RSA_OR_EC_CAN_DO_THIS);
+			showGenerated(newKeyPair(algorithm), algorithm);
 		}
-		catch (final NoSuchAlgorithmException | NoSuchProviderException | IOException e)
+		catch (final GeneralSecurityException | IOException | RuntimeException notGenerated)
 		{
-			log.log(Level.SEVERE, e.getLocalizedMessage(), e);
-			getCryptographyPanel().getTxtPrivateKey().setText("");
-			getCryptographyPanel().getTxtPublicKey().setText("");
+			// the pair that was generated before is no longer on screen, so it may not be what the
+			// save buttons write either
+			forgetTheKeyPair();
+			tellWhatFailed(
+				KeygenMessages.getString("keygen.generate.failed.message",
+					"The key pair was not generated: %1$s"),
+				KeygenMessages.getString("keygen.generate.failed.title", "Key generation failed"),
+				notGenerated);
 		}
+	}
+
+	/**
+	 * Generates a key pair with the choices of the window
+	 *
+	 * @param algorithm
+	 *            the algorithm to generate with
+	 * @return the new key pair
+	 * @throws GeneralSecurityException
+	 *             if this machine cannot generate such a key pair
+	 */
+	private KeyPair newKeyPair(final KeyPairGeneratorAlgorithm algorithm)
+		throws GeneralSecurityException
+	{
+		if (KeyPairGeneratorAlgorithm.RSA.equals(algorithm))
+		{
+			return KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA,
+				getModelObject().getKeySize().getKeySize());
+		}
+		if (KeyPairGeneratorAlgorithm.EC.equals(algorithm))
+		{
+			// an EC key without a named curve leaves the choice to the provider, and what it
+			// chooses is neither written down nor the same everywhere
+			final String curve = getModelObject().getCurve();
+			try
+			{
+				return KeygenSupport.newEcKeyPair(curve);
+			}
+			catch (Exception thisMachineDoesNotKnowThatCurve)
+			{
+				throw new NoSuchAlgorithmException(
+					"this machine cannot generate a key on the curve '" + curve + "'",
+					thisMachineDoesNotKnowThatCurve);
+			}
+		}
+		// the modern algorithms (X25519/X448, ML-KEM, ML-DSA) have fixed parameter sets and take no
+		// classical key size
+		return KeyPairFactory.newKeyPair(algorithm);
+	}
+
+	/**
+	 * Puts a new key pair into the model and on screen, and offers what it can be used for
+	 *
+	 * @param keyPair
+	 *            the new key pair
+	 * @param algorithm
+	 *            the algorithm it was generated with
+	 * @throws IOException
+	 *             if one of the keys cannot be written as PEM text
+	 */
+	private void showGenerated(final KeyPair keyPair, final KeyPairGeneratorAlgorithm algorithm)
+		throws IOException
+	{
+		getModelObject().setPrivateKey(keyPair.getPrivate());
+		getModelObject().setPublicKey(keyPair.getPublic());
+
+		// RSA encrypts with the public key itself, EC goes through ECIES, and the rest cannot
+		// encrypt at all - which of the three it is, is decided in one place (#195)
+		getModelObject()
+			.setEncryptor(KeygenSupport.newHexEncryptor(algorithm, keyPair.getPublic()));
+		getModelObject()
+			.setDecryptor(KeygenSupport.newHexDecryptor(algorithm, keyPair.getPrivate()));
+		final boolean canEnDecrypt = getModelObject().getEncryptor() != null;
+		if (!canEnDecrypt)
+		{
+			getEnDecryptPanel().getTxtToEncrypt().setText("");
+			getEnDecryptPanel().getTxtEncrypted().setText("");
+		}
+
+		final String privateKeyPem = PrivateKeyExtensions.toPemFormat(keyPair.getPrivate());
+		final String publicKeyPem = PublicKeyExtensions.toPemFormat(keyPair.getPublic());
+		getCryptographyPanel().getTxtPrivateKey().setText(privateKeyPem);
+		getCryptographyPanel().getTxtPublicKey().setText(publicKeyPem);
+		// RSA and EC are the only two of the offered algorithms that can sign a certificate at all:
+		// X25519/X448 are pure key agreement, ML-KEM-768 is a pure KEM and ML-DSA-65 (post-quantum
+		// signature) is not supported by the certificate builder here (#189)
+		getCryptographyPanel()
+			.setCertificateAvailable(KeyPairGeneratorAlgorithm.RSA.equals(algorithm)
+				|| KeyPairGeneratorAlgorithm.EC.equals(algorithm), ONLY_RSA_OR_EC_CAN_CERTIFY);
+		getEnDecryptPanel().setEnDecryptAvailable(canEnDecrypt, ONLY_RSA_OR_EC_CAN_DO_THIS);
 		offerSavingWhatWasGenerated();
 	}
 
@@ -636,7 +703,7 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		final Exception reason)
 	{
 		log.log(Level.SEVERE, reason.getLocalizedMessage(), reason);
-		OwnedDialogs.tell(this, whatFailed + ": " + reason.getMessage(), title,
+		OwnedDialogs.tell(this, whatFailed + ": " + reasonOf(reason), title,
 			JOptionPane.ERROR_MESSAGE);
 	}
 

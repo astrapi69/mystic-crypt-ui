@@ -124,7 +124,7 @@ public class KeygenSettingsContribution implements PluginSettingsContribution
 	}
 
 	/**
-	 * The configured key size, 2048 bits when the setting names none that exists
+	 * The configured key size, 2048 bits when the setting names none that the window offers
 	 *
 	 * @return the key size the tool starts with
 	 */
@@ -132,7 +132,8 @@ public class KeygenSettingsContribution implements PluginSettingsContribution
 	{
 		try
 		{
-			return KeySize.valueOf(current().get(KEY_KEY_SIZE).trim());
+			KeySize stored = KeySize.valueOf(current().get(KEY_KEY_SIZE).trim());
+			return KeygenSupport.KEY_SIZES.contains(stored) ? stored : KeySize.KEYSIZE_2048;
 		}
 		catch (IllegalArgumentException | NullPointerException exception)
 		{

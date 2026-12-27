@@ -32,6 +32,7 @@ import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.SignatureException;
+import java.text.MessageFormat;
 import java.util.Base64;
 
 import javax.swing.*;
@@ -81,7 +82,8 @@ public class PqcSignaturePanel extends JPanel
 		SignatureSupport.allAlgorithms().toArray(new String[0]));
 	private final JMTextArea txtMessage = new JMTextArea(3, 60);
 	private final JMTextField txtDataFile = new JMTextField(40);
-	private final JMCheckBox chkUseFile = new JMCheckBox("sign the file instead of the text");
+	private final JMCheckBox chkUseFile = new JMCheckBox(
+		SignatureMessages.getString("signature.use.file", "sign the file instead of the text"));
 	private final JMTextField txtPrivateKeyFile = new JMTextField(40);
 	private final JMTextField txtPublicKeyFile = new JMTextField(40);
 	private final JMTextField txtSignatureFile = new JMTextField(40);
@@ -93,7 +95,8 @@ public class PqcSignaturePanel extends JPanel
 	 * Held as a field because it is switched off while an algorithm is chosen that this tool cannot
 	 * generate a key for (#488)
 	 */
-	private final JButton btnGenerate = button("btnGenerate", "Generate key pair",
+	private final JButton btnGenerate = button("btnGenerate",
+		SignatureMessages.getString("signature.button.generate", "Generate key pair"),
 		event -> onGenerate(),
 		SignatureMessages.getString("signature.tooltip.generate",
 			"generates a throwaway key pair for the selected algorithm - only Ed25519, "
@@ -208,10 +211,7 @@ public class PqcSignaturePanel extends JPanel
 		btnGenerate.setEnabled(canBeGenerated);
 		if (!canBeGenerated)
 		{
-			showResult(algorithm + ": " + SignatureMessages.getString(
-				"signature.result.key.file.needed",
-				"a key for this algorithm has to come from a file - this tool generates only the "
-					+ "Ed25519, ML-DSA and SLH-DSA families"));
+			showResult(algorithm + ": " + keyFileNeeded());
 			resultIsTheGenerateReason = true;
 		}
 		else if (resultIsTheGenerateReason)
@@ -220,30 +220,41 @@ public class PqcSignaturePanel extends JPanel
 		}
 	}
 
+	private static String keyFileNeeded()
+	{
+		return SignatureMessages.getString("signature.result.key.file.needed",
+			"a key for this algorithm has to come from a file - this tool generates only the "
+				+ "Ed25519, ML-DSA and SLH-DSA families");
+	}
+
 	private void layoutComponents()
 	{
-		add(new JLabel("Algorithm:"));
+		add(new JLabel(SignatureMessages.getString("signature.label.algorithm", "Algorithm:")));
 		add(cmbAlgorithm, ToolForm.FIELD);
 		add(ToolForm.buttons(btnGenerate), ToolForm.BUTTON_ROW);
 
-		add(new JLabel("Private key file:"));
+		add(new JLabel(
+			SignatureMessages.getString("signature.label.private.key.file", "Private key file:")));
 		add(fileRow(txtPrivateKeyFile, button("btnBrowsePrivateKey", "...",
 			event -> onBrowse(txtPrivateKeyFile), SignatureMessages
 				.getString("signature.tooltip.browse.private.key", "choose the private key file"))),
 			ToolForm.FIELD);
-		add(new JLabel("Public key or certificate:"));
+		add(new JLabel(SignatureMessages.getString("signature.label.public.key.file",
+			"Public key or certificate:")));
 		add(fileRow(txtPublicKeyFile,
 			button("btnBrowsePublicKey", "...", event -> onBrowse(txtPublicKeyFile),
 				SignatureMessages.getString("signature.tooltip.browse.public.key",
 					"choose the public key or certificate file"))),
 			ToolForm.FIELD);
 
-		add(new JLabel("Public key:"), AREA_LABEL);
+		add(new JLabel(SignatureMessages.getString("signature.label.public.key", "Public key:")),
+			AREA_LABEL);
 		add(ToolForm.scrolled(txtPublicKey), GROWING_AREA);
 
-		add(new JLabel("Message:"), AREA_LABEL);
+		add(new JLabel(SignatureMessages.getString("signature.label.message", "Message:")),
+			AREA_LABEL);
 		add(ToolForm.scrolled(txtMessage), GROWING_AREA);
-		add(new JLabel("File to sign:"));
+		add(new JLabel(SignatureMessages.getString("signature.label.data.file", "File to sign:")));
 		add(fileRow(txtDataFile,
 			button("btnBrowseDataFile", "...", event -> onBrowse(txtDataFile),
 				SignatureMessages.getString("signature.tooltip.browse.data.file",
@@ -251,26 +262,35 @@ public class PqcSignaturePanel extends JPanel
 			ToolForm.FIELD);
 		add(chkUseFile, "skip 1, growx");
 
-		add(new JLabel("Signature (Base64):"), AREA_LABEL);
+		add(new JLabel(
+			SignatureMessages.getString("signature.label.signature", "Signature (Base64):")),
+			AREA_LABEL);
 		add(ToolForm.scrolled(txtSignature), GROWING_AREA);
-		add(new JLabel("Signature file:"));
+		add(new JLabel(
+			SignatureMessages.getString("signature.label.signature.file", "Signature file:")));
 		add(fileRow(txtSignatureFile, button("btnBrowseSignatureFile", "...",
 			event -> onBrowse(txtSignatureFile), SignatureMessages.getString(
 				"signature.tooltip.browse.signature.file", "choose the signature file"))),
 			ToolForm.FIELD);
 
 		add(ToolForm.buttons(
-			button("btnSign", "Sign", event -> onSign(),
+			button("btnSign", SignatureMessages.getString("signature.button.sign", "Sign"),
+				event -> onSign(),
 				SignatureMessages.getString("signature.tooltip.sign",
 					"signs the message or file above with the private key")),
-			button("btnVerify", "Verify", event -> onVerify(),
+			button("btnVerify", SignatureMessages.getString("signature.button.verify", "Verify"),
+				event -> onVerify(),
 				SignatureMessages.getString("signature.tooltip.verify",
 					"checks the signature against the message or file above, with the public "
 						+ "key")),
-			button("btnSaveSignature", "Save signature", event -> onSaveSignature(),
+			button("btnSaveSignature",
+				SignatureMessages.getString("signature.button.save", "Save signature"),
+				event -> onSaveSignature(),
 				SignatureMessages.getString("signature.tooltip.save.signature",
 					"writes the signature to the signature file above")),
-			button("btnLoadSignature", "Load signature", event -> onLoadSignature(),
+			button("btnLoadSignature",
+				SignatureMessages.getString("signature.button.load", "Load signature"),
+				event -> onLoadSignature(),
 				SignatureMessages.getString("signature.tooltip.load.signature",
 					"reads the signature from the signature file above"))),
 			ToolForm.BUTTON_ROW);
@@ -280,26 +300,26 @@ public class PqcSignaturePanel extends JPanel
 	private void onGenerate()
 	{
 		String algorithm = selectedAlgorithm();
-		run("generated", () -> {
-			if (!SignatureSupport.canGenerateKeyPair(algorithm))
-			{
-				throw new IllegalArgumentException("a key for '" + algorithm
-					+ "' has to come from a file - this tool generates only the Ed25519, ML-DSA "
-					+ "and SLH-DSA families");
-			}
-			long started = System.currentTimeMillis();
-			KeyPair generatedKeyPair = SignatureSupport.newKeyPair(algorithm);
-			long took = System.currentTimeMillis() - started;
-			modelObject.setKeyPair(generatedKeyPair);
-			showPublicKey(PublicKeyExtensions.toPemFormat(generatedKeyPair.getPublic()));
-			showSignature("");
-			return "generated a " + algorithm + " key pair in " + took + " ms";
-		});
+		run(SignatureMessages.getString("signature.result.not.generated", "not generated: {0}"),
+			() -> {
+				if (!SignatureSupport.canGenerateKeyPair(algorithm))
+				{
+					throw new IllegalArgumentException(algorithm + ": " + keyFileNeeded());
+				}
+				long started = System.currentTimeMillis();
+				KeyPair generatedKeyPair = SignatureSupport.newKeyPair(algorithm);
+				long took = System.currentTimeMillis() - started;
+				modelObject.setKeyPair(generatedKeyPair);
+				showPublicKey(PublicKeyExtensions.toPemFormat(generatedKeyPair.getPublic()));
+				showSignature("");
+				return SignatureMessages.format("signature.result.generated",
+					"generated a {0} key pair in {1} ms", algorithm, String.valueOf(took));
+			});
 	}
 
 	private void onSign()
 	{
-		run("signed", () -> {
+		run(SignatureMessages.getString("signature.result.not.signed", "not signed: {0}"), () -> {
 			PrivateKey privateKey = privateKey();
 			String algorithm = algorithmFor(privateKey);
 			byte[] dataToSign = dataToSign();
@@ -307,8 +327,10 @@ public class PqcSignaturePanel extends JPanel
 			byte[] signature = SignatureSupport.sign(algorithm, privateKey, dataToSign);
 			long took = System.currentTimeMillis() - started;
 			showSignature(Base64.getEncoder().encodeToString(signature));
-			return "signed " + dataToSign.length + " bytes with " + algorithm + " in " + took
-				+ " ms, signature is " + signature.length + " bytes";
+			return SignatureMessages.format("signature.result.signed",
+				"signed {0} bytes with {1} in {2} ms, signature is {3} bytes",
+				String.valueOf(dataToSign.length), algorithm, String.valueOf(took),
+				String.valueOf(signature.length));
 		});
 	}
 
@@ -316,14 +338,18 @@ public class PqcSignaturePanel extends JPanel
 	{
 		if (modelObject.getSignature().isBlank())
 		{
-			showResult("there is no signature to check");
+			showResult(SignatureMessages.getString("signature.result.nothing.to.check",
+				"there is no signature to check"));
 			return;
 		}
-		run("checked", () -> {
+		run(SignatureMessages.getString("signature.result.not.checked", "not checked: {0}"), () -> {
 			PublicKey publicKey = publicKey();
 			boolean valid = isValid(algorithmFor(publicKey), publicKey, dataToSign(),
 				modelObject.getSignature());
-			return valid ? "signature is valid" : "signature is not valid";
+			return valid
+				? SignatureMessages.getString("signature.result.valid", "signature is valid")
+				: SignatureMessages.getString("signature.result.not.valid",
+					"signature is not valid");
 		});
 	}
 
@@ -356,25 +382,30 @@ public class PqcSignaturePanel extends JPanel
 
 	private void onSaveSignature()
 	{
-		run("saved", () -> {
+		run(SignatureMessages.getString("signature.result.not.saved", "not saved: {0}"), () -> {
 			String signature = modelObject.getSignature();
 			if (signature.isBlank())
 			{
-				throw new IllegalArgumentException("there is no signature to save");
+				throw new IllegalArgumentException(SignatureMessages.getString(
+					"signature.refusal.nothing.to.save", "there is no signature to save"));
 			}
-			File target = requireFile(modelObject.getSignatureFile(), "a signature file");
+			File target = requireFile(modelObject.getSignatureFile(), SignatureMessages
+				.getString("signature.refusal.no.signature.file", "choose a signature file"));
 			Files.write(target.toPath(), Base64.getDecoder().decode(signature.trim()));
-			return "saved the signature to " + target.getName();
+			return SignatureMessages.format("signature.result.saved", "saved the signature to {0}",
+				target.getName());
 		});
 	}
 
 	private void onLoadSignature()
 	{
-		run("loaded", () -> {
+		run(SignatureMessages.getString("signature.result.not.loaded", "not loaded: {0}"), () -> {
 			File source = requireReadable(
-				requireFile(modelObject.getSignatureFile(), "a signature file"));
+				requireFile(modelObject.getSignatureFile(), SignatureMessages
+					.getString("signature.refusal.no.signature.file", "choose a signature file")));
 			showSignature(Base64.getEncoder().encodeToString(Files.readAllBytes(source.toPath())));
-			return "loaded the signature from " + source.getName();
+			return SignatureMessages.format("signature.result.loaded",
+				"loaded the signature from {0}", source.getName());
 		});
 	}
 
@@ -396,7 +427,8 @@ public class PqcSignaturePanel extends JPanel
 		if (keyPair == null)
 		{
 			throw new IllegalStateException(
-				"choose a private key file, or generate a key pair first");
+				SignatureMessages.getString("signature.refusal.no.private.key",
+					"choose a private key file, or generate a key pair first"));
 		}
 		return keyPair.getPrivate();
 	}
@@ -416,7 +448,8 @@ public class PqcSignaturePanel extends JPanel
 		if (keyPair == null)
 		{
 			throw new IllegalStateException(
-				"choose a public key or certificate file, or generate a key pair first");
+				SignatureMessages.getString("signature.refusal.no.public.key",
+					"choose a public key or certificate file, or generate a key pair first"));
 		}
 		return keyPair.getPublic();
 	}
@@ -438,7 +471,9 @@ public class PqcSignaturePanel extends JPanel
 		if (modelObject.isUseFile())
 		{
 			return Files.readAllBytes(
-				requireReadable(requireFile(modelObject.getDataFile(), "a file to sign")).toPath());
+				requireReadable(requireFile(modelObject.getDataFile(), SignatureMessages
+					.getString("signature.refusal.no.data.file", "choose a file to sign")))
+						.toPath());
 		}
 		return modelObject.getMessage().getBytes(StandardCharsets.UTF_8);
 	}
@@ -448,16 +483,18 @@ public class PqcSignaturePanel extends JPanel
 	{
 		if (!file.isFile() || !file.canRead())
 		{
-			throw new IllegalArgumentException("'" + file + "' is not a file that could be read");
+			throw new IllegalArgumentException(
+				SignatureMessages.format("signature.refusal.not.a.file",
+					"''{0}'' is not a file that could be read", file.toString()));
 		}
 		return file;
 	}
 
-	private File requireFile(final String path, final String what)
+	private File requireFile(final String path, final String refusal)
 	{
 		if (path.isBlank())
 		{
-			throw new IllegalArgumentException("choose " + what);
+			throw new IllegalArgumentException(refusal);
 		}
 		return new File(path.trim());
 	}
@@ -472,7 +509,8 @@ public class PqcSignaturePanel extends JPanel
 		catch (Exception exception)
 		{
 			// not every private key can produce its public counterpart on its own
-			return privateKey.getAlgorithm() + " private key loaded from file";
+			return SignatureMessages.format("signature.private.key.loaded",
+				"{0} private key loaded from file", privateKey.getAlgorithm());
 		}
 	}
 
@@ -481,7 +519,7 @@ public class PqcSignaturePanel extends JPanel
 		return modelObject.getAlgorithm();
 	}
 
-	private void run(String what, SignatureOperation operation)
+	private void run(String refusal, SignatureOperation operation)
 	{
 		try
 		{
@@ -489,7 +527,7 @@ public class PqcSignaturePanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("not " + what + ": " + message(exception));
+			showResult(MessageFormat.format(refusal, message(exception)));
 		}
 	}
 
@@ -529,7 +567,8 @@ public class PqcSignaturePanel extends JPanel
 		{
 			fileChooser.setSelectedFile(new File(chosenBefore));
 		}
-		if (fileChooser.showDialog(this, "Select") == JFileChooser.APPROVE_OPTION)
+		if (fileChooser.showDialog(this, SignatureMessages.getString("signature.chooser.select",
+			"Select")) == JFileChooser.APPROVE_OPTION)
 		{
 			target.setText(fileChooser.getSelectedFile().getAbsolutePath());
 		}
