@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.write;
 
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.OpenOption;
@@ -69,17 +70,23 @@ public final class OwnersFile
 	}
 
 	/**
-	 * Creates the file, and only if its name is not taken
+	 * Creates the file, and only if its name is not taken. A directory of that name is looked for
+	 * first, since Windows answers there that the access is denied
 	 *
 	 * @param file
 	 *            the file
-	 * @throws java.nio.file.FileAlreadyExistsException
+	 * @throws FileAlreadyExistsException
 	 *             if something of that name is there, which stays as it is
 	 * @throws IOException
 	 *             if it cannot be created
 	 */
 	public static void createNew(final Path file) throws IOException
 	{
+		if (Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS))
+		{
+			throw new FileAlreadyExistsException(file.toString(), null,
+				"a directory has this name");
+		}
 		create(file, StandardOpenOption.CREATE_NEW);
 	}
 
@@ -91,7 +98,7 @@ public final class OwnersFile
 	 *
 	 * @param file
 	 *            the file
-	 * @throws java.nio.file.FileAlreadyExistsException
+	 * @throws FileAlreadyExistsException
 	 *             if a directory has that name, which stays as it is
 	 * @throws IOException
 	 *             if the old file cannot be removed or the new one not created
