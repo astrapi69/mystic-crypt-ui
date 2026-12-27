@@ -548,6 +548,53 @@ downloaded from the draft passed `verify-installer` again (release-workflow.md, 
   keystore's file, type and alias, and its two passwords, which `make izpack-installer` takes from
   the keyring through `scripts/with-signing-passwords.sh` (#579).
 
+## Comparing a release with a rebuild
+
+Whoever wants to know whether a published installer was built from the published source builds its tag again
+and compares the two (#920). Nothing of the release machine is needed for it: no keystore, no signing key.
+
+```bash
+git worktree add --detach ../rebuild-8.18.2 RELEASE-8.18.2
+cd ../rebuild-8.18.2
+./gradlew --no-build-cache publishToMavenLocal -x test
+for plugin in plugins/*/; do ./gradlew --no-build-cache -p "$plugin" pluginZip -x test || break; done
+./gradlew --no-build-cache withAllDependendiesJar
+cd -
+python3 -I scripts/compare-release.py <directory>/mystic-crypt-ui-8.18.2-installer.jar ../rebuild-8.18.2
+```
+
+- `JAVA_HOME` is a JDK of the version `.sdkmanrc` of the tag names; the text of the release names it too.
+- The script is run from a checkout that has it, since the older tags do not.
+- `publishToMavenLocal` puts the host of that version into `~/.m2`, where the plugin builds look for it.
+- Without the keystore the build says that the jar is not signed. That is what the comparison expects.
+
+`scripts/compare-release.py` passes only when
+
+- every plugin zip in the installer is byte for byte the one the tag builds;
+- the application jar holds the entries of the rebuilt one with the same content and no others, except for
+  what signing adds: the signature files and the digests in the manifest;
+- every other packed file, the launchers and licence texts among them, is a file of the tree, and the packs
+  hold nothing besides packed files.
+
+It names every difference and ends with 1 then, and also when there is nothing it could compare.
+
+What it does not cover:
+
+- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`: they name
+  the build directory and the time of the build, so two builds of the installer never have the same bytes.
+  They also say where each packed file goes.
+- **Who released it.** That is what the signatures are for: `SECURITY.md` says how to check them.
+
+Compared this way on 2026-12-27, each published installer with a rebuild of its tag on another machine and
+with another vendor's build of the JDK (Ubuntu's 25.0.5.1+2, where the releases were built with Temurin):
+
+| Release | Application jar | Plugin zips | Other packed files |
+|---|---|---|---|
+| 8.17 | the same entries | 14 of 14 | 65 of 65 |
+| 8.18 | the same entries | 15 of 15 | 68 of 68 |
+| 8.18.1 | the same entries | 15 of 15 | 68 of 68 |
+| 8.18.2 | the same entries | 15 of 15 | 68 of 68 |
+
 ## Continuous integration
 
 A hotfix branch runs the workflow files of the release it was cut from, because GitHub takes a
@@ -582,7 +629,8 @@ Among the workflows under `.github/workflows/`:
   twice from one commit, the second time in another language, time zone and directory, and compared by
   SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
-  commit than the head. The installer is not compared (#920).
+  commit than the head. The installer is not compared; "Comparing a release with a rebuild" above does
+  that for a published one (#920).
 - **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, part of the release
   gate (#1111, release-workflow.md step 5). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
   set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
