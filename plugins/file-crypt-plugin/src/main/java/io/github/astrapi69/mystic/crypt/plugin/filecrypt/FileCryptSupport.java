@@ -265,7 +265,9 @@ public final class FileCryptSupport
 		catch (IllegalArgumentException exception)
 		{
 			throw new IllegalArgumentException(
-				"this is not something this tool encrypted: it is not even Base64", exception);
+				FileCryptMessages.getString("filecrypt.refusal.not.base64",
+					"this is not something this tool encrypted: it is not even Base64"),
+				exception);
 		}
 		return new String(open(content, passphrase), StandardCharsets.UTF_8);
 	}
@@ -287,6 +289,13 @@ public final class FileCryptSupport
 		{
 			return PassphraseFileFormat.open(content, characters);
 		}
+		catch (SecurityException exception)
+		{
+			throw new SecurityException(
+				FileCryptMessages.getString("filecrypt.refusal.wrong.passphrase",
+					"could not decrypt: the passphrase is wrong or the data was altered"),
+				exception);
+		}
 		finally
 		{
 			SecretBuffers.wipe(characters);
@@ -298,7 +307,9 @@ public final class FileCryptSupport
 		requirePassphrase(passphrase);
 		if (source == null || !source.isFile())
 		{
-			throw new IllegalArgumentException("'" + source + "' is not a file that could be read");
+			throw new IllegalArgumentException(
+				FileCryptMessages.format("filecrypt.refusal.not.a.file",
+					"''{0}'' is not a file that could be read", String.valueOf(source)));
 		}
 	}
 
@@ -306,7 +317,8 @@ public final class FileCryptSupport
 	{
 		if (passphrase == null || passphrase.isEmpty())
 		{
-			throw new IllegalArgumentException("a passphrase is required");
+			throw new IllegalArgumentException(FileCryptMessages
+				.getString("filecrypt.refusal.no.passphrase", "a passphrase is required"));
 		}
 	}
 
@@ -339,7 +351,9 @@ public final class FileCryptSupport
 		if (Files.exists(target))
 		{
 			throw new IllegalArgumentException(
-				"'" + target + "' already exists - pick another name or remove it first");
+				FileCryptMessages.format("filecrypt.refusal.file.exists",
+					"''{0}'' already exists - pick another name or remove it first",
+					target.toString()));
 		}
 	}
 }

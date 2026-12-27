@@ -61,7 +61,7 @@ public class FileCryptSettingsContribution implements PluginSettingsContribution
 	@Override
 	public String getDisplayName()
 	{
-		return "File Encryption";
+		return FileCryptMessages.getString("filecrypt.settings.name", "File Encryption");
 	}
 
 	@Override
@@ -78,9 +78,11 @@ public class FileCryptSettingsContribution implements PluginSettingsContribution
 	{
 		return switch (key)
 		{
-			case KEY_DELETE_SOURCE -> "true or false: remove the original once it is encrypted - "
-				+ "deleting is not wiping, the content can still be recoverable";
-			case KEY_START_TAB -> "file or text";
+			case KEY_DELETE_SOURCE -> FileCryptMessages.getString(
+				"filecrypt.settings.delete.source",
+				"true or false: remove the original once it is encrypted - deleting is not wiping, the content can still be recoverable");
+			case KEY_START_TAB -> FileCryptMessages.getString("filecrypt.settings.start.tab",
+				"file or text");
 			default -> null;
 		};
 	}
