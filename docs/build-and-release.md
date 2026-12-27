@@ -587,9 +587,10 @@ It names every difference and ends with 1 then, and also when there is nothing i
 
 What it does not cover:
 
-- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`: they name
-  the time of the build, and in the installers up to 8.18.2 the build directory, so two builds of the
-  installer never have the same bytes. They also say where each packed file goes.
+- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`, which say
+  where each packed file goes. Two builds of the installer never have the same bytes: the records hold the
+  time of each packed file and a list whose order changes from build to build, and in the installers up to
+  8.18.2 the build directory as well. The signature of the application jar holds a time too.
 - **Who released it.** That is what the signatures are for: `SECURITY.md` says how to check them.
 
 Compared this way on 2026-12-27, each published installer with a rebuild of its tag on another machine and
