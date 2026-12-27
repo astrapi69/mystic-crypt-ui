@@ -142,27 +142,30 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		btnAddExtension = new JButton();
 		btnGenerateSerialNumber = new JButton();
 
-		lblVersion.setText("Version:");
+		lblVersion.setText(Messages.getString("certificate.info.label.version", "Version:"));
 
-		lblSerialNumber.setText("Serial Number:");
+		lblSerialNumber
+			.setText(Messages.getString("certificate.info.label.serial.number", "Serial Number:"));
 
 		txtSerialNumber.setText("");
 
-		lblIssuer.setText("Issuer:");
+		lblIssuer.setText(Messages.getString("certificate.info.label.issuer", "Issuer:"));
 
-		lblSubject.setText("Subject:");
+		lblSubject.setText(Messages.getString("certificate.info.label.subject", "Subject:"));
 
 		txtIssuer.setText("");
 
 		txtSubject.setText("");
 
-		lblNotBefore.setText("Not Before:");
+		lblNotBefore
+			.setText(Messages.getString("certificate.info.label.not.before", "Not Before:"));
 
 		txtNotBefore.setText("");
 
-		lblNotAfter.setText("Not After:");
+		lblNotAfter.setText(Messages.getString("certificate.info.label.not.after", "Not After:"));
 
-		btnCreateIssuer.setText("Create Issuer");
+		btnCreateIssuer
+			.setText(Messages.getString("certificate.info.button.create.issuer", "Create Issuer"));
 		btnCreateIssuer.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -171,7 +174,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			}
 		});
 
-		btnCreateSubject.setText("Create Subj.");
+		btnCreateSubject
+			.setText(Messages.getString("certificate.info.button.create.subject", "Create Subj."));
 		btnCreateSubject.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -182,20 +186,24 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 		txtNotAfter.setText("");
 
-		lblPublicKey.setText("Public Key:");
+		lblPublicKey
+			.setText(Messages.getString("certificate.info.label.public.key", "Public Key:"));
 
 		txtPublicKey.setColumns(20);
 		txtPublicKey.setRows(5);
 		scpPublicKey.setViewportView(txtPublicKey);
 
-		lblSignatureAlgorithm.setText("Signature Algorithm:");
+		lblSignatureAlgorithm.setText(Messages
+			.getString("certificate.info.label.signature.algorithm", "Signature Algorithm:"));
 
 		txtSignatureAlgorithm.setText("");
 
-		lblExtensions.setText("Extensions:");
+		lblExtensions
+			.setText(Messages.getString("certificate.info.label.extensions", "Extensions:"));
 
 		srcExtensions.setModel(new DefaultTableModel(new Object[][] { { null, null } },
-			new String[] { "Key", "Value" })
+			new String[] { Messages.getString("certificate.info.column.key", "Key"),
+					Messages.getString("certificate.info.column.value", "Value") })
 		{
 			Class[] types = new Class[] { java.lang.String.class, java.lang.String.class };
 
@@ -206,7 +214,7 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		});
 		scpExtensions.setViewportView(srcExtensions);
 
-		btnAddExtension.setText("Add");
+		btnAddExtension.setText(Messages.getString("certificate.info.button.add.extension", "Add"));
 		btnAddExtension.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -215,7 +223,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			}
 		});
 
-		btnGenerateSerialNumber.setText("Generate");
+		btnGenerateSerialNumber.setText(
+			Messages.getString("certificate.info.button.generate.serial.number", "Generate"));
 		btnGenerateSerialNumber.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -542,7 +551,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			JOptionPane.OK_CANCEL_OPTION);
 
 		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane, "Create issuer");
+			optionPane,
+			Messages.getString("certificate.info.dialog.issuer.title", "Create issuer"));
 		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtCommonName()));
 		dialog.pack();
 		ScreenPlacement.centerOnScreenOf(dialog, this);
@@ -579,7 +589,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			JOptionPane.OK_CANCEL_OPTION);
 
 		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane, "Create subject");
+			optionPane,
+			Messages.getString("certificate.info.dialog.subject.title", "Create subject"));
 		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtCommonName()));
 		dialog.pack();
 		ScreenPlacement.centerOnScreenOf(dialog, this);

@@ -117,7 +117,8 @@ public final class GuardedSave
 	{
 		if (masterPwFileModelBean == null || masterPwFileModelBean.getApplicationFileInfo() == null)
 		{
-			return "no file is set for this database";
+			return Messages.getString("dialog.save.failed.no.file",
+				"no file is set for this database");
 		}
 		return masterPwFileModelBean.getApplicationFileInfo().toFile().getAbsolutePath();
 	}

@@ -67,7 +67,7 @@ public class NewPrivateKeyFileDialog extends CentredPanelDialog<NewPrivateKeyMod
 		NewPrivateKeyFileDialog dialog = new NewPrivateKeyFileDialog(null,
 			"NewPrivateKeyFileDialog", true, model);
 		dialog.addWindowListener(new CloseWindow());
-		dialog.setSize(950, 560);
+		dialog.sizeToContent(950, 560);
 		dialog.setVisible(true);
 	}
 

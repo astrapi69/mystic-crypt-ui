@@ -412,7 +412,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 						.setSelectedItem(dialogModelObject.getSelectedKeyFilePath());
 				}
 			};
-			dialog.setSize(840, 520);
+			dialog.sizeToContent(840, 520);
 			dialog.setVisible(true);
 			// after OK the panel model is the dialog model and names the written file; after
 			// Cancel it is unchanged and the first chooser file stays the offer
