@@ -46,9 +46,9 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * The plugin's German text (#540) translates the "Before you start" view and nothing that the
- * English bundle does not have: a key only the German file knows is a translation of nothing, and a
- * view key missing from it shows that line in English inside a German window.
+ * The plugin's German text (#540, #150) translates every text of the English bundle and nothing
+ * that it does not have: a key only the German file knows is a translation of nothing, and a key
+ * missing from it shows that line in English inside a German window.
  */
 class LethenonGermanTextTest
 {
@@ -74,6 +74,17 @@ class LethenonGermanTextTest
 		orphans.removeAll(english);
 
 		assertTrue(orphans.isEmpty(), "translated keys with no English original: " + orphans);
+	}
+
+	@Test
+	@DisplayName("every text of the English file is in the German file")
+	void everyEnglishKey_isTranslated() throws IOException
+	{
+		Set<String> missing = new TreeSet<>(
+			read("/lethenon/messages.properties").stringPropertyNames());
+		missing.removeAll(read("/lethenon/messages_de.properties").stringPropertyNames());
+
+		assertEquals(Set.of(), missing, "keys without a German text");
 	}
 
 	@Test
