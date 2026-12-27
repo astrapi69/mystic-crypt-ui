@@ -121,10 +121,8 @@ mystic-crypt verify-signature -a RSA \
 signature is valid
 ```
 
-The description of `verify-signature`, in `mystic-crypt --help` and in its own help alike, names only
-Ed25519, ML-DSA and SLH-DSA; the `-a` option in `mystic-crypt verify-signature --help` lists what the
-command really accepts. A key pair in DER form, as the RSA example uses, comes out of
-`mystic-crypt convert --to der`, see [[Plugin-Key-Conversion]].
+A key pair in DER form, as the RSA example uses, comes out of `mystic-crypt convert --to der`, see
+[[Plugin-Key-Conversion]].
 
 The exit code carries the verdict, so a script can branch on it: `0` valid, `1` invalid
 (`signature is invalid` on standard output), `2` an error before the check could happen, such
