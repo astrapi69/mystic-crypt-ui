@@ -115,6 +115,10 @@ test {
     // plugin change that added a grant or a literal came back UP-TO-DATE green (#842)
     inputs.files(fileTree('plugins') { include '*/src/main/java/**/*.java', '*/src/test/**/*.java' })
         .withPropertyName('pluginSources').withPathSensitivity(PathSensitivity.RELATIVE)
+    // and the texts of the plugins: GermanTextsSayDuTest and EveryTextIsInTheGermanFileTest read them,
+    // so a change to a plugin's texts alone would come back UP-TO-DATE otherwise (#150)
+    inputs.files(fileTree('plugins') { include '*/src/main/resources/**/messages*.properties' })
+        .withPropertyName('pluginTexts').withPathSensitivity(PathSensitivity.RELATIVE)
     // and the KDBX fixtures: Kdbx31ProtectedAttachmentsTest reads them by path, from the end-to-end
     // suite's resources (#568), so a changed fixture alone would come back UP-TO-DATE otherwise
     inputs.files(fileTree('src/e2eKdbx/resources/kdbx') { include '*.kdbx' })
