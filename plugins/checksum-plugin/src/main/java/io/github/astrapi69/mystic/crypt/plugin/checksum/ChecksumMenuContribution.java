@@ -76,12 +76,16 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem verifyChecksum = new JMenuItem("Verify Checksum");
+		String verifyChecksumText = ChecksumMessages.getString("checksum.menu.verify.checksum",
+			"Verify Checksum");
+		JMenuItem verifyChecksum = new JMenuItem(verifyChecksumText);
 		verifyChecksum
-			.addActionListener(event -> openInternalFrame("Verify Checksum", new ChecksumPanel()));
-		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC");
+			.addActionListener(event -> openInternalFrame(verifyChecksumText, new ChecksumPanel()));
+		String checksumAndMacText = ChecksumMessages.getString("checksum.menu.checksum.and.mac",
+			"Checksum and MAC");
+		JMenuItem checksumAndMac = new JMenuItem(checksumAndMacText);
 		checksumAndMac.addActionListener(
-			event -> openInternalFrame("Checksum and MAC", new ChecksumAndMacPanel()));
+			event -> openInternalFrame(checksumAndMacText, new ChecksumAndMacPanel()));
 		String verifySignatureText = ChecksumMessages.getString("checksum.menu.verify.signature",
 			"Verify OpenPGP Signature");
 		JMenuItem verifySignature = new JMenuItem(verifySignatureText);
@@ -111,7 +115,7 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	@Override
 	public String getMenuName()
 	{
-		return "Checksum";
+		return ChecksumMessages.getString("checksum.menu.name", "Checksum");
 	}
 
 }

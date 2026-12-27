@@ -44,6 +44,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.stream.Stream;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -55,6 +56,7 @@ import org.bouncycastle.util.io.pem.PemWriter;
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.key.KeyFileFormat;
 import io.github.astrapi69.crypt.api.key.KeyFormat;
+import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.KeyInfoExtensions;
 import io.github.astrapi69.crypt.data.key.writer.CertificateWriter;
@@ -96,6 +98,13 @@ public final class KeygenSupport
 		KeyPairGeneratorAlgorithm.RSA, KeyPairGeneratorAlgorithm.EC,
 		KeyPairGeneratorAlgorithm.X25519, KeyPairGeneratorAlgorithm.X448,
 		KeyPairGeneratorAlgorithm.ML_KEM_768, KeyPairGeneratorAlgorithm.ML_DSA_65);
+
+	/**
+	 * The lengths offered for an RSA key: every constant of {@link KeySize} but
+	 * {@link KeySize#UNKNOWN}, which stands for -1 and is no length a key can have
+	 */
+	public static final List<KeySize> KEY_SIZES = Stream.of(KeySize.values())
+		.filter(keySize -> keySize != KeySize.UNKNOWN).toList();
 
 	/** The curves offered for an EC key, the ones in actual use rather than all thirty */
 	public static final List<String> CURVES = List.of("secp256r1", "secp384r1", "secp521r1",

@@ -36,6 +36,7 @@ import java.util.stream.Stream;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -43,6 +44,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.LookAndFeel;
 import javax.swing.ScrollPaneConstants;
+import javax.swing.Timer;
 import javax.swing.UIManager;
 
 import org.assertj.swing.edt.GuiActionRunner;
@@ -62,6 +64,9 @@ class CutOffContentTest
 {
 
 	private static final Dimension ROOM = new Dimension(400, 200);
+
+	/** Longer than a window has to stand still before it is read */
+	private static final int LAYOUT_DELAY_MILLIS = 1000;
 
 	static Stream<Arguments> aPanelWithADefect()
 	{
@@ -159,6 +164,61 @@ class CutOffContentTest
 		});
 
 		assertEquals(List.of(), defects);
+	}
+
+	/** A dialog whose content is laid out for a new size only after it is allowed to */
+	private static final class LaidOutLater extends JDialog
+	{
+
+		private static final long serialVersionUID = 1L;
+
+		private boolean held;
+
+		@Override
+		public void validate()
+		{
+			if (!held)
+			{
+				super.validate();
+			}
+		}
+	}
+
+	@Test
+	@DisplayName("a dialog that has a new size already is read once its content is laid out for it")
+	void onceLaidOut_isEmpty_whenTheContentFollowsTheNewSizeLater()
+	{
+		LaidOutLater dialog = GuiActionRunner.execute(() -> {
+			LaidOutLater shown = new LaidOutLater();
+			shown.setTitle("laid out later");
+			shown.add(new JLabel("Name"));
+			shown.setSize(ROOM);
+			shown.setVisible(true);
+			return shown;
+		});
+		try
+		{
+			UiTestSpeed.awaitSettled(dialog);
+			List<String> rightAway = GuiActionRunner.execute(() -> {
+				dialog.held = true;
+				dialog.setSize(ROOM.width - 100, ROOM.height);
+				Timer layout = new Timer(LAYOUT_DELAY_MILLIS, event -> {
+					dialog.held = false;
+					dialog.validate();
+				});
+				layout.setRepeats(false);
+				layout.start();
+				return CutOffContent.of(dialog);
+			});
+
+			assertEquals(1, rightAway.size(), "the state the reading has to wait for");
+			assertTrue(rightAway.get(0).contains("ends outside LaidOutLater"), rightAway.get(0));
+			assertEquals(List.of(), CutOffContent.onceLaidOut(dialog));
+		}
+		finally
+		{
+			GuiActionRunner.execute(dialog::dispose);
+		}
 	}
 
 	/**

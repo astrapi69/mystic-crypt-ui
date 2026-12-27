@@ -29,6 +29,7 @@ import javax.swing.JLabel;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateAttributesPanel;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -49,7 +50,7 @@ public class SubjectPanel extends BasePanel<BaseWizardStateMachineModel<Certific
 	protected void onInitializeComponents()
 	{
 		super.onInitializeComponents();
-		lblHeader = new JLabel("Subject");
+		lblHeader = new JLabel(Messages.getString("wizard.certificate.subject.header", "Subject"));
 		newCertificateAttributesPanel = new NewCertificateAttributesPanel(
 			BaseModel.of(getModelObject().getModelObject().getSubject()));
 	}

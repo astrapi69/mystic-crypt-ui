@@ -57,7 +57,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	@Override
 	public String getDisplayName()
 	{
-		return "Secret Sharing";
+		return SecretSharingMessages.getString("sharing.settings.name", "Secret Sharing");
 	}
 
 	@Override
@@ -74,8 +74,11 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	{
 		return switch (key)
 		{
-			case KEY_THRESHOLD -> "how many shares are needed to rebuild the secret, at least two";
-			case KEY_TOTAL_SHARES -> "how many shares are produced, at least as many as are needed";
+			case KEY_THRESHOLD -> SecretSharingMessages.getString("sharing.settings.threshold",
+				"how many shares are needed to rebuild the secret, at least two");
+			case KEY_TOTAL_SHARES -> SecretSharingMessages.getString(
+				"sharing.settings.total.shares",
+				"how many shares are produced, at least as many as are needed");
 			default -> null;
 		};
 	}

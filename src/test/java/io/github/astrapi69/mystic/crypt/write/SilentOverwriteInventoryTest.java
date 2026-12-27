@@ -81,6 +81,9 @@ class SilentOverwriteInventoryTest
 		Map.entry("ConversionSupport.java", "derived: refuses on its own, one of the five guards"),
 		Map.entry("FileCryptSupport.java", "derived: refuses on its own"),
 		Map.entry("KeyExchangePanel.java", "key material: writes the exchanged key, silent today"),
+		Map.entry("KeyStoreCreation.java",
+			"a new key store: refuses a file that holds something, and empties again only what a "
+				+ "failed creation wrote into an empty one"),
 		Map.entry("KeygenSupport.java", "key material: writes generated keys, silent today"),
 		Map.entry("PqcSignaturePanel.java", "derived: writes a signature, silent today"),
 		Map.entry("MenuLayoutSupport.java", "internal state: the persisted menu layout"),

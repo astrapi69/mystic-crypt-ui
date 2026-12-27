@@ -169,6 +169,7 @@ abstract class AbstractUiTest
 		// xvfb-run at all; today the display is there, so the only thing this can still catch is
 		// the display going away, which would remove 149 tests from a green build
 		TestPrerequisites.requireADisplay();
+		DeadWindows.takeOffTheList();
 		originalUserHome = System.getProperty("user.home");
 		tempHome = Files.createTempDirectory("mystic-crypt-ui-test-home").toFile();
 		System.setProperty("user.home", tempHome.getAbsolutePath());

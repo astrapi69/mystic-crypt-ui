@@ -121,6 +121,13 @@ class SignatureWithKeyFileUiTest extends AbstractUiTest
 		assertEquals("signature is not valid", result(frame),
 			"a changed file must not verify with the old signature");
 		assertFalse(result(frame).contains("valid signature"));
+
+		// a document that is gone says nothing about the signature, so it is no verdict
+		Files.delete(documentFile.toPath());
+		GuiActionRunner.execute(() -> frame.button("btnVerify").target().doClick());
+		robot.waitForIdle();
+		assertEquals("not checked: '" + documentFile + "' is not a file that could be read",
+			result(frame));
 	}
 
 	private String result(FrameFixture frame)

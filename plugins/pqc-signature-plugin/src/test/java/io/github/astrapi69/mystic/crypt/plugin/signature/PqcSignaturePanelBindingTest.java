@@ -33,7 +33,9 @@ import java.awt.Container;
 import java.io.File;
 import java.nio.file.Files;
 import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.security.Security;
+import java.util.Base64;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -46,6 +48,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
@@ -167,6 +170,140 @@ class PqcSignaturePanelBindingTest
 		click("btnLoadSignature");
 		click("btnVerify");
 		assertEquals("signature is valid", panel.getResultText());
+	}
+
+	/**
+	 * A check that could not run is not a verdict: "signature is not valid" is what a forged
+	 * signature is answered with, so a key or a file that cannot be read has to be named instead
+	 */
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(CheckThatCannotRun.class)
+	void aCheckThatCannotRun_saysWhy_andGivesNoVerdict(CheckThatCannotRun obstacle) throws Exception
+	{
+		type("txtSignature", Base64.getEncoder().encodeToString(new byte[64]));
+		obstacle.prepare(this);
+
+		click("btnVerify");
+
+		assertEquals("not checked: " + obstacle.reason(workingDirectory), panel.getResultText());
+	}
+
+	/** What keeps the signature of a check from being looked at, and what the window says to it */
+	private enum CheckThatCannotRun
+	{
+		NO_KEY_CHOSEN_AND_NONE_GENERATED {
+			@Override
+			void prepare(PqcSignaturePanelBindingTest test)
+			{
+				test.type("txtPublicKeyFile", "");
+			}
+
+			@Override
+			String reason(File directory)
+			{
+				return "choose a public key or certificate file, or generate a key pair first";
+			}
+		},
+		THE_KEY_FILE_DOES_NOT_EXIST {
+			@Override
+			void prepare(PqcSignaturePanelBindingTest test)
+			{
+				test.type("txtPublicKeyFile", fileIn(test.workingDirectory).getAbsolutePath());
+			}
+
+			@Override
+			String reason(File directory)
+			{
+				return "'" + fileIn(directory) + "' is not a file that could be read";
+			}
+		},
+		THE_KEY_CANNOT_CHECK_SIGNATURES {
+			@Override
+			void prepare(PqcSignaturePanelBindingTest test) throws Exception
+			{
+				File publicKeyFile = new File(test.workingDirectory, "agreement.pem");
+				PublicKeyWriter.writeInPemFormat(
+					KeyPairGenerator.getInstance("X25519").generateKeyPair().getPublic(),
+					publicKeyFile);
+				test.type("txtPublicKeyFile", publicKeyFile.getAbsolutePath());
+			}
+
+			@Override
+			String reason(File directory)
+			{
+				return "'X25519' is not a signature algorithm this tool knows";
+			}
+		},
+		THE_SIGNED_FILE_DOES_NOT_EXIST {
+			@Override
+			void prepare(PqcSignaturePanelBindingTest test)
+			{
+				test.click("btnGenerate");
+				test.type("txtSignature", Base64.getEncoder().encodeToString(new byte[64]));
+				test.type("txtDataFile", fileIn(test.workingDirectory).getAbsolutePath());
+				test.checkBox("chkUseFile").setSelected(true);
+			}
+
+			@Override
+			String reason(File directory)
+			{
+				return "'" + fileIn(directory) + "' is not a file that could be read";
+			}
+		};
+
+		abstract void prepare(PqcSignaturePanelBindingTest test) throws Exception;
+
+		abstract String reason(File directory);
+
+		private static File fileIn(File directory)
+		{
+			return new File(directory, "nothing-is-here");
+		}
+	}
+
+	/** A key file that holds no key is no verdict either; what the reader says about it varies */
+	@Test
+	void aKeyFileWithoutAKey_givesNoVerdict() throws Exception
+	{
+		File noKey = new File(workingDirectory, "no-key.pem");
+		Files.writeString(noKey.toPath(), "this is not a key");
+		type("txtSignature", Base64.getEncoder().encodeToString(new byte[64]));
+		type("txtPublicKeyFile", noKey.getAbsolutePath());
+
+		click("btnVerify");
+
+		assertTrue(panel.getResultText().startsWith("not checked: "), panel.getResultText());
+	}
+
+	/** A signature of the wrong length makes some verifiers throw, and it is a wrong signature */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "Ed25519", "ML-DSA-44", "SLH-DSA-SHA2-128F" })
+	void aSignatureOfTheWrongLength_isNotValid(String algorithm)
+	{
+		comboBox().setSelectedItem(algorithm);
+		click("btnGenerate");
+		type("txtSignature", Base64.getEncoder().encodeToString(new byte[10]));
+
+		click("btnVerify");
+
+		assertEquals("signature is not valid", panel.getResultText());
+	}
+
+	/** The same for a classical key, which comes from a file */
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "RSA", "EC" })
+	void aSignatureOfTheWrongLength_isNotValid_whenTheKeyIsClassical(String algorithm)
+		throws Exception
+	{
+		File publicKeyFile = new File(workingDirectory, "classical.pem");
+		PublicKeyWriter.writeInPemFormat(
+			KeyPairGenerator.getInstance(algorithm).generateKeyPair().getPublic(), publicKeyFile);
+		type("txtPublicKeyFile", publicKeyFile.getAbsolutePath());
+		type("txtSignature", Base64.getEncoder().encodeToString(new byte[10]));
+
+		click("btnVerify");
+
+		assertEquals("signature is not valid", panel.getResultText());
 	}
 
 	/** Without a key file and without a generated pair there is nothing to sign with */

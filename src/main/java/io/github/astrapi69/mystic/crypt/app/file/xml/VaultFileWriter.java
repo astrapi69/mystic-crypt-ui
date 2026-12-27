@@ -130,11 +130,12 @@ public final class VaultFileWriter
 	 * the new file turns out unreadable later, the previous state is still there. A copy rather
 	 * than a move, so the database itself stays in place until the one atomic replacement; the
 	 * backup stays until the new file was read back successfully once, which is when
-	 * {@link #discardBackup(File)} removes it
+	 * {@link #discardBackup(File)} removes it. An empty file is no previous database: creating one
+	 * makes its file first, and an emptied one must not take the place of a backup that is there
 	 */
 	private static void keepThePrevious(final Path target) throws IOException
 	{
-		if (Files.exists(target))
+		if (Files.exists(target) && Files.size(target) > 0)
 		{
 			Path backup = backupOf(target);
 			OwnersFile.replace(backup);
@@ -153,8 +154,8 @@ public final class VaultFileWriter
 	}
 
 	/**
-	 * Whether the backup of a save lies beside the database. An empty one is none: creating a
-	 * database makes its file first, and the first save keeps that empty file as the previous one
+	 * Whether the backup of a save lies beside the database. An empty one is none: before 8.19 the
+	 * first save of a new database kept the empty file it was created with
 	 *
 	 * @param database
 	 *            the database file, or {@code null} when there is none

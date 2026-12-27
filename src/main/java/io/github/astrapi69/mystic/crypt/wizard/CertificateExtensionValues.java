@@ -38,6 +38,8 @@ import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.util.encoders.Hex;
 
+import io.github.astrapi69.mystic.crypt.Messages;
+
 /**
  * Turns what someone types into a certificate extension that is actually valid.
  * <p>
@@ -94,15 +96,17 @@ public final class CertificateExtensionValues
 	{
 		if (BASIC_CONSTRAINTS.equals(extensionId))
 		{
-			return "Basic Constraints";
+			return Messages.getString("wizard.certificate.extensions.kind.basic.constraints",
+				"Basic Constraints");
 		}
 		if (KEY_USAGE.equals(extensionId))
 		{
-			return "Key Usage";
+			return Messages.getString("wizard.certificate.extensions.kind.key.usage", "Key Usage");
 		}
 		if (SUBJECT_ALTERNATIVE_NAME.equals(extensionId))
 		{
-			return "Subject Alternative Name";
+			return Messages.getString("wizard.certificate.extensions.kind.subject.alternative.name",
+				"Subject Alternative Name");
 		}
 		return extensionId;
 	}
@@ -118,7 +122,8 @@ public final class CertificateExtensionValues
 	{
 		if (BASIC_CONSTRAINTS.equals(extensionId))
 		{
-			return "CA:true or CA:true,pathlen:1 or CA:false";
+			return Messages.getString("wizard.certificate.extensions.hint.basic.constraints",
+				"CA:true or CA:true,pathlen:1 or CA:false");
 		}
 		if (KEY_USAGE.equals(extensionId))
 		{
@@ -128,7 +133,8 @@ public final class CertificateExtensionValues
 		{
 			return "DNS:example.com,IP:10.0.0.1,email:me@example.com";
 		}
-		return "the DER value as hex, for instance 30030101ff";
+		return Messages.getString("wizard.certificate.extensions.hint.other",
+			"the DER value as hex, for instance 30030101ff");
 	}
 
 	/**
@@ -150,7 +156,8 @@ public final class CertificateExtensionValues
 		String trimmedId = extensionId == null ? "" : extensionId.trim();
 		if (trimmedId.isEmpty())
 		{
-			throw new IllegalArgumentException("an extension needs an object id");
+			throw new IllegalArgumentException(Messages.getString(
+				"wizard.certificate.extensions.error.no.id", "an extension needs an object id"));
 		}
 		String trimmedValue = value == null ? "" : value.trim();
 		try
@@ -175,8 +182,10 @@ public final class CertificateExtensionValues
 		}
 		catch (IOException | IllegalArgumentException exception)
 		{
-			throw new IllegalArgumentException("'" + trimmedValue + "' is not a usable value for "
-				+ displayName(trimmedId) + " - expected " + valueHint(trimmedId), exception);
+			throw new IllegalArgumentException(String.format(
+				Messages.getString("wizard.certificate.extensions.error.value",
+					"'%1$s' is not a usable value for %2$s - expected %3$s"),
+				trimmedValue, displayName(trimmedId), valueHint(trimmedId)), exception);
 		}
 	}
 

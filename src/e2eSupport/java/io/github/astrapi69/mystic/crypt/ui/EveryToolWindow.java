@@ -103,7 +103,7 @@ final class EveryToolWindow
 				Container window = open(item);
 				robot.waitForIdle();
 				defects.put(plugin + " > " + GuiActionRunner.execute(item::getText),
-					GuiActionRunner.execute(() -> outOfReach(window)));
+					outOfReach(window));
 				close(window);
 				robot.waitForIdle();
 			}));
@@ -112,10 +112,15 @@ final class EveryToolWindow
 
 	private static List<String> outOfReach(final Container window)
 	{
-		List<String> defects = new ArrayList<>(CutOffContent.of(window));
-		if (window instanceof JInternalFrame internalFrame
-			&& !new Rectangle(internalFrame.getParent().getSize())
-				.contains(internalFrame.getBounds()))
+		return window instanceof Window dialog
+			? CutOffContent.onceLaidOut(dialog)
+			: GuiActionRunner.execute(() -> outOfReachOnTheDesktop((JInternalFrame)window));
+	}
+
+	private static List<String> outOfReachOnTheDesktop(final JInternalFrame internalFrame)
+	{
+		List<String> defects = new ArrayList<>(CutOffContent.of(internalFrame));
+		if (!new Rectangle(internalFrame.getParent().getSize()).contains(internalFrame.getBounds()))
 		{
 			defects
 				.add("the window is " + internalFrame.getWidth() + "x" + internalFrame.getHeight()

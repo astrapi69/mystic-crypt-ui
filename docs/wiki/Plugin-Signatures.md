@@ -69,7 +69,9 @@ Every failure appears on the same result line, prefixed with what did not happen
 by the reason: `not signed: choose a private key file, or generate a key pair first`,
 `not saved: there is no signature to save`, `not saved: choose a signature file`,
 `not signed: choose a file to sign`, `not loaded: ...`. An empty signature field answers Verify
-with `there is no signature to check`. Every field and button explains itself in a tooltip.
+with `there is no signature to check`, and a check that could not run is no verdict: a missing key,
+a file that is not there or a key that cannot check signatures is answered with `not checked:` and
+the reason. Every field and button explains itself in a tooltip.
 
 ## Settings
 
@@ -138,17 +140,6 @@ one side and checked on the other as long as the key and the algorithm match.
   in the field, the algorithm comes from the key: an RSA key signs with `SHA256withRSA` even
   when `ML-DSA-65` or `SHA512withRSA` is selected. The combo box only decides for a key pair
   generated here.
-- **Verify answers `signature is not valid` for every kind of failure**, not only for a bad
-  signature. A public key file that does not exist, cannot be read, or holds something other
-  than a key produces the same sentence as a forged signature. When a verdict surprises you,
-  check the key path first.
-- **Most post-quantum public keys in PEM form cannot be read back in this panel.** Signing with
-  an ML-DSA or SLH-DSA private key from a file works, PEM or DER. On the verifying side, an
-  ML-DSA-65 public key is read in both forms, but a PEM public key of ML-DSA-44, ML-DSA-87 or any
-  SLH-DSA set is not, and Verify then answers `signature is not valid` even though the signature
-  is perfectly good. The same key in DER form is read: convert it with **to DER** in
-  [[Plugin-Key-Conversion]], keep the generated pair in the open window and verify there, or
-  verify with `mystic-crypt verify-signature`, which reads those keys in either form.
 - **A generated key pair cannot be saved from this panel and does not survive the window.**
   Close the Sign and Verify window and the private key is gone, which makes every signature
   made with it unverifiable for good. Only generate keys here for experiments; for keys you

@@ -83,13 +83,17 @@ class ConversionSupportTest
 		return file;
 	}
 
+	private static X509Certificate certificateOf(KeyPair keyPair) throws Exception
+	{
+		X500Name name = new X500Name("CN=conversion test");
+		return CertFactory.newX509CertificateV3(keyPair, name, BigInteger.ONE,
+			new Date(System.currentTimeMillis() - 1000),
+			new Date(System.currentTimeMillis() + 86_400_000L), name, "SHA256withRSA");
+	}
+
 	private File writeCertificatePem(File directory) throws Exception
 	{
-		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
-		X500Name name = new X500Name("CN=conversion test");
-		X509Certificate certificate = CertFactory.newX509CertificateV3(keyPair, name,
-			BigInteger.ONE, new Date(System.currentTimeMillis() - 1000),
-			new Date(System.currentTimeMillis() + 86_400_000L), name, "SHA256withRSA");
+		X509Certificate certificate = certificateOf(KeyPairFactory.newKeyPair("RSA"));
 		File file = new File(directory, "certificate.pem");
 		CertificateWriter.writeInPemFormat(certificate, file);
 		return file;
@@ -139,6 +143,31 @@ class ConversionSupportTest
 
 		assertFalse(kind.pem(), "a der file carries no header");
 		assertEquals("a private key in DER form", kind.description());
+	}
+
+	/** What a DER file holds decides which header it gets, so the type is known, not only said */
+	@ParameterizedTest
+	@EnumSource(value = PemType.class, names = { "PRIVATE_KEY", "PUBLIC_KEY", "CERTIFICATE" })
+	void aDerFile_hasTheTypeOfTheHeaderItGetsAsPem(PemType pemType, @TempDir File directory)
+		throws Exception
+	{
+		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
+		byte[] encoded = switch (pemType)
+		{
+			case PRIVATE_KEY -> keyPair.getPrivate().getEncoded();
+			case PUBLIC_KEY -> keyPair.getPublic().getEncoded();
+			default -> certificateOf(keyPair).getEncoded();
+		};
+		File der = new File(directory, "content.der");
+		Files.write(der.toPath(), encoded);
+		File pem = new File(directory, "content.pem");
+
+		ConversionSupport.derToPem(der, pem);
+
+		assertTrue(
+			Files.readString(pem.toPath()).startsWith("-----BEGIN " + pemType.getName() + "-----"));
+		assertEquals(pemType, ConversionSupport.kindOf(der).pemType());
+		assertFalse(ConversionSupport.kindOf(der).pem(), "a der file carries no header");
 	}
 
 	@Test

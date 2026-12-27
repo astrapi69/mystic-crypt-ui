@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.checksum;
 
 import java.awt.Font;
 import java.io.File;
+import java.text.MessageFormat;
 
 import javax.swing.*;
 
@@ -76,8 +77,8 @@ public class ChecksumAndMacPanel extends JPanel
 		ChecksumSupport.DIGESTS.toArray(new String[0]));
 	private final JMTextArea txtChecksumText = new JMTextArea(4, 52);
 	private final JMTextField txtChecksumFile = new JMTextField(38);
-	private final JMCheckBox chkChecksumUseFile = new JMCheckBox(
-		"use the file instead of the text");
+	private final JMCheckBox chkChecksumUseFile = new JMCheckBox(ChecksumMessages
+		.getString("checksum.and.mac.use.file", "use the file instead of the text"));
 	private final JMTextArea txtChecksum = new JMTextArea(2, 52);
 	private final JMTextField txtExpected = new JMTextField(52);
 
@@ -85,7 +86,8 @@ public class ChecksumAndMacPanel extends JPanel
 	 * Held as a field rather than built inline, because its enabled state follows the checkbox
 	 * above it (#320)
 	 */
-	private final JButton btnSaveChecksum = ChecksumForms.button("btnSaveChecksum", "Save checksum",
+	private final JButton btnSaveChecksum = ChecksumForms.button("btnSaveChecksum",
+		ChecksumMessages.getString("checksum.and.mac.button.save.checksum", "Save checksum"),
 		event -> onSaveChecksum(),
 		ChecksumMessages.getString("checksum.and.mac.tooltip.checksum.save.button",
 			"writes the computed checksum next to the file, in the form sha256sum -c reads"));
@@ -94,7 +96,8 @@ public class ChecksumAndMacPanel extends JPanel
 		ChecksumSupport.MACS.toArray(new String[0]));
 	private final JMTextArea txtMacText = new JMTextArea(4, 52);
 	private final JMTextField txtMacFile = new JMTextField(38);
-	private final JMCheckBox chkMacUseFile = new JMCheckBox("use the file instead of the text");
+	private final JMCheckBox chkMacUseFile = new JMCheckBox(ChecksumMessages
+		.getString("checksum.and.mac.use.file", "use the file instead of the text"));
 	private final JMPasswordField pwdMacKey = new JMPasswordField(24);
 	private final JMTextArea txtMac = new JMTextArea(2, 52);
 	private final JMTextField txtMacExpected = new JMTextField(52);
@@ -119,8 +122,11 @@ public class ChecksumAndMacPanel extends JPanel
 		// the model carries what the tool starts with into the two combo boxes when they bind
 		modelObject.setDigest(ChecksumSettingsContribution.digest());
 		modelObject.setMacAlgorithm(ChecksumSupport.MACS.get(0));
-		tabs.addTab("Checksum", newChecksumTab());
-		tabs.addTab("Message authentication code", newMacTab());
+		tabs.addTab(ChecksumMessages.getString("checksum.and.mac.tab.checksum", "Checksum"),
+			newChecksumTab());
+		tabs.addTab(
+			ChecksumMessages.getString("checksum.and.mac.tab.mac", "Message authentication code"),
+			newMacTab());
 
 		add(tabs, ToolForm.GROWING);
 		add(lblResult, ToolForm.RESULT_LINE);
@@ -150,28 +156,37 @@ public class ChecksumAndMacPanel extends JPanel
 		bindChecksumComponents();
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		panel.add(new JLabel("Digest:"));
+		panel.add(
+			new JLabel(ChecksumMessages.getString("checksum.and.mac.label.digest", "Digest:")));
 		panel.add(cmbDigest, ToolForm.FIELD);
-		panel.add(new JLabel("Text:"), LABEL_OF_AN_AREA);
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.text", "Text:")),
+			LABEL_OF_AN_AREA);
 		panel.add(ToolForm.scrolled(txtChecksumText), INPUT_AREA);
-		panel.add(new JLabel("File:"));
-		panel.add(ChecksumForms.fileRow(txtChecksumFile,
-			ChecksumForms.button("btnBrowseChecksumFile", "...",
-				event -> ChecksumForms.chooseFile(this, txtChecksumFile,
-					modelObject.getChecksumFile(), "Select"),
-				ChecksumMessages.getString("checksum.and.mac.tooltip.browse.checksum.file",
-					"choose the file to compute the checksum of"))),
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.file", "File:")));
+		panel.add(ChecksumForms.fileRow(txtChecksumFile, ChecksumForms.button(
+			"btnBrowseChecksumFile", "...",
+			event -> ChecksumForms.chooseFile(this, txtChecksumFile, modelObject.getChecksumFile(),
+				ChecksumMessages.getString("checksum.and.mac.chooser.select", "Select")),
+			ChecksumMessages.getString("checksum.and.mac.tooltip.browse.checksum.file",
+				"choose the file to compute the checksum of"))),
 			ToolForm.FIELD);
 		panel.add(chkChecksumUseFile, UNDER_THE_FIELD);
-		panel.add(new JLabel("Checksum:"), LABEL_OF_AN_AREA);
+		panel.add(
+			new JLabel(ChecksumMessages.getString("checksum.and.mac.label.checksum", "Checksum:")),
+			LABEL_OF_AN_AREA);
 		panel.add(ToolForm.scrolled(txtChecksum), OUTPUT_AREA);
-		panel.add(new JLabel("Compare with:"));
+		panel.add(new JLabel(
+			ChecksumMessages.getString("checksum.and.mac.label.compare.with", "Compare with:")));
 		panel.add(txtExpected, ToolForm.FIELD);
 		panel.add(ToolForm.buttons(
-			ChecksumForms.button("btnChecksum", "Compute", event -> onChecksum(),
+			ChecksumForms.button("btnChecksum",
+				ChecksumMessages.getString("checksum.and.mac.button.compute", "Compute"),
+				event -> onChecksum(),
 				ChecksumMessages.getString("checksum.and.mac.tooltip.checksum.compute.button",
 					"computes the checksum of the text or file above")),
-			ChecksumForms.button("btnCompare", "Compare", event -> onCompare(),
+			ChecksumForms.button("btnCompare",
+				ChecksumMessages.getString("checksum.button.compare", "Compare"),
+				event -> onCompare(),
 				ChecksumMessages.getString("checksum.and.mac.tooltip.checksum.compare.button",
 					"computes the checksum and compares it with the value above")),
 			btnSaveChecksum), ToolForm.BUTTON_ROW);
@@ -247,29 +262,39 @@ public class ChecksumAndMacPanel extends JPanel
 		bindMacComponents();
 
 		JPanel panel = new JPanel(ToolForm.newLayout());
-		panel.add(new JLabel("Code:"));
+		panel.add(new JLabel(
+			ChecksumMessages.getString("checksum.and.mac.label.mac.algorithm", "Code:")));
 		panel.add(cmbMac, ToolForm.FIELD);
-		panel.add(new JLabel("Key:"));
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.key", "Key:")));
 		panel.add(pwdMacKey, ToolForm.FIELD);
-		panel.add(new JLabel("Text:"), LABEL_OF_AN_AREA);
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.text", "Text:")),
+			LABEL_OF_AN_AREA);
 		panel.add(ToolForm.scrolled(txtMacText), INPUT_AREA);
-		panel.add(new JLabel("File:"));
-		panel.add(ChecksumForms.fileRow(txtMacFile, ChecksumForms.button("btnBrowseMacFile", "...",
-			event -> ChecksumForms.chooseFile(this, txtMacFile, modelObject.getMacFile(), "Select"),
-			ChecksumMessages.getString("checksum.and.mac.tooltip.browse.mac.file",
-				"choose the file to compute the code of"))),
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.file", "File:")));
+		panel.add(ChecksumForms.fileRow(txtMacFile,
+			ChecksumForms.button("btnBrowseMacFile", "...",
+				event -> ChecksumForms.chooseFile(this, txtMacFile, modelObject.getMacFile(),
+					ChecksumMessages.getString("checksum.and.mac.chooser.select", "Select")),
+				ChecksumMessages.getString("checksum.and.mac.tooltip.browse.mac.file",
+					"choose the file to compute the code of"))),
 			ToolForm.FIELD);
 		panel.add(chkMacUseFile, UNDER_THE_FIELD);
-		panel.add(new JLabel("Code:"), LABEL_OF_AN_AREA);
+		panel.add(new JLabel(ChecksumMessages.getString("checksum.and.mac.label.mac", "Code:")),
+			LABEL_OF_AN_AREA);
 		panel.add(ToolForm.scrolled(txtMac), OUTPUT_AREA);
-		panel.add(new JLabel("Compare with:"));
+		panel.add(new JLabel(
+			ChecksumMessages.getString("checksum.and.mac.label.compare.with", "Compare with:")));
 		panel.add(txtMacExpected, ToolForm.FIELD);
 		panel.add(
 			ToolForm.buttons(
-				ChecksumForms.button("btnMac", "Compute", event -> onMac(),
+				ChecksumForms.button("btnMac",
+					ChecksumMessages.getString("checksum.and.mac.button.compute", "Compute"),
+					event -> onMac(),
 					ChecksumMessages.getString("checksum.and.mac.tooltip.mac.compute.button",
 						"computes the message authentication code of the text or file above")),
-				ChecksumForms.button("btnCompareMac", "Compare", event -> onCompareMac(),
+				ChecksumForms.button("btnCompareMac",
+					ChecksumMessages.getString("checksum.button.compare", "Compare"),
+					event -> onCompareMac(),
 					ChecksumMessages.getString("checksum.and.mac.tooltip.mac.compare.button",
 						"computes the code and compares it with the value above"))),
 			ToolForm.BUTTON_ROW);
@@ -294,16 +319,17 @@ public class ChecksumAndMacPanel extends JPanel
 
 	private void onChecksum()
 	{
-		run("computed", () -> {
-			String digest = modelObject.getDigest();
-			String checksum = modelObject.isChecksumOverFile()
-				? ChecksumSupport.checksumOfFile(new File(modelObject.getChecksumFile().trim()),
-					digest)
-				: ChecksumSupport.checksumOfText(modelObject.getChecksumText(), digest);
-			txtChecksum.setText(checksum);
-			txtChecksum.setCaretPosition(0);
-			return digest + " over " + (modelObject.isChecksumOverFile() ? "the file" : "the text");
-		});
+		run(ChecksumMessages.getString("checksum.and.mac.result.not.computed", "not computed: {0}"),
+			() -> {
+				String digest = modelObject.getDigest();
+				String checksum = modelObject.isChecksumOverFile()
+					? ChecksumSupport.checksumOfFile(new File(modelObject.getChecksumFile().trim()),
+						digest)
+					: ChecksumSupport.checksumOfText(modelObject.getChecksumText(), digest);
+				txtChecksum.setText(checksum);
+				txtChecksum.setCaretPosition(0);
+				return computedOver(digest, modelObject.isChecksumOverFile());
+			});
 	}
 
 	/**
@@ -333,11 +359,14 @@ public class ChecksumAndMacPanel extends JPanel
 				"nothing written - the existing checksum file was kept"));
 			return;
 		}
-		run("written", () -> {
-			File written = ChecksumSupport.writeChecksumFile(described, modelObject.getDigest(),
-				modelObject.getChecksum());
-			return "written: " + written.getAbsolutePath();
-		});
+		run(ChecksumMessages.getString("checksum.and.mac.result.not.written", "not written: {0}"),
+			() -> {
+				File written = ChecksumSupport.writeChecksumFile(described, modelObject.getDigest(),
+					modelObject.getChecksum());
+				return MessageFormat.format(
+					ChecksumMessages.getString("checksum.and.mac.result.written", "written: {0}"),
+					written.getAbsolutePath());
+			});
 	}
 
 	/**
@@ -373,23 +402,34 @@ public class ChecksumAndMacPanel extends JPanel
 			return;
 		}
 		showResult(ChecksumSupport.matches(expected, modelObject.getChecksum())
-			? "the checksums are the same"
-			: "the checksums are NOT the same");
+			? ChecksumMessages.getString("checksum.and.mac.result.checksums.same",
+				"the checksums are the same")
+			: ChecksumMessages.getString("checksum.and.mac.result.checksums.differ",
+				"the checksums are NOT the same"));
 	}
 
 	private void onMac()
 	{
-		run("computed", () -> {
-			String algorithm = modelObject.getMacAlgorithm();
-			String key = new String(modelObject.getMacKey());
-			String code = modelObject.isMacOverFile()
-				? ChecksumSupport.macOfFile(new File(modelObject.getMacFile().trim()), key,
-					algorithm)
-				: ChecksumSupport.macOfText(modelObject.getMacText(), key, algorithm);
-			txtMac.setText(code);
-			txtMac.setCaretPosition(0);
-			return algorithm + " over " + (modelObject.isMacOverFile() ? "the file" : "the text");
-		});
+		run(ChecksumMessages.getString("checksum.and.mac.result.not.computed", "not computed: {0}"),
+			() -> {
+				String algorithm = modelObject.getMacAlgorithm();
+				String key = new String(modelObject.getMacKey());
+				String code = modelObject.isMacOverFile()
+					? ChecksumSupport.macOfFile(new File(modelObject.getMacFile().trim()), key,
+						algorithm)
+					: ChecksumSupport.macOfText(modelObject.getMacText(), key, algorithm);
+				txtMac.setText(code);
+				txtMac.setCaretPosition(0);
+				return computedOver(algorithm, modelObject.isMacOverFile());
+			});
+	}
+
+	private static String computedOver(final String algorithm, final boolean overFile)
+	{
+		return MessageFormat.format(overFile
+			? ChecksumMessages.getString("checksum.and.mac.result.over.file", "{0} over the file")
+			: ChecksumMessages.getString("checksum.and.mac.result.over.text", "{0} over the text"),
+			algorithm);
 	}
 
 	private void onCompareMac()
@@ -400,8 +440,10 @@ public class ChecksumAndMacPanel extends JPanel
 			return;
 		}
 		showResult(ChecksumSupport.matches(modelObject.getExpectedMac(), modelObject.getMac())
-			? "the codes are the same"
-			: "the codes are NOT the same");
+			? ChecksumMessages.getString("checksum.and.mac.result.codes.same",
+				"the codes are the same")
+			: ChecksumMessages.getString("checksum.and.mac.result.codes.differ",
+				"the codes are NOT the same"));
 	}
 
 	/**
@@ -421,7 +463,7 @@ public class ChecksumAndMacPanel extends JPanel
 		return lblResult.getText();
 	}
 
-	private void run(String what, ChecksumOperation operation)
+	private void run(String refusal, ChecksumOperation operation)
 	{
 		try
 		{
@@ -429,7 +471,7 @@ public class ChecksumAndMacPanel extends JPanel
 		}
 		catch (Exception exception)
 		{
-			showResult("not " + what + ": " + ChecksumForms.message(exception));
+			showResult(MessageFormat.format(refusal, ChecksumForms.message(exception)));
 		}
 	}
 

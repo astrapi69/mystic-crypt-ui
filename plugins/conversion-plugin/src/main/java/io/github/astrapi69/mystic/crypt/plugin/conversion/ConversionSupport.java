@@ -66,7 +66,8 @@ public final class ConversionSupport
 	 * @param pem
 	 *            whether the file is PEM rather than DER
 	 * @param pemType
-	 *            the type from the PEM header, UNKNOWN for a DER file
+	 *            what the file holds: the type from the PEM header, for a DER file the type of the
+	 *            header it gets as PEM, UNKNOWN when it is neither
 	 * @param description
 	 *            what the file holds, in words
 	 */
@@ -137,7 +138,7 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readPrivateKey(file);
-			return new FileKind(false, PemType.UNKNOWN, "a private key in DER form");
+			return new FileKind(false, PemType.PRIVATE_KEY, "a private key in DER form");
 		}
 		catch (Exception notAPrivateKey)
 		{
@@ -146,7 +147,7 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readCertificate(file);
-			return new FileKind(false, PemType.UNKNOWN, "a certificate in DER form");
+			return new FileKind(false, PemType.CERTIFICATE, "a certificate in DER form");
 		}
 		catch (Exception notACertificate)
 		{
@@ -155,7 +156,7 @@ public final class ConversionSupport
 		try
 		{
 			AnyKeyFileReader.readPublicKey(file);
-			return new FileKind(false, PemType.UNKNOWN, "a public key in DER form");
+			return new FileKind(false, PemType.PUBLIC_KEY, "a public key in DER form");
 		}
 		catch (Exception notAPublicKeyEither)
 		{
@@ -290,15 +291,11 @@ public final class ConversionSupport
 		{
 			throw new IllegalArgumentException("'" + source + "' is already pem");
 		}
-		String header = switch (kind.description())
+		if (kind.pemType() == PemType.UNKNOWN)
 		{
-			case "a private key in DER form" -> PRIVATE_KEY_HEADER;
-			case "a certificate in DER form" -> "CERTIFICATE";
-			case "a public key in DER form" -> "PUBLIC KEY";
-			default -> throw new IllegalArgumentException(
-				"'" + source + "' holds " + kind.description());
-		};
-		writePem(target, header, Files.readAllBytes(source.toPath()));
+			throw new IllegalArgumentException("'" + source + "' holds " + kind.description());
+		}
+		writePem(target, kind.pemType().getName(), Files.readAllBytes(source.toPath()));
 	}
 
 	/**

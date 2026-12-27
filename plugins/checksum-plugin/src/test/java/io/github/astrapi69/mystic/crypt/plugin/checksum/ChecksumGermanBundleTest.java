@@ -33,43 +33,55 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.text.MessageFormat;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The signature window of the checksum plugin speaks English and German (#1257). The German file is
- * read as it is, not through a {@link ResourceBundle}, which would fill a missing key from the
- * English file and so hide it.
+ * The checksum plugin speaks English and German (#150, #1257). The German file is read as it is,
+ * not through a {@link ResourceBundle}, which would fill a missing key from the English file and so
+ * hide it.
  */
-class SignatureCheckGermanBundleTest
+class ChecksumGermanBundleTest
 {
 
-	/** The keys of the signature window and of its menu item */
-	private static boolean ofTheSignatureWindow(final String key)
+	@Test
+	@DisplayName("every text of the plugin is in the German file, and nothing else is (#150)")
+	void everyTextOfThePluginIsInGerman() throws IOException
 	{
-		return key.startsWith("checksum.signature.")
-			|| key.equals("checksum.menu.verify.signature");
+		Set<String> english = new TreeSet<>(
+			read("checksum/messages.properties").stringPropertyNames());
+		Set<String> german = new TreeSet<>(
+			read("checksum/messages_de.properties").stringPropertyNames());
+
+		assertTrue(english.size() > 80, "the English texts were found: " + english.size());
+		assertEquals(english, german,
+			"the German file holds the texts of the plugin, each of them");
 	}
 
 	@Test
-	@DisplayName("every text of the signature window is in the German file, and nothing else is")
-	void everyTextOfTheSignatureWindowIsInGerman() throws IOException
+	@DisplayName("a German text takes the same values as the English one, and formats them")
+	void aGermanTextTakesTheSameValues() throws IOException
 	{
 		Properties english = read("checksum/messages.properties");
 		Properties german = read("checksum/messages_de.properties");
-		Set<String> wanted = new TreeSet<>();
-		english.stringPropertyNames().stream()
-			.filter(SignatureCheckGermanBundleTest::ofTheSignatureWindow).forEach(wanted::add);
+		Set<String> withValues = new TreeSet<>(english.stringPropertyNames());
+		withValues.removeIf(key -> !english.getProperty(key).contains("{0}"));
 
-		assertTrue(wanted.size() > 10, "the English texts were found: " + wanted.size());
-		assertEquals(wanted, new TreeSet<>(german.stringPropertyNames()),
-			"the German file holds the texts of the signature window, each of them");
+		assertTrue(withValues.size() > 10, "the patterns were found: " + withValues.size());
+		assertEquals(Set.of(),
+			withValues.stream()
+				.filter(key -> !MessageFormat.format(german.getProperty(key, ""), "<value>")
+					.contains("<value>"))
+				.collect(Collectors.toSet()),
+			"the German text does not show the value");
 	}
 
 	@Test
@@ -81,12 +93,13 @@ class SignatureCheckGermanBundleTest
 		assertEquals("OpenPGP-Signatur prüfen", bundle.getString("checksum.menu.verify.signature"));
 		assertEquals("die Signatur ist gültig: Die Datei ist mit dem Schlüssel unten signiert",
 			bundle.getString("checksum.signature.verdict.valid"));
+		assertEquals("Prüfsumme und MAC", bundle.getString("checksum.menu.checksum.and.mac"));
 	}
 
 	private static Properties read(final String resource) throws IOException
 	{
 		Properties properties = new Properties();
-		try (InputStream in = SignatureCheckGermanBundleTest.class.getClassLoader()
+		try (InputStream in = ChecksumGermanBundleTest.class.getClassLoader()
 			.getResourceAsStream(resource))
 		{
 			assertNotNull(in, resource + " is not on the class path");

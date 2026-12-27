@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.conversion.wizard;
 
 import java.io.File;
 
+import io.github.astrapi69.crypt.api.key.PemType;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionSupport;
 
 /**
@@ -62,8 +63,7 @@ public enum ConversionOperation
 		@Override
 		public boolean isValidFor(final ConversionSupport.FileKind fileKind, final File sourceFile)
 		{
-			return fileKind != null && !fileKind.pem()
-				&& !fileKind.description().startsWith("nothing");
+			return fileKind != null && !fileKind.pem() && fileKind.pemType() != PemType.UNKNOWN;
 		}
 
 		@Override

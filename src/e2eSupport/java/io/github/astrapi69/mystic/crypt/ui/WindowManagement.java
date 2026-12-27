@@ -141,18 +141,7 @@ final class WindowManagement
 		{
 			return "no X window named '" + title + "'";
 		}
-		boolean inFrame = false;
-		for (String id : ids)
-		{
-			String tree = XServerScene.output(List.of("xwininfo", "-id", id, "-tree"));
-			Matcher root = ROOT.matcher(tree);
-			Matcher parent = PARENT.matcher(tree);
-			if (root.find() && parent.find() && !root.group(1).equals(parent.group(1)))
-			{
-				inFrame = true;
-			}
-		}
-		if (!inFrame)
+		if (ids.stream().noneMatch(WindowManagement::isFramed))
 		{
 			return "the X window of the dialog stands directly under the root, in no frame";
 		}
@@ -163,6 +152,21 @@ final class WindowManagement
 			return "the window manager has no active window";
 		}
 		return null;
+	}
+
+	/**
+	 * Tells whether the window manager has put a window into a frame
+	 *
+	 * @param id
+	 *            the id of the window, as xwininfo takes it
+	 * @return false when the window stands directly under the root, or is gone
+	 */
+	static boolean isFramed(final String id)
+	{
+		String tree = XServerScene.output(List.of("xwininfo", "-id", id, "-tree"));
+		Matcher root = ROOT.matcher(tree);
+		Matcher parent = PARENT.matcher(tree);
+		return root.find() && parent.find() && !root.group(1).equals(parent.group(1));
 	}
 
 	/**

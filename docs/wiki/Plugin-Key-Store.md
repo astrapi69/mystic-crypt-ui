@@ -48,9 +48,9 @@ reports what the last button did.
    - When it does not work, the line starts with `not opened:` or `not created:` and gives the
      reason, for instance `not opened: keystore password was incorrect`.
 4. **Read the table.** One row per alias, with the columns *alias*, *kind*, *algorithm*,
-   *subject*, *valid until* and *SHA-256 fingerprint*. *kind* is either `private key` or
-   `certificate`; *algorithm* is the certificate's signature algorithm, for instance
-   `SHA256withRSA`. The table refreshes itself after every operation, and it is never edited
+   *subject*, *valid until* and *SHA-256 fingerprint*. *kind* is `private key`,
+   `secret key` for a symmetric one, or `certificate`; *algorithm* is the certificate's signature
+   algorithm, for instance `SHA256withRSA`. The table refreshes itself after every operation, and it is never edited
    directly; the buttons do the changing.
 5. **Add a generated key pair.** Fill in **Alias:**, **Distinguished name:** (the subject of the
    self-signed certificate, for instance `CN=my-server, O=example`) and **Key algorithm:**
@@ -80,7 +80,8 @@ reports what the last button did.
    ready to select and copy.
 10. **Add a symmetric key**: give an **Alias:** and press **Add secret key**. An AES key of the
     configured length is generated and stored: `added the 256 bit AES key 'the-secret'`.
-11. **Remove an entry**: select its row and press **Delete alias**. Result: `deleted 'trusted'`.
+11. **Remove an entry**: select its row and press **Delete alias**. Result: `deleted 'trusted'`. An
+    alias the store does not hold is refused: `not deleted: 'trusty' does not exist in server.p12`.
 
 An alias that is already taken is refused by **Add key pair**, **Import key + certificate**,
 **Import certificate** and **Add secret key** alike, for example `not added: 'server' already
@@ -200,8 +201,8 @@ ML-DSA-65 and ML-DSA-87, with dashes or underscores), `-d`/`--dname` (default `C
 `--key-size` (default 2048) and `--days-valid` (default 365). The command line follows these
 defaults of its own and ignores what is configured for the plugin. Like the window, it refuses an
 existing file for `create` (`'demo.p12' already exists; delete it first or choose another file.`)
-and an alias that is already taken for `add-keypair` and `import-cert`. `list` tells a symmetric
-key apart and calls it `secret key`. An error arrives as one `error:` line on standard error that
+and an alias that is already taken for `add-keypair` and `import-cert`. `list` calls a
+symmetric key `secret key`, like the window. An error arrives as one `error:` line on standard error that
 carries the message, and the exit code is then 2 (until #1189 it was a Java stack trace and exit
 code 1).
 
@@ -213,16 +214,11 @@ PEM** and **Details...** work on the selected row, and fall back to whatever sta
 selection is cleared exactly when you are most likely to reach for Delete next, and the Alias
 field then decides. Re-select the row you mean, or clear the Alias field.
 
-**Delete alias does not work on a JCEKS store.** It fails with
-`not deleted: Invalid keystore format`, whatever the file really is; PKCS12 and JKS stores delete
-fine. For a JCEKS store use `mystic-crypt keystore delete`, which handles all three types.
-
 **A JKS store cannot hold a symmetric key.** **Add secret key** on one ends with
 `not added: Cannot store non-PrivateKeys`. PKCS12 and JCEKS accept it.
 
-**A symmetric key is listed as a `private key`** with the algorithm, subject, validity and
-fingerprint columns empty, because there is no certificate behind it. The `keystore list`
-command distinguishes it properly and calls it `secret key`.
+**A symmetric key has nothing but its alias and its kind in the table.** The algorithm, subject,
+validity and fingerprint columns stay empty, because there is no certificate behind it.
 
 **The key size setting only applies to RSA.** EC and ML-DSA have fixed parameter sets and ignore
 `default.key.size` entirely, so raising it changes nothing for them. The command line says so out
@@ -245,9 +241,10 @@ not exist, is refused with `not shown: 'the-secret' holds no X.509 certificate` 
 but write over one that exists with nothing in it, which is what a file chooser sometimes leaves
 behind.
 
-**The wizard's Finish button works on every step.** The check that the two password fields agree
-runs when you press **Next** on the Store step. Pressing **Finish** earlier creates the store with
-whatever **Store password:** holds, so walk through the steps when you type a new password.
+**The wizard's Finish button works on every step.** It checks what **Next** checks: pressed before
+everything is there, it says what is missing, for example `the two passwords are not the same`, and
+creates nothing. The same holds for a **Distinguished name:** that is none, so correct it and press
+**Finish** again.
 
 **The wizard does not open the store it made.** The "Manage Key Store" window that appears after
 **Finish** starts empty: point it at the new file and press **Open** to see what was written.
