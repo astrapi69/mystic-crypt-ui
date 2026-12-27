@@ -123,6 +123,8 @@ class LethenonGermanTextTest
 					LethenonMenuContribution.WALLET_KEY)),
 			Arguments.of("the menu", List.of("lethenon.menu.")),
 			Arguments.of("the address warning (#716)", List.of("lethenon.address.mismatch.")),
+			Arguments.of("the question about the account key (#700)",
+				List.of("lethenon.account.key.")),
 			Arguments.of("what every window answers with", List.of("lethenon.answer.",
 				"lethenon.input.", "lethenon.wallet.", "lethenon.failure.", "lethenon.value.")));
 	}

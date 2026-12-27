@@ -154,27 +154,21 @@ final class WalletVault
 	}
 
 	/**
-	 * Unseals the wallet in memory and compares its address with the one the entry records
+	 * Unseals the wallet in memory and compares its address and the public key of its ML-DSA-65
+	 * account with those the entry records
 	 *
 	 * @param entry
 	 *            the wallet's entry; not changed
 	 * @param password
 	 *            the wallet password
-	 * @return the wallet, with a warning when the addresses differ
+	 * @return the wallet, and what differs
 	 */
 	static UnsealedWallet unseal(final WalletEntry entry, final char[] password)
 	{
 		requireWallet(entry);
 		Wallet wallet = WalletFile.read(entry.sealed(), password);
-		Optional<String> warning = addressWarning(entry.addressForCheck(), wallet.address());
-		Optional<String> accountWarning = accountWarning(entry, wallet);
-		Optional<AddressMismatch> mismatch = warning.map(
-			differs -> new AddressMismatch(entry.addressForCheck(), wallet.address().toText()));
-		return new UnsealedWallet(wallet,
-			warning.isPresent() && accountWarning.isPresent()
-				? Optional.of(warning.get() + " " + accountWarning.get())
-				: warning.or(() -> accountWarning),
-			mismatch);
+		return new UnsealedWallet(wallet, mismatch(entry.addressForCheck(), wallet.address()),
+			accountKeyDiffers(entry, wallet));
 	}
 
 	/**
@@ -191,18 +185,26 @@ final class WalletVault
 
 	/**
 	 * Compares the recorded ML-DSA-65 account key with the wallet's, like the address: a missing
-	 * key is no warning, an older entry simply has none yet (#700)
+	 * key is no difference, an older entry simply has none yet (#700)
 	 */
-	private static Optional<String> accountWarning(final WalletEntry entry, final Wallet wallet)
+	private static boolean accountKeyDiffers(final WalletEntry entry, final Wallet wallet)
 	{
-		if (!entry.hasProperty(WalletEntry.ACCOUNT_ML_DSA))
-		{
-			return Optional.empty();
-		}
-		return entry.textOf(WalletEntry.ACCOUNT_ML_DSA).equals(mlDsaAccountOf(wallet))
-			? Optional.empty()
-			: Optional.of("The ML-DSA-65 account key recorded on this entry is not the key of the "
-				+ "wallet in its attachment. Neither was changed.");
+		return recordsAnAccountKey(entry)
+			&& !entry.textOf(WalletEntry.ACCOUNT_ML_DSA).equals(mlDsaAccountOf(wallet));
+	}
+
+	/**
+	 * Whether the entry records the key of an ML-DSA-65 account; an emptied property is no key, as
+	 * the overview reads it
+	 *
+	 * @param entry
+	 *            the wallet's entry; not changed
+	 * @return true if it does
+	 */
+	static boolean recordsAnAccountKey(final WalletEntry entry)
+	{
+		return entry.hasProperty(WalletEntry.ACCOUNT_ML_DSA)
+			&& !entry.textOf(WalletEntry.ACCOUNT_ML_DSA).isEmpty();
 	}
 
 	/**
@@ -229,14 +231,12 @@ final class WalletVault
 		return entry;
 	}
 
-	private static Optional<String> addressWarning(final String recorded,
+	private static Optional<AddressMismatch> mismatch(final String recorded,
 		final PublishedAddress actual)
 	{
-		if (recorded.isEmpty() || isTheAddressOf(recorded, actual))
-		{
-			return Optional.empty();
-		}
-		return Optional.of(mismatch(recorded, actual));
+		return recorded.isEmpty() || isTheAddressOf(recorded, actual)
+			? Optional.empty()
+			: Optional.of(new AddressMismatch(recorded, actual.toText()));
 	}
 
 	private static boolean isTheAddressOf(final String recorded, final PublishedAddress actual)
@@ -250,13 +250,6 @@ final class WalletVault
 			// text that is no address at all cannot be this wallet's address: a mismatch, shown
 			return false;
 		}
-	}
-
-	private static String mismatch(final String recorded, final PublishedAddress actual)
-	{
-		return "The address recorded on this entry, " + recorded
-			+ ", is not the address of the wallet in its attachment, " + actual.toText()
-			+ ". Neither was changed.";
 	}
 
 	private static void requireNetwork(final String network)

@@ -161,8 +161,8 @@ class OverviewBalanceTest
 
 		UnsealedWallet opened = vault.open(id, password.clone());
 
-		assertTrue(opened.addressWarning().orElse("").contains("ML-DSA-65 account"),
-			opened.addressWarning().toString());
+		assertTrue(opened.accountKeyDiffers());
+		assertTrue(opened.addressMismatch().isEmpty(), "the address is the wallet's");
 		assertEquals(other, vault.wallets().get(0).mlDsaAccount(), "the property is not changed");
 	}
 

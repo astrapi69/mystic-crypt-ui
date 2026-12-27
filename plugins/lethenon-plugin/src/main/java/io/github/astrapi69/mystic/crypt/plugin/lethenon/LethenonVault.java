@@ -290,22 +290,41 @@ final class LethenonVault
 	 *            the wallet's entry identifier
 	 * @param password
 	 *            the wallet password
-	 * @return the wallet, with the warning when its recorded address does not fit
+	 * @return the wallet, with what its entry records about it and is not true
 	 */
 	UnsealedWallet open(final UUID id, final char[] password)
 	{
 		WalletEntry entry = VaultWalletEntry.read(entryOf(requireAccess(), id));
 		UnsealedWallet unsealed = WalletVault.unseal(entry, password);
 		unsealed.addressMismatch().ifPresent(mismatch -> answer(id, mismatch));
-		if (!entry.hasProperty(WalletEntry.ACCOUNT_ML_DSA))
+		if (!WalletVault.recordsAnAccountKey(entry))
 		{
 			// an entry from before #700: the public key it lacks is added now that the wallet is
 			// open
-			String key = WalletVault.mlDsaAccountOf(unsealed.wallet());
-			change(id,
-				wallet -> wallet.setProperty(WalletEntry.ACCOUNT_ML_DSA, key.toCharArray(), false));
+			recordTheAccountKey(id, unsealed.wallet());
+		}
+		if (unsealed.accountKeyDiffers()
+			&& addressQuestion.askAboutTheAccountKey() == AddressMismatchQuestion.Answer.REPLACE)
+		{
+			recordTheAccountKey(id, unsealed.wallet());
+			tellTheWindowsWhenChosen(id);
 		}
 		return unsealed;
+	}
+
+	private void recordTheAccountKey(final UUID id, final Wallet wallet)
+	{
+		String key = WalletVault.mlDsaAccountOf(wallet);
+		change(id,
+			entry -> entry.setProperty(WalletEntry.ACCOUNT_ML_DSA, key.toCharArray(), false));
+	}
+
+	private void tellTheWindowsWhenChosen(final UUID id)
+	{
+		if (chosen().filter(wallet -> wallet.id().equals(id)).isPresent())
+		{
+			choose(listed(entryOf(requireAccess(), id)));
+		}
 	}
 
 	/**
@@ -329,18 +348,15 @@ final class LethenonVault
 			}
 			wallet.setProperty(WalletEntry.ADDRESS, mismatch.actual().toCharArray(), false);
 		});
-		if (chosen().filter(wallet -> wallet.id().equals(id)).isPresent())
-		{
-			choose(listed(entryOf(requireAccess(), id)));
-		}
+		tellTheWindowsWhenChosen(id);
 	}
 
 	/**
-	 * Sets who is asked when an entry's address is not its wallet's (#716); without it nothing is
-	 * changed
+	 * Sets who is asked when an entry's address or its account key is not its wallet's (#716,
+	 * #700); without it nothing is changed
 	 *
 	 * @param question
-	 *            the question, with the dialogs of T6 and T6a in the application
+	 *            the question, with the dialogs in the application
 	 */
 	void askWhenTheAddressDiffers(final AddressMismatchQuestion question)
 	{
