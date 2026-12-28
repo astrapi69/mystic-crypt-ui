@@ -170,9 +170,14 @@ pluginManager = new DefaultPluginManager(pluginsDirectory.toPath());
 // ... later, in onAfterInitialize():
 pluginManager.loadPlugins();
 pluginManager.startPlugins();
-((DesktopMenu)getMenu())
-    .addPluginsMenu(pluginManager.getExtensions(PluginMenuContribution.class));
+List<PluginMenuContribution> pluginMenus = pluginManager
+    .getExtensions(PluginMenuContribution.class);
+// ... and in completeTheWindow(), on the event dispatch thread:
+((DesktopMenu)getMenu()).addPluginsMenu(pluginMenus);
 ```
+
+A plugin's `start()` runs on the start thread, `getMenuItems()` on the event dispatch thread, where
+the application builds every component of its window.
 
 `make plugins-install` puts the built plugin zips, the menu designer's left out, where the
 running application looks for them, which is `~/.config/mystic-crypt-ui/plugins` for a default

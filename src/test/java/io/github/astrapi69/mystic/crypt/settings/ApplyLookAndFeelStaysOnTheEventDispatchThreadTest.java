@@ -43,12 +43,12 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 
 /**
- * The application builds its frame outside the event dispatch thread
- * ({@code StartMysticCryptApplication}), and {@code onAfterInitialize} applies the persisted look
- * and feel from there. {@code updateComponentTreeUI} takes the AWT tree lock and then asks a text
- * component for its preferred size, which needs that component's document - so doing it off the
- * event dispatch thread deadlocks against the thread writing into such a document, which is exactly
- * what the console tool does with the output it captures.
+ * The application constructs its frame outside the event dispatch thread
+ * ({@code StartMysticCryptApplication}), and once applied the persisted look and feel from there.
+ * {@code updateComponentTreeUI} takes the AWT tree lock and then asks a text component for its
+ * preferred size, which needs that component's document - so doing it off the event dispatch thread
+ * deadlocks against the thread writing into such a document, which is exactly what the console tool
+ * does with the output it captures.
  * <p>
  * The window hung at startup before the fix. What is pinned here is the property that prevents it:
  * the component tree is only ever touched on the event dispatch thread, whoever calls.

@@ -30,7 +30,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Runs a task on the event dispatch thread for a caller that waits for it, such as the start thread
- * that waits for the modal sign-in dialog (#1072).
+ * that waits for the modal sign-in dialog (#1072) and for the components of the application window.
  */
 final class EventThreadTask
 {
@@ -68,7 +68,7 @@ final class EventThreadTask
 			Thread.currentThread().interrupt();
 			throw new IllegalStateException(
 				"interrupted while the task was still running on the event thread (the start "
-					+ "was interrupted while the sign-in dialog was open)",
+					+ "was interrupted while the sign-in dialog was open or the window was built)",
 				interrupted);
 		}
 		catch (final InvocationTargetException failed)
