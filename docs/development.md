@@ -279,6 +279,9 @@ every night, on a pull request into a hotfix branch and by hand; no merge into d
 2026-12-10 no pull request into develop runs it. A pull request that changes the user interface or a UI test
 starts it on its branch before it merges: `gh workflow run e2e.yml --ref <branch> -f force=false`.
 `make build-full` runs both locally.
+`.github/workflows/host-platforms.yml` runs the unit tests on Windows and macOS every night on develop and by hand,
+never on a pull request. To see a change there before it merges, start it on the branch:
+`gh workflow run host-platforms.yml --ref <branch>`.
 
 `.github/workflows/develop-watch.yml` watches what those runs and the other workflows in its list leave on develop,
 since no required check looks there: while the newest push or scheduled run of a watched workflow on develop is red,

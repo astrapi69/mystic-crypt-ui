@@ -644,9 +644,10 @@ Among the workflows under `.github/workflows/`:
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
   commit than the head. The installer is not compared; "Comparing a release with a rebuild" above does
   that for a published one (#920).
-- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, part of the release
-  gate (#1111, release-workflow.md step 5). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
-  set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
+- **`host-platforms.yml`** ("Host tests on Windows and macOS"), every night on develop since the maintainer's
+  decision of 2026-12-28, and on `workflow_dispatch`, which is how the release gate starts it (#1111,
+  release-workflow.md step 5); never on a pull request. On `windows-latest` and `macos-latest` it runs
+  the unit suite headless (`java.awt.headless=true` set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
   needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,
