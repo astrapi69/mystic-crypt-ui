@@ -404,8 +404,8 @@ removing both. To install one:
 - use **File** > **Settings...**, tab **Plugins**, **Install from Zip...**, which installs and
   starts it at once (the tab is available once you have signed in), see [Install a plugin](install-a-plugin).
 
-`make plugins-install` builds every internal plugin, copies the zips into that directory and
-removes unpacked directories left from an earlier install; `make run` starts the development
+`make plugins-install` builds every internal plugin, copies the zips but the Menu Designer's into
+that directory and removes unpacked directories left from an earlier install; `make run` starts the development
 build in a profile of its own (`~/mystic-crypt-ui-dev`) with the freshly built plugins, without
 touching the installed one. The command line (`mystic-crypt`) reads the same plugins directory, or the
 one the system property `mystic.crypt.ui.plugins.dir=/path/to/plugins` names, which is given

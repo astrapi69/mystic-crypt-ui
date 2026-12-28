@@ -18,6 +18,28 @@ izpack {
                      "app.subpath": "$rootProject.name-${projectVersion}"]
 }
 
+interface InstallerExecOperations {
+    @javax.inject.Inject
+    ExecOperations getExecOperations()
+}
+
+// IzPack records where every packed file came from, by its absolute path, and the installer lays the build directory
+// down on the user's machine as well. As soon as it has written the installer, the paths become relative to the
+// project (#920); verify-installer checks that none is left. It is part of the task that writes the installer, so a
+// build that does not get through it fails, and the checksums are taken afterwards.
+izPackCreateInstaller {
+    File installer = file("${layout.buildDirectory.get()}/distributions/$rootProject.name-${projectVersion}-installer.jar")
+    File script = file("scripts/installer-build-path.py")
+    File projectDirectory = layout.projectDirectory.asFile
+    ExecOperations operations = objects.newInstance(InstallerExecOperations).execOperations
+    inputs.file(script).withPropertyName("buildPathScript")
+    doLast {
+        operations.exec {
+            commandLine 'python3', '-I', script.path, 'remove', installer.path, projectDirectory.path
+        }
+    }
+}
+
 // The class the installer jar starts with, InstallerStart: it gives an unattended installation a language, because the
 // installer holds two and IzPack would ask for one. A source set of its own, so that it is in the installer and not in
 // the application jar, compiled against IzPack's installer and for Java 8, as IzPack 5.2.7 itself is

@@ -1,8 +1,9 @@
 name: Host tests on Windows and macOS
 
-# The host's unit suite on windows-latest and macos-latest, headless, run by hand in the release gate (release-workflow.md step 5)
-# (#1111, the maintainer's decision of 2026-12-11 after the measuring run 48749739203). No schedule and no
-# pull request trigger. A red unit suite makes the job red:
+# The host's unit suite on windows-latest and macos-latest, headless (#1111, the maintainer's decision of 2026-12-11
+# after the measuring run 48749739203). It runs every night on develop (the maintainer's decision of 2026-12-28), where
+# the Develop watch reads it, and by hand in the release gate (release-workflow.md step 5). It never runs on a pull
+# request. A red unit suite makes the job red:
 # - a test that needs a display is skipped there (@NeedsADisplay), since the own-display plugin gives a
 #   test task an Xvfb on Linux only (#505, #741);
 # - a test that runs a shell script is skipped on Windows.
@@ -12,6 +13,10 @@ name: Host tests on Windows and macOS
 
 on:
   workflow_dispatch:
+  schedule:
+    # another time than the nightly UI tests of e2e.yml, at an odd minute; a scheduled run builds the head of develop,
+    # and GitHub may start it hours later than the time here
+    - cron: '43 3 * * *'
 
 permissions:
   contents: read

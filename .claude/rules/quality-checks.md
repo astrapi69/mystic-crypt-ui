@@ -31,11 +31,11 @@
   all four behind the same filters, which is narrower than AG-093's every suite (`lethenon-plugin-platforms.yml`
   did already, the other three by his decision of 2026-12-10); a hotfix branch runs the workflow files of the
   release it was cut from, so this holds from the first release after 8.18. `host-platforms.yml`, the unit suite on
-  Windows and macOS, runs on no pull request, a hotfix's included, only in the release gate and by hand (the
-  maintainer's decision of 2026-12-11: "never on a pull request", #1111). No other heavy suite runs on a pull
-  request into `develop`, and no agent widens or removes these filters: both are the maintainer's decision. CodeQL
-  runs on every pull request into `develop`, `master` or a hotfix branch and on every push to one of them, as a
-  security scan.
+  Windows and macOS, runs on no pull request, a hotfix's included (the maintainer's decision of 2026-12-11: "never on
+  a pull request", #1111), but every night on develop (his decision of 2026-12-28), in the release gate and by hand.
+  No other heavy suite runs on a pull request into `develop`, and no agent widens or removes these filters: both are
+  the maintainer's decision. CodeQL runs on every pull request into `develop`, `master` or a hotfix branch and on
+  every push to one of them, as a security scan.
 
 ## Coverage targets per module type
 

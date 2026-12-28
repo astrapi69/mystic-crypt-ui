@@ -361,6 +361,13 @@ directory**, not to the source tree. That is why the installer definition refers
 `app.title`, `app.version`, `app.java.version`, `app.author`, `app.author.email`,
 `app.url` and `app.subpath`, all derived from `gradle.properties`.
 
+IzPack records for every packed file where it came from, by its absolute path, and the installer lays
+the build directory down on the user's machine too, in `.installationinformation`. So `izPackCreateInstaller`
+runs `scripts/installer-build-path.py remove` on it, which makes these paths relative to the project
+(#920): `/<somewhere>/build/../README.md` becomes `build/../README.md`. The build
+fails when it finds none or when one is left. `make verify-installer` checks the finished file again
+(`build path`).
+
 The IzPack Ant library is pulled in through its own configuration in
 `gradle/dependencies.gradle`:
 
@@ -593,9 +600,10 @@ It names every difference and ends with 1 then, and also when there is nothing i
 
 What it does not cover:
 
-- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`: they name
-  the build directory and the time of the build, so two builds of the installer never have the same bytes.
-  They also say where each packed file goes.
+- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`, which say
+  where each packed file goes. Two builds of the installer never have the same bytes: the records hold the
+  time of each packed file and a list whose order changes from build to build, and in the installers up to
+  8.19 the build directory as well. The signature of the application jar holds a time too.
 - **Who released it.** That is what the signatures are for: `SECURITY.md` says how to check them.
 
 Compared this way on 2026-12-27, each published installer with a rebuild of its tag on another machine and
@@ -644,9 +652,10 @@ Among the workflows under `.github/workflows/`:
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
   commit than the head. The installer is not compared; "Comparing a release with a rebuild" above does
   that for a published one (#920).
-- **`host-platforms.yml`** ("Host tests on Windows and macOS"), on `workflow_dispatch` only, part of the release
-  gate (#1111, release-workflow.md step 5). On `windows-latest` and `macos-latest` it runs the unit suite headless (`java.awt.headless=true`
-  set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
+- **`host-platforms.yml`** ("Host tests on Windows and macOS"), every night on develop since the maintainer's
+  decision of 2026-12-28, and on `workflow_dispatch`, which is how the release gate starts it (#1111,
+  release-workflow.md step 5); never on a pull request. On `windows-latest` and `macos-latest` it runs
+  the unit suite headless (`java.awt.headless=true` set by an init script, so the own-display plugin gives no display), and a red suite fails the job. A test that
   needs a display carries `@NeedsADisplay` and is skipped there; a test that runs a shell script is skipped on
   Windows. On Linux neither skip happens, and `EveryTestTaskRunsOnTheBuildsOwnDisplayTest` fails a unit suite
   that runs without the build's display. The job also runs a named selection of end-to-end tests about files,

@@ -29,6 +29,7 @@ on:
       - CodeQL
       - Lethenon plugin on every platform
       - Windows launchers
+      - Host tests on Windows and macOS
       - Mutation testing
       - Advisory repositories
     types: [ completed ]

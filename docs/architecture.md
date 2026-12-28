@@ -179,8 +179,9 @@ List<PluginMenuContribution> pluginMenus = pluginManager
 A plugin's `start()` runs on the start thread, `getMenuItems()` on the event dispatch thread, where
 the application builds every component of its window.
 
-`make plugins-install` puts the built plugin zips where the running application looks for
-them, which is `~/.config/mystic-crypt-ui/plugins` for a default installation.
+`make plugins-install` puts the built plugin zips, the menu designer's left out, where the
+running application looks for them, which is `~/.config/mystic-crypt-ui/plugins` for a default
+installation.
 `MysticCryptApplicationFrame.APPLICATION_NAME` is `"mystic-crypt-ui"`.
 
 ### The three extension points
