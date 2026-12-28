@@ -35,6 +35,13 @@ def component(group, name, version, content=None, licence="MIT"):
     return entry
 
 
+def platform(group, name, version, licence="Apache-2.0"):
+    """A platform as the CycloneDX Gradle plugin writes it: a POM that only names versions, so no jar and no hash"""
+    purl = f"pkg:maven/{group}/{name}@{version}?type=pom"
+    return {"type": "library", "bom-ref": purl, "group": group, "name": name, "version": version, "purl": purl,
+            "licenses": [{"license": {"id": licence}}]}
+
+
 def sbom(root_name, components, dependencies=(), spec="1.6"):
     """A CycloneDX document whose main component is root_name, with the given components and (ref, depends on) pairs"""
     return {"bomFormat": "CycloneDX", "specVersion": spec, "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
@@ -105,6 +112,7 @@ class SbomCase(unittest.TestCase):
 
 
 JACKSON = ("com.fasterxml.jackson.core", "jackson-core", "2.23.0")
+JACKSON_BOM = ("com.fasterxml.jackson", "jackson-bom", "2.23.0")
 BC_HOST = ("org.bouncycastle", "bcprov-jdk18on", "1.87")
 BC_PLUGIN = ("org.bouncycastle", "bcprov-jdk18on", "1.86")
 SQLITE = ("org.xerial", "sqlite-jdbc", "3.53.0.0")
@@ -149,6 +157,20 @@ class TestJoinKeepsWhatTheZipsCarry(JoinCase):
         third_party = [entry["name"] for entry in document["components"] if entry["type"] == "library"]
         self.assertEqual(sorted(["jackson-core", "bcprov-jdk18on", "lethenon", "sqlite-jdbc", "qrcodegen"]),
                          sorted(third_party))
+
+    def test_join_leavesOutAPlatformOfTheHost_andTheEdgesToIt(self):
+        jackson, bom = component(*JACKSON), platform(*JACKSON_BOM)
+        host = self.write_json("host-with-platform.json", sbom(
+            "mystic-crypt-ui", [jackson, bom, component(*BC_HOST)],
+            [(jackson["bom-ref"], [bom["bom-ref"]]), (bom["bom-ref"], [])]))
+
+        run, out = self.join(host, [self.checksum_zip])
+
+        self.assertEqual(0, run.returncode, run.stderr)
+        document = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(["bcprov-jdk18on", "checksum-plugin", "jackson-core"], names(document))
+        self.assertNotIn("jackson-bom", json.dumps(document))
+        self.assertIn("jackson-bom", run.stdout, "what is left out is named")
 
     def test_join_dropsTheComponentsOfAnotherVersionThanTheZipCarries(self):
         document = self.joined(self.host, [(self.lethenon_zip, self.lethenon_sbom)])
@@ -395,6 +417,16 @@ class TestCheck(CheckCase):
         self.assertEqual(0, run.returncode, run.stderr)
         self.assertIn("5 components", run.stdout)
         self.assertIn("2 plugins", run.stdout)
+
+    def test_check_passes_whenTheHostResolvesAPlatform_whichNoJarCarries(self):
+        host = self.write_json("host-with-platform.json", sbom(
+            "mystic-crypt-ui", [component(*JACKSON), platform(*JACKSON_BOM), component(*BC_HOST)]))
+        run, _ = self.join(host, [(self.lethenon_zip, self.lethenon_sbom), self.checksum_zip], out=self.sbom_file)
+        self.assertEqual(0, run.returncode, run.stderr)
+
+        run = self.check()
+
+        self.assertEqual(0, run.returncode, run.stderr)
 
     def test_check_fails_whenTheApplicationJarCarriesAModuleTheSbomLacks(self):
         app = self.application_jar([f"{g}:{n}={v}" for g, n, v in (JACKSON, BC_HOST)] + ["org.example:extra=1.0"])
