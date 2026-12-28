@@ -411,40 +411,77 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	}
 
 	/**
-	 * Sets the application icon in every size again after the base class set the one image of
+	 * Builds the toolbar, the menu and the desktop on the event dispatch thread, where Swing
+	 * components are created and used; the start thread that constructs this window waits for it.
+	 * Then sets the application icon in every size again after the base class set the one image of
 	 * {@link #newIconPath()}, so the system picks the size it needs instead of scaling one (#815)
 	 */
 	@Override
 	protected void onInitializeComponents()
 	{
-		super.onInitializeComponents();
-		setIconImages(ApplicationIcon.images());
+		EventThreadTask.runAndWait(() -> {
+			super.onInitializeComponents();
+			setIconImages(ApplicationIcon.images());
+		});
 	}
 
+	/**
+	 * Loads the plugins on the thread that constructs this window, and does everything that builds
+	 * or changes components before and after it on the event dispatch thread
+	 */
 	@Override
 	protected void onAfterInitialize()
 	{
 		super.onAfterInitialize();
-		desktopPanePanel = (JDesktopPanePanel<ApplicationModelBean>)getMainComponent();
-		frameMode = FrameMode.DESKTOP_PANE;
-		// best-practice menu layout: move Look and Feel under a "View" menu and drop the empty
-		// Edit menu. The view MODE is not a menu entry - it is a combo box in the settings dialog
-		// (GeneralSettingsPanel), which this comment claimed otherwise until #232 went looking for
-		// menu entries that do not exist
-		((DesktopMenu)getMenu()).reorganizeMenus();
+		EventThreadTask.runAndWait(this::arrangeTheOwnMenus);
 		// start and load all plugins of application
 		unpackChangedPluginArchives();
 		pluginManager.loadPlugins();
 		pluginManager.startPlugins();
 		connectVaultPlugins();
-		((DesktopMenu)getMenu())
-			.addPluginsMenu(pluginManager.getExtensions(PluginMenuContribution.class));
+		List<PluginMenuContribution> pluginMenus = pluginManager
+			.getExtensions(PluginMenuContribution.class);
+		MysticCryptSettings persistedSettings = MysticCryptSettings
+			.load(getConfigurationDirectory());
+		EventThreadTask.runAndWait(() -> completeTheWindow(pluginMenus, persistedSettings));
+		startTheIdleLockWatchdog();
+		startTheClipboardClearWatchdog();
+		UnreadableFileNotices.listen(this::tell);
+		tellAboutRefusedPlugins();
+		StartupSignal.startCompleted();
+	}
+
+	/**
+	 * Puts the menus this application brings itself into their places. The best-practice menu
+	 * layout: move Look and Feel under a "View" menu and drop the empty Edit menu. The view MODE is
+	 * not a menu entry - it is a combo box in the settings dialog (GeneralSettingsPanel), which
+	 * this comment claimed otherwise until #232 went looking for menu entries that do not exist
+	 */
+	private void arrangeTheOwnMenus()
+	{
+		desktopPanePanel = (JDesktopPanePanel<ApplicationModelBean>)getMainComponent();
+		frameMode = FrameMode.DESKTOP_PANE;
+		((DesktopMenu)getMenu()).reorganizeMenus();
+	}
+
+	/**
+	 * Adds what the loaded plugins and the persisted settings bring to the window, puts it on the
+	 * screen of the sign-in dialog and shows the vault, or the menus of the public state when
+	 * nobody signed in
+	 *
+	 * @param pluginMenus
+	 *            the menu entries of the started plugins
+	 * @param persistedSettings
+	 *            the settings as they are on the disk
+	 */
+	private void completeTheWindow(final List<PluginMenuContribution> pluginMenus,
+		final MysticCryptSettings persistedSettings)
+	{
+		((DesktopMenu)getMenu()).addPluginsMenu(pluginMenus);
 		// a user defined menu layout, if there is one, wins over the programmatic menu - applied
 		// last so it can also rearrange the contributed plugin items
 		applyPersistedMenuLayout();
 		setTitle(Messages.getString("mainframe.title"));
-		MysticCryptSettings persistedSettings = MysticCryptSettings
-			.load(getConfigurationDirectory());
 		// the sign-in dialog applied the persisted look before the components of this window were
 		// built, so it is normally in use already; a switch now only re-installs the UI of the
 		// finished menus and makes the JDK's keyboard manager write 14 stack traces (#1245). Only
@@ -452,15 +489,13 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		if (!GeneralSettingsPanel.isLookAndFeelActive(persistedSettings.getLookAndFeel(),
 			persistedSettings.getMetalTheme()))
 		{
-			// on the event thread: re-installing the UI of every component takes the AWT tree lock,
-			// and from this thread it blocked against the event thread writing a text document
-			// (#1097)
-			EventThreadTask.runAndWait(() -> {
-				setDefaultLookAndFeel(LookAndFeels.NIMBUS, this);
-				// apply a persisted look-and-feel choice on top of the Nimbus default
-				GeneralSettingsPanel.applyLookAndFeel(persistedSettings.getLookAndFeel(),
-					persistedSettings.getMetalTheme());
-			});
+			// on the event thread, as all of this method: re-installing the UI of every component
+			// takes the AWT tree lock, and from the start thread it blocked against the event
+			// thread writing a text document (#1097)
+			setDefaultLookAndFeel(LookAndFeels.NIMBUS, this);
+			// apply a persisted look-and-feel choice on top of the Nimbus default
+			GeneralSettingsPanel.applyLookAndFeel(persistedSettings.getLookAndFeel(),
+				persistedSettings.getMetalTheme());
 		}
 		// same for a persisted "no tooltips" preference (#170)
 		GeneralSettingsPanel.applyTooltipsEnabled(persistedSettings.isTooltipsEnabled());
@@ -470,11 +505,6 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		ScreenPlacement.fillScreen(this, signinScreen);
 		onEnableMenu();
 		onWindowClosing();
-		startTheIdleLockWatchdog();
-		startTheClipboardClearWatchdog();
-		UnreadableFileNotices.listen(this::tell);
-		tellAboutRefusedPlugins();
-		StartupSignal.startCompleted();
 	}
 
 	/**
