@@ -216,8 +216,9 @@ public final class OwnedDialogs
 		final int optionType, final int messageType, final Object[] options,
 		final Object initialOption)
 	{
-		return JOptionPaneExtensions.getSelectedOption(
-			answered(caller, question, title, optionType, messageType, options, initialOption));
+		JOptionPane pane = answered(caller, question, title, optionType, messageType, options,
+			initialOption);
+		return JOptionPaneExtensions.getSelectedOption(pane);
 	}
 
 	private static JOptionPane answered(final Component caller, final String message,
