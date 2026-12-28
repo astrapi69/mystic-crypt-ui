@@ -227,9 +227,9 @@ remembered.
 - **Show a Balance** (**Show my balance**) reads what a wallet holds from the chain file: your
   address, each account with what it holds, and the payments waiting for a sweep.
 - **Synchronise with a Node** (**Bring my chain up to date**) asks a node for the blocks your
-  chain file is missing and checks each one here before it is written. Leave **Node (optional):**
-  empty to ask the seed nodes of the test network, which are reached through Tor at their onion
-  addresses, or type the host:port of a node you trust. **Tor proxy (optional):** is Tor's SOCKS
+  chain file is missing and checks each one here before it is written. Type the host:port of a node
+  you trust into **Node (optional):**. Left empty, the seed nodes of the test network are asked, at
+  present only through Tor at their onion addresses. **Tor proxy (optional):** is Tor's SOCKS
   proxy, usually `127.0.0.1:9050`; an onion address needs it. A chain file that does not exist yet
   starts with the node's first block, and the window says so.
 - **Mine a Pun** (**Mine the pun**) looks for a block with your words and adds it to the chain file;

@@ -1144,11 +1144,17 @@ public class LethenonWalletPanel extends JPanel
 	private String nodeOfTheSettings()
 	{
 		String node = LethenonSettingsContribution.node();
-		return node == null || node.isBlank()
+		if (node != null && !node.isBlank())
+		{
+			return LethenonMessages.format("lethenon.wallet.fetch.node",
+				"Node from the settings: {0}", locale, node.trim());
+		}
+		return SyncSupport.hasASeedNode(LethenonSettingsContribution.proxy())
 			? text("lethenon.wallet.fetch.seeds",
 				"No node in the settings: the seed nodes of the test network are asked.")
-			: LethenonMessages.format("lethenon.wallet.fetch.node", "Node from the settings: {0}",
-				locale, node.trim());
+			: text("lethenon.wallet.fetch.no.seed",
+				"No node in the settings, and the test network has no seed node that is reached "
+					+ "without Tor at present: synchronise once with a node you trust.");
 	}
 
 	/**
