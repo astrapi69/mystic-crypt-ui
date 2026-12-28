@@ -79,6 +79,11 @@ elif python3 -I "$scripts/release-signature.py" verify "$installer" "$dir/$name.
 then ok openpgp "$(tail -1 "$out/openpgp.txt")"
 else fail openpgp "$(tail -1 "$out/openpgp.txt")"; fi
 
+# IzPack records the absolute path of every packed file, and with it the account that built the installer (#920)
+if python3 -I "$scripts/installer-build-path.py" check "$installer" > "$out/build-path.txt" 2>&1
+then ok "build path" "$(tail -1 "$out/build-path.txt")"
+else fail "build path" "$(tail -1 "$out/build-path.txt")"; fi
+
 if python3 -I "$scripts/installer-pack.py" application-jar "$installer" "$app" "$version" > "$out/application-jar.txt" 2>&1
 then ok "application jar" "$(stat -c %s "$app") bytes, Implementation-Version $version"
 else fail "application jar" "$(tail -1 "$out/application-jar.txt")"; rm -f "$app"; fi

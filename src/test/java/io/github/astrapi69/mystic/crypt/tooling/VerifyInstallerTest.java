@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -152,10 +153,34 @@ class VerifyInstallerTest
 		List<String> reported = run.output().lines().map(CHECK_LINE::matcher).filter(Matcher::find)
 			.map(matcher -> matcher.group(1)).toList();
 		assertEquals(
-			List.of("archive", "sha256", "sha512", "openpgp", "application jar", "release version",
-				"signature", "class major", "development code", "mystic-crypt", "plugins",
-				"plugin signatures", "sbom", "sbom openpgp", "jar tests", "start"),
+			List.of("archive", "sha256", "sha512", "openpgp", "build path", "application jar",
+				"release version", "signature", "class major", "development code", "mystic-crypt",
+				"plugins", "plugin signatures", "sbom", "sbom openpgp", "jar tests", "start"),
 			reported, run.output());
+	}
+
+	@ParameterizedTest(name = "{0}: {1}")
+	@CsvSource({ "build/signed/application.jar, ok build path: 3 records",
+			"/home/builder/build/signed/application.jar, FAILED build path: the installer names 1 absolute paths" })
+	@DisplayName("an installer that names the directory it was built in fails the build path")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "runs a shell script, which Windows does not start (#1111)")
+	void verify_failsTheBuildPath_whenARecordNamesAnAbsolutePath(final String source,
+		final String expected) throws Exception
+	{
+		Path installer = directory.resolve("mystic-crypt-ui-9.9-installer.jar");
+		try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(installer)))
+		{
+			for (String record : List.of("resources/info", "resources/vars",
+				"resources/packs.info"))
+			{
+				zip.putNextEntry(new ZipEntry(record));
+				zip.write(serialized("resources/packs.info".equals(record) ? source : "a value"));
+			}
+		}
+
+		Run run = verify("9.9", "--installer", installer.toString());
+
+		assertTrue(run.output().lines().anyMatch(line -> line.startsWith(expected)), run.output());
 	}
 
 	@Test
@@ -244,9 +269,9 @@ class VerifyInstallerTest
 		Run run = verify("9.9", "--installer", installer.toString());
 
 		assertNotEquals(0, run.exit(), run.output());
-		for (String check : List.of("sha256", "sha512", "openpgp", "application jar", "signature",
-			"class major", "development code", "mystic-crypt", "plugin signatures", "sbom",
-			"sbom openpgp", "jar tests", "start"))
+		for (String check : List.of("sha256", "sha512", "openpgp", "build path", "application jar",
+			"signature", "class major", "development code", "mystic-crypt", "plugin signatures",
+			"sbom", "sbom openpgp", "jar tests", "start"))
 		{
 			assertTrue(run.output().lines().anyMatch(line -> line.startsWith("FAILED " + check)),
 				check + " is not reported FAILED:\n" + run.output());
@@ -283,6 +308,16 @@ class VerifyInstallerTest
 				jar.putNextEntry(new ZipEntry(entry.getKey()));
 				jar.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
 			}
+		}
+		return bytes.toByteArray();
+	}
+
+	private static byte[] serialized(final String value) throws IOException
+	{
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ObjectOutputStream objects = new ObjectOutputStream(bytes))
+		{
+			objects.writeObject(value);
 		}
 		return bytes.toByteArray();
 	}
