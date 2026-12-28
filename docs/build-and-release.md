@@ -368,6 +368,19 @@ The IzPack Ant library is pulled in through its own configuration in
 izpack libs.izpack.ant
 ```
 
+The installer jar does not start with IzPack's own class but with `InstallerStart`
+(`src/installerStart`), which `gradle/izpack.gradle` puts into the finished jar before the
+checksums are written. The installer holds English and German, and IzPack asks for one of them on
+standard input even when it runs unattended; `InstallerStart` names English when an installation
+with `-options`, `-options-system` or `-options-auto` names no language itself:
+
+```bash
+java -jar mystic-crypt-ui-<version>-installer.jar -options install.options
+java -jar mystic-crypt-ui-<version>-installer.jar -options install.options -language deu
+```
+
+The windows and `-console` still ask.
+
 ### The three packs
 
 `install.xml` defines:

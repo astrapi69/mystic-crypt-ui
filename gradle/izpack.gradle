@@ -18,6 +18,48 @@ izpack {
                      "app.subpath": "$rootProject.name-${projectVersion}"]
 }
 
+// The class the installer jar starts with, InstallerStart: it gives an unattended installation a language, because the
+// installer holds two and IzPack would ask for one. A source set of its own, so that it is in the installer and not in
+// the application jar, compiled against IzPack's installer and for Java 8, as IzPack 5.2.7 itself is
+sourceSets {
+    installerStart {
+        compileClasspath += configurations.izpack
+    }
+    test {
+        compileClasspath += installerStart.output
+        runtimeClasspath += installerStart.output
+    }
+}
+
+compileInstallerStartJava {
+    options.release = 8
+    // javac 25 warns that release 8 is obsolete
+    options.compilerArgs << '-Xlint:-options'
+    // createIzPackInstallerFromSignedJar cleans in the same build
+    mustRunAfter(clean)
+}
+
+// IzPack writes its own class as Main-Class, and only its Maven plugin can add to the manifest, never replace. So the
+// JDK's jar tool replaces it in the finished installer, inside the task that writes the file: the checksums and the
+// signature are made of the final bytes, and a failure here fails the installer
+izPackCreateInstaller {
+    DirectoryProperty buildDirectoryProperty = layout.buildDirectory
+    File installer = file("${buildDirectoryProperty.get()}/distributions/$rootProject.name-${projectVersion}-installer.jar")
+    FileCollection startClasses = sourceSets.installerStart.output.classesDirs
+    inputs.files(startClasses).withPropertyName('installerStart').withPathSensitivity(PathSensitivity.RELATIVE)
+    doLast {
+        StringWriter messages = new StringWriter()
+        PrintWriter writer = new PrintWriter(messages, true)
+        int exitCode = java.util.spi.ToolProvider.findFirst('jar').orElseThrow().run(writer, writer,
+                '--update', '--file', installer.path,
+                '--main-class', 'io.github.astrapi69.mystic.crypt.installer.InstallerStart',
+                '-C', startClasses.singleFile.path, '.')
+        if (exitCode != 0) {
+            throw new GradleException("the start class could not be put into the installer: ${messages}")
+        }
+    }
+}
+
 /**
  * Writes a SHA-256 and a SHA-512 file next to the installer, in the format sha256sum and sha512sum
  * read and write - "<hash>  <filename>" - so a user can verify a download with the tools they
