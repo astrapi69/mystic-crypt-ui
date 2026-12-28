@@ -52,6 +52,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.JTree;
 import javax.swing.LookAndFeel;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.tree.DefaultMutableTreeNode;
 
@@ -148,7 +149,10 @@ class ANameSendsNoRequestTest
 		assertNothingWasAskedFor();
 	}
 
-	/** A file name holds no slash, and Swing reads the entity as one */
+	/**
+	 * A file name holds no slash, and Swing reads the entity as one. The dialogs are made on the
+	 * event thread, where Swing components belong
+	 */
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "javax.swing.plaf.metal.MetalLookAndFeel",
 			"javax.swing.plaf.nimbus.NimbusLookAndFeel",
@@ -163,9 +167,11 @@ class ANameSendsNoRequestTest
 		try
 		{
 			UIManager.setLookAndFeel(look);
-			paint(TextAsWrittenTest.inTheList(aFileDialogOver(folder), file).orElseThrow());
-			TextAsWrittenTest.inTheDetails(aFileDialogOver(folder), file)
-				.ifPresent(ANameSendsNoRequestTest::paint);
+			SwingUtilities.invokeAndWait(() -> {
+				paint(TextAsWrittenTest.inTheList(aFileDialogOver(folder), file).orElseThrow());
+				TextAsWrittenTest.inTheDetails(aFileDialogOver(folder), file)
+					.ifPresent(ANameSendsNoRequestTest::paint);
+			});
 		}
 		finally
 		{
