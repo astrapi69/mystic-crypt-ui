@@ -266,7 +266,7 @@ class TextAsWrittenTest
 		assertEquals(TextAsWritten.plain(file.getName()), chooser.getName(file));
 	}
 
-	private static Optional<Component> inTheList(final JFileChooser chooser, final File file)
+	static Optional<Component> inTheList(final JFileChooser chooser, final File file)
 	{
 		return componentsIn(chooser, JList.class).findFirst().map(list -> rowOf(list, file));
 	}
@@ -278,7 +278,7 @@ class TextAsWrittenTest
 			.getListCellRendererComponent((JList<Object>)list, file, 0, false, false);
 	}
 
-	private static Optional<Component> inTheDetails(final JFileChooser chooser, final File file)
+	static Optional<Component> inTheDetails(final JFileChooser chooser, final File file)
 	{
 		Action details = chooser.getActionMap().get("viewTypeDetails");
 		if (details == null)

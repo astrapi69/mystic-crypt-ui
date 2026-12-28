@@ -212,8 +212,8 @@ jobs:
         # Gradle plugin, applied by gradle/sbom.init.gradle, writes the host's and the two bundling plugin builds'
         # documents, and scripts/sbom.py joins them with the plugin zips make plugins built above. A jar no component
         # accounts for, or an input missing, fails the step, so a broken SBOM shows here and not at the release. The
-        # file is uploaded and its numbers stand in the summary; the check against the installer runs in
-        # verify-installer, on the real one
+        # file is uploaded and its numbers stand in the summary. The step after the upload checks it against the
+        # runnable jar packaged above and the plugin zips, as verify-installer does on the real installer
         if: ${{ inputs.force && !inputs.dependency-updates }}
         run: |
           make sbom
@@ -237,6 +237,9 @@ jobs:
           path: build/distributions/mystic-crypt-ui-*-sbom.cdx.json
           if-no-files-found: error
           retention-days: 14
+      - name: Check that the SBOM names what the runnable jar and the plugin zips carry (release gate only)
+        if: ${{ inputs.force && !inputs.dependency-updates }}
+        run: make check-sbom
       - name: Check for unused dependencies
         # Fails on a declared dependency nothing uses, in the host and in every plugin build
         # (gradle/dependency-analysis.gradle, gradle/plugin-dependency-analysis.gradle). It reads the classes the

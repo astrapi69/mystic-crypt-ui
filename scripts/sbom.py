@@ -8,6 +8,8 @@ join takes the SBOM of the host (the CycloneDX Gradle plugin over runtimeClasspa
 installer ships and, for a zip that carries jars under lib/, the SBOM of its plugin build (the same plugin over the
 configuration `bundled`). That configuration resolves transitively and so names more than the zip carries, and some of it in
 versions the installer does not ship; so from a plugin's SBOM only the components whose jar the zip really carries stay.
+From the host's SBOM a platform is left out, a POM that only names versions (jackson-bom, which jackson-databind depends
+on): the build resolves it and there is no jar of it to ship. What is left out is named on standard output.
 A jar is the one of a component when its file name is <name>-<version>.jar, or <name>-<version>-<classifier>.jar, and
 the component names a SHA-256 and the jar's bytes have it (a component without one cannot vouch for a jar). Each shipped plugin is added as a component of its own,
 with the shipped modules among its dependencies, and the host depends on every plugin. The result is written only when
@@ -100,6 +102,12 @@ def is_plugin(entry):
     return str(entry.get("bom-ref", "")).startswith(PLUGIN_REF_PREFIX)
 
 
+def is_platform(entry):
+    """Whether the component is a POM without a file, by its purl and because it names no hash"""
+    qualifiers = str(entry.get("purl", "")).partition("?")[2].partition("#")[0].split("&")
+    return "type=pom" in qualifiers and not entry.get("hashes")
+
+
 def sha256_of(entry):
     for digest in entry.get("hashes", []):
         if digest.get("alg") == "SHA-256":
@@ -189,7 +197,8 @@ def join(host_path, plugin_arguments, out_path, timestamp):
             raise Refusal(f"{plugin_id}: {ids.count(plugin_id)} plugin zips were given for this plugin")
     plugins.sort(key=lambda plugin: plugin[0])
 
-    components = list(host.get("components", []))
+    platforms = [entry for entry in host.get("components", []) if is_platform(entry)]
+    components = [entry for entry in host.get("components", []) if not is_platform(entry)]
     refuse_twice_with_other_hashes(components, host_path)
     by_ref = {ref_of(entry): entry for entry in components}
     depends = dependencies_of(host)
@@ -231,6 +240,8 @@ def join(host_path, plugin_arguments, out_path, timestamp):
             target.write("\n")
     except OSError as error:
         raise Refusal(f"{out_path}: cannot be written: {error.strerror or error}")
+    for entry in platforms:
+        print(f"==> left out, a platform without a jar: {name_of(key_of(entry))}")
     libraries = [entry for entry in components if not is_plugin(entry)]
     licensed = sum(1 for entry in libraries if entry.get("licenses"))
     print(f"==> {out_path}: {len(libraries)} components, {licensed} with a licence, {len(plugins)} plugins")

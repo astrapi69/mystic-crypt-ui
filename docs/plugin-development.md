@@ -882,7 +882,7 @@ make all                       # build + plugins-install + run
 For the command line, with the plugin installed:
 
 ```bash
-java -jar build/libs/mystic-crypt-ui-*-all.jar --cli share split -t 3 -n 5 --secret
+java -jar build/libs/mystic-crypt-ui-*-all.jar --cli share split -t 3 -n 5
 java -jar build/libs/mystic-crypt-ui-*-all.jar --cli --help
 ```
 

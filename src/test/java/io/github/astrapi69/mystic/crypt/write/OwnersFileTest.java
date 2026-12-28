@@ -171,8 +171,24 @@ class OwnersFileTest
 	{
 		Path occupied = Files.createDirectory(directory.resolve("occupied"));
 
-		assertThrows(FileAlreadyExistsException.class, () -> OwnersFile.replace(occupied));
+		FileAlreadyExistsException refused = assertThrows(FileAlreadyExistsException.class,
+			() -> OwnersFile.replace(occupied));
 
+		assertEquals("a directory has this name", refused.getReason());
+		assertTrue(Files.isDirectory(occupied));
+	}
+
+	@Test
+	@DisplayName("createNew refuses the name of a directory and leaves it there")
+	void createNew_refusesTheNameOfADirectory() throws IOException
+	{
+		Path occupied = Files.createDirectory(directory.resolve("occupied"));
+
+		FileAlreadyExistsException refused = assertThrows(FileAlreadyExistsException.class,
+			() -> OwnersFile.createNew(occupied));
+
+		assertEquals(occupied.toString(), refused.getFile());
+		assertEquals("a directory has this name", refused.getReason());
 		assertTrue(Files.isDirectory(occupied));
 	}
 

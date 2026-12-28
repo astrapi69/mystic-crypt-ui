@@ -74,6 +74,8 @@ class SignInRefusalTextTest
 	private static final String MESSAGE_FOR_A_WRONG_MASTER = "Wrong master password.";
 	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
 
+	private static final String DAMAGED = "This database is damaged or incomplete. It was not opened, and the file is unchanged.";
+
 	/** A class name no version of this application has: what a vault of an unknown version holds */
 	private static final String UNKNOWN_TYPE = "io.github.astrapi69.mystic.crypt.NoSuchTypeInAnyVersion";
 	private static final String DECRYPTED_BUT_AN_UNKNOWN_TYPE = "This database was decrypted, but its content could not be read: it names the type "
@@ -169,7 +171,7 @@ class SignInRefusalTextTest
 			Arguments.of("a database whose key file layer is a serialized object, cut to half",
 				(Attempt)test -> test.openKeyAloneOnASerializedLayerCutToHalf(), NOT_A_DATABASE),
 			Arguments.of("a database of today's writer, cut within the key of its key file layer",
-				(Attempt)test -> test.openKeyAloneCutWithinTheKey(), NOT_A_DATABASE),
+				(Attempt)test -> test.openKeyAloneCutWithinTheKey(), DAMAGED),
 			Arguments.of("a text file as the database, key file alone",
 				(Attempt)test -> test.openKeyAloneOn(test.textFile(36)), NOT_A_DATABASE),
 			Arguments.of("a password-only database, opened with password and key file",

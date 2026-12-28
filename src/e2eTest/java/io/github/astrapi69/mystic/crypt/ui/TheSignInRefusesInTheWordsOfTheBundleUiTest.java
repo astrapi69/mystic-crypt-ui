@@ -33,12 +33,15 @@ import java.io.File;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 
 import org.junit.jupiter.api.AfterEach;
@@ -177,6 +180,70 @@ class TheSignInRefusesInTheWordsOfTheBundleUiTest extends AbstractUiTest
 				PANEL + " SEVERE Database not opened "
 					+ List.of(SignInRefusedException.class.getName(),
 						VaultOpensWithTheKeyFileAloneException.class.getName())),
+			recordedByTheReaderAndThePanel());
+		signIn.cancel();
+	}
+
+	@Test
+	@DisplayName("a database of the key file that is cut off: the dialog says that it is damaged and names the backup beside it, and the reader and the sign-in panel record that refusal")
+	void aCutOffDatabaseOfTheKeyFile_isRefusedAsDamaged() throws Exception
+	{
+		assertTheKeyEnvelopeIsRefused(written -> Arrays.copyOf(written, written.length / 2),
+			"<p>This database is damaged or incomplete. It was not opened, and the file is "
+				+ "unchanged.<p>A backup with the extension .bak lies beside it.",
+			"The key envelope of the database is damaged or incomplete.",
+			AEADBadTagException.class);
+	}
+
+	@Test
+	@DisplayName("a database of the key file in a newer format: the dialog says to open it with a newer version, and the reader and the sign-in panel record that refusal")
+	void aDatabaseOfTheKeyFileInANewerFormat_isRefusedAsNewer() throws Exception
+	{
+		assertTheKeyEnvelopeIsRefused(written -> {
+			byte[] ofTheNextVersion = written.clone();
+			ofTheNextVersion[4]++;
+			return ofTheNextVersion;
+		}, "<p>This database was saved in a newer format than this version of the application "
+			+ "reads. Open it with a newer version. It was not opened, and the file is "
+			+ "unchanged.",
+			"The key envelope of the database is of a newer version than this application "
+				+ "reads.",
+			IllegalArgumentException.class);
+	}
+
+	/**
+	 * Changes the bytes of a database of the key file alone, keeps the unchanged one as its backup,
+	 * opens it with its key file, and compares the dialog and the records of the refusal
+	 */
+	private void assertTheKeyEnvelopeIsRefused(final UnaryOperator<byte[]> change,
+		final String shownText, final String recorded,
+		final Class<? extends Exception> refusedByTheLibraryWith) throws Exception
+	{
+		File keyFile = new File(tempHome, "key.pem");
+		File databaseFile = writtenWithTheKeyFileAlone(keyFile);
+		byte[] written = Files.readAllBytes(databaseFile.toPath());
+		Files.write(new File(databaseFile.getPath() + ".bak").toPath(), written);
+		Files.write(databaseFile.toPath(), change.apply(written));
+		SignInDialogSteps signIn = launchApplication();
+		signIn.requireOkDisabled().checkKeyFile().browseKeyFile(keyFile)
+			.browseApplicationFile(databaseFile).requireOkEnabled();
+		clearTheRecords();
+		signIn.clickOk();
+
+		String shown = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Database not opened");
+		robot.waitForIdle();
+
+		assertEquals("<html><body width='350'><h2>Database not opened</h2>" + shownText, shown);
+		assertEquals(
+			List.of(READER
+				+ " SEVERE " + recorded + " "
+				+ List.of(recorded, refusedByTheLibraryWith.getName()),
+				PANEL + " SEVERE Database not opened "
+					+ List.of(SignInRefusedException.class.getName(),
+						ApplicationXmlFileReader.class.getPackageName()
+							+ ".VaultKeyEnvelopeRefusedException",
+						refusedByTheLibraryWith.getName())),
 			recordedByTheReaderAndThePanel());
 		signIn.cancel();
 	}

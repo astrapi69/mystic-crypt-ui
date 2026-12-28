@@ -92,7 +92,11 @@ The moment a key file is involved, the file is written differently:
   options: possession of the key file alone does not open the database, and knowing the password
   alone does not either.
 
-Neither of the key file variants carries the `MCRDB2` marker. The key file is a private key file,
+Neither of the key file variants carries the `MCRDB2` marker. From version 8.19 on their files begin
+with a marker of their own, `MCKE`. **A database saved with a key file by 8.19 or later cannot be
+opened by an earlier version**; the other way round, a database of an earlier version opens, and
+changes to the new form when you save it. So update every machine that uses the database before you
+save it on one of them. The key file is a private key file,
 such as the RSA key in PEM format that **Create key file...** writes when you create a database.
 
 ## 4. Files written by older versions

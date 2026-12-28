@@ -45,7 +45,7 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
 | checksum | checksums of files and text | `plugins/checksum-plugin` |
 | console | an output console | `plugins/console-plugin` |
 | conversion | convert keys and certificates between PEM, DER, PKCS#1 and PKCS#8 | `plugins/conversion-plugin` |
-| file-crypt | encrypt and decrypt files and text with a passphrase, in the `MCFILE1` format on the same envelope as the vault | `docs/vault-format.md:351-361` |
+| file-crypt | encrypt and decrypt files and text with a passphrase, in the `MCFILE` format on the same envelope as the vault | `docs/vault-format.md:351-361` |
 | kem-demo | ML-KEM-512/768/1024 and a hybrid X25519 + ML-KEM encapsulation between two parties | `NativeKemExchange`, `KemRoundTripTest` |
 | keygen | generate key pairs | `plugins/keygen-plugin`, `KeygenEveryAlgorithmUiTest` |
 | keystore | inspect and manage Java key stores | `plugins/keystore-plugin` |
@@ -62,10 +62,10 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
 - **Password only:** the format `MCRDB2` (`PasswordVaultFormat.java:80`), laid out in
   `docs/vault-format.md`. AES-GCM with a 128-bit tag and a 32-byte Blake2b key-commitment tag; the
   key comes from PBKDF2WithHmacSHA256, 256 bits, 600,000 iterations, with a fresh 16-byte salt on
-  every save, and the header is authenticated as associated data (`docs/vault-format.md:40-140`).
+  every save, and the header is authenticated as associated data (`docs/vault-format.md`, "MCRDB2: the byte layout").
   Tested by `PasswordVaultFormatTest` and `SaveAndReopenDatabaseUiTest`.
 - **Older files:** vaults written up to 8.1.1 (PBEWithMD5AndDES) still open and are rewritten as
-  `MCRDB2` on the next save (`docs/vault-format.md:218-276`, `LegacyDatabaseMigrationUiTest`). A
+  `MCRDB2` on the next save (`docs/vault-format.md`, "The legacy format, and how a database migrates", `LegacyDatabaseMigrationUiTest`). A
   vault this build writes opens in release 8.5.1, checked with that release's own jar in a child
   JVM (`VaultOpensInTheLastReleaseTest`, `formatCompatibilityRelease=8.5.1` in `gradle.properties`,
   #402).
@@ -248,9 +248,10 @@ Each point was checked on `7dd653a5`; the check is named.
   (CodeQL, mutation testing) and seven published advisories (GHSA-w87j-p568-fr6v,
   GHSA-xp4c-rpcx-hw5c, GHSA-qxx5-r8qx-vj98, GHSA-9m97-3xjj-4gwm, and with 8.15
   GHSA-7qfp-94gw-vp62, GHSA-px49-m539-22h8, GHSA-f4g8-6wjr-5hch).
-- **The key-file variants are the weaker format.** They write a Java-serialized envelope without a
-  marker, a version or a recorded cost (`docs/vault-format.md:278-349`, #849 open). With a key file
-  alone the content key is 128-bit AES, wrapped with RSA-OAEP (SHA-1, MGF1). With a password and a
+- **The key-file variants are the weaker format.** From 8.19 on they write the marked and versioned
+  key envelope of the library (`docs/vault-format.md`, "What the key file variants do differently"),
+  up to 8.18 a Java-serialized one without a marker. With a key file alone the content key is 128-bit
+  AES, wrapped with RSA-OAEP (SHA-1, MGF1). With a password and a
   key file the password layer is `PBEWITHSHA1AND128BITAES-CBC-BC` at 65,536 iterations, not the
   600,000-iteration PBKDF2 of `MCRDB2`.
 - **No hardware key.** No YubiKey, FIDO or PKCS#11 unlock exists (searched for `yubikey`, `fido`,

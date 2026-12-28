@@ -53,10 +53,12 @@ public final class FileCryptSupport
 {
 
 	/**
-	 * The marker every file this tool writes starts with. What it reads is wider: every format a
-	 * file sealed with a passphrase comes in across the library family (#877)
+	 * The marker every file this tool writes starts with, the one {@code encrypt} of the
+	 * mystic-crypt command line writes (#983). The marker the tool wrote before, {@code MCFILE1},
+	 * starts with it as well. What the tool reads is wider: every format a file sealed with a
+	 * passphrase comes in across the library family (#877)
 	 */
-	public static final byte[] MAGIC = "MCFILE1".getBytes(StandardCharsets.US_ASCII);
+	public static final byte[] MAGIC = "MCFILE".getBytes(StandardCharsets.US_ASCII);
 
 	/** What is appended to the name of an encrypted file when no other name was given */
 	public static final String ENCRYPTED_EXTENSION = ".mcenc";
@@ -66,7 +68,8 @@ public final class FileCryptSupport
 	}
 
 	/**
-	 * Whether the given file is one this tool wrote
+	 * Whether the given file is one this tool wrote, or {@code encrypt} of the mystic-crypt command
+	 * line, which writes the same format
 	 *
 	 * @param file
 	 *            the file to look at
@@ -162,8 +165,7 @@ public final class FileCryptSupport
 	{
 		requireUsable(source, passphrase);
 		File encryptedFile = target != null ? target : defaultEncryptedFile(source);
-		byte[] encrypted = PassphraseEnvelope.encrypt(MAGIC, Files.readAllBytes(source.toPath()),
-			passphrase);
+		byte[] encrypted = seal(Files.readAllBytes(source.toPath()), passphrase);
 		requireNotCancelled(cancelled);
 		writeNewFile(encryptedFile.toPath(), encrypted);
 		return encryptedFile;
@@ -237,8 +239,8 @@ public final class FileCryptSupport
 	public static String encryptText(final String text, final String passphrase) throws Exception
 	{
 		requirePassphrase(passphrase);
-		return Base64.getEncoder().encodeToString(
-			PassphraseEnvelope.encrypt(MAGIC, text.getBytes(StandardCharsets.UTF_8), passphrase));
+		return Base64.getEncoder()
+			.encodeToString(seal(text.getBytes(StandardCharsets.UTF_8), passphrase));
 	}
 
 	/**
@@ -272,9 +274,24 @@ public final class FileCryptSupport
 		return new String(open(content, passphrase), StandardCharsets.UTF_8);
 	}
 
+	/** Seals content in the one format the library family writes (#983) */
+	private static byte[] seal(final byte[] content, final String passphrase)
+		throws GeneralSecurityException
+	{
+		char[] characters = passphrase.toCharArray();
+		try
+		{
+			return PassphraseFileFormat.seal(content, characters);
+		}
+		finally
+		{
+			SecretBuffers.wipe(characters);
+		}
+	}
+
 	/**
-	 * Opens content in any of the formats the library reads: what this tool writes, and what the
-	 * command line's {@code encrypt} writes and wrote
+	 * Opens content in any of the formats the library reads: the one this tool and the command
+	 * line's {@code encrypt} write, and the ones each of them wrote before
 	 *
 	 * @throws IllegalArgumentException
 	 *             if it is in none of them, or cut short behind its marker

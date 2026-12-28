@@ -100,9 +100,8 @@ $scrypt$ln=15,r=8,p=1$nX97LcDhLO2zI+pO1PLOhw$EO6vJ5RGd0eS3XewIaXRTEeKG410tn2Zq4r
 The prompt only appears in a terminal. In a script, or with the output redirected, add
 `--password-stdin`, which reads the password from the first line of standard input; the page on
 [[The-Command-Line]] shows how to fill that line without the password ever appearing in a
-command. `--password` with the password as its value still works in this release, prints a
-warning, because every process on the machine can read an argument, and goes away with
-mystic-crypt 14.0.
+command. There is no option that takes the password itself, because every process on the machine can
+read an argument; `--password`, which did, is gone since mystic-crypt 14.0.
 
 Check a password against a hash. There is no algorithm option on `verify`, and there is nothing to
 select: which algorithm made a hash is read out of the hash itself, and the name in brackets after
@@ -183,7 +182,7 @@ knows and exits with 2.
 
 The hashing and the checking are done by the mystic-crypt library and BouncyCastle, nothing is
 implemented in the tool itself except the way an scrypt result is written down. With the library
-version this ships with (mystic-crypt 13.15) the parameters are: Argon2id with 3 passes over 64 MB
+version this ships with (mystic-crypt 14.0) the parameters are: Argon2id with 3 passes over 64 MB
 at parallelism 1, a 16 byte random salt and a 32 byte hash; PBKDF2 with HMAC-SHA256 over 600000
 iterations, a 16 byte salt and a 256 bit result; bcrypt at 2^10 rounds; scrypt at N=16384, r=8,
 p=1 with a 16 byte salt and a 32 byte hash. The command line uses the same values, except for

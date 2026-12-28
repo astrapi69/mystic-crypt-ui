@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 import javax.crypto.AEADBadTagException;
 import javax.crypto.BadPaddingException;
@@ -71,6 +72,12 @@ public class ApplicationXmlFileReader
 
 	/** The first four bytes of the key envelope that mystic-crypt writes from 14.0 on */
 	private static final byte[] KEY_ENVELOPE_MAGIC = "MCKE".getBytes(StandardCharsets.US_ASCII);
+
+	/**
+	 * The newest version of the key envelope this application reads, which is the one it writes;
+	 * the version is the byte after the magic
+	 */
+	private static final int NEWEST_KEY_ENVELOPE = 1;
 
 	public static ApplicationModelBean read(@NonNull MasterPwFileModelBean modelObject)
 	{
@@ -312,7 +319,9 @@ public class ApplicationXmlFileReader
 	 * opened with a password as well, says that it opens with its key file alone, and a file that
 	 * starts as the layer of a key file does, with the header of a serialization stream or the
 	 * magic of the key envelope, opened with the password alone, says that it is protected with a
-	 * key file ({@link VaultNeedsItsKeyFileException}). The text of the exception is never shown,
+	 * key file ({@link VaultNeedsItsKeyFileException}). A key envelope that is damaged, cut off or
+	 * of a newer version says so, and names the backup of a damaged one
+	 * ({@link VaultKeyEnvelopeRefusedException}, #849). The text of the exception is never shown,
 	 * and the log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only
 	 * a failure that carries a message written for the user, such as a missing key file, keeps
 	 * showing it.
@@ -352,6 +361,21 @@ public class ApplicationXmlFileReader
 			return databaseNotOpened("dialog.vault.needs.key.file",
 				"This database is protected with a key file. Choose its key file as well.", "",
 				needsItsKeyFile, exception);
+		}
+		VaultKeyEnvelopeRefusedException refusedEnvelope = causeOf(exception,
+			VaultKeyEnvelopeRefusedException.class);
+		if (refusedEnvelope != null)
+		{
+			return refusedEnvelope.isOfANewerVersion()
+				? databaseNotOpened("dialog.vault.key.envelope.newer",
+					"This database was saved in a newer format than this version of the "
+						+ "application reads. Open it with a newer version. It was not opened, and "
+						+ "the file is unchanged.",
+					"", refusedEnvelope, exception)
+				: databaseNotOpened("dialog.vault.key.envelope.damaged",
+					"This database is damaged or incomplete. It was not opened, and the file is "
+						+ "unchanged.",
+					"", refusedEnvelope, exception, backupBeside(applicationFile));
 		}
 		VaultHoldsAForeignTypeException foreign = causeOf(exception,
 			VaultHoldsAForeignTypeException.class);
@@ -418,6 +442,15 @@ public class ApplicationXmlFileReader
 				&& causeOf(exception, IllegalBlockSizeException.class) != null;
 	}
 
+	/** The sentence that names the backup of a damaged database, when a save left one beside it */
+	private static String[] backupBeside(final File applicationFile)
+	{
+		return VaultFileWriter.hasBackup(applicationFile)
+			? new String[] { Messages.getString("dialog.vault.key.envelope.damaged.backup",
+				"A backup with the extension .bak lies beside it.") }
+			: new String[] { };
+	}
+
 	private static RuntimeException refusal(final String title, final Exception exception,
 		final String... paragraphs)
 	{
@@ -453,19 +486,23 @@ public class ApplicationXmlFileReader
 	 *            whose cause is told by its types, or a failure told by its types
 	 * @param exception
 	 *            what opening threw
+	 * @param furtherParagraphs
+	 *            what the dialog says after the message, each a paragraph of its own
 	 * @return the exception to throw
 	 */
 	private static RuntimeException databaseNotOpened(final String keyPrefix,
 		final String defaultMessage, final String detail, final Exception cause,
-		final Exception exception)
+		final Exception exception, final String... furtherParagraphs)
 	{
 		log.log(Level.SEVERE, cause.getMessage(), cause);
 		String notOpenedTitle = Messages.getString(keyPrefix + ".title", "Database not opened");
 		// %1$s rather than {0}: the bundle lookup formats braces itself and fills them with null
 		String notOpenedReason = String
 			.format(Messages.getString(keyPrefix + ".message", defaultMessage), detail);
-		return new SignInRefusedException(notOpenedTitle,
-			SignInRefusal.asTheDialogShowsIt(notOpenedTitle, notOpenedReason), exception);
+		String[] paragraphs = Stream
+			.concat(Stream.of(notOpenedReason), Stream.of(furtherParagraphs))
+			.toArray(String[]::new);
+		return refusal(notOpenedTitle, exception, paragraphs);
 	}
 
 	private static <T extends Throwable> T causeOf(final Throwable failure, final Class<T> type)
@@ -791,8 +828,8 @@ public class ApplicationXmlFileReader
 	 * key and stays a wrong key file; a failed GCM tag means the key was right and the content
 	 * older, so the content is read the way 8 wrote it, and the next save writes the current format
 	 * (#650). Content that neither reads is reported as an unknown format, never as a wrong key
-	 * file, and so is the content of an envelope that names its cipher, which is refused for 8's
-	 * (an {@link IllegalArgumentException} of the library from 14.0 on).
+	 * file. The key envelope of mystic-crypt 14.0 names its format, so it is read in that one alone
+	 * ({@link #decryptedFromTheKeyEnvelope}).
 	 *
 	 * @param privateKey
 	 *            the key from the key file
@@ -805,6 +842,10 @@ public class ApplicationXmlFileReader
 	static String decryptedWithKeyFile(final PrivateKey privateKey, final byte[] encryptedBytes)
 		throws Exception
 	{
+		if (startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC))
+		{
+			return decryptedFromTheKeyEnvelope(privateKey, encryptedBytes);
+		}
 		try
 		{
 			return decryptedWith(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING,
@@ -823,6 +864,45 @@ public class ApplicationXmlFileReader
 				throw new VaultFormatUnknownException(notTheFormatOfEight);
 			}
 		}
+	}
+
+	/**
+	 * The content of a key envelope. The library refuses a header it cannot read with an
+	 * {@link IllegalArgumentException}, and a header or a content that was changed or cut off after
+	 * the key file opened the key with a failed tag; both are the envelope's fault, not the key
+	 * file's (#849). A key file that does not open the key fails before that and stays a wrong key
+	 * file, and so does an envelope whose encrypted key was damaged, which looks the same.
+	 *
+	 * @param privateKey
+	 *            the key from the key file
+	 * @param envelope
+	 *            the file's bytes, which start with the magic of the envelope
+	 * @return the content
+	 * @throws VaultKeyEnvelopeRefusedException
+	 *             when the envelope is damaged, cut off or of a newer version
+	 * @throws Exception
+	 *             when the key file does not open the key, or the content is no text
+	 */
+	private static String decryptedFromTheKeyEnvelope(final PrivateKey privateKey,
+		final byte[] envelope) throws Exception
+	{
+		try
+		{
+			return decryptedWith(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING, envelope);
+		}
+		catch (AEADBadTagException | IllegalArgumentException refused)
+		{
+			throw namesANewerVersion(envelope)
+				? VaultKeyEnvelopeRefusedException.newerThanThisVersionReads(refused)
+				: VaultKeyEnvelopeRefusedException.damaged(refused);
+		}
+	}
+
+	/** Whether a key envelope names a newer version, in the byte after its magic */
+	private static boolean namesANewerVersion(final byte[] envelope)
+	{
+		return envelope.length > KEY_ENVELOPE_MAGIC.length
+			&& Byte.toUnsignedInt(envelope[KEY_ENVELOPE_MAGIC.length]) > NEWEST_KEY_ENVELOPE;
 	}
 
 	private static String decryptedWith(final PrivateKey privateKey,

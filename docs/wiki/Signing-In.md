@@ -149,14 +149,23 @@ key of the database but the content is in no format this version reads, or the c
 sign-in data. A database of the key file alone, opened with a password as well, gets the same title
 and says that it opens with its key file alone. A file that is not a database this application can
 open (cut off before its content, or not in a format this application reads) gets the same title and
-says so. A database that needs its key file, opened with the master password alone, is refused with "This
+says so.
+
+A database saved with a key file by 8.19 or later whose content was cut off or altered is called
+damaged or incomplete, and the message names the backup when one lies beside it. One saved in a newer
+format than the installed version reads says that a newer version opens it.
+
+A database that needs its key file, opened with the master password alone, is refused with "This
 database is protected with a key file. Choose its key file as well." The sign-in recognises it by the
 four bytes every key-file database starts with, so a damaged or foreign file that starts with them
-gets this text too. A database whose content was cut or altered reads as a wrong password, because the cipher
-cannot tell the two apart. So when a backup lies beside the database, the message of all three rows
-goes on: "If the password is right, the file may be damaged. A backup with the extension .bak lies
-beside it." [[The-Database-File]] says how to use it. The cipher's own error text is never shown, and anything else that keeps
-the sign-in from completing is reported as **Database not opened** in the application's own words.
+gets this text too.
+
+A database with a password alone whose content was cut or altered reads as a wrong password, because
+the cipher cannot tell the two apart. So when a backup lies beside the database, the message of all
+three rows goes on: "If the password is right, the file may be damaged. A backup with the extension
+.bak lies beside it." [[The-Database-File]] says how to use it. The cipher's own error text is never
+shown, and anything else that keeps the sign-in from completing is reported as **Database not opened**
+in the application's own words.
 
 No database is opened after such an error, and the sign-in dialog stays open, so you can correct
 the input and try again.

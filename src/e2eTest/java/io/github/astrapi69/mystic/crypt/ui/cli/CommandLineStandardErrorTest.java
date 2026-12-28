@@ -256,12 +256,15 @@ class CommandLineStandardErrorTest
 	@Test
 	void aWarningAboutTheCallStillShows(@TempDir Path out) throws Exception
 	{
+		Path readByOthers = Files.copy(inputs.resolve("rsa.der"), out.resolve("rsa.der"));
+		Files.setPosixFilePermissions(readByOthers, PosixFilePermissions.fromString("rw-r--r--"));
+
 		Run run = cli(withShippedPlugins, false,
-			call("hash", "", "hash", "--password=" + TestPasswords.throwaway()), out);
+			call("der2pem", "", "der2pem", "--in={out}/rsa.der"), out);
 
 		assertEquals(0, run.exitCode(), run.err());
 		assertEquals(1, run.err().lines().count(), run.err());
-		assertTrue(run.err().startsWith("warning: --password puts the password into the process"),
+		assertTrue(run.err().startsWith("warning: other accounts can read '" + readByOthers + "'"),
 			run.err());
 	}
 
@@ -474,11 +477,15 @@ class CommandLineStandardErrorTest
 		return printed.toString(StandardCharsets.UTF_8);
 	}
 
-	/** An RSA private key the JDK makes, written as the DER of its PKCS#8 encoding */
+	/**
+	 * An RSA private key the JDK makes, written as the DER of its PKCS#8 encoding. Only its owner
+	 * can read the file: the commands warn about one that others can read
+	 */
 	private static void writeRsaPrivateKeyAsDer() throws Exception
 	{
 		KeyPair keyPair = KeyPairGenerator.getInstance("RSA").generateKeyPair();
-		Files.write(inputs.resolve("rsa.der"), keyPair.getPrivate().getEncoded());
+		Path keyFile = Files.write(inputs.resolve("rsa.der"), keyPair.getPrivate().getEncoded());
+		Files.setPosixFilePermissions(keyFile, PosixFilePermissions.fromString("rw-------"));
 	}
 
 	/**

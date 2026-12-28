@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 13.15 in this release.
+built on, mystic-crypt 14.0 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -122,11 +122,25 @@ printf '%s\n' "$STORE_PASSWORD" | mystic-crypt keystore list --file my.p12 --pas
 
 A file only you can read works as well: `--password-stdin < store-password.txt`.
 
-The options that take the secret as a value, `hash` and `verify --password`, `checksum --key`,
-`encrypt` and `decrypt --passphrase`, `keystore --password <value>` and `share split --secret`,
-still work in this release. They print a warning on standard error, because an argument is visible
-to every process on the machine and ends up in the shell history, and mystic-crypt 14.0 removes
-them. Do not use them.
+`encrypt` and `decrypt` also take `--passphrase-file`, a file whose first line is the passphrase. It
+leaves standard input to the data, so a script can pipe a text through and still keep the passphrase
+off the command line. In bash the file need not exist on the disk:
+
+```
+printf 'a piped note' | mystic-crypt encrypt --in - --passphrase-file <(printf '%s\n' "$PASSPHRASE")
+```
+
+No command takes a secret as the value of an option, because an argument is visible to every process
+on the machine and ends up in the shell history. The options that did, `hash` and `verify
+--password`, `checksum --key`, `encrypt` and `decrypt --passphrase`, `keystore --password` and `share
+split --secret`, with their short form `-p`, are gone since mystic-crypt 14.0. A script that still
+passes one gets exit code 2, and the message names the option to use instead without repeating the
+secret:
+
+```
+Unknown option: '--password'. No command takes a secret as an argument, so what was given with it is not shown: use --password-stdin, or run in a terminal to be asked.
+Possible solutions: --password-stdin
+```
 
 ### Output, redirection and logging
 
@@ -261,7 +275,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 13.15. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 14.0. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -293,14 +307,13 @@ The list below is the library's root command in mystic-crypt 13.15. Run `mystic-
 ### The options of each command
 
 Every command and every subcommand also takes `-h`/`--help` and `-V`/`--version`, which are left
-out below. "Required" means the command refuses to run without it. The options that take a secret
-as a value are marked deprecated, see [Passwords, passphrases and other
-secrets](#passwords-passphrases-and-other-secrets).
+out below. "Required" means the command refuses to run without it. How a command gets its secret is
+under [Passwords, passphrases and other secrets](#passwords-passphrases-and-other-secrets).
 
 - **`hash`**: `-a`, `--algorithm` `argon2id` (default), `pbkdf2`, `bcrypt` or `scrypt`;
-  `--password-stdin`; `--password` (deprecated). Without either, it asks.
+  `--password-stdin`, without which it asks.
 - **`verify`**: `--hash` (required), the encoded hash, in single quotes so the shell leaves its
-  dollar signs alone; `--password-stdin`; `--password` (deprecated).
+  dollar signs alone; `--password-stdin`, without which it asks.
 - **`keygen`**: `-a`, `--algorithm` (default `RSA`; for example `EC`, `X25519`, `X448`,
   `ML-KEM-768`, `ML-DSA-65`, dashes or underscores); `-c`, `--curve`, the named curve of an EC key
   (`secp256r1`, `secp384r1`, `secp521r1`); `-s`, `--size` in bits for RSA and other size-based
@@ -310,8 +323,7 @@ secrets](#passwords-passphrases-and-other-secrets).
 - **`kem`**: `-a`, `--algorithm` `ML-KEM-512`, `ML-KEM-768` (default), `ML-KEM-1024` or `hybrid`.
 - **`checksum`**: the file, as the only argument; `-a`, `--algorithm`, a JDK digest name such as
   `MD5`, `SHA-1`, `SHA-256` (default) or `SHA-512`, with `--hmac` a MAC name such as `HmacSHA256`
-  (the default then); `--hmac`; `--key-stdin`; `--key` (deprecated). With `--hmac` and neither key
-  option, it asks.
+  (the default then); `--hmac`; `--key-stdin`, without which `--hmac` asks for the key.
 - **`der2pem`**: `--in` (required), the DER private key; `--out`, a file instead of standard output.
 - **`obfuscate`**: `--rule` (required, repeatable), `a=x` or `a=x:OPERATION@positions`; `--text`;
   `--text-stdin`.
@@ -327,8 +339,7 @@ secrets](#passwords-passphrases-and-other-secrets).
   certificate is written.
 - **`keystore`**, subcommands `list`, `create`, `add-keypair`, `import-cert`, `export-cert` and
   `delete`. All of them take `-f`, `--file` (required); `-t`, `--type` `PKCS12` (default), `JKS` or
-  `JCEKS`; `--password-stdin`; and `-p`, `--password`, which asks in the terminal when it is given
-  without a value and is deprecated with one. On top of that:
+  `JCEKS`; and `--password-stdin`, without which they ask. On top of that:
   - `add-keypair`: `-a`, `--alias` (required); `-A`, `--algorithm` (default `RSA`; for example
     `EC`, `DSA`, `ML-DSA-65`); `-d`, `--dname` (default `CN=mystic-crypt`); `--days-valid`
     (default `365`); `--key-size` (default `2048`).
@@ -346,12 +357,13 @@ secrets](#passwords-passphrases-and-other-secrets).
   key, or `--keys`, a file with several armored public keys, as the KEYS file of an Apache project
   is; give one of the two.
 - **`encrypt`**: `-i`, `--in`, a file or `-` for standard input; `-t`, `--text`; `--text-stdin`;
-  `-o`, `--out`, without which the result is printed as base64; `--passphrase-stdin`; `-p`,
-  `--passphrase` (deprecated).
+  `-o`, `--out`, without which the result is printed as base64; `--passphrase-stdin` or
+  `--passphrase-file`. Without either, it asks.
 - **`decrypt`**: the same options; `--text` and `--text-stdin` take the base64 text, and without
   `--out` the result is printed as text.
 - **`share split`**: `-t`, `--threshold` (required); `-n`, `--shares` (required);
-  `--secret-stdin`; `--file`, a file to split instead; `-o`, `--out`; `--secret` (deprecated).
+  `--secret-stdin`; `--file`, a file to split instead; `-o`, `--out`. Without `--secret-stdin` and
+  `--file`, it asks.
 - **`share combine`**: `--share`, repeatable; `--file`, one share per line; `-o`, `--out`.
 - **`keyx new`**: `-k`, `--key` (required), where the private key goes; `-p`, `--public`, where the
   public key goes, printed without it; `-a`, `--algorithm` `ML-KEM-768` (default), `ML-KEM-512`,
@@ -373,11 +385,11 @@ secrets](#passwords-passphrases-and-other-secrets).
   named with `--key` is not in the home, 2 = the home or a medium cannot be read.
 - **`help`**: the command to describe, as its argument.
 
-`encrypt`, `decrypt`, `sign`, `verify-signature`, `convert`, `share split`, `share combine`, `keyx
-send` and `keyx receive` read their input whole, so they refuse one larger than the Java heap
-allows before reading it, with exit code 2 and one line naming the size and the limit; each
-command's `--help` names its limit. `checksum` reads its file in blocks and takes a file of any
-size.
+`encrypt`, `decrypt`, `convert`, `share split`, `share combine`, `keyx send` and `keyx receive` read
+their input whole, so they refuse one larger than the Java heap allows before reading it, with exit
+code 2 and one line naming the size and the limit; each command's `--help` names its limit. `sign` and
+`verify-signature` do so with Ed25519, ML-DSA and SLH-DSA, which need the whole input at once; with
+RSA, EC and DSA they read it in blocks, as `checksum` does, and take a file of any size.
 
 ## 4. Plugin commands come and go with the plugin
 
@@ -443,9 +455,8 @@ Like any argument, the value of `--text` is visible to the other processes on th
 it to texts that may be seen; a confidential text belongs in a file.
 
 `--text-stdin` and `--in -` read the data from standard input. Then standard input cannot carry the
-passphrase as well (`--passphrase-stdin` refuses the combination), and it is not a terminal to ask
-in either, so in this release they only work with the deprecated `--passphrase`. For anything long,
-write it to a file and use `--in`.
+passphrase as well, and it is not a terminal to ask in either, so the passphrase comes from a file:
+`--passphrase-file`.
 
 A wrong passphrase, or data that was altered, ends with exit code 1 and
 `error: could not decrypt: the passphrase is wrong or the data was altered`.

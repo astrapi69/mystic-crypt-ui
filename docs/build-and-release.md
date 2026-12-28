@@ -363,7 +363,7 @@ directory**, not to the source tree. That is why the installer definition refers
 
 IzPack records for every packed file where it came from, by its absolute path, and the installer lays
 the build directory down on the user's machine too, in `.installationinformation`. So `izPackCreateInstaller`
-ends with `scripts/installer-build-path.py remove`, which makes these paths relative to the project
+runs `scripts/installer-build-path.py remove` on it, which makes these paths relative to the project
 (#920): `/<somewhere>/build/../README.md` becomes `build/../README.md`. The build
 fails when it finds none or when one is left. `make verify-installer` checks the finished file again
 (`build path`).
@@ -374,6 +374,19 @@ The IzPack Ant library is pulled in through its own configuration in
 ```gradle
 izpack libs.izpack.ant
 ```
+
+The installer jar does not start with IzPack's own class but with `InstallerStart`
+(`src/installerStart`), which `gradle/izpack.gradle` puts into the finished jar before the
+checksums are written. The installer holds English and German, and IzPack asks for one of them on
+standard input even when it runs unattended; `InstallerStart` names English when an installation
+with `-options`, `-options-system` or `-options-auto` names no language itself:
+
+```bash
+java -jar mystic-crypt-ui-<version>-installer.jar -options install.options
+java -jar mystic-crypt-ui-<version>-installer.jar -options install.options -language deu
+```
+
+The windows and `-console` still ask.
 
 ### The three packs
 
@@ -590,7 +603,7 @@ What it does not cover:
 - **What IzPack writes itself.** The installer's own classes, and its records under `resources/`, which say
   where each packed file goes. Two builds of the installer never have the same bytes: the records hold the
   time of each packed file and a list whose order changes from build to build, and in the installers up to
-  8.18.2 the build directory as well. The signature of the application jar holds a time too.
+  8.19 the build directory as well. The signature of the application jar holds a time too.
 - **Who released it.** That is what the signatures are for: `SECURITY.md` says how to check them.
 
 Compared this way on 2026-12-27, each published installer with a rebuild of its tag on another machine and

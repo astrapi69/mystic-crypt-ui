@@ -13,7 +13,8 @@ from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 
 from assemble_changelog import (advisory_published, assemble, dependency_bullets, insert,
-                                parse_name, subjects_since_last_tag, unmerged_fragments)
+                                parse_name, pull_request_state, subjects_since_last_tag,
+                                unmerged_fragments)
 
 ADVISORY = "GHSA-abcd-efgh-2345"
 
@@ -27,9 +28,17 @@ CHANGELOG = ("## Change log\n----------------------\n\n"
 
 FRAGMENT = "- a save keeps its backup (#847)\n"
 
-# gh pr view <number> --json state, as gh answers for a merged pull request
+PULL_REQUEST = "repos/{owner}/{repo}/pulls/900"
+
+# gh api repos/{owner}/{repo}/pulls/900, as GitHub's REST interface answers for a merged pull request; every
+# other call fails, gh pr view among them, which asks the GraphQL interface
 STUB_GH = """#!/bin/sh
-echo '{"state":"MERGED"}'
+if [ "$1 $2" = 'api repos/{owner}/{repo}/pulls/900' ]; then
+    echo '{"number":900,"state":"closed","merged":true}'
+    exit 0
+fi
+echo "gh: $1 $2 is not answered here (HTTP 403)" >&2
+exit 1
 """
 
 JETTISON_ADVISORIES = {"GHSA-x27m-9w8j-5vcw": "2022-09-17T00:00:41Z",
@@ -168,6 +177,23 @@ FIXED:
         with TemporaryDirectory() as directory:
             fragments = [fragment(directory, "900.fixed.md", "- merged")]
             self.assertEqual([], unmerged_fragments(fragments, lambda number: "MERGED"))
+
+    def test_the_state_of_a_pull_request_is_what_the_rest_interface_says(self):
+        cases = (("merged", {"state": "closed", "merged": True}, "MERGED"),
+                 ("closed without a merge", {"state": "closed", "merged": False}, "CLOSED"),
+                 ("open", {"state": "open", "merged": False}, "OPEN"))
+        for name, answer, state in cases:
+            with self.subTest(name):
+                self.assertEqual(state, pull_request_state("900", gh_answering({PULL_REQUEST: answer})))
+
+    def test_a_pull_request_nobody_can_say_the_state_of_is_refused_with_the_reason(self):
+        for name, run, reason in (("an unknown number", gh_answering({}), "HTTP 404"),
+                                  ("gh without a connection", gh_offline, "connection refused")):
+            with self.subTest(name):
+                with self.assertRaises(SystemExit) as refusal:
+                    pull_request_state("900", run)
+                self.assertIn("#900", str(refusal.exception))
+                self.assertIn(reason, str(refusal.exception))
 
     def test_insert_puts_the_block_above_the_previous_version(self):
         changelog = ("## Change log\n----------------------\n\n"

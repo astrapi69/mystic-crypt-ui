@@ -1,6 +1,286 @@
 ## Change log
 ----------------------
 
+Version 8.19
+-------------
+
+The release that checks where a plugin comes from before it loads it (#1093), signs files with OpenPGP in a hardened
+process of its own (#1447), verifies an OpenPGP signature over a file (#1257), is German throughout when it runs in
+German and lets you choose the language (#150), gives entries and groups an icon (#1010) and comes with a software bill
+of materials (#1110). It fixes three security issues whose advisories follow after it is published. **It takes
+mystic-crypt 14.0, and a database saved with a key file by this version opens in no earlier one**; CHANGED says what to
+do before. Built with Temurin 25.0.5.1+2 (`.sdkmanrc`).
+
+SECURITY:
+- Fixes three security issues; their advisories follow after the release is published (GHSA-43rq-gqp2-2xwp,
+  GHSA-qg44-54rf-54v6, GHSA-xqwc-wffv-3r2x).
+
+ADDED:
+- The checksum plugin verifies a detached OpenPGP signature over a file (#1257): "Plugins > Checksum > Verify OpenPGP
+  Signature" takes the file, its `.asc` or `.sig` (found beside the file when left empty) and the public key of the
+  signer or a KEYS file, and says whether the signature is valid, which primary key and subkey made it, the user ID and
+  the time the signature states. An expected fingerprint, when given, is compared with the key that signed, so a
+  release can be checked against the fingerprint its project publishes. A file that holds a secret key is refused,
+  since a check needs only the public key, and the window only reads: nothing is imported into a key ring.
+- The Lethenon wallet window exports the wallet file on its own (A7 of #804): "More ..." in the overview offers
+  "Export the wallet file ...", which goes straight to the sealed file of the chosen wallet, proposes the name
+  `lethenon-<network>.lethwf` and writes nothing before "Understood, write the file" is ticked. "Back up" stays the
+  way to the full backup.
+- The entry editor has an Icon chooser: an entry can be given one of the 69 icons the application ships, and the entries
+  table shows it. An imported KeePass entry keeps its icon and the chooser starts on it (#1010).
+- Every release carries a software bill of materials, `mystic-crypt-ui-<version>-sbom.cdx.json`, in CycloneDX JSON with a
+  detached signature by the release key. It names each library the installer ships, with its version and licence: the
+  application's own and those the Lethenon and Wi-Fi QR plugins bring. A scanner or a user can tell from it whether a
+  release is affected by an advisory without unpacking it, and the checks of the release refuse an SBOM that names more
+  or fewer libraries than the installer carries (#1110).
+- An icon chosen in the entry editor reaches a KeePass export, for an entry made by hand as for an imported one: the
+  choice also sets the entry's KeePass icon, which is what the export writes (#1010).
+- A plugin zip is loaded only when a trusted key signed it (a detached `<zip>.asc` beside it) or when you accepted exactly
+  that zip. A zip that is neither is not unpacked or loaded, and Settings > Plugins and the command line say why. A folder
+  that was unpacked from a zip and changed since is unpacked again from the verified zip, and a folder without a verified
+  zip, like a jar in the plugins folder, is not loaded (#1093).
+- Install from Zip judges the zip the way the start does: a zip a trusted key signed installs, and any other zip installs
+  only after you accept it in a dialog that shows its file name, SHA-256 and signer, with No as the default. A plugin is
+  loaded only after that check passed (#1093).
+  Installing an older version over a loaded plugin asks first, naming both versions, and an acceptance you gave for an
+  install that then failed is taken back.
+- A folder or a leaf can be given an icon (#1010): the dialogs "New node." and "Edit node." have an icon field with the
+  KeePass icons the entry editor offers, "no icon" clears it, and the choice is stored as the KeePass icon index, so a
+  KeePass export carries it. The two default groups keep their own icons unless you pick another.
+- The Windows installer makes a start menu entry and, if you leave the box checked, a shortcut on the desktop, both with
+  the application icon, and a start menu entry that uninstalls the application. The installer on Linux is unchanged and
+  keeps its desktop entry.
+- The installer speaks German beside English: it opens with a language selection, and the information page it shows
+  for German is written in German. The licence stays in English.
+- The trusted key for plugin zips is the plugin signing subkey of the release key, built into the application: the zips the
+  installer lays down are signed with it, and SECURITY.md publishes its fingerprint, so `gpg --verify` can check a plugin
+  zip by hand too. A signature by any other key, the release key's other subkeys included, does not make a zip trusted
+  (#1093).
+- Signing with OpenPGP can run in a hardened child process: the command line's hardened mode
+  (`-Dmystic.crypt.ui.cli.hardened=true`) refuses with exit code 3, before it reads the
+  passphrase, unless the attach mechanism and crash core dumps are off and no agent is loaded,
+  and on Linux it also sets the core file size to zero, makes itself not dumpable and tries to
+  lock its memory. The passphrase reaches the child on its standard input only (#1447).
+- The Release Key plugin signs files: **Plugins > Release Key > Sign a file...** writes a detached
+  OpenPGP signature (`<file>.asc`) with a key of a GnuPG home. The passphrase is asked for at the
+  click and used in a hardened process of its own, which signs nothing when a required protection
+  is missing; the signature is checked before it is reported, and what could not be protected is
+  named with the result (#1447).
+- The hardened child that signs with OpenPGP ends together with the application, which then also
+  deletes its work directory, and gets more time the larger the file is. A signature that was
+  written is reported as written whatever the child put into its error output, and the child
+  starts without `LD_PRELOAD`, `LD_AUDIT` and `DYLD_INSERT_LIBRARIES` (#1447).
+- The language of the application can be chosen in the General tab of the settings: the system's language, English or
+  Deutsch (#150). The choice takes effect at the next start. A `de` stored up to 8.14, when the choice was kept but
+  not applied, counts as Deutsch; everybody else keeps the system's language, as before.
+- **A published installer can be compared with a rebuild of its tag** (#920): "Comparing a release with a rebuild"
+  in `docs/build-and-release.md` gives the commands, and `scripts/compare-release.py` says whether the application
+  jar, every plugin zip and every other packed file are what the tag builds, the signature aside. The installers of
+  8.17, 8.18, 8.18.1 and 8.18.2 pass.
+
+CHANGED:
+- mystic-crypt 14.0. **A database saved with a key file, alone or together with a password, opens only in 8.19 and
+  later.** The library writes the layer of the key file in a binary format of its own instead of a serialized Java
+  object. A database of an earlier version still opens and changes to the new format on the next save, so update every
+  machine that uses it first. The same holds for a rule table the obfuscation plugin exports. A database with a
+  password alone is not affected.
+- The commands behind `--cli` take no secret as an argument any more: `--password` of `hash`, `verify` and `keystore`,
+  `--key` of `checksum`, `--passphrase` of `encrypt` and `decrypt`, and `--secret` of `share split` are gone, as
+  announced since 8.14. The options that read it from standard input or from a file stay, and so does the hidden prompt.
+- The Lethenon tools start from the wallet window (A1 of #804): "Plugins > Lethenon" holds "Wallet" and "More ...", which
+  lists the tools that need no wallet (Verify a Chain, Show a Chain, Synchronise with a Node, Run a Node, For
+  Operators). The wallet overview has buttons for Send, Sync the chain and Mine beside Back up, and its own "More ..."
+  with Show a Balance, Sweep One-Time Payments and the tools that need no wallet. Without a wallet in the vault, the
+  window's "More ..." offers Send LETH, Mine a Pun, Show a Balance and Sweep One-Time Payments, which work with a
+  wallet file, and the same tools. Each tool still opens in a window of its own beside the wallet window.
+- The Lethenon tool windows name the two accounts without their signature scheme (A3 of #804): Send LETH pays from
+  "your account" or "your quantum-safe account" and sends to "an account (seen on the chain)" or "an address (paid
+  privately)", Show a Balance labels "Your account:" and "Your quantum-safe account:", and the tooltips of Mine a Pun,
+  Sweep One-Time Payments and Run a Node say "your account" instead of "your Ed25519 account". The German texts
+  change with them.
+- The Lethenon tools take the chain file the plugin's settings name and show it as text (A2 of #804): Send LETH, Mine
+  a Pun, Sweep One-Time Payments, Show a Balance and Run a Node show the chain file field and its "..." button only
+  while the settings name no chain file, or one that is not there. Another chain is chosen in the plugin's settings.
+- Show a Balance reads the wallet in the vault (A2.3 of #804): while the Lethenon wallet window shows a wallet of the
+  vault, the balance window names it and reads its balance with it, and the wallet file field appears only while the
+  window shows none, as in Send LETH, Mine a Pun, Sweep One-Time Payments and Run a Node.
+- The Lethenon tools ask for the wallet's password at the click (A2.2 of #804): Send LETH, Mine a Pun, Sweep One-Time
+  Payments, Show a Balance and Run a Node have no password field any more. The click on the action asks for it in a
+  dialog, for that action only, and overwrites it once the action has ended; Cancel leaves the action undone and says
+  so. A node that does not mine asks for nothing.
+- The installer has a flatter look: the Radiance Nebula theme replaces the old Kunststoff one on every system, and
+  the heading of each page shows the application icon.
+- The German texts address the user with "du" throughout: the help texts of the sign-in dialog, the KeePass import
+  refusal texts, two settings texts, the node dialog and the installer's German information page said "Sie" until now,
+  the plugins and the other texts already said "du".
+- When a password or a key file is refused and a backup of the last save lies beside the database, the message now
+  says so: a damaged database looks the same as a wrong password, and the backup with the extension `.bak` is the way
+  back. The wiki page on the database file says how to use it.
+- The file encryption window writes the format of the command line's `encrypt`, `MCFILE`, instead of
+  one of its own (#983). It still opens every file and text it wrote before, and the ones of
+  `encrypt`. A file written with this version opens in the window from 8.15 on and with `--cli
+  decrypt` from 8.7 on, not in earlier versions.
+
+FIXED:
+- What you change or delete in an entry that a plugin has written to is kept. The entries table went on showing the
+  entry as it was before the plugin's change, for example a lethenon wallet after its words were removed from the
+  vault, and an edit or a deletion of that row was lost without a message. A new wallet's entry now also shows in the
+  table at once, not only after another node was selected.
+- **A new database that is protected by a key file alone opens with the key file you chose.** When a
+  key file had been created in "Create your master key" and another one was chosen after it, the
+  database was written with the created key, and the next start refused the chosen file. A database
+  this happened to opens with the key file created first, by default in the application's
+  configuration directory. If that key was never saved, because the question about replacing a file was
+  cancelled, nothing opens the database once the application has ended: while it still runs, take the
+  entries out with **File > Export to KeePass...**.
+- **Closing the question about replacing a key file no longer replaces it.** "Create new private key"
+  took the closed window for a yes. Without a **Yes** the file now stays, and the dialog stays open so
+  the key can be saved under another name.
+- A key file chosen at a new place with "Choose key file..." while unlocking is from then on the one of the open
+  database. Before, 8.15 to 8.18.2 unlocked with it, but the next save of a database with a master password and
+  a key file still read the old path and ended with "The database could not be saved".
+- Saving or creating a vault whose sign-in names neither a password nor a key file is now refused with a message, and the
+  changes stay marked as unsaved. Before, nothing was written and the vault was reported as saved or created.
+- **A locked database no longer closes under a new entry you are typing.** After the time set with
+  **Close a locked database after minutes** a database without unsaved changes is closed. An entry
+  being edited kept it open, but a new entry, a new or renamed node and the name of a duplicate did
+  not, and what you had typed was lost. They count as unsaved changes now: the database stays locked,
+  and after the unlock you go on where you were.
+- Seven saves replaced a file that was already there without a word. They ask now, as the vault and the other saves do:
+  the KeePass export, **Save to** of an attachment, the export of a certificate from a key store, a saved signature, the
+  saves of the key exchange, its private half among them, and **Export** of both obfuscation windows. **No** leaves the
+  file as it is (#300).
+- A KeePass export now carries the expiry date you set. Before, an entry imported from KeePass whose expiry date you
+  changed was exported with the date it was imported with, so the change was lost in the exported file.
+- A KeePass export no longer lets a custom property or an attachment overwrite another field of an entry. A property
+  named `Password`, `Title`, `UserName`, `URL` or `Notes` used to replace the entry's own field in the exported file, and
+  of two properties or attachments with one name only one was written. The "New Property" dialog now refuses an empty
+  name, one of those five names and a name the entry already has (the same for renaming a property), and the
+  attachment tab refuses a second attachment of one name. A vault that already holds such a name is not changed; its
+  export is refused with a message that names the entry by title and path and the field by its name, before any file
+  is written (#865).
+- **The application is German throughout when it runs in German** (#150): its menus, windows and dialogs, and the 15
+  plugins the installer brings, each with its menu, its windows, what it answers and its page in the settings. Before,
+  many of these texts were English, and the menu bar was a mix of both languages. Log lines, the output of the command
+  line and the names of algorithms and formats stay English.
+- `--cli encrypt`, `decrypt`, `sign`, `verify-signature`, `convert`, `share split`, `share combine`, `keyx send` and
+  `keyx receive` refuse an input larger than the Java heap allows before reading it, with exit code 2 and one line
+  naming the size and the limit, instead of ending in an `OutOfMemoryError`; `--cli checksum` reads its file in blocks
+  and takes a file of any size; `--cli cert --critical` refuses a name that is none of `basic-constraints`, `key-usage`
+  and `san` instead of ignoring it, and `cert --help` shows again that both options take a list; `--cli release-key
+  status` reads a secret key file of a GnuPG home written in the canonical S-expression form instead of reporting
+  `UNKNOWN` (mystic-crypt 13.15, #1305).
+- A password that does not open the vault's Lethenon wallet no longer ends Send LETH, Mine a Pun, Sweep One-Time
+  Payments or Show a Balance without an answer: the window says the wallet password is not right and names the wallet,
+  an empty password is asked for instead of tried, and Run a Node names the wallet as well.
+- The entries table shows the entries of the group a search or an arrow key selects, not only of one that was
+  clicked. Before, it went on showing the previous group's entries, and an entry deleted there stayed in the vault.
+- With no group selected, for example after the shown group was deleted, the entries table shows the entries of the
+  top group, which is where a new entry then goes. Before, it went on showing the previous group's entries, and a new
+  entry landed in the top group among them.
+- Editing a node: the "Is leaf" choice now takes effect for the node and is shown again when the dialog is reopened. A node
+  that has children can no longer be made a leaf; the choice is refused and the message says why. Before, the choice was
+  lost and a node with children could be marked as a leaf.
+- The installer's information page lists the Wi-Fi QR code among the plugins it installs; it named only 14 of the 15.
+  The installer window can now be resized, and its last page offers to save the installation script
+  (`auto-install.xml`: the installation path and the chosen packs), so the same installation can be repeated unattended.
+- A refused KeePass import now says why. A wrong password or key file is told as such. A file that uses a key
+  derivation function or cipher this version cannot read (Argon2id, Twofish) names it and the way out in the words
+  of KeePassXC: under Database > Database Settings... > Security > Encryption Settings > Advanced, choose Argon2d
+  or AES-KDF (KDBX 4) as the key derivation function, or AES 256-bit or ChaCha20 256-bit as the encryption
+  algorithm, save, and import again. A file with an element this version cannot read names the element, and a failure of the application's
+  own conversion after the file was read says so and asks for a report. Before, every cause showed the same
+  text, and nothing was written to the log.
+- A database that needs its key file, opened with the master password alone, is refused with "This database is
+  protected with a key file. Choose its key file as well." (in German: "Diese Datenbank ist mit einer Schlüsseldatei
+  geschützt. Wähle zusätzlich ihre Schlüsseldatei.") and no longer as "not a database this application can open"
+  (#1188, #1005). A file that is no database at all keeps that message. The vault limits tool adds a hint to use
+  `KEYFILE=<file>` in this case. A database whose length happened to be a multiple of 8 bytes was answered with "Wrong
+  master password"; it gets the same message now.
+- The installer's page of packs describes the application pack in English as it does in German: the application with
+  its start scripts, the icon and the licence texts, where it said only "The executables".
+- The first column of the entry table, which holds the entry icon, has a header (Icon, German Symbol) and is only as wide
+  as its icon; the other three headers (Title, Username, URL) come from the language files too (#1418).
+- The View menu has a Window submenu with Maximize, Minimize and Restore. Before, a window maximized on a second screen
+  could not be made smaller again, because the application opens as a normal window as big as its screen; Restore now
+  gives such a window a smaller size, centred on the screen it is on.
+- The File menu has "New Database..." (Ctrl+N) as its first item. Creating a database was possible only with the
+  toolbar button before; the menu item does exactly what the button does, and is unavailable while the workspace is
+  locked, as the button is.
+- The database tree's labels follow the look: the selected node was always blue and the others black, which was
+  nearly unreadable in FlatLaf Dark, FlatLaf Darcula and Nimbus. They now use the look's own tree colours.
+- The calendar of the Expires field in the entry dialog follows the look: it was always a light grey panel, which stood
+  out inside the dark dialog of FlatLaf Dark and Darcula. Its panels, dates, buttons and labels now use the look's colours.
+- On a Wayland desktop with more than one screen, the sign-in dialog at the start opens on the screen the mouse
+  pointer is on, as it already did on X11: the application leaves its place to the desktop, since it cannot read the
+  pointer there before it has a window of its own (#1443).
+- In "Key Generation" the sentence that says why encrypting is not offered for X25519, X448, ML-KEM and
+  ML-DSA keys is readable in full. It was cut to the width of the two buttons, 167 of the 694 pixels it
+  needs. It now has a row of its own under both text fields, and those no longer change their height when
+  it appears (#1427).
+- A tool window that needs more room than the desktop has opens in the size of the desktop and scrolls to
+  the rest. On a screen of 1366x768 seven windows were larger than the desktop, and "Encrypt" and "Decrypt"
+  of "Key Generation" lay below its edge. The tab key scrolls to the control it reaches (#1427).
+- "Key Generation" is lower: the encrypt and decrypt half takes the height it needs instead of half the
+  window (#1427).
+- **A new database no longer gets an empty backup file.** Its first save left an empty
+  `<name>.mcrdb.bak` beside it until the next sign-in, which looked like a backup and was none. An
+  empty file is not copied any more, so it cannot replace a backup that holds an earlier state either.
+- **Signatures:** **Verify** says why a check could not run: no key chosen, a key or a file that
+  is not there, a file without a key, or a key that cannot check signatures. All of these were
+  answered with `signature is not valid`, the answer to a forged signature.
+- **Convert Key/Certificate:** the wizard no longer offers **to PEM** for an OpenPGP file. It named the
+  file as one it does not convert, offered the conversion and refused it at Finish.
+- **Create Key Store...:** **Finish** creates the store that was asked for or nothing. Pressed before the
+  last step it compared nothing, so a mistyped password locked the new store and the key in it; now it
+  says what is missing. A **Distinguished name:** that is none no longer leaves an empty store behind
+  that stops the corrected **Finish**.
+- **Manage Key Store:** a symmetric key is listed as `secret key`. The table called it `private key`, unlike
+  `mystic-crypt keystore list`.
+- **Manage Key Store:** **Delete alias** works for a JCEKS key store, where it always failed with `Invalid keystore
+  format`. An alias the store does not hold is refused; it was reported as deleted.
+- The key generation window says why Generate, Encrypt or Decrypt failed; the reason used to reach the log only. After a
+  failed Generate the save buttons no longer write the key pair generated before, and the **Keysize** box no longer
+  offers `-1`, with which nothing was generated.
+- The `***` button beside the master password stays usable once a database file is chosen, in the sign-in
+  dialog and in **Create your master key**. It followed the **Key File:** checkbox from then on, so a password
+  typed without a key file could not be shown any more.
+- **Open private key** in the menu **Secret key** says why a key did not open: the password does not open it, the file
+  does not start with a private key, or it cannot be read. Before, nothing appeared and only the log knew. The window
+  of an opened key says the same when a text cannot be encrypted or decrypted.
+- **Clear keys** in the key generation window puts back the key size from the settings instead of 1024 bits, so the
+  next RSA key is as long as configured. A new window offers the **Keysize** and **Key format** boxes only where the
+  configured algorithm takes them, as it does after another algorithm is chosen.
+- The obfuscation windows say what they could not do: an index that is no position in a text, an import that failed
+  and an export that could not be written are named in a dialog, and **Operated Obfuscation** no longer copies a
+  text unchanged when it has no rule. The indexes may be separated by semicolons as well as by commas.
+- **Create your master key**, **Create new private key** and **Generate Password** open as large as their content
+  needs. The frame of the window used to be part of their size, and where the desktop draws a wide one, German texts at
+  the right edge could be cut off (#1535).
+- A wallet's entry that records the key of a quantum-safe account its wallet does not have is no longer passed over
+  in silence: opening the wallet says that the overview counts that account instead of the wallet's own, and offers
+  to write the wallet's key on the entry (#700). **Close** changes nothing.
+- The General tab of the settings shows the two views by name, "Single panel" and "Desktop with windows", in German
+  "Eine Fläche" and "Desktop mit Fenstern", instead of the names the code has for them (#150).
+- The settings dialog is as wide as its texts need. In the General tab a label was cut off in English and two in
+  German, and in German the button "Aktualisieren" of the Plugins tab lay outside the window.
+- A database saved with a key file that is damaged or cut off is refused with "This database is damaged or
+  incomplete.", followed by a sentence on the backup when one lies beside it, and one in a newer format than the
+  installed version reads with the advice to open it with a newer version (#849). Before, the dialog said that the file
+  is not a database this application can open, or that its content is in no format this version reads.
+
+DEPENDENCIES:
+- Spotless 8.12.0 and the dependency-analysis plugin 3.21.0 (#1292)
+- crypt-data 13.4 (#1308)
+- swing-base-components 5.3.1 (#1329)
+- swing-tree-component 3.3 -> 4.0, and randomizer is held off the runtime (#1384)
+- mutation-ratchet 1.2.1 -> 1.3.0 (#1389)
+- mystic-crypt 13.15 -> 13.16 (#1450)
+- jackson-databind 2.23.1 (#1480)
+- mystic-crypt 13.16 -> 13.17 (#1492)
+- pitest 1.30.2 -> 1.31.1 and version-catalog-update 1.1.2 -> 1.1.3 (#1553)
+- miglayout 11.5.2 -> 11.5.3 and swing-renderer 3.2 -> 3.3 (#1552)
+
 Version 8.18.2
 -------------
 

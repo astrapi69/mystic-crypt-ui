@@ -44,10 +44,10 @@ import io.github.astrapi69.mystic.crypt.pw.PassphraseCryptor;
  * other, each one through the code that writes it for a user (#877).
  * <p>
  * {@code window}: the window's {@code FileCryptSupport.encryptFile} and {@code encryptText}, the
- * marker {@code MCFILE1}. {@code command-line}: {@code encrypt} of the library's command line, a
- * file and a text, the marker {@code MCFILE}, and {@code PassphraseCryptor.encrypt}, the layout
- * {@code MCRYPT} that {@code encrypt} wrote before it moved to {@code MCFILE} and that
- * {@code decrypt} still reads.
+ * marker {@code MCFILE}; up to 8.18 the window wrote {@code MCFILE1}. {@code command-line}:
+ * {@code encrypt} of the library's command line, a file and a text, the marker {@code MCFILE}, and
+ * {@code PassphraseCryptor.encrypt}, the layout {@code MCRYPT} that {@code encrypt} wrote before it
+ * moved to {@code MCFILE} and that {@code decrypt} still reads.
  * <p>
  * Usage:
  * {@code java -cp <window classes>:<mystic-crypt class path> WriteFileCryptFormats.java window|command-line <empty directory>},
