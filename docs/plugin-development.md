@@ -874,7 +874,7 @@ Add yours there, then write at least one `*UiTest` that uses it (section 15).
 ```bash
 make plugin-secret-sharing     # publish-local, then the plugin's tests and its zip
 make plugins                   # every plugin
-make plugins-install           # every plugin, copied into ~/.config/mystic-crypt-ui/plugins
+make plugins-install           # every plugin but the menu designer, copied into ~/.config/mystic-crypt-ui/plugins
 make build && make run         # build the app jar and start it
 make all                       # build + plugins-install + run
 ```

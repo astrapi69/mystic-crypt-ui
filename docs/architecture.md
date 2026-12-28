@@ -174,8 +174,9 @@ pluginManager.startPlugins();
     .addPluginsMenu(pluginManager.getExtensions(PluginMenuContribution.class));
 ```
 
-`make plugins-install` puts the built plugin zips where the running application looks for
-them, which is `~/.config/mystic-crypt-ui/plugins` for a default installation.
+`make plugins-install` puts the built plugin zips, the menu designer's left out, where the
+running application looks for them, which is `~/.config/mystic-crypt-ui/plugins` for a default
+installation.
 `MysticCryptApplicationFrame.APPLICATION_NAME` is `"mystic-crypt-ui"`.
 
 ### The three extension points

@@ -407,7 +407,7 @@ install yourself, whose command is only there while the plugin is installed **an
 - Enabling it again, or copying its `.zip` into the plugins directory, brings the commands back
   on the next run. Nothing else has to be configured.
 
-The internal plugins can be built and installed in one go with `make plugins-install`; the
+The internal plugins but the Menu Designer can be built and installed in one go with `make plugins-install`; the
 `plugins:` target in the `Makefile` is the canonical list of them.
 
 ## 5. Worked example: `encrypt` and `decrypt`

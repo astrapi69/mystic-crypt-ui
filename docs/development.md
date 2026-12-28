@@ -234,7 +234,7 @@ holds the `development` source set (a version ending in `SNAPSHOT`), reads that 
 `make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
-`make plugins-install` copies the zips into `~/.config/mystic-crypt-ui/plugins`, the real profile,
+`make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,
 which an installed release reads too - deliberate only when installing for real use (#918 removed
 the broken bootRun target, which did it as a side effect).
 
