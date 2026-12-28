@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for compare-release.py, which compares what a published installer packs with a rebuild of its tag (#920).
+"""Tests for compare-release.py, which compares a published installer with a rebuild of its tag (#920).
 
 Every installer and every tree here is built in a temporary directory with zipfile and zlib: the packs hold zlib
-streams one after another, as the real ones do, and the application jar in the installer carries what jarsigner adds
-to it. The exit codes and the output are read from a subprocess run with python3 -I.
+streams one after another, as the real ones do, the application jar in the installer carries what jarsigner adds to
+it, and the records IzPack writes anew in every build differ. The exit codes and the output are read from a subprocess
+run with python3 -I.
 
 Run: python3 scripts/compare_release_test.py
 """
@@ -24,6 +25,12 @@ MANIFEST = "META-INF/MANIFEST.MF"
 MAIN_SECTION = "Manifest-Version: 1.0\r\nImplementation-Version: 9.9\r\n\r\n"
 DIGESTS = f"Name: {APPLICATION_CLASS}\r\nSHA-256-Digest: YWJj\r\n\r\n"
 SIGNATURE = b"-----BEGIN PGP SIGNATURE-----\nabc\n-----END PGP SIGNATURE-----\n"
+START_CLASS = "io/github/astrapi69/mystic/crypt/installer/InstallerStart.class"
+IZPACK_CLASS = "com/izforge/izpack/installer/bootstrap/Installer.class"
+REBUILT_INSTALLER = "build/distributions/mystic-crypt-ui-9.9-installer.jar"
+RECORDS = ["resources/dynvariables", "resources/info", "resources/packs.info", "resources/vars"]
+OWN_ENTRIES = {MANIFEST: "Main-Class: Start\r\n", START_CLASS: "start", IZPACK_CLASS: "installer",
+               "resources/rules": "conditions"}
 
 
 def zip_of(entries):
@@ -54,6 +61,13 @@ def streams(*files):
     return b"".join(zlib.compress(file) for file in files)
 
 
+def installer_of(executables, plugins, built, own_entries=()):
+    """An installer of the given packs, with records of the build named and with what differs from OWN_ENTRIES"""
+    entries = {**OWN_ENTRIES, **{record: f"{record} of the {built}" for record in RECORDS}, **dict(own_entries)}
+    return zip_of([("resources/packs/pack-executables", executables), ("resources/packs/pack-plugins", plugins),
+                   *((name, content) for name, content in entries.items() if content is not None)])
+
+
 class CompareReleaseTest(unittest.TestCase):
 
     def setUp(self):
@@ -65,22 +79,24 @@ class CompareReleaseTest(unittest.TestCase):
         self.write("build/libs/mystic-crypt-ui-9.9-all.jar", rebuilt_jar())
         for plugin in ("checksum-plugin", "wifi-qr-plugin"):
             self.write(f"plugins/{plugin}/build/plugin-dist/{plugin}-1.0.0.zip", plugin_zip(plugin))
+        self.write(REBUILT_INSTALLER, installer_of(b"the packs of the rebuild", b"unsigned", "rebuild"))
 
     def write(self, name, content):
         path = self.tree / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
 
-    def compared(self, jar=None, executables=None, plugins=None):
+    def compared(self, jar=None, executables=None, plugins=None, own_entries=()):
         """Runs the script on an installer with the given packs; what is not given is what the tree would give"""
         installer = self.directory / "installer.jar"
         if executables is None:
             executables = streams(b"the licence", jar or released_jar())
         if plugins is None:
             plugins = streams(plugin_zip("checksum-plugin"), plugin_zip("wifi-qr-plugin"))
-        with zipfile.ZipFile(installer, "w") as archive:
-            archive.writestr("resources/packs/pack-executables", executables)
-            archive.writestr("resources/packs/pack-plugins", plugins)
+        installer.write_bytes(installer_of(executables, plugins, "release", own_entries))
+        return self.run_on(installer)
+
+    def run_on(self, installer):
         return subprocess.run([sys.executable, "-I", str(SCRIPT), str(installer), str(self.tree)],
                               capture_output=True, text=True, timeout=60)
 
@@ -96,8 +112,11 @@ class CompareReleaseTest(unittest.TestCase):
         self.assertIn("ok application jar 9.9: 3 entries, the signature aside", run.stdout)
         self.assertIn("ok plugin zip checksum-plugin: byte for byte", run.stdout)
         self.assertIn("ok other packed files: 1 of 1 in the tree", run.stdout)
-        self.assertIn("the installer of 9.9 packs what the tree builds: the application jar, 2 plugin zips and 1 other "
-                      "file", run.stdout)
+        self.assertIn("ok installer 9.9: 4 entries of its own", run.stdout)
+        self.assertIn("not compared: resources/dynvariables, resources/info, resources/packs.info, resources/vars",
+                      run.stdout)
+        self.assertIn("the installer of 9.9 holds what the tree builds: the application jar, 2 plugin zips, 1 other "
+                      "file and 4 entries of its own", run.stdout)
 
     def test_compare_fails_andNamesTheEntry_whenTheApplicationJarDiffers(self):
         cases = {
@@ -165,6 +184,40 @@ class CompareReleaseTest(unittest.TestCase):
                                   "at the end": streams(b"the licence", released_jar()) + b"\x00\x01"}.items():
             with self.subTest(name):
                 self.assert_differs(self.compared(executables=executables), "pack-executables", "no packed file")
+
+    def test_compare_fails_andNamesTheEntry_whenTheInstallersOwnEntriesDiffer(self):
+        cases = {
+            "another start class": ({START_CLASS: "another"}, f"{START_CLASS} has another content"),
+            "another class of IzPack": ({IZPACK_CLASS: "another"}, f"{IZPACK_CLASS} has another content"),
+            "another manifest": ({MANIFEST: "Main-Class: Another\r\n"}, f"{MANIFEST} has another content"),
+            "a record that no build changes": ({"resources/rules": "another"}, "resources/rules has another content"),
+            "a class only the release has": ({"Added.class": "x"}, "Added.class is only in the release"),
+            "a class only the rebuild has": ({IZPACK_CLASS: None}, f"{IZPACK_CLASS} is only in the rebuild"),
+            "a record the release lacks": ({"resources/vars": None}, "resources/vars is only in the rebuild"),
+            "a pack only the release has": ({"resources/packs/pack-more": streams(b"the licence")},
+                                            "resources/packs/pack-more is only in the release"),
+        }
+        for name, (own_entries, finding) in cases.items():
+            with self.subTest(name):
+                run = self.compared(own_entries=own_entries)
+
+                self.assert_differs(run, "FAILED installer 9.9", finding, "1 of 5 comparisons failed")
+                self.assertIn("ok application jar 9.9", run.stdout)
+
+    def test_compare_fails_whenAClassIsInTheInstallerTwice(self):
+        installer = self.directory / "installer.jar"
+        installer.write_bytes(installer_of(streams(b"the licence", released_jar()), streams(
+            plugin_zip("checksum-plugin"), plugin_zip("wifi-qr-plugin")), "release"))
+        with zipfile.ZipFile(installer, "a") as archive, warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            archive.writestr(START_CLASS, "start")
+
+        self.assert_differs(self.run_on(installer), "FAILED installer 9.9", f"{START_CLASS} is there 2 times")
+
+    def test_compare_fails_andNamesTheFile_whenTheTreeHoldsNoInstaller(self):
+        (self.tree / REBUILT_INSTALLER).unlink()
+
+        self.assert_differs(self.compared(), "mystic-crypt-ui-9.9-installer.jar")
 
     def test_compare_fails_whenThereIsNothingToCompare(self):
         cases = {"no application jar": ({"executables": streams(b"the licence")}, "no application jar"),
