@@ -41,10 +41,11 @@ import io.github.astrapi69.mystic.crypt.smoke.agent.SmokePlan;
 
 /**
  * A release installed unattended into a throwaway home (#1004), and the starts of it. The installer
- * is run with {@code -Duser.home} and an options file that holds only {@code INSTALL_PATH}; the
- * application is started with the start line of the desktop entry the installer wrote, unchanged,
- * and the smoke agent given through {@code JAVA_TOOL_OPTIONS}. {@code -Duser.home} goes to both
- * JVMs: Java takes the home from the password database, not from {@code $HOME}.
+ * is run with {@code -Duser.home}, a language and an options file that holds only
+ * {@code INSTALL_PATH}; the application is started with the start line of the desktop entry the
+ * installer wrote, unchanged, and the smoke agent given through {@code JAVA_TOOL_OPTIONS}.
+ * {@code -Duser.home} goes to both JVMs: Java takes the home from the password database, not from
+ * {@code $HOME}.
  * <p>
  * A second installer run over the same home is the upgrade of #998: the options file names the same
  * installation directory, and the profile in the home stays where it is.
@@ -55,6 +56,12 @@ final class InstalledApplication
 	static final String END_LINE = "END File > Exit";
 
 	private static final String DESKTOP_ENTRY = ".local/share/applications/mystic-crypt-ui.desktop";
+	/**
+	 * Since 8.19 the installer holds two languages. IzPack 5.2.7 then asks for one on standard
+	 * input, also with {@code -options}, and waits for the answer; {@code -language} names it
+	 * instead. An installer with English alone, 8.18.2 and earlier, takes the option too.
+	 */
+	private static final String INSTALLER_LANGUAGE = "eng";
 	private static final long INSTALL_MINUTES = 5;
 	private static final long RUN_MINUTES = 8;
 
@@ -90,8 +97,8 @@ final class InstalledApplication
 		Files.writeString(options, "INSTALL_PATH=" + home.resolve("app/mystic-crypt-ui") + "\n",
 			StandardCharsets.UTF_8);
 		Process install = new ProcessBuilder(javaOfThisJvm(), "-Duser.home=" + home, "-jar",
-			installer.toString(), "-options", options.toString()).redirectErrorStream(true)
-				.redirectOutput(logFile.toFile()).start();
+			installer.toString(), "-options", options.toString(), "-language", INSTALLER_LANGUAGE)
+				.redirectErrorStream(true).redirectOutput(logFile.toFile()).start();
 		boolean ended = install.waitFor(INSTALL_MINUTES, TimeUnit.MINUTES);
 		if (!ended)
 		{
