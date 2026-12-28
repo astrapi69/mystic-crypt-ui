@@ -12,7 +12,8 @@ mystic-crypt 14.0, and a database saved with a key file by this version opens in
 do before. Built with Temurin 25.0.5.1+2 (`.sdkmanrc`).
 
 SECURITY:
-- Fixes three security issues; their advisories follow after the release is published.
+- Fixes three security issues; their advisories follow after the release is published (GHSA-43rq-gqp2-2xwp,
+  GHSA-qg44-54rf-54v6, GHSA-xqwc-wffv-3r2x).
 
 ADDED:
 - The checksum plugin verifies a detached OpenPGP signature over a file (#1257): "Plugins > Checksum > Verify OpenPGP
