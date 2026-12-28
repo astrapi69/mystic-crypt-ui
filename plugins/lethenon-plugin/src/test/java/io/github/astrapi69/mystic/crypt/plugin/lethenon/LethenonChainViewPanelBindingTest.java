@@ -27,16 +27,29 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
 import java.io.File;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JTable;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import com.sun.net.httpserver.HttpServer;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Chain;
@@ -120,10 +133,65 @@ class LethenonChainViewPanelBindingTest
 			panel.getModelObject().getResultText());
 	}
 
+	/**
+	 * The pun of a block is a text of whoever mined it, and up to 8.18.2 showing such a text could
+	 * ask a server for a picture it named (GHSA-qg44-54rf-54v6). A plain label asks for a second
+	 * picture afterwards, so that a server which hears nothing at all fails the test
+	 */
+	@Test
+	@DisplayName("a pun with a picture in it asks no server when the blocks are listed")
+	void showing_aChainWhosePunNamesAPicture_asksNoServer() throws Exception
+	{
+		BlockingQueue<String> requests = new LinkedBlockingQueue<>();
+		HttpServer server = HttpServer
+			.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", exchange -> {
+			requests.add(exchange.getRequestURI().getPath());
+			exchange.sendResponseHeaders(404, -1);
+			exchange.close();
+		});
+		server.start();
+		try
+		{
+			String address = "http://" + server.getAddress().getAddress().getHostAddress() + ":"
+				+ server.getAddress().getPort();
+			String pun = "<html>a pun<img src=" + address + "/seen.png>";
+			LethenonChainViewPanel panel = new LethenonChainViewPanel();
+			panel.getModelObject().setChainFile(aGenesisOnlyChain(pun).toString());
+
+			panel.onShow();
+			assertTrue(panel.getModelObject().getRows().getFirst().pun().startsWith(pun));
+			paint(Windows.component(panel, "tblBlocks", JTable.class));
+			paint(new JLabel("<html><img src=" + address + "/of-the-test.png>"));
+
+			assertEquals("/of-the-test.png", requests.poll(20, TimeUnit.SECONDS),
+				"the first request the server got");
+			assertEquals(List.of(), List.copyOf(requests), "the requests after it");
+		}
+		finally
+		{
+			server.stop(0);
+		}
+	}
+
+	private static void paint(final JComponent component)
+	{
+		component.setSize(component.getPreferredSize());
+		component.doLayout();
+		Graphics graphics = new BufferedImage(component.getWidth(), component.getHeight(),
+			BufferedImage.TYPE_INT_RGB).createGraphics();
+		component.paint(graphics);
+		graphics.dispose();
+	}
+
 	private Path aGenesisOnlyChain() throws Exception
 	{
-		BlockBody genesis = Genesis.candidate(Chain.TEST_IDENTIFIER, "only the genesis",
-			1_759_000_000_000L);
+		return aGenesisOnlyChain("only the genesis");
+	}
+
+	private Path aGenesisOnlyChain(final String pun) throws Exception
+	{
+		BlockBody genesis = Genesis.candidate(Chain.TEST_IDENTIFIER, pun, 1_759_000_000_000L);
 		Path chainFile = new File(chainDirectory, "chain.lethenon").toPath();
 		LethenonFixtures.written(chainFile, List.of(genesis));
 		return chainFile;

@@ -34,6 +34,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
+import javax.swing.JLabel;
+import javax.swing.plaf.basic.BasicHTML;
+import javax.swing.text.Document;
+import javax.swing.text.View;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -144,6 +149,34 @@ class OverwriteDecisionTest
 			String question = String.format(bundle(language).getString(key), "100% mine.pem");
 			assertTrue(question.contains("'100% mine.pem'"), question);
 		}
+	}
+
+	/**
+	 * Up to 8.18.2 the second name showed a question without the words "already exists" and
+	 * "Replace it?" (GHSA-qg44-54rf-54v6)
+	 */
+	@ParameterizedTest(name = "[{0}]")
+	@ValueSource(strings = { "report.asc", "old.asc<br>is no longer needed.<!--.asc",
+			"<b>bold</b>.asc", "Tom &amp; Jerry.asc", "a</div><div>Done.</div><div hidden>.asc" })
+	@DisplayName("a name made of markup changes no word of the question")
+	void aNameMadeOfMarkup_changesNoWordOfTheQuestion(final String name) throws Exception
+	{
+		assertEquals(List.of("'" + name + "' already exists.", "Replace it?"),
+			linesShown(OverwriteDecision.messageFor(DataClass.DERIVED, name)));
+		assertEquals(
+			List.of("'" + name + "' already exists.",
+				"Replacing it destroys what it holds, and nothing can produce it again.",
+				"Replace it?"),
+			linesShown(OverwriteDecision.messageFor(DataClass.PRIVATE_KEY, name)));
+	}
+
+	/** The lines a label shows for a text in markup */
+	private static List<String> linesShown(final String message) throws Exception
+	{
+		Document shown = ((View)new JLabel(message).getClientProperty(BasicHTML.propertyKey))
+			.getDocument();
+		return shown.getText(0, shown.getLength()).lines().map(String::strip)
+			.filter(line -> !line.isEmpty()).toList();
 	}
 
 	private static ResourceBundle bundle(final Locale language)

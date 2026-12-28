@@ -27,16 +27,22 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.Component;
 import java.awt.Dialog;
+import java.awt.Point;
 import java.io.File;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import javax.swing.JButton;
+import javax.swing.JPasswordField;
 import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
 
+import org.assertj.swing.core.MouseButton;
 import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.fixture.DialogFixture;
@@ -58,6 +64,10 @@ import io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog;
  * <p>
  * The menu of the main window cannot be reached over a modal dialog, so it is the automatic lock
  * that meets an open one. It is fired over a clock this test moves, against the real frame.
+ * <p>
+ * Up to 8.18.2 a dialog that was open at the lock stayed usable once the unlock prompt was
+ * cancelled (GHSA-xqwc-wffv-3r2x). Two tests do what was possible then, with the mouse where the
+ * button was.
  */
 class AnOpenDialogWaitsBehindTheLockUiTest extends AbstractUiTest
 {
@@ -147,6 +157,61 @@ class AnOpenDialogWaitsBehindTheLockUiTest extends AbstractUiTest
 			"the vault is closed");
 		assertFalse(GuiActionRunner.execute(() -> export.target().isDisplayable()),
 			"and the dialog is gone, not only hidden");
+	}
+
+	@Test
+	@DisplayName("behind the lock a click where \"show password\" was shows no password")
+	void aClickWhereShowPasswordWas_showsNoPassword()
+	{
+		DialogFixture editor = application.openTheEditDialogAndType(frame, TYPED_TITLE);
+		JPasswordField password = robot.finder().findByName(editor.target(), "txtPassword",
+			JPasswordField.class);
+		Point showPassword = centreOnTheScreen(editor.button("btnShowPassword").target());
+		assertNotEquals(0, echoCharOf(password), "the password is hidden before the lock");
+
+		theIdleLockRuns();
+		application.cancelUnlock();
+		robot.click(showPassword, MouseButton.LEFT_BUTTON, 1);
+		robot.waitForIdle();
+
+		assertAll(
+			() -> assertNotEquals(0, echoCharOf(password),
+				"the password is hidden after the click"),
+			() -> assertTrue(ScreenText.nothingOnScreenShows(ENTRY_PASSWORD)));
+	}
+
+	@Test
+	@DisplayName("behind the lock a click where OK was exports nothing")
+	void aClickWhereOkWas_exportsNothing()
+	{
+		File taken = new File(tempHome, "taken.kdbx");
+		DialogFixture export = openTheExportDialogAndType(TestPasswords.throwaway());
+		JTextComponent file = export.textBox("txtFile").target();
+		Point ok = centreOnTheScreen(export.button(JButtonMatcher.withText("OK")).target());
+
+		theIdleLockRuns();
+		application.cancelUnlock();
+		GuiActionRunner.execute(() -> file.setText(taken.getAbsolutePath()));
+		robot.click(ok, MouseButton.LEFT_BUTTON, 1);
+		robot.waitForIdle();
+
+		assertAll(() -> assertTrue(export.target().isShowing(), "the dialog waits for the unlock"),
+			() -> assertFalse(taken.exists(),
+				"a file with the content of the database was written"));
+	}
+
+	private static Point centreOnTheScreen(final Component component)
+	{
+		return GuiActionRunner.execute(() -> {
+			Point centre = component.getLocationOnScreen();
+			centre.translate(component.getWidth() / 2, component.getHeight() / 2);
+			return centre;
+		});
+	}
+
+	private static int echoCharOf(final JPasswordField field)
+	{
+		return GuiActionRunner.execute(field::getEchoChar);
 	}
 
 	private DialogFixture openTheExportDialogAndType(final String typed)

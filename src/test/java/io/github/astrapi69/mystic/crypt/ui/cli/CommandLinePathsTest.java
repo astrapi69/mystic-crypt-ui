@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.ui.cli;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -36,9 +37,12 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -128,6 +132,31 @@ class CommandLinePathsTest
 		assertTrue(application.standardError().startsWith("error: "), application::toString);
 		assertEquals(1, application.standardError().lines().count(), application::toString);
 		assertFalse(application.standardError().contains("\tat "), application::toString);
+	}
+
+	/**
+	 * Up to 8.18.2 the application's command line wrote the key with the permissions of an ordinary
+	 * file, readable for every account of the machine (GHSA-43rq-gqp2-2xwp, and GHSA-293c-4ccq-p56h
+	 * for the library, which writes it)
+	 */
+	@Test
+	@DisplayName("a private key the application's command line writes is a file of its owner")
+	void aPrivateKeyWrittenByTheApplication_isAFileOfItsOwner() throws IOException
+	{
+		assumeTrue(
+			directory.toPath().getFileSystem().supportedFileAttributeViews().contains("posix"),
+			"the file system knows no POSIX permissions");
+		File privateKey = new File(directory, "private.pem");
+
+		Answer application = run(MysticCryptUiCli::execute, "keygen", "--algorithm", "X25519",
+			"--out-private", privateKey.getPath(), "--out-public",
+			new File(directory, "public.pem").getPath());
+
+		assertEquals(0, application.exitCode(), application::toString);
+		assertTrue(Files.readString(privateKey.toPath()).contains("PRIVATE KEY"),
+			"the private key is in the file");
+		assertEquals("rw-------",
+			PosixFilePermissions.toString(Files.getPosixFilePermissions(privateKey.toPath())));
 	}
 
 	/**
