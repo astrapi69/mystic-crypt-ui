@@ -16,10 +16,9 @@ one.
 **Plugins** menu, submenu **Menu Designer**, item **Menu Designer**, and only when both of these
 hold:
 
-- The plugin is installed. The installer does not install it. A development build does:
-  `make plugins-install` builds every internal plugin and copies it into
-  `~/.config/mystic-crypt-ui/plugins`, and `make run` builds them and starts the development
-  build in a profile of its own, with every internal plugin in it.
+- The plugin is installed. Neither the installer nor `make plugins-install` installs it. `make run`
+  does: it builds every internal plugin and starts the development build in a profile of its own,
+  with all of them in it.
 - The application was started with the system property `-Dmystic.crypt.ui.menu.designer=true`.
   Only the value `true`, in any letter case, counts. Without it the plugin loads and contributes
   nothing to the menu. For the development profile of `make run`, which passes no options,
