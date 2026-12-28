@@ -342,8 +342,9 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/check_jdk_build_test.py
 endif
 
-# build all internal plugins and install them into the app's plugins directory
-plugins-install: plugins ## [plugins] plugins, then copies the zips into ~/.config/mystic-crypt-ui/plugins, the real profile
+# build all internal plugins and install them into the app's plugins directory, the menu designer left out: it is
+# development tooling no installer ships, and an installed release refuses it at every start
+plugins-install: plugins ## [plugins] plugins, then copies the zips but the menu designer's into ~/.config/mystic-crypt-ui/plugins, the real profile
 	mkdir -p "$(PLUGIN_INSTALL_DIR)"
 	cp $(PLUGIN_OBFUSCATION_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_CHECKSUM_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
@@ -353,7 +354,6 @@ plugins-install: plugins ## [plugins] plugins, then copies the zips into ~/.conf
 	cp $(PLUGIN_CERTIFICATE_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_PASSWORD_HASH_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_KEM_DEMO_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
-	cp $(PLUGIN_MENU_DESIGNER_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_PQC_SIGNATURE_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_KEYSTORE_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
 	cp $(PLUGIN_FILE_CRYPT_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"
@@ -368,7 +368,7 @@ plugins-install: plugins ## [plugins] plugins, then copies the zips into ~/.conf
 		dir="$${zip%.zip}"; \
 		if [ -d "$$dir" ]; then rm -rf "$$dir"; echo "==> removed stale $$(basename $$dir)"; fi; \
 	done
-	@echo "==> installed all internal plugins into $(PLUGIN_INSTALL_DIR)"
+	@echo "==> installed all internal plugins but the menu designer into $(PLUGIN_INSTALL_DIR)"
 
 # --- mirrors Gradle "Run Configurations" panel ---
 
