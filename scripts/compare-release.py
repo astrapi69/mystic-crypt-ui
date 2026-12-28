@@ -1,19 +1,22 @@
-"""Compares what the installer of a release packs with a rebuild of its tag (#920).
+"""Compares the installer of a release, and what it packs, with a rebuild of its tag (#920).
 
   compare-release.py <installer> <tree>
       <installer> is the published mystic-crypt-ui-<version>-installer.jar, <tree> a checkout of its tag in which the
-      application jar and the plugin zips were built; docs/build-and-release.md, "Comparing a release with a rebuild",
-      says how.
+      application jar, the plugin zips and an installer were built; docs/build-and-release.md, "Comparing a release with
+      a rebuild", says how. No signing key is needed for any of them.
 
 It exits with 0 only when
   - every plugin zip in the installer is byte for byte the one of the tree,
   - the application jar holds the entries of the one in the tree and nothing else, with the same content, except for
     what jarsigner adds: the signature files and the digests in the manifest,
-  - every other packed file is a file of the tree, and the packs hold nothing besides packed files.
+  - every other packed file is a file of the tree, and the packs hold nothing besides packed files,
+  - the installer holds the entries of the one in the tree and nothing else, with the same content: IzPack's classes,
+    the class it starts with, the manifest and what lies under resources/, except for the packs, which are compared by
+    their files, and the records IzPack writes differently in every build (RECORDS).
 
-It does not compare what IzPack writes itself: its classes, and the records under resources/, which name the build
-directory and the time of the build. Whose the signatures are is not its business either; verify-installer.sh and
-SECURITY.md say how to check that.
+It does not compare those records: they say where each packed file goes, and hold the times of the files and lists whose
+order changes. Whose the signatures are is not its business either; verify-installer.sh and SECURITY.md say how to
+check that.
 
 Run it with python3 -I.
 """
@@ -31,6 +34,7 @@ installer_pack = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(installer_pack)
 
 PACKS = "resources/packs/pack-"
+RECORDS = ("resources/dynvariables", "resources/info", "resources/packs.info", "resources/vars")
 MANIFEST = "META-INF/MANIFEST.MF"
 SIGNATURE_FILE = re.compile(r"META-INF/[^/]+\.(SF|RSA|DSA|EC)")
 DIGEST_SECTION = re.compile(r"Name: [^\n]+(\n[A-Za-z0-9-]+-Digest: [A-Za-z0-9+/=]+)+")
@@ -74,16 +78,27 @@ def manifest_differs(released, rebuilt):
     return main != rebuilt_main or missing or not all(DIGEST_SECTION.fullmatch(section) for section in added)
 
 
-def differences(released, rebuilt):
-    """What the released application jar holds that signing the rebuilt one does not explain, one line each"""
-    names = [name for name in released.namelist() if not SIGNATURE_FILE.fullmatch(name)]
+def same_but_for_signing(name, content, rebuilt_content):
+    return not manifest_differs(content, rebuilt_content) if name == MANIFEST else content == rebuilt_content
+
+
+def same_but_for_the_build(name, content, rebuilt_content):
+    return not is_own_entry(name) or content == rebuilt_content
+
+
+def is_own_entry(name):
+    """Whether two builds write this entry of the installer alike; the packs are compared by the files they hold"""
+    return name not in RECORDS and not name.startswith(PACKS)
+
+
+def differences(released, names, rebuilt, same):
+    """What the names of the released archive hold that the rebuilt one does not hold alike, one line each"""
     rebuilt_names = rebuilt.namelist()
     found = [f"{name} is there {count} times" for name, count in collections.Counter(names).items() if count > 1]
     found += [f"{name} is only in the release" for name in sorted(set(names) - set(rebuilt_names))]
     found += [f"{name} is only in the rebuild" for name in sorted(set(rebuilt_names) - set(names))]
     for name in sorted(set(names) & set(rebuilt_names)):
-        content, rebuilt_content = released.read(name), rebuilt.read(name)
-        if manifest_differs(content, rebuilt_content) if name == MANIFEST else content != rebuilt_content:
+        if not same(name, released.read(name), rebuilt.read(name)):
             found.append(f"{name} has another content")
     return found
 
@@ -107,7 +122,8 @@ def compare_application(packed, tree):
         if not built.is_file():
             sys.exit(f"the installer packs version {version}, and there is no {built}")
         with installer_pack.open_zip(built, built) as rebuilt:
-            findings = differences(released, rebuilt)
+            names = [name for name in released.namelist() if not SIGNATURE_FILE.fullmatch(name)]
+            findings = differences(released, names, rebuilt, same_but_for_signing)
             compared = len(rebuilt.namelist())
     if findings:
         return version, f"FAILED application jar {version}: {named(findings)}"
@@ -162,6 +178,20 @@ def compare_others(others, tree):
     return f"ok other packed files: {len(others)} of {len(others)} in the tree"
 
 
+def compare_installer(installer, version, tree):
+    """The number of entries that are the installer's own, and whether the installer of the tree has the same ones"""
+    built = tree / f"build/distributions/mystic-crypt-ui-{version}-installer.jar"
+    if not built.is_file():
+        sys.exit(f"the installer is one of version {version}, and there is no {built}")
+    with installer_pack.open_zip(installer, installer) as released, installer_pack.open_zip(built, built) as rebuilt:
+        names = released.namelist()
+        findings = differences(released, names, rebuilt, same_but_for_the_build)
+    own = sum(1 for name in names if is_own_entry(name))
+    if findings:
+        return own, f"FAILED installer {version}: {named(findings)}"
+    return own, f"ok installer {version}: {own} entries of its own, the same in the tree"
+
+
 def compare(installer, tree):
     applications, plugins, signatures, others = [], {}, 0, []
     for pack, content in packed_files(installer):
@@ -182,21 +212,23 @@ def compare(installer, tree):
         sys.exit("no plugin zip to compare in the installer")
     rebuilt = rebuilt_plugins(tree)
 
-    version, verdict = compare_application(applications[0], tree)
-    verdicts = [verdict, *(compare_plugin(plugin, plugins[plugin], rebuilt) for plugin in sorted(plugins)),
-                compare_others(others, tree)]
+    version, application = compare_application(applications[0], tree)
+    own_entries, itself = compare_installer(installer, version, tree)
+    verdicts = [application, *(compare_plugin(plugin, plugins[plugin], rebuilt) for plugin in sorted(plugins)),
+                compare_others(others, tree), itself]
     print("\n".join(verdicts))
     not_shipped = sorted(set(rebuilt) - set(plugins))
     if not_shipped:
         print("built and not shipped: " + ", ".join(not_shipped))
+    print(f"not compared: {', '.join(RECORDS)}, which IzPack writes differently in every build")
     if signatures:
         print(f"not compared: {signatures} plugin signatures, which a rebuild cannot have")
     failed = [line for line in verdicts if line.startswith("FAILED")]
     if failed:
-        sys.exit(f"the installer of {version} does not pack what the tree builds: {len(failed)} of {len(verdicts)} "
+        sys.exit(f"the installer of {version} does not hold what the tree builds: {len(failed)} of {len(verdicts)} "
                  "comparisons failed")
-    print(f"the installer of {version} packs what the tree builds: the application jar, {len(plugins)} plugin zips "
-          f"and {len(others)} other file{'' if len(others) == 1 else 's'}")
+    print(f"the installer of {version} holds what the tree builds: the application jar, {len(plugins)} plugin zips, "
+          f"{len(others)} other file{'' if len(others) == 1 else 's'} and {own_entries} entries of its own")
 
 
 if __name__ == "__main__":
