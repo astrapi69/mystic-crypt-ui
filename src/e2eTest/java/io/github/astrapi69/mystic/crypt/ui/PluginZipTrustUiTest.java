@@ -107,6 +107,43 @@ class PluginZipTrustUiTest extends AbstractUiTest
 			"a zip nobody vouched for is not even unpacked");
 	}
 
+	@Test
+	@DisplayName("a refused zip is told at every start and listed in the settings")
+	void aRefusedZipIsToldAtEveryStart() throws Exception
+	{
+		Path refused = Files
+			.createDirectories(tempHome.toPath().resolve(".config/mystic-crypt-ui/plugins"))
+			.resolve("old-plugin-1.0.0.zip");
+		Files.writeString(refused, "nobody signed this");
+		File databaseFile = new File(tempHome, "told-once-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+
+		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		String first = dismissTheNoticeAboutRefusedPlugins();
+		assertTrue(first.contains("old-plugin-1.0.0.zip"), "the first start tells it: " + first);
+		shutdownApplication();
+
+		ApplicationSteps second = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		String again = dismissTheNoticeAboutRefusedPlugins();
+		assertEquals(first, again, "the second start tells the same once more");
+		JTable table = second.openSettingsDialog().table("tblPlugins").target();
+		List<List<String>> rows = GuiActionRunner.execute(() -> rowsOf(table));
+		assertEquals(List.of("not loaded", "no signature file beside the zip"),
+			cellsOf(rows, "old-plugin-1.0.0.zip", 2, 3),
+			"the settings still list it with the reason: " + rows);
+		shutdownApplication();
+
+		Files.writeString(refused, "nobody signed this either");
+		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		String third = dismissTheNoticeAboutRefusedPlugins();
+		assertTrue(third.contains("old-plugin-1.0.0.zip"), "a changed zip is told again: " + third);
+	}
+
+	private static boolean isTheNoticeAboutRefusedPlugins(final Dialog dialog)
+	{
+		return "Plugins not loaded".equals(dialog.getTitle()) && dialog.isShowing();
+	}
+
 	/** Finds the notice the start gives about refused plugins, reads its text and closes it */
 	private String dismissTheNoticeAboutRefusedPlugins()
 	{
@@ -115,7 +152,7 @@ class PluginZipTrustUiTest extends AbstractUiTest
 			@Override
 			protected boolean isMatching(final Dialog dialog)
 			{
-				return "Plugins not loaded".equals(dialog.getTitle()) && dialog.isShowing();
+				return isTheNoticeAboutRefusedPlugins(dialog);
 			}
 		}).withTimeout(15, TimeUnit.SECONDS).using(robot);
 		String message = GuiActionRunner.execute(() -> textOf(told.target()));
