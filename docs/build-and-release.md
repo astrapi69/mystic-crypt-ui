@@ -574,19 +574,25 @@ Whoever wants to know whether a published installer was built from the published
 and compares the two (#920). Nothing of the release machine is needed for it: no keystore, no signing key.
 
 ```bash
-git worktree add --detach ../rebuild-8.18.2 RELEASE-8.18.2
-cd ../rebuild-8.18.2
+git worktree add --detach ../rebuild-8.19 RELEASE-8.19
+cd ../rebuild-8.19
 ./gradlew --no-build-cache publishToMavenLocal -x test
 for plugin in plugins/*/; do ./gradlew --no-build-cache -p "$plugin" pluginZip -x test || break; done
 ./gradlew --no-build-cache withAllDependendiesJar
+mkdir -p build/signed && cp build/libs/mystic-crypt-ui-*-all.jar build/signed/
+scripts/stand-in-signatures.sh .
+./gradlew --no-build-cache izPackCreateInstaller
 cd -
-python3 -I scripts/compare-release.py <directory>/mystic-crypt-ui-8.18.2-installer.jar ../rebuild-8.18.2
+python3 -I scripts/compare-release.py <directory>/mystic-crypt-ui-8.19-installer.jar ../rebuild-8.19
 ```
 
 - `JAVA_HOME` is a JDK of the version `.sdkmanrc` of the tag names; the text of the release names it too.
 - The script is run from a checkout that has it, since the older tags do not.
 - `publishToMavenLocal` puts the host of that version into `~/.m2`, where the plugin builds look for it.
 - Without the keystore the build says that the jar is not signed. That is what the comparison expects.
+- The last three steps pack an installer from the unsigned jar and from files that stand in for the signatures of the
+  plugin zips. It is there to be compared and never to be installed. The installers before 8.19 pack no signatures of
+  plugin zips, so their tags have no `scripts/stand-in-signatures.sh` and need none.
 
 `scripts/compare-release.py` passes only when
 
@@ -594,27 +600,30 @@ python3 -I scripts/compare-release.py <directory>/mystic-crypt-ui-8.18.2-install
 - the application jar holds the entries of the rebuilt one with the same content and no others, except for
   what signing adds: the signature files and the digests in the manifest;
 - every other packed file, the launchers and licence texts among them, is a file of the tree, and the packs
-  hold nothing besides packed files.
+  hold nothing besides packed files;
+- the installer itself holds the entries of the rebuilt one with the same content and no others: IzPack's classes, the
+  class it starts with, its manifest and what it reads from `resources/`, except for the records below.
 
 It names every difference and ends with 1 then, and also when there is nothing it could compare.
 
 What it does not cover:
 
-- **What IzPack writes itself.** The installer's own classes, and its records under `resources/`, which say
-  where each packed file goes. Two builds of the installer never have the same bytes: the records hold the
-  time of each packed file and a list whose order changes from build to build, and in the installers up to
-  8.19 the build directory as well. The signature of the application jar holds a time too.
+- **Four records of IzPack**: `info`, `packs.info`, `vars` and `dynvariables` under `resources/`. They say, among
+  other things, where each packed file goes, and two builds never write them alike: they hold the time of each packed
+  file and lists whose order changes from build to build, and in the installers up to 8.19 the build directory as
+  well. A release in which only these records were changed would pass.
 - **Who released it.** That is what the signatures are for: `SECURITY.md` says how to check them.
 
-Compared this way on 2026-12-27, each published installer with a rebuild of its tag on another machine and
-with another vendor's build of the JDK (Ubuntu's 25.0.5.1+2, where the releases were built with Temurin):
+Each published installer compared with a rebuild of its tag, on another machine and with another vendor's build of
+the JDK (Ubuntu's 25.0.5.1+2, where the releases were built with Temurin):
 
-| Release | Application jar | Plugin zips | Other packed files |
-|---|---|---|---|
-| 8.17 | the same entries | 14 of 14 | 65 of 65 |
-| 8.18 | the same entries | 15 of 15 | 68 of 68 |
-| 8.18.1 | the same entries | 15 of 15 | 68 of 68 |
-| 8.18.2 | the same entries | 15 of 15 | 68 of 68 |
+| Release | Application jar | Plugin zips | Other packed files | The installer's own entries | Compared on |
+|---|---|---|---|---|---|
+| 8.17 | the same entries | 14 of 14 | 65 of 65 | not compared | 2026-12-27 |
+| 8.18 | the same entries | 15 of 15 | 68 of 68 | not compared | 2026-12-27 |
+| 8.18.1 | the same entries | 15 of 15 | 68 of 68 | not compared | 2026-12-27 |
+| 8.18.2 | the same entries | 15 of 15 | 68 of 68 | 2836 of 2836 | 2026-12-28 |
+| 8.19 | the same entries | 15 of 15 | 69 of 69 | 4008 of 4008 | 2026-12-28 |
 
 ## Continuous integration
 
