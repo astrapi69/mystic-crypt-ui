@@ -35,9 +35,11 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -56,6 +58,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 
@@ -303,6 +307,48 @@ class WindowsBehindTheLockTest
 		});
 
 		assertEquals(JOptionPane.CLOSED_OPTION, chosen.get());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "closed with the locked vault, true, false", "closed by the user, false, true" })
+	@DisplayName("a message counts as closed by the user unless the lock closed it")
+	void aMessage_isClosedByTheUserUnlessItWasCovered(final String description,
+		final boolean locked, final boolean closedByTheUser) throws Exception
+	{
+		AtomicReference<Boolean> answered = new AtomicReference<>();
+		SwingUtilities.invokeLater(() -> answered.set(OwnedDialogs.tellAndAwaitTheUser(mainWindow,
+			"message", "told", JOptionPane.WARNING_MESSAGE)));
+		JDialog told = awaitDialog("told");
+
+		if (locked)
+		{
+			cover();
+			SwingUtilities.invokeAndWait(WindowsBehindTheLock::close);
+		}
+		else
+		{
+			SwingUtilities.invokeAndWait(told::dispose);
+		}
+		SwingUtilities.invokeAndWait(() -> {
+		});
+
+		assertEquals(closedByTheUser, answered.get(), description);
+	}
+
+	private static JDialog awaitDialog(final String title) throws Exception
+	{
+		for (int attempt = 0; attempt < 100; attempt++)
+		{
+			Optional<JDialog> dialog = onTheEventThread(() -> Arrays.stream(Window.getWindows())
+				.filter(JDialog.class::isInstance).map(JDialog.class::cast)
+				.filter(shown -> title.equals(shown.getTitle()) && shown.isShowing()).findFirst());
+			if (dialog.isPresent())
+			{
+				return dialog.get();
+			}
+			Thread.sleep(50);
+		}
+		throw new AssertionError("no dialog titled " + title + " opened");
 	}
 
 	private static JOptionPane paneOf(final Component inside)

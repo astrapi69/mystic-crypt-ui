@@ -42,6 +42,18 @@ Decided by the maintainer on 2026-12-15 (comment on #1093):
 7. The format of the consent record as built in the first slice (below). Tests for a zip signed by a revoked and by an expired
    signing key come before the wiring; they are written (below).
 
+Decided by the maintainer on 2026-12-28:
+
+8. The notice at the start of the application names each refused zip once, by its name and SHA-256, and again when a new or
+   changed one is refused; it had come at every start for as long as the zip was there. There is no exception for a name.
+   Where the check takes no SHA-256 (a zip that cannot be read or clashes by name, and a folder without a verified zip), the
+   reason stands in its place, so it is told again only when the reason changes. A zip counts as told once the user has closed
+   the notice that names it: not when the lock closed it, and not when the notice only counted it after its ten names. The
+   check is unchanged, Settings > Plugins lists every refused zip, and the command line names every one each time it checks
+   the plugins. What was told is kept in `toldPluginRefusals.json` beside `settings.json` (`ToldPluginRefusals`). Nothing but
+   the notice reads it: a process with the user's rights that writes it can silence the notice, but cannot make a refused zip
+   load.
+
 Built in the first slice (#1093, the support layer, nothing wired into loading or the dialog; no behaviour of the application
 changes):
 

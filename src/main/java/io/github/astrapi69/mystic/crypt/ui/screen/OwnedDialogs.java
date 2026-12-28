@@ -170,6 +170,28 @@ public final class OwnedDialogs
 	}
 
 	/**
+	 * Tells a message as {@link #tell(Component, String, String, int)} does and answers whether the
+	 * user closed it. The lock covers a dialog that is open, and closing the locked vault closes
+	 * it: then nobody closed it who could read it ({@link WindowsBehindTheLock})
+	 *
+	 * @param caller
+	 *            the component that tells it, or its window
+	 * @param message
+	 *            the message
+	 * @param title
+	 *            the title of the dialog
+	 * @param messageType
+	 *            the {@link JOptionPane} message type
+	 * @return false if the dialog was covered by the lock when it ended
+	 */
+	public static boolean tellAndAwaitTheUser(final Component caller, final String message,
+		final String title, final int messageType)
+	{
+		return !WindowsBehindTheLock.isCovered(
+			answered(caller, message, title, JOptionPane.DEFAULT_OPTION, messageType, null, null));
+	}
+
+	/**
 	 * Asks a question that names something from outside, in a dialog of the component's window. The
 	 * question is shown as it is written ({@link TextAsWritten})
 	 *
@@ -194,14 +216,23 @@ public final class OwnedDialogs
 		final int optionType, final int messageType, final Object[] options,
 		final Object initialOption)
 	{
+		JOptionPane pane = answered(caller, question, title, optionType, messageType, options,
+			initialOption);
+		return JOptionPaneExtensions.getSelectedOption(pane);
+	}
+
+	private static JOptionPane answered(final Component caller, final String message,
+		final String title, final int optionType, final int messageType, final Object[] options,
+		final Object initialOption)
+	{
 		JOptionPane pane = TextAsWritten
 			.on(new JOptionPane(null, messageType, optionType, null, options, initialOption));
-		pane.setMessage(question);
+		pane.setMessage(message);
 		JDialog dialog = pane.createDialog(caller, title);
 		pane.selectInitialValue();
 		dialog.setVisible(true);
 		dialog.dispose();
-		return JOptionPaneExtensions.getSelectedOption(pane);
+		return pane;
 	}
 
 	/**
