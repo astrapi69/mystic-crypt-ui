@@ -153,8 +153,12 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 
 	PluginManager pluginManager;
 
-	/** What the user is told at the start about refused plugins, null when none was refused */
-	private String refusedPluginsNotice;
+	/**
+	 * What the check at the start made of the plugins directory, for the notice about it; null when
+	 * the check failed. No initial value here: the super constructor sets it, and an initializer
+	 * would run after that
+	 */
+	private transient PluginStartReport pluginStartReport;
 
 	/** The plugins that keep entries in the vault, each bound to its own marker (#675) */
 	PluginVaultConnections pluginVaultConnections;
@@ -344,7 +348,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 				PluginStartReport report = verified.checkBeforeLoading();
 				report.notLoaded().forEach(refused -> log.warning(refused.zip() + " is not loaded: "
 					+ refused.reason() + " " + refused.detail()));
-				refusedPluginsNotice = PluginStartNotice.textOf(report).orElse(null);
+				pluginStartReport = report;
 				return;
 			}
 			PluginArchives.unpackChanged(pluginsDirectory);
@@ -496,17 +500,18 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 
 	/**
 	 * Tells the user which plugins the check at the start refused (#1093), so that a menu that is
-	 * missing is not a silent loss; Settings > Plugins keeps the full list with each reason
+	 * missing is not a silent loss: each refused zip once, and again when it changed. Settings >
+	 * Plugins keeps the full list with each reason
 	 */
 	private void tellAboutRefusedPlugins()
 	{
-		String notice = refusedPluginsNotice;
-		if (notice == null)
+		if (pluginStartReport == null)
 		{
 			return;
 		}
-		SwingUtilities.invokeLater(() -> OwnedDialogs.tell(this, notice, PluginStartNotice.title(),
-			JOptionPane.WARNING_MESSAGE));
+		SwingUtilities.invokeLater(() -> PluginStartNotice.tell(pluginStartReport,
+			getConfigurationDirectory(), text -> OwnedDialogs.tellAndAwaitTheUser(this, text,
+				PluginStartNotice.title(), JOptionPane.WARNING_MESSAGE)));
 	}
 
 	/**

@@ -29,6 +29,7 @@ Everything sits in the application's own configuration directory: the folder
 | `plugin-settings/<plugin-id>.properties` | one properties file per plugin, named after the plugin id |
 | `memoizedSignin.json` | the files the sign-in dialog remembers, see [[Signing-In]] |
 | `memoizedKeePass.json` | the files the KeePass import and export dialogs remember, see [[import-export-keepass-database]] |
+| `toldPluginRefusals.json` | the refused plugins you were already told about at the start, each archive with its SHA-256, so each is named once and again when it changed; it only appears when a plugin was refused. Without the file you are told again |
 
 None of these files holds a password or key material.
 

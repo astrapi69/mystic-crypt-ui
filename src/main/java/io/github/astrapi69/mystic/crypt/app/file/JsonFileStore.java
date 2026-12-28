@@ -41,7 +41,7 @@ import io.github.astrapi69.gson.ObjectToJsonExtensions;
 
 /**
  * Reads and writes the JSON files the application keeps beside its database: the settings, the
- * remembered sign-in and the KeePass memo (#1082).
+ * remembered sign-in, the KeePass memo and what was told about refused plugins (#1082).
  * <p>
  * A file that cannot be read, for whatever reason (cut short by a crash, edited by hand, written by
  * a release that knows other fields), reads as nothing, and the caller goes on with its defaults.

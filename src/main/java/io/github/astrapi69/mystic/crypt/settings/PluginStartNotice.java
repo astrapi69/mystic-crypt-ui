@@ -24,10 +24,12 @@
  */
 package io.github.astrapi69.mystic.crypt.settings;
 
+import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
@@ -37,7 +39,8 @@ import io.github.astrapi69.mystic.crypt.settings.PluginsSettingsPanel.PluginTabl
 /**
  * The notice the user gets at the start when the check refused a plugin zip or a plugin folder
  * (#1093): the names and the reasons, so that a plugin whose menu is missing is not a silent loss.
- * The window shows it once the main window stands; Settings > Plugins keeps the full list.
+ * The window shows it once the main window stands, and names each refused plugin only once
+ * ({@link ToldPluginRefusals}); Settings > Plugins keeps the full list.
  */
 public final class PluginStartNotice
 {
@@ -57,6 +60,37 @@ public final class PluginStartNotice
 	public static String title()
 	{
 		return Messages.getString("settings.plugins.start.notice.title", "Plugins not loaded");
+	}
+
+	/**
+	 * Tells the user which refused zips and folders are new or changed since they were told last
+	 * ({@link ToldPluginRefusals}). They count as told only once the user has closed the notice,
+	 * and only those it named: the ones it counted are named at the next start
+	 *
+	 * @param report
+	 *            what the check at the start made of the plugins directory
+	 * @param configurationDirectory
+	 *            the application's configuration directory
+	 * @param dialog
+	 *            shows the text and answers whether the user closed it; not asked when there is
+	 *            nothing new
+	 */
+	public static void tell(final PluginStartReport report, final File configurationDirectory,
+		final Predicate<String> dialog)
+	{
+		ToldPluginRefusals told = ToldPluginRefusals.load(configurationDirectory);
+		told.forgetWhatIsNotRefusedIn(report, configurationDirectory);
+		PluginStartReport news = told.notYetToldIn(report);
+		textOf(news).filter(dialog)
+			.ifPresent(text -> told.remember(namedOf(news), configurationDirectory));
+	}
+
+	private static PluginStartReport namedOf(final PluginStartReport report)
+	{
+		List<ZipStatus> zips = report.notLoaded().stream().limit(MAXIMUM_NAMED).toList();
+		List<Path> folders = report.refusedDirectories().stream().limit(MAXIMUM_NAMED - zips.size())
+			.toList();
+		return new PluginStartReport(zips, List.of(), folders);
 	}
 
 	/**
@@ -86,7 +120,8 @@ public final class PluginStartNotice
 		StringBuilder text = new StringBuilder(
 			Messages.getString("settings.plugins.start.notice.intro",
 				"The check of the plugin signatures refused these plugins, so they are not loaded "
-					+ "and their menus are missing. Settings > Plugins shows each reason."));
+					+ "and their menus are missing. You are told once per plugin; Settings > "
+					+ "Plugins lists every refused one with its reason."));
 		text.append("\n");
 		for (String line : lines.subList(0, Math.min(MAXIMUM_NAMED, lines.size())))
 		{

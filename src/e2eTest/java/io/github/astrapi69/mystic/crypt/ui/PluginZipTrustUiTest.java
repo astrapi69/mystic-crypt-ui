@@ -28,12 +28,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Dialog;
+import java.awt.Window;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +58,8 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
  * The check of plugin zips at the start, seen through the window (#1093): a signed zip is loaded
  * and shown as signed, a zip nobody signed is not loaded and Settings > Plugins names it with the
  * reason, and a zip the user accepted although nobody signed it is loaded and shown as unsigned,
- * installed by the user. The zips are the real built ones, signed with a key this JVM made.
+ * installed by the user. The zips are the real built ones, signed with a key this JVM made. The
+ * notice about a refused zip comes once for each content it has.
  */
 class PluginZipTrustUiTest extends AbstractUiTest
 {
@@ -108,8 +111,8 @@ class PluginZipTrustUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("a refused zip is told at every start and listed in the settings")
-	void aRefusedZipIsToldAtEveryStart() throws Exception
+	@DisplayName("a refused zip is told at one start, then only listed in the settings, and told again once its file changed")
+	void aRefusedZipIsToldOnceAndAgainWhenItChanged() throws Exception
 	{
 		Path refused = Files
 			.createDirectories(tempHome.toPath().resolve(".config/mystic-crypt-ui/plugins"))
@@ -124,8 +127,9 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		shutdownApplication();
 
 		ApplicationSteps second = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
-		String again = dismissTheNoticeAboutRefusedPlugins();
-		assertEquals(first, again, "the second start tells the same once more");
+		awaitApplicationInitialized();
+		assertEquals(List.of(), noticesAboutRefusedPlugins(),
+			"the second start does not tell what the first one told");
 		JTable table = second.openSettingsDialog().table("tblPlugins").target();
 		List<List<String>> rows = GuiActionRunner.execute(() -> rowsOf(table));
 		assertEquals(List.of("not loaded", "no signature file beside the zip"),
@@ -137,6 +141,13 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		String third = dismissTheNoticeAboutRefusedPlugins();
 		assertTrue(third.contains("old-plugin-1.0.0.zip"), "a changed zip is told again: " + third);
+	}
+
+	private static List<Dialog> noticesAboutRefusedPlugins()
+	{
+		return GuiActionRunner.execute(() -> Arrays.stream(Window.getWindows())
+			.filter(Dialog.class::isInstance).map(Dialog.class::cast)
+			.filter(PluginZipTrustUiTest::isTheNoticeAboutRefusedPlugins).toList());
 	}
 
 	private static boolean isTheNoticeAboutRefusedPlugins(final Dialog dialog)
