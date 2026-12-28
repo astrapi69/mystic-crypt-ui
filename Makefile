@@ -44,7 +44,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable signed-release signed-release-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom check-sbom plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -452,6 +452,12 @@ sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in
 	mkdir -p build/distributions
 	python3 -I scripts/sbom.py join --host build/reports/cyclonedx-direct/bom.json --out $(SBOM_FILE) \
 		$(foreach zip,$(SHIPPED_PLUGIN_ZIPS),$(call sbom_plugin_argument,$(zip)))
+
+# The check verify-installer runs on the installer, on what the installer is made of: a release gate has no installer
+check-sbom: ## [release] fails unless the SBOM names exactly what the runnable jar and the plugin zips carry; needs `make sbom` and that jar
+	python3 -I scripts/sbom.py check $(SBOM_FILE) --version $(SBOM_VERSION) \
+		--application-jar build/libs/mystic-crypt-ui-$(SBOM_VERSION)-all.jar \
+		$(foreach zip,$(SHIPPED_PLUGIN_ZIPS),--plugin $(zip))
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER

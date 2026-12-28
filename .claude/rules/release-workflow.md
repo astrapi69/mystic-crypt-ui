@@ -88,8 +88,9 @@ Prompt triggers: "release new version", "new release".
      runs `-PreleaseGate e2eTest --rerun e2eLockTest --rerun e2eKdbxTest --rerun`, the property
      taking in the vault of 10,000 entries in the window, which no other run starts, and fails when
      that test left no result (#1112). Forced, gradle.yml also builds the SBOM once (`make sbom`, the
-     artifact `sbom`, #1110), so a join that cannot account for a jar fails the gate and not the release;
-     the SBOM is checked against the installer only in verify-installer, below. The plugins are in the gate
+     artifact `sbom`, #1110) and checks it against the runnable jar and the plugin zips (`make check-sbom`),
+     so an SBOM that does not name exactly what is shipped fails the gate (8.19's first one passed it and
+     failed in verify-installer, below, which checks it against the installer). The plugins are in the gate
      since #333: `./gradlew build` never built them, so the 54 end-to-end tests that
      install one skipped while the gate read green. Since #319 the four suites are DISJOINT source
      sets, each with its own cache key. Of the tasks the plain `./gradlew build` of the former local
