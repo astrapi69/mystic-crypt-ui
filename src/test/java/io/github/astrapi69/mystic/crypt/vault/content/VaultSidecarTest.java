@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.vault.content;
 import static io.github.astrapi69.mystic.crypt.vault.content.ContentFixtures.uuid;
 import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.BANK;
 import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.BANKING;
+import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.BEFORE;
 import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.CARDS;
 import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.CHANGE;
 import static io.github.astrapi69.mystic.crypt.vault.content.SidecarVault.CHANGE_CUT;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -60,6 +62,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -192,6 +195,61 @@ class VaultSidecarTest
 		vault.follow();
 
 		assertEquals(List.of(deleted(Tombstone.GROUP, MAIL)), vault.save().tombstones());
+	}
+
+	@Test
+	@DisplayName("a group and an entry that come back after their deletion have moved at their return, later than the deletion a copy may still hold")
+	void follow_objectsThatComeBack_haveMovedAtTheirReturn()
+	{
+		var cards = vault.model.getRootTreeAsMap().get((long)CARDS);
+		vault.detach(CARDS);
+		vault.model.getRootTreeAsMap().remove((long)CARDS);
+		vault.follow();
+		vault.model.getRootTreeAsMap().put((long)CARDS, cards);
+		vault.model.getRootTreeAsMap().get((long)BANKING).getChildrenIds().add((long)CARDS);
+		vault.sidecar.follow(vault.model, vault.at(SAVE));
+
+		VaultDocument saved = vault.save();
+
+		assertEquals(group(vault.document, CARDS).toBuilder().lastMoveTime(SAVE).build(),
+			group(saved, CARDS));
+		assertEquals(entry(vault.document, VISA).toBuilder().lastMoveTime(SAVE).build(),
+			entry(saved, VISA));
+		assertEquals(vault.document.tombstones(), saved.tombstones());
+	}
+
+	@Test
+	@DisplayName("an entry the file names as deleted has moved when it comes back, whatever its creation time says")
+	void follow_entryDeletedInTheFile_hasMovedAtItsReturn()
+	{
+		vault.entriesOf(MAIL)
+			.add(MysticCryptEntryModelBean.builder().id(UUID.fromString(uuid(50)))
+				.creationTime(OffsetDateTime.parse("2026-01-01T00:00:00Z"))
+				.lastModificationTime(OffsetDateTime.parse("2026-01-02T00:00:00Z")).build());
+		vault.element(MAIL).getProperties().put(VaultSidecar.GROUP_ID_PROPERTY, uuid(51));
+		vault.follow();
+
+		VaultDocument saved = vault.save();
+
+		assertEquals(CHANGE_CUT, entry(saved, 50).lastMoveTime());
+		assertEquals(CHANGE_CUT, group(saved, 51).lastMoveTime());
+	}
+
+	@Test
+	@DisplayName("a file of an entry that was deleted, saved without and put back keeps its id and content type")
+	void toDocument_entryPutBackAfterASave_keepsItsAttachment()
+	{
+		MysticCryptEntryModelBean post = vault.entriesOf(MAIL).removeFirst();
+		VaultDocument without = vault.save();
+		vault.entriesOf(MAIL).add(post);
+
+		VaultDocument saved = vault.save();
+
+		assertEquals(3, without.attachments().size());
+		assertEquals(vault.document.attachments(), saved.attachments());
+		assertEquals(entry(vault.document, POST).toBuilder().lastMoveTime(SAVE).build(),
+			entry(saved, POST));
+		assertEquals(saved, vault.save(), "and the next save writes the same");
 	}
 
 	@Test
@@ -331,12 +389,34 @@ class VaultSidecarTest
 		VaultEntry before = entry(vault.document, BANK);
 		VaultEntry saved = entry(vault.save(), BANK);
 
+		List<CustomField> fields = before.content().customFields();
 		assertEquals(before.content().toBuilder().title("Bank, edited".toCharArray())
+			.customFields(List.of(fields.get(0), fields.get(1),
+				fields.get(2).toBuilder().protectedValue(true).build()))
 			.lastModificationTime(CHANGE_CUT).build(), saved.content());
 		assertEquals(before.history(), saved.history().subList(0, 2));
 		EntryContent left = saved.history().getLast();
 		assertEquals(before.content(),
 			left.toBuilder().attachmentIds(before.content().attachmentIds()).build());
+	}
+
+	@Test
+	@DisplayName("a version an import brought gets nothing of the entry's own, though it has the entry's time")
+	void toDocument_foreignVersionOfTheSameTime_getsNoExtensions()
+	{
+		MysticCryptEntryModelBean foreign = MysticCryptEntryModelBean.builder()
+			.title("of the file".toCharArray())
+			.lastModificationTime(BEFORE.atOffset(ZoneOffset.UTC)).build();
+		List<MysticCryptEntryModelBean> history = new ArrayList<>(vault.bank().getHistory());
+		history.add(foreign);
+		vault.bank().setHistory(history);
+		vault.follow();
+
+		VaultEntry saved = entry(vault.save(), BANK);
+
+		assertEquals(entry(vault.document, BANK).content(), saved.content());
+		assertNull(saved.history().getLast().extensions());
+		assertEquals(java.util.Map.of(), saved.history().getLast().additionalMembers());
 	}
 
 	@Test
@@ -389,8 +469,8 @@ class VaultSidecarTest
 	}
 
 	@Test
-	@DisplayName("a field keeps its unknown members and its own protection when another field is put before it")
-	void toDocument_fieldInsertedBefore_keepsMembersWithTheirField()
+	@DisplayName("a field keeps its unknown members when other fields are added, and every field of a name that has a protected one is protected")
+	void toDocument_addedFields_keepMembersWithTheirField()
 	{
 		List<KeyValuePair<String, String>> properties = new ArrayList<>();
 		properties.add(pair("new", "5"));
@@ -402,7 +482,9 @@ class VaultSidecarTest
 		List<CustomField> fields = entry(vault.save(), BANK).content().customFields();
 
 		assertEquals(CustomField.builder().name("new").value("5").build(), fields.get(0));
-		assertEquals(entry(vault.document, BANK).content().customFields(), fields.subList(1, 4));
+		List<CustomField> before = entry(vault.document, BANK).content().customFields();
+		assertEquals(List.of(before.get(0), before.get(1),
+			before.get(2).toBuilder().protectedValue(true).build()), fields.subList(1, 4));
 		assertEquals(CustomField.builder().name("PIN").value("6").protectedValue(true).build(),
 			fields.get(4), "a new field of a protected name is protected");
 	}
@@ -415,6 +497,59 @@ class VaultSidecarTest
 
 		assertEquals(List.of(false, true, false), entry(vault.save(), BANK).content().customFields()
 			.stream().map(CustomField::protectedValue).toList());
+	}
+
+	static Stream<Arguments> editsOfTheUnprotectedField()
+	{
+		return Stream.of(Arguments.of("removed", List.of(pair("PIN", "2")), List.of(true)),
+			Arguments.of("renamed", List.of(pair("old PIN", "4"), pair("PIN", "2")),
+				List.of(false, true)),
+			Arguments.of("removed and another one added",
+				List.of(pair("PIN", "2"), pair("PIN", "7")), List.of(true, true)));
+	}
+
+	@ParameterizedTest(name = "of two fields of one name the unprotected one is {0}: the other stays protected")
+	@MethodSource("editsOfTheUnprotectedField")
+	void toDocument_editedFieldsOfOneName_neverLoseTheirProtection(final String edit,
+		final List<KeyValuePair<String, String>> properties, final List<Boolean> expected)
+	{
+		SidecarVault mixed = withPins();
+		mixed.bank().setProperties(new ArrayList<>(properties));
+		mixed.bank().setLastModificationTime(CHANGE.atOffset(ZoneOffset.UTC));
+		mixed.follow();
+
+		assertEquals(expected, protectionOf(mixed.save()));
+		assertEquals(expected, protectionOf(mixed.save()), "the next save writes the same");
+	}
+
+	@Test
+	@DisplayName("a removed field nobody dated leaves the other field of its name protected too")
+	void toDocument_removedFieldWithoutATime_leavesTheOtherProtected()
+	{
+		SidecarVault mixed = withPins();
+		mixed.bank().setProperties(new ArrayList<>(List.of(pair("PIN", "2"))));
+
+		assertEquals(List.of(true), protectionOf(mixed.save()));
+	}
+
+	/** The vault whose entry Bank has an unprotected PIN (4) before a protected one (2). */
+	private static SidecarVault withPins()
+	{
+		SidecarVault filled = new SidecarVault();
+		VaultEntry bank = entry(filled.document, BANK);
+		List<CustomField> fields = bank.content().customFields();
+		VaultEntry mixed = bank.toBuilder().content(
+			bank.content().toBuilder().customFields(List.of(fields.get(2), fields.get(0))).build())
+			.build();
+		return new SidecarVault(filled.document.toBuilder().entries(
+			filled.document.entries().stream().map(each -> each == bank ? mixed : each).toList())
+			.build(), filled.blobs);
+	}
+
+	private static List<Boolean> protectionOf(final VaultDocument saved)
+	{
+		return entry(saved, BANK).content().customFields().stream().map(CustomField::protectedValue)
+			.toList();
 	}
 
 	private static KeyValuePair<String, String> pair(final String name, final String value)
@@ -436,6 +571,20 @@ class VaultSidecarTest
 		assertEquals(copy.getId().toString(), first.document().entries().getLast().id());
 		assertNull(first.document().entries().getLast().content().extensions());
 		assertEquals(first.document(), vault.save());
+	}
+
+	@Test
+	@DisplayName("of two entries with one id the one in its own group keeps it, wherever the other stands in the tree")
+	void follow_entryIdUsedTwiceBeforeTheOriginal_staysWithTheOriginal()
+	{
+		MysticCryptEntryModelBean copy = vault.entriesOf(CARDS).getFirst().duplicate();
+		vault.entriesOf(1).add(copy);
+
+		VaultDocument saved = vault.save();
+
+		assertEquals(entry(vault.document, VISA), entry(saved, VISA));
+		assertNotEquals(uuid(VISA), copy.getId().toString());
+		assertNull(saved.entries().getFirst().content().extensions());
 	}
 
 	@Test
@@ -469,6 +618,23 @@ class VaultSidecarTest
 		assertNull(mail.extensions());
 		assertEquals(List.of(deleted(Tombstone.GROUP, MAIL)), saved.tombstones().subList(2, 3));
 		assertEquals(mail.id(), entry(saved, POST).groupId());
+	}
+
+	@ParameterizedTest(name = "the group id {0} is none the document can carry: the group gets one of its own")
+	@ValueSource(strings = { "no uuid", "00000000-0000-0000-0000-00000000000A", "1-1-1-1-1" })
+	void follow_groupIdThatIsNoUuid_isReplaced(final String id)
+	{
+		vault.element(MAIL).getProperties().put(VaultSidecar.GROUP_ID_PROPERTY, id);
+
+		MappedDocument saved = vault.sidecar.toDocument(vault.model, vault.at(SAVE));
+
+		String own = saved.document().groups().getLast().id();
+		assertEquals(UUID.fromString(own).toString(), own);
+		assertEquals(own, vault.element(MAIL).getProperties().get(VaultSidecar.GROUP_ID_PROPERTY));
+		VaultContentReader.readUtf8(
+			VaultContentWriter.toCanonicalUtf8(saved.document(),
+				VaultContentLimits.STARTING_VALUES),
+			VaultContentLimits.STARTING_VALUES, ContentMinorVersion.SAME_OR_OLDER);
 	}
 
 	@Test
@@ -519,6 +685,42 @@ class VaultSidecarTest
 		assertEquals(expected.entries().stream().map(VaultEntry::history).toList(),
 			first.entries().stream().map(VaultEntry::history).toList());
 		assertEquals(first, second);
+	}
+
+	@Test
+	@DisplayName("the entries an older build kept beside the tree are their group's own after the first save, so deleting that group blocks no save")
+	void forMigration_entriesOfAnOlderBuild_moveIntoTheirGroup()
+	{
+		MysticCryptEntryModelBean older = LegacyModels.entry(3, "of an older build");
+		ApplicationModelBean legacy = LegacyModels.rootAndMykeys(List.of(),
+			new ArrayList<>(List.of(LegacyModels.entry(2, "other"))));
+		legacy.setDataOfNodes(new LinkedHashMap<>(Map.of(2L, new ArrayList<>(List.of(older)))));
+		VaultSidecar sidecar = VaultSidecar.forMigration(vault.at(CHANGE));
+
+		MappedDocument first = sidecar.toDocument(legacy, vault.at(CHANGE));
+
+		assertEquals(1, first.report().dataOfNodesEntriesMoved());
+		assertNull(legacy.getDataOfNodes());
+		assertSame(older, LegacyModels.element(legacy, 2).getDefaultContent().getLast());
+		legacy.getRootTreeAsMap().get(1L).getChildrenIds().remove(2L);
+		legacy.getRootTreeAsMap().remove(2L);
+		assertEquals(3, sidecar.toDocument(legacy, vault.at(SAVE)).document().tombstones().size());
+	}
+
+	@Test
+	@DisplayName("a list that stands in the group and beside the tree is one list, not twice the entries")
+	void forMigration_oneListInBothPlaces_isTakenOnce()
+	{
+		ApplicationModelBean legacy = LegacyModels.rootAndMykeys(List.of(),
+			new ArrayList<>(List.of(LegacyModels.entry(2, "other"))));
+		legacy.setDataOfNodes(
+			new LinkedHashMap<>(Map.of(2L, LegacyModels.element(legacy, 2).getDefaultContent())));
+
+		MappedDocument saved = VaultSidecar.forMigration(vault.at(CHANGE)).toDocument(legacy,
+			vault.at(CHANGE));
+
+		assertEquals(1, saved.document().entries().size());
+		assertEquals(0, saved.report().dataOfNodesEntriesMoved());
 	}
 
 	@Test
