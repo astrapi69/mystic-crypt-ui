@@ -61,6 +61,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -157,6 +159,7 @@ class ANameSendsNoRequestTest
 	@ValueSource(strings = { "javax.swing.plaf.metal.MetalLookAndFeel",
 			"javax.swing.plaf.nimbus.NimbusLookAndFeel",
 			"com.sun.java.swing.plaf.motif.MotifLookAndFeel", "com.formdev.flatlaf.FlatLightLaf" })
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "Windows allows no such file name, so no folder there holds such a file")
 	@DisplayName("a folder that holds a file with such a name asks no server when a file dialog shows it")
 	void aFileDialogOverSuchAFile_asksNoServer(final String look, @TempDir final Path folder)
 		throws Exception
