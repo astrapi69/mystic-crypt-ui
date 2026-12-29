@@ -35,6 +35,7 @@ import java.security.KeyPair;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import javax.swing.JComponent;
@@ -66,6 +67,8 @@ class LethenonSendFromVaultTest
 	@TempDir
 	Path directory;
 
+	private final InMemoryVaultAccess entries = new InMemoryVaultAccess();
+
 	private LethenonVault vault;
 
 	private Wallet wallet;
@@ -84,7 +87,7 @@ class LethenonSendFromVaultTest
 		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		vault = new LethenonVault();
-		vault.connect(new InMemoryVaultAccess());
+		vault.connect(entries);
 		wallet = Wallet.create();
 		password = ThrowawayPasswords.next();
 		KeyPair payer = TransactionSigner.newKeyPair(SignatureSuite.ED25519);
@@ -147,6 +150,39 @@ class LethenonSendFromVaultTest
 		assertEquals(List.of(), confirmation.asked);
 		assertTrue(typed.everyAnswerOverwritten(),
 			"the password typed at the click is overwritten");
+	}
+
+	@Test
+	@DisplayName("the wallet's entry keeps the transfer from the click on, so an overview opened after it was dropped names it (#921)")
+	void theSentTransfer_isKeptAtOnce() throws Exception
+	{
+		LethenonSettingsContribution
+			.remember(Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, chainFile.toString()));
+		LethenonSendPanel panel = aSendWindowOn(WalletNetwork.TESTNET);
+		panel.askThePasswordWith(TypedPassword.typing(password));
+		panel.onSend();
+		assertEquals(1, waiting(), textOf(panel, "lblResult"));
+
+		new ChainFile(chainFile).writePending(List.of());
+
+		LethenonWalletPanel overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
+		assertTrue(textOf(overview, "txtVanished").contains("not paid"),
+			textOf(overview, "txtVanished"));
+	}
+
+	@Test
+	@DisplayName("a vault that cannot keep the transfer does not make the window say that nothing was sent")
+	void aReadOnlyVault_doesNotHideTheSend() throws Exception
+	{
+		LethenonSendPanel panel = aSendWindowOn(WalletNetwork.TESTNET);
+		entries.readOnly = true;
+		panel.askThePasswordWith(TypedPassword.typing(password));
+
+		panel.onSend();
+
+		assertEquals(1, waiting());
+		assertEquals("the transfer was signed and waits next to the chain file",
+			panel.getModelObject().getResultText());
 	}
 
 	@Test
