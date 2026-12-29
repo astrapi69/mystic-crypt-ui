@@ -231,7 +231,8 @@ remembered.
   you trust into **Node (optional):**. Left empty, the seed nodes of the test network are asked, at
   present only through Tor at their onion addresses. **Tor proxy (optional):** is Tor's SOCKS
   proxy, usually `127.0.0.1:9050`; an onion address needs it. A chain file that does not exist yet
-  starts with the node's first block, and the window says so.
+  starts with the node's first block, and the window says so. When the node has a fork with more work,
+  the blocks of your file that are not on it are replaced, and the window says how many.
 - **Mine a Pun** (**Mine the pun**) looks for a block with your words and adds it to the chain file;
   the window waits until it is found, usually a few seconds. The block pays your wallet's account
   (not the quantum-safe one), and carries the transfers that were waiting next to the chain file. For a chain file that
