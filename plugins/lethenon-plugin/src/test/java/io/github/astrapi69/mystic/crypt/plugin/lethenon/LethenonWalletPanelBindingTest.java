@@ -49,6 +49,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
 
@@ -82,13 +84,16 @@ class LethenonWalletPanelBindingTest
 	}
 
 	/**
-	 * The overview shows the wallet with that address: the model holds it whole, the field shows it
-	 * short (A3 of #804)
+	 * The overview shows the wallet with that address: the model holds it as the entry records it,
+	 * the field shows it short (A3 of #804) and written for the wallet's network (#924)
 	 */
-	private static void assertShowsTheAddress(final LethenonWalletPanel panel, final String address)
+	private static void assertShowsTheAddress(final LethenonWalletPanel panel, final Wallet wallet,
+		final String chainIdentifier)
 	{
-		assertEquals(address, panel.getModelObject().getChosen().address());
-		assertEquals(LongValues.shortened(address, Locale.ENGLISH), textOf(panel, "txtAddress"));
+		assertEquals(wallet.address().toText(), panel.getModelObject().getChosen().address());
+		assertEquals(
+			LongValues.shortened(AddressText.of(wallet.address(), chainIdentifier), Locale.ENGLISH),
+			textOf(panel, "txtAddress"));
 	}
 
 	@Test
@@ -139,7 +144,7 @@ class LethenonWalletPanelBindingTest
 			shown.add(textOf(panel, "lblWord" + position).replaceFirst("^\\d+\\. ", ""));
 		}
 		assertEquals(new String(words), String.join(" ", shown));
-		String address = Wallet.fromPhrase(new String(words)).address().toText();
+		Wallet created = Wallet.fromPhrase(new String(words));
 
 		List<String> phrase = List.of(new String(words).split(" "));
 		LethenonBackupPanel backup = panel.getBackupPanel();
@@ -156,7 +161,7 @@ class LethenonWalletPanelBindingTest
 		assertEquals("Your backup is not checked yet. Check your 24 words once, then you know "
 			+ "you can restore the wallet.", textOf(panel, "txtBackupNotice"));
 		assertTrue(textOf(panel, "lblWord1").isEmpty(), "no word is left on the screen");
-		assertShowsTheAddress(panel, address);
+		assertShowsTheAddress(panel, created, Chain.TEST_IDENTIFIER);
 		assertEquals("TESTNET", textOf(panel, "lblNetworkBadge"));
 		assertEquals("lethenon wallet (testnet)", panel.getModelObject().getChosen().title());
 	}
@@ -222,7 +227,7 @@ class LethenonWalletPanelBindingTest
 		panel.onRestoreConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertShowsTheAddress(panel, lost.address().toText());
+		assertShowsTheAddress(panel, lost, Chain.TEST_IDENTIFIER);
 		assertEquals("", panel.getModelObject().getWords(), "the typed words are cleared");
 	}
 
@@ -298,10 +303,12 @@ class LethenonWalletPanelBindingTest
 		panel.onRestoreConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertShowsTheAddress(panel, lost.address().toText());
+		assertShowsTheAddress(panel, lost, Chain.TEST_IDENTIFIER);
 		JLabel qr = Windows.component(panel, "lblAddressQr", JLabel.class);
 		assertTrue(qr.isVisible(), "the overview shows the address as a QR code (#874)");
-		assertEquals(AddressQrCode.imageOf(lost.address().toText()).orElseThrow().getWidth(),
+		assertEquals(
+			AddressQrCode.imageOf(AddressText.of(lost.address(), Chain.TEST_IDENTIFIER))
+				.orElseThrow().getWidth(),
 			qr.getIcon().getIconWidth(), "the code of the address the overview shows");
 		assertEquals("", textOf(panel, "txtWords1"), "the typed words are cleared");
 	}
@@ -343,7 +350,7 @@ class LethenonWalletPanelBindingTest
 		panel.onTakeOverConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
-		assertShowsTheAddress(panel, existing.address().toText());
+		assertShowsTheAddress(panel, existing, Chain.TEST_IDENTIFIER);
 		assertTrue(Files.exists(file));
 		assertTrue(textOf(panel, "txtNotice").contains("my.lethwf"), textOf(panel, "txtNotice"));
 	}
@@ -402,7 +409,7 @@ class LethenonWalletPanelBindingTest
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
 		assertEquals(2, panel.getModelObject().getWallets().size());
 		panel.choose(panel.getModelObject().getWallets().get(1));
-		assertShowsTheAddress(panel, second.address().toText());
+		assertShowsTheAddress(panel, second, Chain.IDENTIFIER);
 		assertEquals("MAIN NETWORK", textOf(panel, "lblNetworkBadge"));
 		assertFalse(panel.getModelObject().getChosen().title().isEmpty());
 	}

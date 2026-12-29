@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.Wallet;
 import io.nayuki.qrcodegen.QrCode;
 
@@ -51,7 +54,7 @@ class AddressQrCodeTest
 
 	private static final int WHITE = Color.WHITE.getRGB();
 
-	private final String address = Wallet.create().address().toText();
+	private final String address = AddressText.of(Wallet.create().address(), Chain.TEST_IDENTIFIER);
 
 	@Test
 	@DisplayName("every module of the address's code is drawn where it belongs, dark where the code is dark")
@@ -94,14 +97,17 @@ class AddressQrCodeTest
 	}
 
 	@Test
-	@DisplayName("the code encodes the address text as the overview shows it, so two addresses give two codes")
+	@DisplayName("the code encodes the address in upper case, which every reader takes and which keeps the code small, so two addresses give two codes (#924)")
 	void theCode_encodesTheAddressText()
 	{
 		QrCode code = AddressQrCode.codeOf(address).orElseThrow();
-		assertEquals(QrCode.encodeText(address, QrCode.Ecc.MEDIUM).size, code.size);
-		assertTrue(sameModules(code, QrCode.encodeText(address, QrCode.Ecc.MEDIUM)));
+		String upperCase = address.toUpperCase(Locale.ROOT);
+		assertTrue(sameModules(code, QrCode.encodeText(upperCase, QrCode.Ecc.MEDIUM)));
+		assertEquals(8, code.version, "49 x 49 modules; in lower case it would take version 11");
+		assertEquals(AddressText.published(address, Chain.TEST_IDENTIFIER),
+			AddressText.published(upperCase, Chain.TEST_IDENTIFIER), "a reader takes it as it is");
 
-		String other = Wallet.create().address().toText();
+		String other = AddressText.of(Wallet.create().address(), Chain.TEST_IDENTIFIER);
 		assertNotEquals(address, other);
 		assertTrue(!sameModules(code, AddressQrCode.codeOf(other).orElseThrow()),
 			"another address gives another code");

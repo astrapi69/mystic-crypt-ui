@@ -38,6 +38,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
+import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 
@@ -119,15 +122,42 @@ class AddressMismatchTest
 	{
 		LethenonWalletPanel overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
 		assertEquals(foreign, overview.getModelObject().getChosen().address());
-		assertEquals(LongValues.shortened(foreign, Locale.ENGLISH),
+		assertEquals(LongValues.shortened(written(foreign), Locale.ENGLISH),
 			Windows.textOf(overview, "txtAddress"));
 		vault.askWhenTheAddressDiffers(mismatch -> AddressMismatchQuestion.Answer.REPLACE);
 
 		String actual = vault.open(created.id(), PASSWORD).wallet().address().toText();
 
 		assertEquals(actual, overview.getModelObject().getChosen().address());
-		assertEquals(LongValues.shortened(actual, Locale.ENGLISH),
+		assertEquals(LongValues.shortened(written(actual), Locale.ENGLISH),
 			Windows.textOf(overview, "txtAddress"));
+	}
+
+	@Test
+	@DisplayName("the question names both addresses as the overview shows them, and the entry gets the form it had (#924)")
+	void theQuestion_namesBothAddressesAsTheOverviewShowsThem()
+	{
+		vault.askWhenTheAddressDiffers(mismatch -> {
+			asked.add(mismatch);
+			return AddressMismatchQuestion.Answer.REPLACE;
+		});
+
+		String actual = vault.open(created.id(), PASSWORD).wallet().address().toText();
+
+		AddressMismatch mismatch = asked.get(0);
+		assertEquals("The entry says: " + written(foreign) + ". The wallet in the attachment has: "
+			+ written(actual) + ".", mismatch.bothAddresses(Locale.ENGLISH));
+		assertEquals(
+			"The address in the entry is replaced. Old: " + written(foreign)
+				+ ". New, the wallet's address: " + written(actual)
+				+ ". This wallet cannot spend payments made to the old address.",
+			mismatch.confirmText(Locale.ENGLISH));
+		assertEquals(actual, vault.wallets().get(0).address());
+	}
+
+	private static String written(final String recorded)
+	{
+		return AddressText.of(PublishedAddress.parse(recorded), Chain.TEST_IDENTIFIER);
 	}
 
 	@Test

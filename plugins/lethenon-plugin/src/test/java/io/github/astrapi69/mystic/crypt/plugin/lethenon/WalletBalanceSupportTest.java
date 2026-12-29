@@ -41,10 +41,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.CanonicalEncoding;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.Emission;
 import io.github.astrapi69.lethenon.SignatureSuite;
@@ -95,7 +97,10 @@ class WalletBalanceSupportTest
 		assertEquals(2, balance.accounts().size(), "one account per signature suite");
 		AccountBalance ed25519 = balance.accounts().getFirst();
 		assertEquals("ed25519", ed25519.suite());
-		assertEquals(wallet.spendKey(SignatureSuite.ED25519).toString(), ed25519.account());
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519), Chain.TEST_IDENTIFIER),
+			ed25519.account(), "an account in the form the send window takes (#924)");
+		assertEquals(AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER), balance.address());
 		assertEquals(Amount.ofLeth(3L), ed25519.spendable());
 		assertEquals(Amount.ZERO, balance.accounts().get(1).spendable());
 		assertEquals(1, balance.oneTimePayments());

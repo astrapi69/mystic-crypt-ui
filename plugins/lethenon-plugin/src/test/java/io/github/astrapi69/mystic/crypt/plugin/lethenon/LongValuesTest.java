@@ -31,6 +31,10 @@ import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
+import io.github.astrapi69.lethenon.Genesis;
+
 /**
  * A value too long to read is shown by its beginning, its end and its length; anything up to
  * {@value LongValues#READABLE} characters is shown as it is (#604, rule 3). The Copy button next to
@@ -40,22 +44,23 @@ class LongValuesTest
 {
 
 	@Test
-	@DisplayName("a value of 100 characters is shown as it is")
+	@DisplayName("a value of 106 characters is shown as it is: the account a genesis block pays, as lethenon writes it for the test network (#924)")
 	void aReadableValue_isShownAsItIs()
 	{
-		String hundred = "a".repeat(LongValues.READABLE);
+		String account = AddressText.ofAccount(Genesis.NOBODY, Chain.TEST_IDENTIFIER);
 
-		assertEquals(hundred, LongValues.shortened(hundred, Locale.ENGLISH));
+		assertEquals(LongValues.READABLE, account.length());
+		assertEquals(account, LongValues.shortened(account, Locale.ENGLISH));
 		assertEquals("", LongValues.shortened("", Locale.ENGLISH));
 	}
 
 	@Test
-	@DisplayName("a value of 101 characters is shortened, with its length")
+	@DisplayName("a value of 107 characters is shortened, with its length")
 	void oneCharacterMore_isShortened()
 	{
-		String value = "0123456789ab" + "x".repeat(81) + "cdef0123";
+		String value = "0123456789ab" + "x".repeat(87) + "cdef0123";
 
-		assertEquals("0123456789ab…cdef0123 (101 characters)",
+		assertEquals("0123456789ab…cdef0123 (107 characters)",
 			LongValues.shortened(value, Locale.ENGLISH));
 	}
 

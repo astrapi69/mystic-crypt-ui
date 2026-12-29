@@ -47,6 +47,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.SignedTransaction;
@@ -184,7 +186,8 @@ class LethenonSweepPanelBindingTest
 			textOf(panel, "txtAnswer"));
 		assertEquals("4.90000000 LETH", textOf(panel, "txtSwept"));
 		assertEquals("1 payment", textOf(panel, "txtPayments"));
-		assertEquals(wallet.spendKey(SignatureSuite.ED25519).toString(),
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519), Chain.TEST_IDENTIFIER),
 			textOf(panel, "txtOntoAccount"));
 		assertEquals("next to the chain file, until a miner that reads this file mines a block",
 			textOf(panel, "txtWhereItWaits"));

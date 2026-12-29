@@ -58,8 +58,11 @@ import org.assertj.swing.timing.Pause;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.BlockBody;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
+import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
@@ -127,9 +130,10 @@ class LethenonWalletUiTest extends AbstractUiTest
 		List<MysticCryptEntryModelBean> wallets = walletsOfTheVault();
 		assertEquals(1, wallets.size());
 		click(tool, "btnShowWholeAddress");
-		assertEquals(VaultEntryProperties.valuesOf(wallets.get(0)).get("lethenon.address"),
+		assertEquals(written(VaultEntryProperties.valuesOf(wallets.get(0)).get("lethenon.address")),
 			textOf(tool, "txtAddress"),
-			"the overview shows the address the entry records, whole on request (A3 of #804)");
+			"the overview shows the address the entry records, whole on request (A3 of #804) and "
+				+ "written for the test network (#924)");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
 			"the new entry is a change of the vault, to be saved");
 		assertTrue(textOf(tool, "txtBackupNotice").startsWith("Your backup is not checked yet"),
@@ -227,7 +231,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		click(tool, "btnRestoreConfirmed");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 
-		String whole = wallet.address().toText();
+		String whole = written(wallet.address().toText());
 		String shown = textOf(tool, "txtAddress");
 		assertTrue(shown.length() < 60 && shown.endsWith("(" + whole.length() + " characters)"),
 			"the overview shows the address short, its beginning, its end and its length "
@@ -547,7 +551,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 					.getTitle()));
 		String message = GuiActionRunner
 			.execute(() -> String.valueOf(warning.target().getMessage()));
-		assertTrue(message.contains(foreign) && message.contains(actual), message);
+		assertTrue(message.contains(written(foreign)) && message.contains(written(actual)),
+			message);
 		assertTrue(message.contains("Nothing was changed."), message);
 		assertEquals("Close",
 			GuiActionRunner.execute(() -> String.valueOf(warning.target().getInitialValue())),
@@ -580,8 +585,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 		JOptionPaneFixture confirmation = awaitOptionPane();
 		String confirmText = GuiActionRunner
 			.execute(() -> String.valueOf(confirmation.target().getMessage()));
-		assertTrue(confirmText.contains("Old: " + foreign) && confirmText.contains(actual),
-			confirmText);
+		assertTrue(confirmText.contains("Old: " + written(foreign))
+			&& confirmText.contains(written(actual)), confirmText);
 		assertEquals("Cancel",
 			GuiActionRunner.execute(() -> String.valueOf(confirmation.target().getInitialValue())),
 			"Cancel is the default");
@@ -626,6 +631,12 @@ class LethenonWalletUiTest extends AbstractUiTest
 		openTheWords(tool, walletPassword).buttonWithText("Use the wallet's key").click();
 		Pause.pause(theWordsShown(tool), 10000);
 		assertEquals(own, onTheEntry(ACCOUNT_KEY), "the entry has the wallet's own key again");
+	}
+
+	/** An address as lethenon 0.10.0 writes it for the test network (#924) */
+	private static String written(final String recorded)
+	{
+		return AddressText.of(PublishedAddress.parse(recorded), Chain.TEST_IDENTIFIER);
 	}
 
 	private static String accountKeyOf(final Wallet wallet)
