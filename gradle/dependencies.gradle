@@ -139,14 +139,6 @@ dependencies {
         implementation(libs.randomizer) {
             because 'randomizer before 10.5 seeds its default generator with the current time'
         }
-        // jettison is no dependency of this application either: xstream-extensions 1.1 brings it at
-        // 1.5.1, which has four high advisories (GHSA-x27m-9w8j-5vcw,
-        // GHSA-grr4-wv38-f68w, GHSA-7rf3-mqpx-h7xg, GHSA-q6g2-g7f3-rr83). No code here reaches it, the
-        // installer ships it all the same (#684). Goes when xstream-extensions brings a fixed version
-        // (astrapi69/xstream-extensions#15); RuntimeDependenciesTest proves the floor
-        implementation(libs.jettison) {
-            because 'jettison before 1.5.4 has four high advisories'
-        }
         // org.json is no dependency of this application either: resourcebundle-core 6.1 brings it
         // through json-extensions 3 at 20231013, which has a JSONTokener resource-exhaustion DoS
         // (GHSA-ghc9-756g-vrcv, Dependabot 1460). The installer ships it all the same. Goes when
