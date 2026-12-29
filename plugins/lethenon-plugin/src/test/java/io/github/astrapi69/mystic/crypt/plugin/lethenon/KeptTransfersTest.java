@@ -33,11 +33,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.lethenon.Amount;
@@ -146,8 +149,8 @@ class KeptTransfersTest
 	@DisplayName("a transfer a miner took between the two looks at the waiting list is in a block, so it is not kept")
 	void aTransferMinedDuringTheReading_isNotKept()
 	{
-		assertEquals(KeptTransfers.none(),
-			KeptTransfers.none().after(FILE, new WalletTransfers(Set.of(first), Set.of(first))));
+		assertEquals(KeptTransfers.none(), KeptTransfers.none().after(FILE,
+			new WalletTransfers(Set.of(ACCOUNT), Set.of(first), Set.of(first))));
 	}
 
 	@Test
@@ -158,46 +161,68 @@ class KeptTransfersTest
 
 		assertEquals(kept, kept.after(FILE, waiting()));
 		assertEquals(Set.of(new KeptTransfers.Kept(FILE, second)),
-			kept.without(List.of(first)).all());
+			kept.without(FILE, List.of(first)).all());
 	}
 
 	@Test
-	@DisplayName("a reading judges the transfers that wait next to its own chain file, not those of another one")
-	void aReading_judgesItsOwnChainFile()
+	@DisplayName("only the chain file a transfer waits next to can call it not paid")
+	void aTransfer_isJudgedByItsOwnChainFile()
 	{
 		KeptTransfers kept = KeptTransfers.none().after(FILE, waiting(first));
 
-		assertEquals(Set.of(first), kept.judgedBy(FILE, waiting()));
-		assertEquals(Set.of(), kept.judgedBy(OTHER_FILE, waiting()));
+		assertEquals(Set.of(first), kept.nextTo(FILE));
+		assertEquals(Set.of(), kept.nextTo(OTHER_FILE));
 	}
 
 	@Test
-	@DisplayName("a transfer whose place another one took in a block can never be paid, so any chain file judges it")
-	void aTransferWhosePlaceIsTaken_isJudgedByAnyChainFile()
+	@DisplayName("a transfer that waits next to two chain files is kept for each, and taking note of it next to one leaves the other")
+	void takingNote_isForOneChainFile()
 	{
-		KeptTransfers kept = KeptTransfers.none().after(FILE, waiting(first, second));
+		KeptTransfers kept = KeptTransfers.none().after(FILE, waiting(first)).after(OTHER_FILE,
+			waiting(first));
 
-		assertEquals(Set.of(first), kept.judgedBy(OTHER_FILE, mined(transfer(0L, "sent instead"))));
-		assertEquals(Set.of(), kept.judgedBy(OTHER_FILE, mined(transfer(2L, "a later one"))));
-		assertEquals(Set.of(),
-			kept.judgedBy(OTHER_FILE,
-				mined(new TransactionBody(Chain.TEST_IDENTIFIER, 0L, key(2),
-					Destination.direct(key(3)), Amount.ofLeth(1L), Amount.ZERO, ""))),
-			"the other account of the wallet counts for itself");
-		assertEquals(Set.of(),
-			kept.judgedBy(OTHER_FILE, mined(new TransactionBody("another-chain", 0L, ACCOUNT,
-				Destination.direct(key(3)), Amount.ofLeth(1L), Amount.ZERO, ""))),
-			"another chain counts for itself");
+		assertEquals(Set.of(new KeptTransfers.Kept(OTHER_FILE, first)),
+			kept.without(FILE, List.of(first)).all());
+	}
+
+	static Stream<Arguments> transfersInABlock()
+	{
+		return Stream.of(
+			Arguments.of("the next one of the account", transfer(1L, "a later one"), true),
+			Arguments.of("one of another account in the same place",
+				new TransactionBody(Chain.TEST_IDENTIFIER, 0L, key(2), Destination.direct(key(3)),
+					Amount.ofLeth(1L), Amount.ZERO, ""),
+				true),
+			Arguments.of("one of another chain in the same place",
+				new TransactionBody("another-chain", 0L, ACCOUNT, Destination.direct(key(3)),
+					Amount.ofLeth(1L), Amount.ZERO, ""),
+				true),
+			Arguments.of("another one in the same place", transfer(0L, "sent instead"), false));
+	}
+
+	@ParameterizedTest(name = "{0}: kept {2}")
+	@MethodSource("transfersInABlock")
+	@DisplayName("a transfer that waits next to another chain file leaves when a block holds another one in its place, so that it cannot stay for ever")
+	void anotherTransferInItsPlace_endsTheKeeping(final String description,
+		final TransactionBody inABlock, final boolean kept)
+	{
+		KeptTransfers before = KeptTransfers.none().after(FILE, waiting(first));
+
+		assertEquals(kept ? before : KeptTransfers.none(),
+			before.after(OTHER_FILE, mined(inABlock)));
+		assertEquals(before, before.after(FILE, mined(inABlock)),
+			"next to its own file it is named first");
 	}
 
 	private static WalletTransfers waiting(final TransactionBody... transfers)
 	{
-		return new WalletTransfers(new LinkedHashSet<>(List.of(transfers)), Set.of());
+		return new WalletTransfers(Set.of(ACCOUNT), new LinkedHashSet<>(List.of(transfers)),
+			Set.of());
 	}
 
 	private static WalletTransfers mined(final TransactionBody... transfers)
 	{
-		return new WalletTransfers(Set.of(), Set.of(transfers));
+		return new WalletTransfers(Set.of(ACCOUNT), Set.of(), Set.of(transfers));
 	}
 
 	private static TransactionBody transfer(final long nonce, final String memo)

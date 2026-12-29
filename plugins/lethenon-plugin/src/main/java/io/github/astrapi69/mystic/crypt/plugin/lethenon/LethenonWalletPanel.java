@@ -677,6 +677,7 @@ public class LethenonWalletPanel extends JPanel
 	private void readTheBalance(final VaultWallet chosen, final Path chainFile)
 	{
 		long reading = newestReading.incrementAndGet();
+		VanishedTransfers.Begun begun = vanishedTransfers.begin(chosen.id(), chainFile);
 		background.execute(() -> {
 			if (reading != newestReading.get())
 			{
@@ -689,8 +690,7 @@ public class LethenonWalletPanel extends JPanel
 				Optional<Instant> made = ChainFiles.madeAt(chainFile);
 				showIfNewest(reading, () -> {
 					showTheReading(chainFile, read, synced);
-					showWhatVanished(
-						vanishedTransfers.after(chosen.id(), chainFile, made, read.transfers()));
+					showWhatVanished(vanishedTransfers.after(begun, made, read.transfers()));
 				});
 			}
 			catch (final IOException | RuntimeException unreadable)

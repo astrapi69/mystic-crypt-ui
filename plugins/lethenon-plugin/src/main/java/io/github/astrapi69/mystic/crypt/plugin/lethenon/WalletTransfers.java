@@ -43,12 +43,15 @@ import io.github.astrapi69.lethenon.TransactionSigner;
  * compared without their signatures: the account, its place in the account's sequence, the
  * recipient and the amount make the payment, whoever signed it when
  *
+ * @param accounts
+ *            the accounts whose transfers were looked for
  * @param waiting
  *            the wallet's transfers that wait for a block
  * @param inBlocks
  *            the wallet's transfers in the blocks of the chain
  */
-record WalletTransfers(Set<TransactionBody> waiting, Set<TransactionBody> inBlocks) {
+record WalletTransfers(Set<Bytes> accounts, Set<TransactionBody> waiting,
+	Set<TransactionBody> inBlocks) {
 
 	/**
 	 * Takes the transfers sent from the given accounts out of what a chain file holds. A waiting
@@ -66,7 +69,7 @@ record WalletTransfers(Set<TransactionBody> waiting, Set<TransactionBody> inBloc
 	static WalletTransfers of(final Collection<SignedTransaction> waiting,
 		final List<BlockBody> chain, final Collection<Bytes> accounts)
 	{
-		return new WalletTransfers(
+		return new WalletTransfers(Set.copyOf(accounts),
 			sentFrom(accounts, waiting.stream().distinct().filter(TransactionSigner::verify)),
 			sentFrom(accounts, chain.stream().flatMap(block -> block.transactions().stream())));
 	}
@@ -79,14 +82,16 @@ record WalletTransfers(Set<TransactionBody> waiting, Set<TransactionBody> inBloc
 	}
 
 	/**
-	 * Whether this reading found a transfer
+	 * Whether this reading looked for a transfer and found it nowhere
 	 *
 	 * @param transfer
 	 *            the transfer
-	 * @return true when it waits or is in a block
+	 * @return true when it neither waits nor is in a block; false for a transfer of an account that
+	 *         was not looked for
 	 */
-	boolean holds(final TransactionBody transfer)
+	boolean misses(final TransactionBody transfer)
 	{
-		return waiting.contains(transfer) || inBlocks.contains(transfer);
+		return accounts.contains(transfer.sender()) && !waiting.contains(transfer)
+			&& !inBlocks.contains(transfer);
 	}
 }

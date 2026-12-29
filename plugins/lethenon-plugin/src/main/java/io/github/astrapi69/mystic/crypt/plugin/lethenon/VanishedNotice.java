@@ -79,7 +79,8 @@ final class VanishedNotice
 			? LethenonMessages.format("lethenon.wallet.vanished.transfer", "{0} to {1}", locale,
 				amount, recipient)
 			: LethenonMessages.format("lethenon.wallet.vanished.transfer.memo",
-				"{0} to {1}, note: {2}", locale, amount, recipient, transfer.memo());
+				"{0} to {1}, note: {2}", locale, amount, recipient,
+				HistoryWords.note(transfer.memo()));
 	}
 
 	/**

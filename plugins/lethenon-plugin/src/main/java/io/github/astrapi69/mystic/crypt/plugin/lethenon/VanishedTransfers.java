@@ -58,7 +58,29 @@ final class VanishedTransfers
 	}
 
 	/** What the window knows of a wallet on a chain file */
-	private record Memory(Set<TransactionBody> seenWaiting, Set<TransactionBody> understood) {
+	private static final class Memory
+	{
+
+		private final Set<TransactionBody> seenWaiting = new LinkedHashSet<>();
+
+		private final Set<TransactionBody> understood = new LinkedHashSet<>();
+
+		private Optional<Instant> chainFileMade = Optional.empty();
+	}
+
+	/**
+	 * A reading of a chain file that has begun, with what the wallet's entry kept by then. It
+	 * judges no other transfer: one that is sent while the file is being read is in the entry when
+	 * the reading ends and not in what was read, and still waits
+	 *
+	 * @param wallet
+	 *            the vault entry of the wallet
+	 * @param chainFile
+	 *            the chain file that is read
+	 * @param kept
+	 *            what the entry kept when the reading began
+	 */
+	record Begun(UUID wallet, Path chainFile, KeptTransfers kept) {
 	}
 
 	private final Map<Place, Memory> memories = new HashMap<>();
@@ -77,32 +99,45 @@ final class VanishedTransfers
 	}
 
 	/**
-	 * Remembers what waits, in the wallet's entry too, and compares it with what was seen waiting
-	 * before
+	 * Notes what the wallet's entry keeps, before the chain file is read
 	 *
 	 * @param wallet
 	 *            the vault entry of the wallet
 	 * @param chainFile
-	 *            the chain file that was read
+	 *            the chain file that will be read
+	 * @return the reading, for {@link #after}
+	 */
+	Begun begin(final UUID wallet, final Path chainFile)
+	{
+		return new Begun(wallet, chainFile, vault.keptTransfers(wallet));
+	}
+
+	/**
+	 * Remembers what waits, in the wallet's entry too, and compares it with what was seen waiting
+	 * before
+	 *
+	 * @param reading
+	 *            the reading, as it began
 	 * @param made
-	 *            when that file was made, see {@link ChainFiles#madeAt}; without it the entry
+	 *            when the chain file was made, see {@link ChainFiles#madeAt}; without it the entry
 	 *            neither says nor keeps anything
 	 * @param read
 	 *            the wallet's transfers this reading found
 	 * @return the transfers that were seen waiting and that this reading found nowhere
 	 */
-	List<TransactionBody> after(final UUID wallet, final Path chainFile,
-		final Optional<Instant> made, final WalletTransfers read)
+	List<TransactionBody> after(final Begun reading, final Optional<Instant> made,
+		final WalletTransfers read)
 	{
-		Memory memory = memoryOf(wallet, chainFile);
-		memory.understood().removeAll(read.waiting());
+		Memory memory = memoryOf(reading.wallet(), reading.chainFile());
+		memory.chainFileMade = made;
+		memory.understood.removeAll(read.waiting());
 		made.ifPresent(madeAt -> {
-			memory.seenWaiting().addAll(vault.keptTransfers(wallet).judgedBy(madeAt, read));
-			vault.keepTransfers(wallet, kept -> kept.after(madeAt, read));
+			memory.seenWaiting.addAll(reading.kept().nextTo(madeAt));
+			vault.keepTransfers(reading.wallet(), kept -> kept.after(madeAt, read));
 		});
-		memory.seenWaiting().addAll(read.waiting());
-		memory.seenWaiting().removeAll(memory.understood());
-		return memory.seenWaiting().stream().filter(transfer -> !read.holds(transfer)).toList();
+		memory.seenWaiting.addAll(read.waiting());
+		memory.seenWaiting.removeAll(memory.understood);
+		return memory.seenWaiting.stream().filter(read::misses).toList();
 	}
 
 	/**
@@ -120,9 +155,10 @@ final class VanishedTransfers
 		final Collection<TransactionBody> named)
 	{
 		Memory memory = memoryOf(wallet, chainFile);
-		memory.seenWaiting().removeAll(named);
-		memory.understood().addAll(named);
-		vault.keepTransfers(wallet, kept -> kept.without(named));
+		memory.seenWaiting.removeAll(named);
+		memory.understood.addAll(named);
+		memory.chainFileMade
+			.ifPresent(made -> vault.keepTransfers(wallet, kept -> kept.without(made, named)));
 	}
 
 	/** Forgets what the window saw, when the vault closes; the entries keep what they have */
@@ -133,7 +169,6 @@ final class VanishedTransfers
 
 	private Memory memoryOf(final UUID wallet, final Path chainFile)
 	{
-		return memories.computeIfAbsent(new Place(wallet, chainFile),
-			place -> new Memory(new LinkedHashSet<>(), new LinkedHashSet<>()));
+		return memories.computeIfAbsent(new Place(wallet, chainFile), place -> new Memory());
 	}
 }

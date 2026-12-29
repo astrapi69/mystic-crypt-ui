@@ -159,11 +159,15 @@ waiting, and forgets it once it is in a block or you pressed **Understood**: you
 list of your payments. Save the database after **Send** as after every change, or it does not know the
 transfer the next time you open it.
 
-Three cases are not named. On another computer with a chain file of its own, or with a copy of your
-chain file, the overview says nothing about a transfer that waited next to the first one. When your
-chain is replaced by another one that leaves out the block with your transfer, only an overview that
-was open meanwhile names it. And a transfer that the overview never saw waiting, and that was not sent
-from the wallet of your database, is not known.
+These are not named:
+
+- a transfer that waited next to another chain file: on another computer, next to a copy, or next to a
+  file you deleted and fetched again. An overview that was open meanwhile still names the last one.
+- a transfer whose block is left out when your chain is replaced by another one, unless an overview was
+  open meanwhile
+- a transfer the overview never saw waiting and that was not sent from the wallet of your database, and
+  what **Sweep** sends from one-time addresses
+- any transfer once the overview is closed, where the file system does not record when a file was made
 
 ### Your address and your accounts
 

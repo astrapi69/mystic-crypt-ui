@@ -348,7 +348,7 @@ public class LethenonSendPanel extends JPanel
 			Optional<VaultWallet> sender = vault.chosen();
 			if (sender.isPresent())
 			{
-				vault.keepWhatWaits(sender.get(), chainFile);
+				vault.keepWhatWaits(sender.get().id(), chainFile);
 			}
 		}
 		catch (final IOException | RuntimeException notKept)
