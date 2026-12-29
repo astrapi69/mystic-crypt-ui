@@ -190,7 +190,7 @@ class AddressMismatchTest
 	{
 		UUID id = created.id();
 		String actual = Wallet.fromPhrase(new String(created.words())).address().toText();
-		AddressMismatch shown = new AddressMismatch(foreign, actual);
+		AddressMismatch shown = new AddressMismatch(foreign, actual, "");
 		String other = Wallet.create().address().toText();
 		recordOnTheEntry(other);
 
@@ -205,7 +205,7 @@ class AddressMismatchTest
 	@DisplayName("the texts of T6 and T6a, in German and English, name both addresses")
 	void theTexts()
 	{
-		AddressMismatch mismatch = new AddressMismatch("OLD", "NEW");
+		AddressMismatch mismatch = new AddressMismatch("OLD", "NEW", "testnet");
 
 		assertEquals("Die Adresse in diesem Eintrag gehört nicht zu seiner Wallet",
 			mismatch.title(Locale.GERMAN));

@@ -34,9 +34,12 @@ import java.util.Locale;
  * @param recorded
  *            the address the entry records
  * @param actual
- *            the address of the wallet in the attachment
+ *            the address of the wallet in the attachment, in the form an entry records it
+ * @param network
+ *            the network the entry names; both addresses are shown as they are written for it
+ *            (#924)
  */
-record AddressMismatch(String recorded, String actual) {
+record AddressMismatch(String recorded, String actual, String network) {
 
 	/**
 	 * @param locale
@@ -57,8 +60,8 @@ record AddressMismatch(String recorded, String actual) {
 	String bothAddresses(final Locale locale)
 	{
 		return LethenonMessages.format("lethenon.address.mismatch.both",
-			"The entry says: {0}. The wallet in the attachment has: {1}.", locale, recorded,
-			actual);
+			"The entry says: {0}. The wallet in the attachment has: {1}.", locale,
+			WrittenAddress.of(recorded, network), WrittenAddress.of(actual, network));
 	}
 
 	/**
@@ -105,7 +108,7 @@ record AddressMismatch(String recorded, String actual) {
 		return LethenonMessages.format("lethenon.address.mismatch.confirm.text",
 			"The address in the entry is replaced. Old: {0}. New, the wallet''s address: {1}. "
 				+ "This wallet cannot spend payments made to the old address.",
-			locale, recorded, actual);
+			locale, WrittenAddress.of(recorded, network), WrittenAddress.of(actual, network));
 	}
 
 	private static String text(final String key, final String defaultValue, final Locale locale)

@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.ChainFile;
@@ -117,7 +118,8 @@ public final class SweepSupport
 		ChainFile chainFile = new ChainFile(order.chainFile());
 		List<SignedTransaction> waiting = new ArrayList<>(chainFile.readPending());
 		List<SignedTransaction> sweep = Sweeps.prepare(wallet, chain, waiting, fee, order.memo());
-		String account = wallet.spendKey(SignatureSuite.ED25519).toString();
+		String account = AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519),
+			chain.getFirst().chainIdentifier());
 		if (sweep.isEmpty())
 		{
 			return new SweptPayments(0, Amount.ZERO, account, waiting.size(), "");

@@ -41,7 +41,9 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
@@ -371,7 +373,8 @@ public class LethenonSendPanel extends JPanel
 	 * The sentence that answers what the window was opened for (#604, rule 1): what was sent, to
 	 * which kind of recipient, and when it counts. It names neither the recipient nor, for a
 	 * published address, the one-time destination: the recipient is in its own field, and the
-	 * destination nowhere on this screen
+	 * destination nowhere on this screen. A recipient without a checksum gets a sentence of its
+	 * own, as lethenon's command line says it (#924)
 	 *
 	 * @param sent
 	 *            the transfer
@@ -395,7 +398,17 @@ public class LethenonSendPanel extends JPanel
 				locale)
 			: LethenonMessages.format("lethenon.send.answer.handed",
 				"The node at {0} puts it into one of its next blocks.", locale, sent.node());
-		return what + " " + when;
+		return what + " " + when + noChecksumNotice(sent.recipient(), locale);
+	}
+
+	private static String noChecksumNotice(final String recipient, final Locale locale)
+	{
+		return AddressText.hasNoChecksum(recipient)
+			? " " + LethenonMessages.format("lethenon.send.answer.no.checksum",
+				"The recipient you named has no checksum, so a typing mistake in it would not have "
+					+ "been noticed; ask for the form that starts with {0} next time.",
+				locale, AddressText.prefixFor(Chain.TEST_IDENTIFIER) + AddressText.SEPARATOR)
+			: "";
 	}
 
 	private void showTheAnswer(final SentTransfer sent)

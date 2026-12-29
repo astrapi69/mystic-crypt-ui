@@ -36,7 +36,8 @@ import io.github.astrapi69.lethenon.Amount;
  * @param total
  *            what they move onto the account together, fees already taken out
  * @param account
- *            the account they pay, the wallet's Ed25519 spend key in hexadecimal
+ *            the account they pay, the wallet's Ed25519 spend key written for the chain with its
+ *            checksum
  * @param waiting
  *            how many transfers wait now where these wait, these included
  * @param node

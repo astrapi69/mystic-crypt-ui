@@ -134,10 +134,18 @@ Give your **address** to whoever pays you. It is public, opens nothing, and does
 payment to it goes to a one-time destination that a reader of the chain cannot connect to your
 address, so the chain does not show who paid you.
 
+The address starts with the network it is for, `tleth1:` on the test network and `leth1:` on the
+main network, and ends with a checksum, so whoever pays you is told about a typing mistake in it and
+about the wrong network. The windows show it short, its beginning, the checksum and its length; the
+copy buttons always copy all of it, and the QR code carries it in upper case, which means the same.
+An address you gave to somebody in the older form, without that beginning, stays yours. The entry in
+the database keeps the older form, so an earlier version of mystic-crypt-ui still reads it.
+
 The wallet also has two **accounts**, one for each kind of signature it can make: **your
 account**, and **your quantum-safe account**, whose signature is meant to hold against quantum
-computers. An account is named on the chain as it is. Somebody can pay you on an account directly,
-but the address keeps payments private, so give the address.
+computers. An account is named on the chain as it is, and every window writes it with its network
+and a checksum too. Somebody can pay you on an account directly, but the address keeps payments
+private, so give the address.
 
 ## The backup
 
@@ -193,10 +201,11 @@ payment you choose.
 you (**To:**): **an account (seen on the chain)**, or **an address (paid privately)**. lethenon 0.10.0
 writes both with their network and a checksum, as `tleth1:...` on the test network and `leth1:...` on
 the main network. A mistyped one and one of the other network are refused before anything is signed.
-The older form without that beginning carries no checksum and is taken on the test network only.
-**Amount (LETH):** is what the
-recipient gets, **Fee (LETH):** what you pay on top to whoever mines the block (0 is allowed), and
-**Note:** goes with the transfer, readable by everyone who reads the chain: write nothing private.
+The older form without that beginning carries no checksum and is taken on the test network only; the
+answer then says that a typing mistake in it would not have been noticed.
+**Amount (LETH):** is what the recipient gets, **Fee (LETH):** what you pay on top to whoever mines
+the block (0 is allowed), and **Note:** goes with the transfer, readable by everyone who reads the
+chain: write nothing private.
 
 Where the signed transfer goes depends on **Node (optional):**
 

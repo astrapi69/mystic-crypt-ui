@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.ChainState;
 import io.github.astrapi69.lethenon.SignatureSuite;
@@ -106,14 +107,16 @@ public final class WalletBalanceSupport
 		Wallet wallet = source.open();
 		ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
 		ChainState state = replayed.replay().finalState();
+		String chainIdentifier = replayed.chain().getFirst().chainIdentifier();
 		List<AccountBalance> accounts = Arrays.stream(SignatureSuite.values()).map(suite -> {
 			Bytes account = wallet.spendKey(suite);
-			return new AccountBalance(suite.identifier(), account.toString(),
-				state.balanceOf(account));
+			return new AccountBalance(suite.identifier(),
+				AddressText.ofAccount(account, chainIdentifier), state.balanceOf(account));
 		}).toList();
 		WalletScan scan = WalletScan.over(replayed.chain(), wallet.address(),
 			wallet.viewKeyPair().getPrivate());
 		return new WalletBalance(accounts, scan.received().size(), scan.balance(),
-			wallet.address().toText(), ChainReplaySupport.report(replayed.replay()));
+			AddressText.of(wallet.address(), chainIdentifier),
+			ChainReplaySupport.report(replayed.replay()));
 	}
 }

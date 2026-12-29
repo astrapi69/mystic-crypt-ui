@@ -251,7 +251,8 @@ class WalletVaultTest
 			UnsealedWallet unsealed = WalletVault.unseal(entry, PASSWORD);
 
 			assertEquals(
-				Optional.of(new AddressMismatch(foreign, unsealed.wallet().address().toText())),
+				Optional.of(
+					new AddressMismatch(foreign, unsealed.wallet().address().toText(), "testnet")),
 				unsealed.addressMismatch());
 			assertFalse(unsealed.accountKeyDiffers(), "the account key is the wallet's");
 			assertEquals(foreign, entry.addressForCheck(), "the recorded address stays as it is");
