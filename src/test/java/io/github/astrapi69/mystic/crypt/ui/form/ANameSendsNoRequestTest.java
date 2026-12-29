@@ -35,6 +35,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -60,6 +61,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -149,19 +152,20 @@ class ANameSendsNoRequestTest
 	}
 
 	/**
-	 * A file name holds no slash, and Swing reads the entity as one. No file is written, since the
-	 * row of the dialog is made from the name alone and Windows allows no such name. The dialogs
-	 * are made on the event thread, where Swing components belong
+	 * A file name holds no slash, and Swing reads the entity as one. The dialogs are made on the
+	 * event thread, where Swing components belong
 	 */
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "javax.swing.plaf.metal.MetalLookAndFeel",
 			"javax.swing.plaf.nimbus.NimbusLookAndFeel",
 			"com.sun.java.swing.plaf.motif.MotifLookAndFeel", "com.formdev.flatlaf.FlatLightLaf" })
-	@DisplayName("a file dialog that shows a file with such a name asks no server")
+	@DisabledOnOs(value = OS.WINDOWS, disabledReason = "Windows allows no such file name, so no folder there holds such a file")
+	@DisplayName("a folder that holds a file with such a name asks no server when a file dialog shows it")
 	void aFileDialogOverSuchAFile_asksNoServer(final String look, @TempDir final Path folder)
 		throws Exception
 	{
-		File file = new File(folder.toFile(), "<html>" + picture("&#47;", "&#47;seen.png"));
+		File file = Files.createFile(folder.resolve("<html>" + picture("&#47;", "&#47;seen.png")))
+			.toFile();
 		LookAndFeel before = UIManager.getLookAndFeel();
 		try
 		{
