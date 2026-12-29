@@ -114,6 +114,28 @@ final class LethenonFixtures
 	}
 
 	/**
+	 * A fork with more work than a chain of {@link #aChainOf} with as many blocks: its blocks
+	 * follow one another a second apart up to the first retarget, whose block has to declare a
+	 * higher difficulty
+	 *
+	 * @param shared
+	 *            the blocks both chains begin with, genesis first
+	 * @param miner
+	 *            the account every block of the fork pays
+	 * @return the fork, genesis first, {@link DifficultyRule#INTERVAL} + 1 blocks long
+	 */
+	static List<BlockBody> aHeavierForkAfter(final List<BlockBody> shared, final Bytes miner)
+	{
+		List<BlockBody> fork = new ArrayList<>(shared);
+		while (fork.size() <= DifficultyRule.INTERVAL)
+		{
+			fork.add(Blocks.mine(Mining.nextBlock(fork, miner, List.of(), "fast " + fork.size(),
+				fork.getLast().timestamp() + 1_000L), 1_000_000L).orElseThrow());
+		}
+		return List.copyOf(fork);
+	}
+
+	/**
 	 * A test chain in the shape lethenon 0.4.0 accepts: block 0 pays the burn account
 	 * (lethenon#148), block 1 pays the payer its reward, and block 2 carries the payer's two
 	 * payments to the wallet: 3 LETH to its Ed25519 account and 5 LETH to a one-time destination of
