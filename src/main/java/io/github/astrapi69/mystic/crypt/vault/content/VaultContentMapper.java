@@ -30,8 +30,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Stream;
+import java.util.stream.Collectors;
 
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -166,7 +167,7 @@ public final class VaultContentMapper
 			attachments);
 		List<VaultGroup> groups = new ArrayList<>();
 		List<VaultEntry> entries = new ArrayList<>();
-		checkDataOfNodes(model, groupIds);
+		checkDataOfNodes(model, groupIds.keySet());
 		for (int index = 0; index < legacyGroups.size(); index++)
 		{
 			LegacyTree.Group group = legacyGroups.get(index);
@@ -200,7 +201,7 @@ public final class VaultContentMapper
 	}
 
 	private static void checkDataOfNodes(final ApplicationModelBean model,
-		final Map<Long, String> groupIds)
+		final Set<Long> groupNodes)
 	{
 		if (model.getDataOfNodes() == null)
 		{
@@ -208,7 +209,7 @@ public final class VaultContentMapper
 		}
 		for (Long nodeId : model.getDataOfNodes().keySet())
 		{
-			if (!groupIds.containsKey(nodeId))
+			if (!groupNodes.contains(nodeId))
 			{
 				throw new VaultMappingException("dataOfNodes holds entries under the node " + nodeId
 					+ ", which names no group; the migration is refused");
@@ -229,17 +230,59 @@ public final class VaultContentMapper
 	}
 
 	/**
-	 * The lists of the model that hold the entries of a group, in the order in which the document
-	 * takes them: the group's own, then the one an older build left in {@code dataOfNodes}.
+	 * Puts the entries an older build kept in {@code dataOfNodes} into their groups, behind the
+	 * groups' own, and leaves none there: a group deleted later would otherwise leave entries under
+	 * a node that is no group, and every save after that would be refused.
+	 *
+	 * @param groups
+	 *            the groups of the model
+	 * @param model
+	 *            the model, which is left as it was if anything in it is refused
+	 * @param report
+	 *            counts the entries moved
 	 */
-	static List<List<MysticCryptEntryModelBean>> entryListsOf(final LegacyTree.Group group,
-		final ApplicationModelBean model)
+	static void gatherEntries(final List<LegacyTree.Group> groups, final ApplicationModelBean model,
+		final ReportCollector report)
 	{
-		return Stream.of(contentOf(group), dataOfNodesOf(group, model)).flatMap(Optional::stream)
-			.toList();
+		if (model.getDataOfNodes() == null)
+		{
+			return;
+		}
+		checkDataOfNodes(model,
+			groups.stream().map(LegacyTree.Group::nodeId).collect(Collectors.toSet()));
+		for (LegacyTree.Group group : groups)
+		{
+			contentOf(group);
+			dataOfNodesOf(group, model);
+		}
+		for (LegacyTree.Group group : groups)
+		{
+			dataOfNodesOf(group, model).ifPresent(older -> gather(group, older, report));
+		}
+		model.setDataOfNodes(null);
 	}
 
-	private static Optional<List<MysticCryptEntryModelBean>> contentOf(final LegacyTree.Group group)
+	private static void gather(final LegacyTree.Group group,
+		final List<MysticCryptEntryModelBean> older, final ReportCollector report)
+	{
+		List<MysticCryptEntryModelBean> own = contentOf(group).orElse(null);
+		if (own == older)
+		{
+			return;
+		}
+		if (own == null)
+		{
+			group.element().setDefaultContent(older);
+		}
+		else
+		{
+			own.addAll(older);
+		}
+		older.forEach(entry -> report.dataOfNodesEntryMoved());
+	}
+
+	/** The entries of a group, if it has a list of them. */
+	static Optional<List<MysticCryptEntryModelBean>> contentOf(final LegacyTree.Group group)
 	{
 		return checkedBeans(group.element().getDefaultContent(),
 			"the group " + group.element().getName());

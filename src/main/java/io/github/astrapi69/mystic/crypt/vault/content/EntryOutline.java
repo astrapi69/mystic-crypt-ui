@@ -54,6 +54,23 @@ final class EntryOutline
 		return EntryContent.builder().lastModificationTime(modificationTime).build();
 	}
 
+	/**
+	 * The outline of the same content, or of what an edit at the given time made of it. An edit may
+	 * remove one of two fields of one name, and which one is left cannot be seen here; so none of
+	 * them is known as unprotected any more.
+	 */
+	static EntryContent dated(final EntryContent outline, final Instant modificationTime)
+	{
+		if (outline.lastModificationTime().equals(modificationTime))
+		{
+			return outline;
+		}
+		return outline
+			.toBuilder().lastModificationTime(modificationTime).customFields(outline.customFields()
+				.stream().map(field -> field.toBuilder().protectedValue(true).build()).toList())
+			.build();
+	}
+
 	private static EntryContent of(final EntryContent content)
 	{
 		List<CustomField> fields = content.customFields().stream()

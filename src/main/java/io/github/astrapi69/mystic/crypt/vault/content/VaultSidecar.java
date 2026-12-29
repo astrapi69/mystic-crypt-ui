@@ -48,7 +48,9 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * is held twice; it goes with the vault when the vault is closed. No edit path knows it:
  * {@link #follow} compares the model with it wherever the vault is marked as changed, which dates a
  * deletion, a move and a rename at the click, and {@link #toDocument} compares once more, which
- * catches a path that marked nothing.
+ * catches a path that marked nothing. What was deleted is remembered until the vault is closed, so
+ * that an entry that comes back, by an import or a plugin, has its extensions and the ids of its
+ * attachments again.
  *
  * <p>
  * Not wired into the opening or the saving of a vault yet.
@@ -63,6 +65,9 @@ public final class VaultSidecar
 	public static final String GROUP_ID_PROPERTY = "vault.groupId";
 
 	private VaultDocument known;
+
+	/** The outlines of what was deleted since the vault was opened and has not come back. */
+	private VaultDocument deleted = VaultDocument.builder().build();
 
 	private VaultSidecar(final VaultDocument known)
 	{
@@ -112,8 +117,10 @@ public final class VaultSidecar
 	{
 		if (hasGroups(model))
 		{
-			known = new ModelComparison(known, timeOf(context), context.idSource(),
-				new ReportCollector()).compare(model);
+			ModelComparison comparison = new ModelComparison(known, deleted, timeOf(context),
+				context.idSource(), new ReportCollector());
+			known = comparison.compare(model);
+			deleted = comparison.deleted();
 		}
 	}
 
@@ -137,10 +144,12 @@ public final class VaultSidecar
 		{
 			giveRootTo(model, report);
 		}
-		VaultDocument followed = new ModelComparison(known, timeOf(context), context.idSource(),
-			report).compare(model);
-		MappedDocument mapped = VaultContentMapper.toDocument(model, context, followed, report);
+		ModelComparison comparison = new ModelComparison(known, deleted, timeOf(context),
+			context.idSource(), report);
+		MappedDocument mapped = VaultContentMapper.toDocument(model, context,
+			comparison.compare(model), report);
 		known = EntryOutline.of(mapped.document());
+		deleted = comparison.deleted();
 		return mapped;
 	}
 

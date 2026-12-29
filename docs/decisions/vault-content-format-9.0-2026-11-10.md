@@ -200,7 +200,11 @@ carries its own, a group has it as a property of its tree element. Today's class
 no edit path has to know the structure: the model is compared with it wherever the vault is marked as
 changed, which dates a deletion, a move and a rename at the click, and once more at the save, which
 catches a path that marked nothing. **Only a new parent is a move**; another place among the siblings is
-none. Built and not yet wired: `VaultSidecar` in the package `vault.content`.
+none. What was deleted is remembered until the vault is closed: an object that comes back, by an import or
+a plugin, has its `extensions` and attachment ids again and has **moved at its return**, later than the
+deletion a copy of the vault may still hold. Where a document has two custom fields of one name and only
+one is protected, an edit of the entry protects both, because the model protects by name and cannot say
+which of them is left. Built and not yet wired: `VaultSidecar` in the package `vault.content`.
 
 **Limit, decided:** the merge's base is a **shared 9.0 vault**, recognised by the vault UUID of section
 1 - one migration, then the copies. Legacy copies migrated independently are distinct vaults: merging

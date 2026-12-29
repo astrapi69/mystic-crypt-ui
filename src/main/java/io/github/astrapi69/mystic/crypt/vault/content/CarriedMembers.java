@@ -114,9 +114,11 @@ final class CarriedMembers
 		Map<String, List<CustomField>> byName = new HashMap<>();
 		outlines.forEach(
 			field -> byName.computeIfAbsent(field.name(), name -> new ArrayList<>()).add(field));
-		Set<String> mixed = byName
-			.entrySet().stream().filter(named -> named.getValue().stream()
-				.map(CustomField::protectedValue).distinct().count() > 1)
+		// the model protects by name, the document by field: a field stays unprotected beside a
+		// protected one of its name only while it is certain which of them it is
+		Set<String> mixed = byName.entrySet().stream()
+			.filter(named -> named.getValue().stream().map(CustomField::protectedValue).distinct()
+				.count() > 1 && named.getValue().size() == numberOf(named.getKey(), fields))
 			.map(Map.Entry::getKey).collect(Collectors.toSet());
 		return fields.stream().map(field -> {
 			List<CustomField> remaining = byName.getOrDefault(field.name(), List.of());
@@ -125,11 +127,15 @@ final class CarriedMembers
 				return field;
 			}
 			CustomField outline = remaining.removeFirst();
-			// the model protects by name, the document by field
 			boolean own = !mixed.contains(field.name()) || outline.protectedValue();
 			return field.toBuilder().protectedValue(field.protectedValue() && own)
 				.additionalMembers(outline.additionalMembers()).build();
 		}).toList();
+	}
+
+	private static long numberOf(final String name, final List<CustomField> fields)
+	{
+		return fields.stream().filter(field -> field.name().equals(name)).count();
 	}
 
 	private List<String> attachmentsOf(final List<String> outlines, final List<String> mappedIds)

@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
@@ -39,8 +40,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
@@ -55,7 +58,13 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 final class ModelComparison
 {
 
+	/** An entry and the group it stands in. */
+	private record Place(MysticCryptEntryModelBean entry, String groupId) {
+	}
+
 	private final VaultDocument known;
+
+	private final VaultDocument deleted;
 
 	private final Instant now;
 
@@ -70,6 +79,16 @@ final class ModelComparison
 
 	private final Map<String, VaultEntry> knownEntries;
 
+	private final Map<String, VaultGroup> deletedGroups;
+
+	private final Map<String, VaultEntry> deletedEntries;
+
+	/** Type and id of every object the vault has a tombstone for. */
+	private final Set<List<String>> buried;
+
+	/** Of the entries with one id the one that keeps it. */
+	private final Map<String, Place> owners = new HashMap<>();
+
 	private final Set<String> groupIds = new HashSet<>();
 
 	private final Set<String> entryIds = new HashSet<>();
@@ -81,17 +100,47 @@ final class ModelComparison
 
 	private final List<VaultEntry> entries = new ArrayList<>();
 
-	ModelComparison(final VaultDocument known, final Instant now, final Supplier<UUID> idSource,
-		final ReportCollector report)
+	/**
+	 * Prepares a comparison.
+	 *
+	 * @param known
+	 *            the vault as the sidecar knows it
+	 * @param deleted
+	 *            the outlines of what was deleted since the vault was opened
+	 * @param now
+	 *            the time of the change
+	 * @param idSource
+	 *            the source of new ids
+	 * @param report
+	 *            counts what is repaired
+	 */
+	ModelComparison(final VaultDocument known, final VaultDocument deleted, final Instant now,
+		final Supplier<UUID> idSource, final ReportCollector report)
 	{
 		this.known = known;
+		this.deleted = deleted;
 		this.now = now;
 		this.idSource = idSource;
 		this.report = report;
 		groupMapper = new GroupMapper(now, new ReportCollector());
-		knownGroups = known.groups().stream()
+		knownGroups = groupsById(known);
+		knownEntries = entriesById(known);
+		deletedGroups = groupsById(deleted);
+		deletedEntries = entriesById(deleted);
+		buried = known.tombstones().stream()
+			.map(tombstone -> List.of(tombstone.objectType(), tombstone.objectId()))
+			.collect(Collectors.toSet());
+	}
+
+	private static Map<String, VaultGroup> groupsById(final VaultDocument document)
+	{
+		return document.groups().stream()
 			.collect(Collectors.toMap(VaultGroup::id, Function.identity()));
-		knownEntries = known.entries().stream()
+	}
+
+	private static Map<String, VaultEntry> entriesById(final VaultDocument document)
+	{
+		return document.entries().stream()
 			.collect(Collectors.toMap(VaultEntry::id, Function.identity()));
 	}
 
@@ -105,26 +154,60 @@ final class ModelComparison
 	VaultDocument compare(final ApplicationModelBean model)
 	{
 		List<LegacyTree.Group> tree = LegacyTree.groupsOf(model.getRootTreeAsMap());
+		VaultContentMapper.gatherEntries(tree, model, report);
 		Map<Long, String> idsByNode = new HashMap<>();
 		for (LegacyTree.Group group : tree)
 		{
-			idsByNode.put(group.nodeId(), identified(group.element()));
+			String id = identified(group.element());
+			idsByNode.put(group.nodeId(), id);
+			VaultContentMapper.contentOf(group).ifPresent(beans -> findOwners(beans, id));
 		}
 		for (LegacyTree.Group group : tree)
 		{
 			String id = idsByNode.get(group.nodeId());
 			groups.add(followed(group, id, idsByNode.get(group.parentNodeId())));
-			VaultContentMapper.entryListsOf(group, model).forEach(beans -> addEntries(beans, id));
+			VaultContentMapper.contentOf(group).ifPresent(beans -> addEntries(beans, id));
 		}
-		return known.toBuilder().groups(groups).entries(entries).tombstones(tombstones()).build();
+		return known.toBuilder().groups(groups).entries(entries)
+			.attachments(attachmentsWhere(id -> true)).tombstones(tombstones()).build();
+	}
+
+	/**
+	 * What {@link #compare} found deleted, together with what was deleted before and did not come
+	 * back.
+	 *
+	 * @return the outlines
+	 */
+	VaultDocument deleted()
+	{
+		List<VaultGroup> gone = Stream.concat(deleted.groups().stream(), known.groups().stream())
+			.filter(group -> !groupIds.contains(group.id())).toList();
+		List<VaultEntry> goneEntries = Stream
+			.concat(deleted.entries().stream(), known.entries().stream())
+			.filter(entry -> !entryIds.contains(entry.id())).toList();
+		Set<String> attachmentIds = goneEntries.stream()
+			.flatMap(entry -> Stream.concat(Stream.of(entry.content()), entry.history().stream()))
+			.flatMap(content -> content.attachmentIds().stream()).collect(Collectors.toSet());
+		return VaultDocument.builder().groups(gone).entries(goneEntries)
+			.attachments(attachmentsWhere(attachmentIds::contains)).build();
+	}
+
+	/** The known attachments and those of deleted entries, each id once. */
+	private List<AttachmentInfo> attachmentsWhere(final Predicate<String> isWanted)
+	{
+		Map<String, AttachmentInfo> attachments = new LinkedHashMap<>();
+		Stream.concat(known.attachments().stream(), deleted.attachments().stream())
+			.filter(attachment -> isWanted.test(attachment.id()))
+			.forEach(attachment -> attachments.put(attachment.id(), attachment));
+		return List.copyOf(attachments.values());
 	}
 
 	private String identified(final GenericTreeElement<List<MysticCryptEntryModelBean>> element)
 	{
 		Object own = element.getProperties().get(VaultSidecar.GROUP_ID_PROPERTY);
-		if (own != null && groupIds.add(own.toString()))
+		if (own instanceof String text && isCanonicalUuid(text) && groupIds.add(text))
 		{
-			return own.toString();
+			return text;
 		}
 		String id = idSource.get().toString();
 		groupIds.add(id);
@@ -132,18 +215,31 @@ final class ModelComparison
 		return id;
 	}
 
+	/** Another form would be written, but the reader of the document refuses it. */
+	private static boolean isCanonicalUuid(final String text)
+	{
+		try
+		{
+			return UUID.fromString(text).toString().equals(text);
+		}
+		catch (IllegalArgumentException e)
+		{
+			return false;
+		}
+	}
+
 	private VaultGroup followed(final LegacyTree.Group group, final String id,
 		final String parentId)
 	{
 		VaultGroup live = groupMapper.map(group, id, parentId, "the group " + group.nodeId());
-		VaultGroup before = knownGroups.get(id);
+		VaultGroup before = knownGroups.getOrDefault(id, deletedGroups.get(id));
 		if (before != null)
 		{
 			live = live.toBuilder().lastModificationTime(modificationOf(before, live))
-				.lastMoveTime(parentIsTheSame(before, live) ? before.lastMoveTime() : now)
 				.extensions(before.extensions()).additionalMembers(before.additionalMembers())
 				.build();
 		}
+		live = live.toBuilder().lastMoveTime(lastMoveOf(live)).build();
 		group.element().getProperties().put(
 			KeePassTreeConverter.KEEPASS_LAST_MODIFICATION_TIME_PROPERTY,
 			live.lastModificationTime().toString());
@@ -165,9 +261,36 @@ final class ModelComparison
 			.lastAccessTime(null).extensions(null).additionalMembers(null).build();
 	}
 
-	private static boolean parentIsTheSame(final VaultGroup before, final VaultGroup live)
+	private Instant lastMoveOf(final VaultGroup live)
 	{
-		return Objects.equals(before.parentId(), live.parentId());
+		VaultGroup before = knownGroups.get(live.id());
+		if (before != null)
+		{
+			return Objects.equals(before.parentId(), live.parentId()) ? before.lastMoveTime() : now;
+		}
+		return isBuried(Tombstone.GROUP, live.id()) ? now : live.lastMoveTime();
+	}
+
+	/**
+	 * Whether the vault has a tombstone for the object. One that is back has moved at its return:
+	 * its own times are older than the deletion, which a copy of the vault may still hold.
+	 */
+	private boolean isBuried(final String objectType, final String id)
+	{
+		return buried.contains(List.of(objectType, id));
+	}
+
+	private void findOwners(final List<MysticCryptEntryModelBean> beans, final String groupId)
+	{
+		beans.stream().filter(bean -> bean != null && bean.getId() != null)
+			.forEach(bean -> owners.merge(bean.getId().toString(), new Place(bean, groupId),
+				(first, next) -> isWhereItWas(next) && !isWhereItWas(first) ? next : first));
+	}
+
+	private boolean isWhereItWas(final Place place)
+	{
+		VaultEntry before = knownEntries.get(place.entry().getId().toString());
+		return before != null && before.groupId().equals(place.groupId());
 	}
 
 	private void addEntries(final List<MysticCryptEntryModelBean> beans, final String groupId)
@@ -201,12 +324,14 @@ final class ModelComparison
 
 	private void identify(final MysticCryptEntryModelBean bean)
 	{
-		if (bean.getId() != null && entryIds.add(bean.getId().toString()))
-		{
-			return;
-		}
 		if (bean.getId() != null)
 		{
+			String id = bean.getId().toString();
+			if (owners.get(id).entry() == bean)
+			{
+				entryIds.add(id);
+				return;
+			}
 			report.duplicateEntryIdRenewed();
 		}
 		bean.setId(idSource.get());
@@ -238,29 +363,38 @@ final class ModelComparison
 	private VaultEntry followed(final MysticCryptEntryModelBean bean, final String groupId)
 	{
 		String id = bean.getId().toString();
-		VaultEntry before = knownEntries.get(id);
+		VaultEntry before = knownEntries.getOrDefault(id, deletedEntries.get(id));
 		EntryContent content = before == null
 			? EntryOutline.at(modificationOf(bean))
-			: before.content().toBuilder().lastModificationTime(modificationOf(bean)).build();
+			: EntryOutline.dated(before.content(), modificationOf(bean));
 		List<EntryContent> outlines = new ArrayList<>();
 		if (before != null)
 		{
 			outlines.addAll(before.history());
-			outlines.add(before.content());
+			if (content != before.content())
+			{
+				// only an edit leaves the entry's own version behind; an import may bring another
+				// one of the same time
+				outlines.add(before.content());
+			}
 		}
 		List<EntryContent> history = versionsOf(bean).stream()
 			.map(version -> takeOutlineOf(modificationOf(version), outlines)).toList();
 		return VaultEntry.builder().id(id).groupId(groupId)
-			.lastMoveTime(lastMoveOf(bean, before, groupId)).content(content).history(history)
-			.build();
+			.lastMoveTime(lastMoveOf(bean, id, groupId)).content(content).history(history).build();
 	}
 
-	private Instant lastMoveOf(final MysticCryptEntryModelBean bean, final VaultEntry before,
+	private Instant lastMoveOf(final MysticCryptEntryModelBean bean, final String id,
 		final String groupId)
 	{
+		VaultEntry before = knownEntries.get(id);
 		if (before != null)
 		{
 			return before.groupId().equals(groupId) ? before.lastMoveTime() : now;
+		}
+		if (isBuried(Tombstone.ENTRY, id))
+		{
+			return now;
 		}
 		Instant creation = MappingTimes.checked(bean.getCreationTime(),
 			whereOf(bean) + " creationTime");
