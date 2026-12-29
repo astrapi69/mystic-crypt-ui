@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.vault;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -36,11 +37,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportField;
@@ -114,6 +118,37 @@ class PluginVaultConnectionsTest
 		assertEquals(1, lethenon.entriesSeenWhenClosing.size());
 		assertNotNull(lethenon.access);
 		assertNull(new RecordingContribution("x.y").access);
+	}
+
+	static Stream<Named<Runnable>> failures()
+	{
+		return Stream.of(Named.of("an exception", () -> {
+			throw new IllegalStateException("the plugin is broken");
+		}), Named.of("a class of the plugin that is gone", () -> {
+			throw new NoClassDefFoundError("a/plugin/Class");
+		}));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails while the vault is going stops neither the lock nor the plugin after it")
+	void aPluginThatFailsStopsNeitherTheLockNorTheOthers(final Runnable failure)
+	{
+		PluginVaultConnections connections = new PluginVaultConnections(new HandheldVaultState());
+		RecordingContribution lethenon = new RecordingContribution("lethenon.wallet");
+		connections.connect("failing-plugin", new RecordingContribution("failing.entry")
+		{
+			@Override
+			public void vaultClosing()
+			{
+				failure.run();
+			}
+		});
+		connections.connect("lethenon-plugin", lethenon);
+
+		assertDoesNotThrow(connections::vaultClosing);
+
+		assertEquals(1, lethenon.entriesSeenWhenClosing.size(), "the next plugin heard nothing");
 	}
 
 	@Test
@@ -282,7 +317,7 @@ class PluginVaultConnectionsTest
 		}
 	}
 
-	private static final class RecordingContribution implements VaultAccessContribution
+	private static class RecordingContribution implements VaultAccessContribution
 	{
 
 		private final String marker;
