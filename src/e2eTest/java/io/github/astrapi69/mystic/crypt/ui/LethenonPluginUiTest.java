@@ -60,6 +60,7 @@ import org.assertj.swing.timing.Pause;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
@@ -448,7 +449,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			tool.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			tool.textBox("txtWalletFile").target().setText(walletFile.getAbsolutePath());
-			tool.textBox("txtRecipient").target().setText(recipient.toString());
+			tool.textBox("txtRecipient").target()
+				.setText(AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER));
 			tool.textBox("txtAmount").target().setText("1");
 		});
 		UiTestSpeed.step();
@@ -710,7 +712,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		WalletFile.write(payeeFile.toPath(), payee, payeePassword.toCharArray());
 		File chainFile = LethenonTestChains.payingTheWallet(payer, tempHome);
 		ChainFile chain = new ChainFile(chainFile.toPath());
-		String address = payee.address().toText();
+		String address = AddressText.of(payee.address(), Chain.TEST_IDENTIFIER);
 		File databaseFile = new File(tempHome, "lethenon-stealth.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
