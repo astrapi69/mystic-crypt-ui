@@ -208,16 +208,13 @@ class TransferSupportTest
 	// the quote character is '"' so that 'zz:yy' below is taken as written: JUnit 6 refuses a field
 	// that goes on after a closing quote, which JUnit 5 let through (#547)
 	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
-			"no address at all||enter the published address",
-			"an account key where an address belongs|ACCOUNT|is not a published address",
-			"halves that are not hexadecimal|zz:yy|'zz:yy' is not a published address",
+			"no address at all||no recipient was named",
+			"halves that are not hexadecimal|zz:yy|this chain cannot pay the recipient 'zz:yy'",
 			"halves that are hexadecimal but no keys|00ff:00ff|part 1 is no X25519 public key" })
 	void send_toAnAddressTheChainCannotTake_isRefusedBeforeAnythingIsWritten(final String name,
 		final String addressText, final String namedInTheMessage)
 	{
-		String address = "ACCOUNT".equals(addressText)
-			? recipient.toString()
-			: addressText == null ? "" : addressText;
+		String address = addressText == null ? "" : addressText;
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 			() -> TransferSupport.send(toAnAddress(address, "1"), PASSWORD.toCharArray()));
@@ -291,8 +288,8 @@ class TransferSupportTest
 
 	private TransferOrder toAnAccount(final String account)
 	{
-		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.ACCOUNT_KEY, account, "1", "0", "");
+		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519, account, "1", "0",
+			"");
 	}
 
 	@Test
@@ -311,8 +308,7 @@ class TransferSupportTest
 	void send_fromAnEmptyAccount_isRefused()
 	{
 		TransferOrder fromTheOtherAccount = new TransferOrder(chainFile, walletFile,
-			SignatureSuite.ML_DSA_65, RecipientKind.ACCOUNT_KEY, recipient.toString(), "1", "0",
-			"");
+			SignatureSuite.ML_DSA_65, recipient.toString(), "1", "0", "");
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 			() -> TransferSupport.send(fromTheOtherAccount, PASSWORD.toCharArray()));
@@ -334,8 +330,8 @@ class TransferSupportTest
 		String to = "RECIPIENT".equals(recipientText)
 			? recipient.toString()
 			: recipientText == null ? "" : recipientText;
-		TransferOrder order = new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.ACCOUNT_KEY, to, amount, fee, "");
+		TransferOrder order = new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519, to,
+			amount, fee, "");
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
 			() -> TransferSupport.send(order, PASSWORD.toCharArray()));
@@ -394,13 +390,13 @@ class TransferSupportTest
 	private TransferOrder order(final String amount, final String fee, final String memo)
 	{
 		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.ACCOUNT_KEY, recipient.toString(), amount, fee, memo);
+			recipient.toString(), amount, fee, memo);
 	}
 
 	private TransferOrder toAnAddress(final String address, final String amount)
 	{
-		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.PUBLISHED_ADDRESS, address, amount, "0", "to a published address");
+		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519, address, amount,
+			"0", "to a published address");
 	}
 
 	private Path pendingFile()

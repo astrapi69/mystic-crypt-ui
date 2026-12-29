@@ -334,10 +334,8 @@ class SweepSupportTest
 		String address = wallet.address().toText();
 		for (int payment = 0; payment < 2; payment++)
 		{
-			TransferSupport.send(
-				new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-					RecipientKind.PUBLISHED_ADDRESS, address, "1", "0", "to myself"),
-				PASSWORD.toCharArray());
+			TransferSupport.send(new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
+				address, "1", "0", "to myself"), PASSWORD.toCharArray());
 		}
 		ChainFile file = new ChainFile(chainFile);
 		file.write(mineTheNextBlock(file.readPending()));

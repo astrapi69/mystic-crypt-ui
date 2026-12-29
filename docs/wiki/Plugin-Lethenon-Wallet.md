@@ -198,9 +198,11 @@ payment you choose.
 ## Sending
 
 **Send LETH** signs a transfer from one of your accounts (**Pay from:**) to what the recipient gave
-you (**To:**): **an account (seen on the chain)**, or **an address (paid privately)**. lethenon 0.10.0
-writes both with their network and a checksum, as `tleth1:...` on the test network and `leth1:...` on
-the main network. A mistyped one and one of the other network are refused before anything is signed.
+you (**To:**). Paste it, and the line under the field says what it is: **an account (seen on the
+chain)** or **an address (paid privately)**. While it is neither, the line asks you to compare it with
+what the recipient gave you. lethenon 0.10.0 writes both with their network and a checksum, as
+`tleth1:...` on the test network and `leth1:...` on the main network. A mistyped one and one of the
+other network are refused before anything is signed.
 The older form without that beginning carries no checksum and is taken on the test network only; the
 answer then says that a typing mistake in it would not have been noticed.
 **Amount (LETH):** is what the recipient gets, **Fee (LETH):** what you pay on top to whoever mines

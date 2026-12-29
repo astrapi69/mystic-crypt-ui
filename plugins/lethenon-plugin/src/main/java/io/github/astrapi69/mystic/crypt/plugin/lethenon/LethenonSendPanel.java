@@ -40,6 +40,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+import javax.swing.event.DocumentEvent;
 
 import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
@@ -49,6 +50,7 @@ import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -58,10 +60,11 @@ import io.github.astrapi69.swing.model.component.JMTextField;
  * Sends LETH with a memo to an account key or to a published address (lethenon#2, milestone 5) -
  * what lethenon's {@code send --to} and {@code send --to-address} do on the command line.
  * <p>
- * Which of the two the recipient is, the person sending says, rather than the window guessing it
- * from the text. A published address is paid at a one-time destination, and the report names the
- * ADDRESS it was derived from, never the destination: the sender's own screen is a place where that
- * link would be written down.
+ * Which of the two the recipient is, the text itself says, and a line under the field names it
+ * before anything is sent (A3 of #804, decided on 2026-12-10); nobody chooses it, so nobody chooses
+ * it wrong. A published address is paid at a one-time destination, and the report names the ADDRESS
+ * it was derived from, never the destination: the sender's own screen is a place where that link
+ * would be written down.
  * <p>
  * The transfer is signed by {@link TransferSupport} and waits next to the chain file until a miner
  * that reads this file mines a block, or is handed to a running node that serves the chain file and
@@ -89,6 +92,9 @@ public class LethenonSendPanel extends JPanel
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
 
+	/** What the line under the recipient shows for an empty field; the row keeps its height */
+	private static final String NOTHING_TYPED = " ";
+
 	private final LethenonSendPanelModel modelObject = new LethenonSendPanelModel();
 
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
@@ -104,10 +110,10 @@ public class LethenonSendPanel extends JPanel
 	private final JMComboBox<SignatureSuite, ComboBoxModel<SignatureSuite>> cbxSuite = new JMComboBox<>(
 		new EnumComboBoxModel<>(SignatureSuite.class, SignatureSuite.ED25519, Set.of()));
 
-	private final JMComboBox<RecipientKind, ComboBoxModel<RecipientKind>> cbxRecipientKind = new JMComboBox<>(
-		new EnumComboBoxModel<>(RecipientKind.class, RecipientKind.ACCOUNT_KEY, Set.of()));
-
 	private final JMTextField txtRecipient = new JMTextField(34);
+
+	/** What was recognised in {@link #txtRecipient}: an account or an address (A3 of #804) */
+	private final JLabel lblRecipientKind = TextAsWritten.label(NOTHING_TYPED);
 
 	private final JMTextField txtAmount = new JMTextField(12);
 
@@ -233,6 +239,7 @@ public class LethenonSendPanel extends JPanel
 		nameTheComponents();
 		explainTheComponents();
 		bindToTheModel();
+		followTheRecipient();
 		layOutTheInputs();
 		int answerStarts = getComponentCount();
 		layOutTheAnswer();
@@ -488,9 +495,8 @@ public class LethenonSendPanel extends JPanel
 	{
 		return new TransferOrder(Path.of(modelObject.getChainFile().trim()),
 			Path.of(modelObject.getWalletFile() == null ? "" : modelObject.getWalletFile().trim()),
-			modelObject.getSuite(), modelObject.getRecipientKind(), modelObject.getRecipient(),
-			modelObject.getAmount(), modelObject.getFee(), modelObject.getMemo(),
-			modelObject.getNode());
+			modelObject.getSuite(), modelObject.getRecipient(), modelObject.getAmount(),
+			modelObject.getFee(), modelObject.getMemo(), modelObject.getNode());
 	}
 
 	private void nameTheComponents()
@@ -498,8 +504,8 @@ public class LethenonSendPanel extends JPanel
 		txtChainFile.setName("txtChainFile");
 		txtWalletFile.setName("txtWalletFile");
 		cbxSuite.setName("cbxSuite");
-		cbxRecipientKind.setName("cbxRecipientKind");
 		txtRecipient.setName("txtRecipient");
+		lblRecipientKind.setName("lblRecipientKind");
 		txtAmount.setName("txtAmount");
 		txtFee.setName("txtFee");
 		txtMemo.setName("txtMemo");
@@ -519,21 +525,35 @@ public class LethenonSendPanel extends JPanel
 				return super.getListCellRendererComponent(list, shown, index, selected, focused);
 			}
 		});
-		cbxRecipientKind.setRenderer(new DefaultListCellRenderer()
-		{
-			private static final long serialVersionUID = 1L;
+	}
 
+	/**
+	 * Says under the recipient what was recognised in it, with every change of the text: which of
+	 * the two it is decides whether the chain names the recipient, and the person sending sees that
+	 * before the click (A3 of #804)
+	 */
+	private void followTheRecipient()
+	{
+		txtRecipient.getDocument().addDocumentListener(new DocumentListenerAdapter()
+		{
 			@Override
-			public Component getListCellRendererComponent(final JList<?> list, final Object value,
-				final int index, final boolean selected, final boolean focused)
+			public void onDocumentChanged(final DocumentEvent event)
 			{
-				Object shown = value instanceof RecipientKind kind
-					? LethenonMessages.getString("lethenon.recipient.kind." + kind.name(),
-						kind.description(), locale)
-					: value;
-				return super.getListCellRendererComponent(list, shown, index, selected, focused);
+				lblRecipientKind.setText(recognisedIn(txtRecipient.getText()));
 			}
 		});
+	}
+
+	private String recognisedIn(final String recipient)
+	{
+		if (recipient.isBlank())
+		{
+			return NOTHING_TYPED;
+		}
+		return RecipientKind.recognisedIn(recipient).map(kind -> kind.description(locale))
+			.orElseGet(() -> text("lethenon.recipient.unrecognised",
+				"neither an account nor an address so far: compare it with what the recipient "
+					+ "gave you"));
 	}
 
 	/**
@@ -562,7 +582,7 @@ public class LethenonSendPanel extends JPanel
 			"your wallet file; the money is paid from one of its accounts"));
 		cbxSuite.setToolTipText(text("lethenon.send.tooltip.suite",
 			"which of your accounts pays: your wallet has one for each kind of signature"));
-		cbxRecipientKind.setToolTipText(text("lethenon.send.tooltip.recipient.kind",
+		lblRecipientKind.setToolTipText(text("lethenon.send.tooltip.recipient.kind",
 			"an account is named on the chain as it is; an address is paid at a "
 				+ "one-time destination that a reader of the chain cannot connect to the address, "
 				+ "while its holder and the sender can; the sender and the amount are on the chain "
@@ -597,8 +617,8 @@ public class LethenonSendPanel extends JPanel
 		add(new JLabel(text("lethenon.send.label.suite", "Pay from:")));
 		add(cbxSuite, OWN_WIDTH);
 		add(new JLabel(text("lethenon.send.label.recipient", "To:")));
-		add(cbxRecipientKind, "growx, split 2, width pref!");
 		add(txtRecipient, ToolForm.FIELD);
+		add(lblRecipientKind, "skip 1, growx, wmin 0");
 		add(new JLabel(text("lethenon.send.label.amount", "Amount (LETH):")));
 		add(txtAmount, OWN_WIDTH);
 		add(new JLabel(text("lethenon.send.label.fee", "Fee (LETH):")));
@@ -649,8 +669,6 @@ public class LethenonSendPanel extends JPanel
 		txtWalletFile.setPropertyModel(
 			LambdaModel.of(modelObject::getWalletFile, modelObject::setWalletFile));
 		cbxSuite.setPropertyModel(LambdaModel.of(modelObject::getSuite, modelObject::setSuite));
-		cbxRecipientKind.setPropertyModel(
-			LambdaModel.of(modelObject::getRecipientKind, modelObject::setRecipientKind));
 		txtRecipient
 			.setPropertyModel(LambdaModel.of(modelObject::getRecipient, modelObject::setRecipient));
 		txtAmount.setPropertyModel(LambdaModel.of(modelObject::getAmount, modelObject::setAmount));

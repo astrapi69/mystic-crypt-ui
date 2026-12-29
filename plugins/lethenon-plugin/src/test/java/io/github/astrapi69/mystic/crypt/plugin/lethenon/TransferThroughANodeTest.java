@@ -186,7 +186,7 @@ class TransferThroughANodeTest
 	private TransferOrder order(final String node)
 	{
 		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.ACCOUNT_KEY, recipient.toString(), "3", "0", "through the node", node);
+			recipient.toString(), "3", "0", "through the node", node);
 	}
 
 	private static int aPortNobodyListensOn() throws IOException

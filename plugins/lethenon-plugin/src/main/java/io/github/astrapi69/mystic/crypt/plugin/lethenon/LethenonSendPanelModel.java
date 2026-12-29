@@ -45,8 +45,6 @@ public class LethenonSendPanelModel
 
 	private SignatureSuite suite = SignatureSuite.ED25519;
 
-	private RecipientKind recipientKind = RecipientKind.ACCOUNT_KEY;
-
 	private String recipient = "";
 
 	private String amount = "";
@@ -104,16 +102,6 @@ public class LethenonSendPanelModel
 	public void setSuite(SignatureSuite suite)
 	{
 		this.suite = suite;
-	}
-
-	public RecipientKind getRecipientKind()
-	{
-		return recipientKind;
-	}
-
-	public void setRecipientKind(RecipientKind recipientKind)
-	{
-		this.recipientKind = recipientKind;
 	}
 
 	public String getRecipient()
