@@ -271,6 +271,7 @@ class RememberWhatWorkedTest
 			LethenonSettingsContribution.KEY_PROXY, "127.0.0.1:9050"));
 
 		LethenonBalancePanelModel balance = new LethenonBalancePanel().getModelObject();
+		LethenonHistoryPanelModel history = new LethenonHistoryPanel().getModelObject();
 		LethenonMinePanelModel mine = new LethenonMinePanel().getModelObject();
 		LethenonSendPanelModel send = new LethenonSendPanel().getModelObject();
 		LethenonSweepPanelModel sweep = new LethenonSweepPanel().getModelObject();
@@ -279,6 +280,8 @@ class RememberWhatWorkedTest
 
 		assertEquals(List.of("/tmp/chain.lethenon", "/tmp/home.wallet"),
 			List.of(balance.getChainFile(), balance.getWalletFile()));
+		assertEquals(List.of("/tmp/chain.lethenon", "/tmp/home.wallet"),
+			List.of(history.getChainFile(), history.getWalletFile()));
 		assertEquals(List.of("/tmp/chain.lethenon", "/tmp/home.wallet"),
 			List.of(mine.getChainFile(), mine.getWalletFile()));
 		assertEquals(List.of("/tmp/chain.lethenon", "/tmp/home.wallet", "203.0.113.5:18480"),

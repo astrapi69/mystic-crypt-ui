@@ -74,7 +74,7 @@ class EveryPluginToolOpensAndClosesUiTest extends AbstractUiTest
 
 	/** The tools the wallet window opens and the Plugins menu has no entry for (#804 A1) */
 	private static final List<String> TOOLS_OF_THE_WALLET_WINDOW = List.of("Show a Balance",
-		"Send LETH", "Mine a Pun", "Sweep One-Time Payments");
+		"Show the History", "Send LETH", "Mine a Pun", "Sweep One-Time Payments");
 
 	private static final long TIMEOUT_SECONDS = 15;
 

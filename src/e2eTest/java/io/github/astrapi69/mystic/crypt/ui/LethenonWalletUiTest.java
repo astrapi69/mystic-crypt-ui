@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
+import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.TransferHandler;
 import javax.swing.text.JTextComponent;
@@ -398,14 +399,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		assertEquals("1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After "
 			+ "it, 1.75000000 LETH is spendable.", shownTextOf(tool, "txtWaiting"));
 
-		click(tool, "btnMine");
-		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
-			application.requireInternalFrame("Mine a Pun"));
-		GuiActionRunner
-			.execute(() -> mine.textBox("txtPun").target().setText("a pun against the cameras"));
-		click(mine, "btnMine");
-		typeTheWalletPassword(walletPassword);
-		Pause.pause(containing(mine, "txtAnswer", "is yours"), 30000);
+		mineFromTheOverview(tool, walletPassword);
 		toTheFront(tool);
 
 		Pause.pause(new Condition("nothing waits any more")
@@ -456,6 +450,89 @@ class LethenonWalletUiTest extends AbstractUiTest
 			GuiActionRunner.execute(() -> robot.finder()
 				.findByName(tool.target(), "txtVanished", JTextComponent.class, false).isShowing()),
 			"\"Understood\" takes the notice away");
+	}
+
+	/**
+	 * The history through the installed plugin: what came in, what was sent and still waits, and
+	 * the same transfer with its block once "Mine" put it into one
+	 */
+	@Test
+	@DisplayName("\"Show the History\" lists what came in and what was sent from the overview, first waiting and then with its block")
+	void theHistory_listsWhatCameInAndWhatWasSent() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-history.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		String recipient = sendFromTheOverview(tool, walletPassword, "1.25");
+
+		application.openLethenonTool("Show the History");
+		JInternalFrameFixture history = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Show the History"));
+		assertEquals("lethenon wallet (testnet), from the vault", textOf(history, "txtFromWallet"),
+			"the history is that of the wallet in the vault, not of a file");
+		click(history, "btnShowHistory");
+		typeTheWalletPassword(walletPassword);
+		Pause.pause(containing(history, "txtAnswer", "came in"), 30000);
+
+		assertEquals(
+			"8.00000000 LETH came in and 0.00000000 LETH went out, in 2 movements. 1 transfer "
+				+ "waits for a block.",
+			textOf(history, "txtAnswer"));
+		assertEquals(
+			List.of("waits for a block||sent to an account|-1.25000000 LETH",
+				"2|received at your address|+5.00000000 LETH",
+				"2|received on your account|+3.00000000 LETH"),
+			linesOf(history), "the newest first, what waits above the blocks");
+		assertEquals(recipient, shownTextOf(history, "txtOtherSide"),
+			"the chosen line names who the transfer goes to");
+		assertEquals("watching is not protecting", shownTextOf(history, "txtNote"));
+		assertEquals("waits for a block", textOf(history, "txtDepth"));
+
+		toTheFront(tool);
+		mineFromTheOverview(tool, walletPassword);
+		toTheFront(history);
+		click(history, "btnShowHistory");
+		typeTheWalletPassword(walletPassword);
+		Pause.pause(containing(history, "txtAnswer", "4 movements"), 30000);
+
+		assertEquals(List.of("3|block mined|", "3|sent to an account|-1.25000000 LETH"),
+			linesOf(history).subList(0, 2).stream()
+				.map(line -> line.startsWith("3|block mined|") ? "3|block mined|" : line).toList(),
+			"the transfer has its block, and the block it is in pays the wallet");
+		assertEquals("block 3, the last one of your chain", textOf(history, "txtDepth"));
+	}
+
+	/** The lines of the history: the block (or that it waits), what it was and the amount */
+	private List<String> linesOf(final JInternalFrameFixture history)
+	{
+		return GuiActionRunner.execute(() -> {
+			JTable table = history.table("tblHistory").target();
+			List<String> lines = new ArrayList<>();
+			for (int row = 0; row < table.getRowCount(); row++)
+			{
+				String waits = String.valueOf(table.getValueAt(row, 0));
+				lines.add(("waits for a block".equals(waits) ? waits + "|" : "")
+					+ table.getValueAt(row, 1) + "|" + table.getValueAt(row, 2) + "|"
+					+ table.getValueAt(row, 3));
+			}
+			return lines;
+		});
+	}
+
+	/** Mines one block for the wallet the overview shows, through the window its "Mine" opens */
+	private void mineFromTheOverview(final JInternalFrameFixture tool, final String walletPassword)
+	{
+		click(tool, "btnMine");
+		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Mine a Pun"));
+		GuiActionRunner
+			.execute(() -> mine.textBox("txtPun").target().setText("a pun against the cameras"));
+		click(mine, "btnMine");
+		typeTheWalletPassword(walletPassword);
+		Pause.pause(containing(mine, "txtAnswer", "is yours"), 30000);
 	}
 
 	/**

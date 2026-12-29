@@ -111,6 +111,7 @@ class LethenonGermanTextTest
 	static Stream<Arguments> windowsInFields()
 	{
 		return Stream.of(Arguments.of("Show a Balance", List.of("lethenon.balance.")),
+			Arguments.of("Show the History", List.of("lethenon.history.")),
 			Arguments.of("Mine a Pun", List.of("lethenon.mine.", "lethenon.chain.kind.")),
 			Arguments.of("Send", List.of("lethenon.send.", "lethenon.recipient.kind.")),
 			Arguments.of("Sweep", List.of("lethenon.sweep.")),

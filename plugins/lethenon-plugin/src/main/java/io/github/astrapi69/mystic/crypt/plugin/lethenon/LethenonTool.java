@@ -31,8 +31,8 @@ import java.util.function.Supplier;
 
 /**
  * The windows of the plugin, each with the text it is opened by and the content it shows: one list
- * for the menu and for the wallet window, which since A1 of #804 opens Send, Mine, Sweep and Show a
- * Balance itself
+ * for the menu and for the wallet window, which since A1 of #804 opens Send, Mine, Sweep, Show a
+ * Balance and Show the History itself
  */
 enum LethenonTool
 {
@@ -48,6 +48,10 @@ enum LethenonTool
 
 	/** Reads what a wallet holds from a chain file */
 	SHOW_BALANCE("lethenon.menu.item.show.balance", "Show a Balance", LethenonBalancePanel::new,
+		true),
+
+	/** Lists what moved in a wallet, from a chain file (lethenon#266) */
+	SHOW_HISTORY("lethenon.menu.item.show.history", "Show the History", LethenonHistoryPanel::new,
 		true),
 
 	/** Signs a transfer */

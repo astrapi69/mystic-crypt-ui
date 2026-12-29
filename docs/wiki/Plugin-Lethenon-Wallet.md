@@ -32,11 +32,13 @@ The wallet window opens the tools that work with a wallet, each in a window of i
 | **Sync the chain** | **Synchronise with a Node**: brings your chain file up to date from a node. |
 | **Mine** | **Mine a Pun**: mines one block with your pun and adds it to the chain file. |
 | **More ... > Show a Balance** | Reads what a wallet holds from a chain file. |
+| **More ... > Show the History** | Lists what came in and what went out, from a chain file. |
 | **More ... > Sweep One-Time Payments** | Moves the payments to your address onto your account. |
 
 **More ...** in the wallet window also lists the tools of the menu's **More ...**. Without a wallet
 in the vault, the wallet window offers **More ...** only, with **Send LETH**, **Mine a Pun**,
-**Show a Balance** and **Sweep One-Time Payments**, which work with a wallet file too.
+**Show a Balance**, **Show the History** and **Sweep One-Time Payments**, which work with a wallet
+file too.
 
 The items only appear once the Lethenon plugin is installed and enabled; the installer ships it.
 If the **Plugins** menu is missing entirely, no plugin is installed yet; see [[install-a-plugin]].
@@ -68,8 +70,9 @@ Three things are worth telling apart:
 The wallet password is asked only for an action that needs the wallet's secret keys: showing the
 words again, checking incoming payments, taking them over, sending, sweeping and mining. It opens
 the wallet in memory for that action, and nothing of it is kept. **Send LETH**, **Mine a Pun**,
-**Sweep One-Time Payments**, **Show a Balance** and **Run a Node** have no field for it: the click on
-the action asks for it in a dialog, for that action only, and overwrites it afterwards. Locking the
+**Sweep One-Time Payments**, **Show a Balance**, **Show the History** and **Run a Node** have no
+field for it: the click on the action asks for it in a dialog, for that action only, and overwrites
+it afterwards. Locking the
 workspace closes the dialog together with its window, and nothing is done with what was typed. A
 node that does not mine asks for nothing.
 
@@ -267,6 +270,16 @@ remembered.
   chain verified.
 - **Show a Balance** (**Show my balance**) reads what a wallet holds from the chain file: your
   address, each account with what it holds, and the payments waiting for a sweep.
+- **Show the History** (**Show my history**) lists everything that moved in a wallet, the newest
+  first: when, in which block, what it was (received, sent, swept, a block you mined), the amount, the
+  fee, the other side and the note. What waits for a block stands above the blocks and is not counted
+  in the sentence over the table. Below the table are, for the line you choose, the whole account on the
+  other side with **Copy**, the whole note, and how many blocks lie on top of its block: the more there
+  are, the harder it is for another chain with more work to take it back. The table shows an account by
+  its end, since all of them begin alike. A payment you sent to an address shows no account: the chain
+  does not say whose address it was. A note is written by whoever sent the transfer, so take what it
+  says as their words. A transfer that was dropped before it got into a block is in no chain and so not
+  in the list. Nothing of the history is stored: it is read from the chain file each time.
 - **Synchronise with a Node** (**Bring my chain up to date**) asks a node for the blocks your
   chain file is missing and checks each one here before it is written. Type the host:port of a node
   you trust into **Node (optional):**. Left empty, the seed nodes of the test network are asked, at

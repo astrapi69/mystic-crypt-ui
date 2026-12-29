@@ -163,6 +163,14 @@ class FailurePatternInEveryWindowTest
 					sweep.getModelObject().setFee("0.1");
 					sweep.onSweep();
 				}, "The wallet password is not right.", "txtAnswer")),
+			Arguments.of(new WindowFailure("Show the History, a wrong wallet password",
+				LethenonHistoryPanel::new, panel -> {
+					LethenonHistoryPanel history = (LethenonHistoryPanel)panel;
+					history.getModelObject().setChainFile(chainFile.toString());
+					history.getModelObject().setWalletFile(walletFile.toString());
+					history.askThePasswordWith(TypedPassword.typing(ThrowawayPasswords.next()));
+					history.onShow();
+				}, "The wallet password is not right.", "tblHistory")),
 			Arguments.of(new WindowFailure("Synchronise with a Node, not a path",
 				LethenonSyncPanel::new, panel -> {
 					LethenonSyncPanel sync = (LethenonSyncPanel)panel;

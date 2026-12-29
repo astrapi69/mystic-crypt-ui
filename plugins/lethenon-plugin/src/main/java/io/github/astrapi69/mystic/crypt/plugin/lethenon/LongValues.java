@@ -47,6 +47,11 @@ final class LongValues
 	/** The characters shown from the end of a long value; of an address, its checksum */
 	static final int END = 8;
 
+	/**
+	 * The characters of an account a table shows; the last {@link #END} of them are its checksum
+	 */
+	static final int END_IN_A_TABLE = 12;
+
 	private LongValues()
 	{
 	}
@@ -70,5 +75,23 @@ final class LongValues
 		return LethenonMessages.format("lethenon.value.shortened",
 			"{0}\u2026{1} ({2,number,integer} characters)", locale, value.substring(0, BEGINNING),
 			value.substring(value.length() - END), value.length());
+	}
+
+	/**
+	 * An account in the cell of a table, by its end: every account of one kind begins with the same
+	 * characters, so a cell that shows the beginning says the same in every line. The window shows
+	 * the whole account beside the table.
+	 *
+	 * @param account
+	 *            the account, with the prefix that names its network
+	 * @return the prefix and the end, the account itself when it is no longer than that
+	 */
+	static String endOf(final String account)
+	{
+		int afterThePrefix = account.indexOf(':') + 1;
+		return account.length() - afterThePrefix <= END_IN_A_TABLE
+			? account
+			: account.substring(0, afterThePrefix) + "\u2026"
+				+ account.substring(account.length() - END_IN_A_TABLE);
 	}
 }
