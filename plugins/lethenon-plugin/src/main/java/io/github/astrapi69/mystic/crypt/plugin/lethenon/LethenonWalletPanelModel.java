@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.util.List;
 
-import io.github.astrapi69.lethenon.SeedPhrase;
 
 /**
  * The state of {@link LethenonWalletPanel}, in one object rather than scattered across its widgets
@@ -146,22 +145,22 @@ public class LethenonWalletPanelModel
 	/**
 	 * Gets the words of the restore, as the restore reads them
 	 *
-	 * @return the 24 positions in order, separated by one space
+	 * @return the words of the 24 positions in order
 	 */
-	public String getWords()
+	public List<String> getWords()
 	{
-		return words.phrase();
+		return words.words();
 	}
 
 	/**
 	 * Sets the words of the restore as a paste does: each word of the phrase at its position
 	 *
 	 * @param words
-	 *            the phrase; a missing one empties every position
+	 *            the words in order; missing ones empty every position
 	 */
-	public void setWords(String words)
+	public void setWords(List<String> words)
 	{
-		this.words.spread(SeedPhrase.parse(words == null ? "" : words));
+		this.words.spread(words == null ? List.of() : words);
 	}
 
 	/**

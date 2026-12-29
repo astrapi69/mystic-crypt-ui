@@ -24,15 +24,16 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * A vault entry as the wallet tools see it: its custom properties, with the protection flag each
  * carries. The host's entry model is the place the entry lives; this is the part the wallet needs.
  */
-final class WalletEntry
+final class WalletEntry implements AutoCloseable
 {
 
 	/** The network hint, a plain property: testnet or mainnet */
@@ -124,9 +125,14 @@ final class WalletEntry
 		this.sealed = sealed;
 	}
 
+	/** Sets a property and overwrites the buffer that held its value before, if it had one */
 	void setProperty(final String name, final char[] value, final boolean protectedValue)
 	{
-		properties.put(name, new Property(value, protectedValue));
+		Property before = properties.put(name, new Property(value, protectedValue));
+		if (before != null && before.value != value)
+		{
+			before.overwrite();
+		}
 	}
 
 	/** Removes a property and overwrites the buffer that held its value */
@@ -135,8 +141,18 @@ final class WalletEntry
 		Property property = properties.remove(name);
 		if (property != null)
 		{
-			Arrays.fill(property.value, '\0');
+			property.overwrite();
 		}
+	}
+
+	/**
+	 * Overwrites the value of every property, the 24 words among them when the vault keeps them:
+	 * what a view of a vault entry read is a copy, and it ends with the action it was read for
+	 */
+	@Override
+	public void close()
+	{
+		properties.values().forEach(Property::overwrite);
 	}
 
 	private static final class Property
@@ -150,6 +166,11 @@ final class WalletEntry
 		{
 			this.value = value;
 			this.protectedValue = protectedValue;
+		}
+
+		private void overwrite()
+		{
+			SecretBuffers.wipe(value);
 		}
 	}
 }

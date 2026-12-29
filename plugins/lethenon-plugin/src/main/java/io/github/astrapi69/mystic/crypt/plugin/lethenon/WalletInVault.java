@@ -24,8 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import java.util.List;
-
 /**
  * The 24 words in the vault, on the user's explicit choice only. The words are stored as the
  * protected property {@code lethenon.mnemonic}; removing them overwrites the buffer that held them.
@@ -41,22 +39,23 @@ final class WalletInVault
 	}
 
 	/**
-	 * Stores the words only when the user chose to. Any other choice leaves the entry as it is.
+	 * Stores the words only when the user chose to. Any other choice leaves the entry as it is. The
+	 * entry keeps a copy of its own, which {@link #remove} and {@link WalletEntry#close} overwrite
 	 *
 	 * @param entry
 	 *            the wallet's entry
 	 * @param words
-	 *            the 24 words
+	 *            the 24 words, separated by single spaces; the caller overwrites them
 	 * @param choice
 	 *            the user's choice; the default keeps the words out
 	 */
-	static void store(final WalletEntry entry, final List<String> words, final WordsChoice choice)
+	static void store(final WalletEntry entry, final char[] words, final WordsChoice choice)
 	{
 		if (choice != WordsChoice.STORE_IN_VAULT)
 		{
 			return;
 		}
-		entry.setProperty(MNEMONIC, String.join(" ", words).toCharArray(), true);
+		entry.setProperty(MNEMONIC, words.clone(), true);
 	}
 
 	/**

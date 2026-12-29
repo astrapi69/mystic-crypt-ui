@@ -93,9 +93,9 @@ class WalletInputTest
 	{
 		String phrase = Wallet.create().phrase();
 
-		assertEquals(Optional.empty(), WalletInput.words(phrase));
-		assertEquals(Optional.empty(),
-			WalletInput.words("  " + phrase.toUpperCase(Locale.ROOT).replace(" ", "\n  ") + " "));
+		assertEquals(Optional.empty(), WalletInput.words(typed(phrase)));
+		assertEquals(Optional.empty(), WalletInput
+			.words(typed("  " + phrase.toUpperCase(Locale.ROOT).replace(" ", "\n  ") + " ")));
 	}
 
 	static Stream<Arguments> refusedWords()
@@ -128,8 +128,7 @@ class WalletInputTest
 		List<String> swapped = swappedUntilTheChecksumFails(
 			List.of(Wallet.create().phrase().split(" ")));
 
-		assertEquals(expected,
-			WalletInput.words(String.join(" ", swapped)).orElseThrow().text(locale));
+		assertEquals(expected, WalletInput.words(swapped).orElseThrow().text(locale));
 	}
 
 	static Stream<Arguments> theChecksumSentence()
@@ -147,7 +146,7 @@ class WalletInputTest
 	@DisplayName("words that give no wallet are refused with a sentence that says what to check")
 	void refusedWords_areNamed(final String caseName, final String typed, final String expected)
 	{
-		assertEquals(expected, WalletInput.words(typed).orElseThrow().text(ENGLISH));
+		assertEquals(expected, WalletInput.words(typed(typed)).orElseThrow().text(ENGLISH));
 	}
 
 	@Test
@@ -160,7 +159,7 @@ class WalletInputTest
 		assertEquals(
 			"Wort 1, \"zzz\", gibt es in der Wortliste nicht. Sieh in deiner Notiz nach, "
 				+ "vielleicht hast du dich vertippt.",
-			WalletInput.words(String.join(" ", words)).orElseThrow().text(Locale.GERMAN));
+			WalletInput.words(words).orElseThrow().text(Locale.GERMAN));
 	}
 
 	@Test
@@ -179,8 +178,10 @@ class WalletInputTest
 		List<String> words = List.of(Wallet.create().phrase().split(" "));
 		int[] positions = { 4, 11, 19 };
 
-		assertEquals(Optional.empty(), WalletInput.answers(words, positions, new String[] {
-				" " + words.get(3).toUpperCase(Locale.ROOT), words.get(10), words.get(18) + " " }));
+		assertEquals(Optional.empty(),
+			WalletInput.answers(phraseOf(words), positions,
+				new String[] { " " + words.get(3).toUpperCase(Locale.ROOT), words.get(10),
+						words.get(18) + " " }));
 	}
 
 	static Stream<Arguments> refusedAnswers()
@@ -204,8 +205,9 @@ class WalletInputTest
 	void wrongAnswers_areNamed(final String caseName, final List<String> words,
 		final String[] answers, final String expected)
 	{
-		assertEquals(expected, WalletInput.answers(words, new int[] { 4, 11, 19 }, answers)
-			.orElseThrow().text(ENGLISH));
+		assertEquals(expected,
+			WalletInput.answers(phraseOf(words), new int[] { 4, 11, 19 }, answers).orElseThrow()
+				.text(ENGLISH));
 	}
 
 	static Stream<Arguments> numberedPhrases()
@@ -229,7 +231,7 @@ class WalletInputTest
 	@DisplayName("a phrase pasted with the numbers of a backup sheet is accepted (#802)")
 	void aNumberedPhrase_isAccepted(final String caseName, final String typed)
 	{
-		assertEquals(Optional.empty(), WalletInput.words(typed));
+		assertEquals(Optional.empty(), WalletInput.words(typed(typed)));
 	}
 
 	/** Commas separate words since lethenon 0.8.1 (#802); 0.8.0 left them on the words */
@@ -239,7 +241,7 @@ class WalletInputTest
 	{
 		List<String> words = List.of(Wallet.create().phrase().split(" "));
 
-		assertEquals(Optional.empty(), WalletInput.words(String.join(", ", words)));
+		assertEquals(Optional.empty(), WalletInput.words(typed(String.join(", ", words))));
 	}
 
 	/**
@@ -252,7 +254,7 @@ class WalletInputTest
 	{
 		String phrase = Wallet.create().phrase();
 
-		assertEquals(Optional.empty(), WalletInput.words(phrase.replace(' ', ' ')));
+		assertEquals(Optional.empty(), WalletInput.words(typed(phrase.replace(' ', ' '))));
 	}
 
 	/**
@@ -265,8 +267,21 @@ class WalletInputTest
 	{
 		List<String> words = List.of(Wallet.create().phrase().split(" "));
 
-		assertEquals(Optional.empty(),
-			WalletInput.answers(words, new int[] { 7 }, new String[] { "7. " + words.get(6) }));
+		assertEquals(Optional.empty(), WalletInput.answers(phraseOf(words), new int[] { 7 },
+			new String[] { "7. " + words.get(6) }));
+	}
+
+	/** What the form reads when the text is typed into its first field */
+	private static List<String> typed(final String text)
+	{
+		TypedWords fields = new TypedWords();
+		fields.set(1, text);
+		return fields.words();
+	}
+
+	private static char[] phraseOf(final List<String> words)
+	{
+		return String.join(" ", words).toCharArray();
 	}
 
 	/** The words with a number in front of each, as the backup sheet shows them */

@@ -38,7 +38,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * The model behind the 24 fields of {@link WordGrid} (#804): one slot per position, and the phrase
+ * The model behind the 24 fields of {@link WordGrid} (#804): one slot per position, and the words
  * the slots give together, which is what a restore and a backup check read
  */
 class TypedWordsTest
@@ -47,25 +47,35 @@ class TypedWordsTest
 	private final TypedWords words = new TypedWords();
 
 	@Test
-	@DisplayName("a fresh model has 24 empty positions and an empty phrase")
+	@DisplayName("a fresh model has 24 empty positions and no words")
 	void aFreshModel_isEmpty()
 	{
 		for (int position = 1; position <= 24; position++)
 		{
 			assertEquals("", words.get(position));
 		}
-		assertEquals("", words.phrase());
+		assertEquals(List.of(), words.words());
 	}
 
 	@Test
-	@DisplayName("the phrase is the typed positions in order, empty ones left out")
-	void thePhrase_isThePositionsInOrder_withoutTheEmptyOnes()
+	@DisplayName("the words are those of the typed positions in order, empty ones left out")
+	void theWords_areThePositionsInOrder_withoutTheEmptyOnes()
 	{
 		words.set(24, "zoo");
 		words.set(1, "abandon");
 		words.set(2, "  ");
 
-		assertEquals("abandon zoo", words.phrase());
+		assertEquals(List.of("abandon", "zoo"), words.words());
+	}
+
+	@Test
+	@DisplayName("a position is read as lethenon reads a phrase: any case, numbered, several words")
+	void aPosition_isReadAsAPhraseIs()
+	{
+		words.set(1, " 1. Abandon ");
+		words.set(2, "ability,\u00a0ABLE");
+
+		assertEquals(List.of("abandon", "ability", "able"), words.words());
 	}
 
 	@Test
@@ -102,7 +112,7 @@ class TypedWordsTest
 		assertEquals("abandon", words.get(1));
 		assertEquals("ability", words.get(2));
 		assertEquals("", words.get(24), "what was there before is replaced");
-		assertEquals("abandon ability", words.phrase());
+		assertEquals(two, words.words());
 	}
 
 	@Test
@@ -117,7 +127,7 @@ class TypedWordsTest
 		words.spread(twentySix);
 
 		assertEquals("abandon ability zoo", words.get(24));
-		assertEquals(String.join(" ", twentySix), words.phrase());
+		assertEquals(twentySix, words.words());
 	}
 
 	@Test
@@ -129,7 +139,7 @@ class TypedWordsTest
 
 		words.clear();
 
-		assertEquals("", words.phrase());
+		assertEquals(List.of(), words.words());
 		assertEquals("", words.get(24));
 	}
 }
