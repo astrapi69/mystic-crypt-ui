@@ -129,11 +129,16 @@ public final class TransferSupport
 		List<BlockBody> chain = ChainReplaySupport.replayed(order.chainFile()).chain();
 		Destination recipient = destinationOf(recipientKind, order.recipient(),
 			chain.getFirst().chainIdentifier());
-		Wallet sender = source.open();
 		ChainFile chainFile = new ChainFile(order.chainFile());
-		List<SignedTransaction> waiting = new ArrayList<>(chainFile.readPending());
-		SignedTransaction signed = Transfers.prepare(sender, order.suite(), chain, waiting,
-			recipient, amount, fee, order.memo());
+		List<SignedTransaction> waiting;
+		SignedTransaction signed;
+		// closed before the transfer is handed to a node, which takes as long as the node does
+		try (Wallet sender = source.open())
+		{
+			waiting = new ArrayList<>(chainFile.readPending());
+			signed = Transfers.prepare(sender, order.suite(), chain, waiting, recipient, amount,
+				fee, order.memo());
+		}
 		int nowWaiting = node == null
 			? waitNextToTheChain(chainFile, waiting, signed)
 			: NodeHandover.handOver(node, chain, order.chainFile(), List.of(signed));

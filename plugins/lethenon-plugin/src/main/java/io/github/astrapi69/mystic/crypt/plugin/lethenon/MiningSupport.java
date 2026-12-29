@@ -41,7 +41,6 @@ import io.github.astrapi69.lethenon.DifficultyRule;
 import io.github.astrapi69.lethenon.Genesis;
 import io.github.astrapi69.lethenon.Mining;
 import io.github.astrapi69.lethenon.Replay;
-import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.SignedTransaction;
 
 /**
@@ -117,7 +116,7 @@ public final class MiningSupport
 	static MinedBlock mine(final MiningOrder order, final WalletSource source, final long now)
 		throws IOException
 	{
-		Bytes beneficiary = source.open().spendKey(SignatureSuite.ED25519);
+		Bytes beneficiary = source.rewardAccount();
 		ChainFile chainFile = new ChainFile(order.chainFile());
 		// an existing file goes through the plugin's one way in: a chain of the old format is
 		// refused until the person agreed to convert it, and for good when it does not verify

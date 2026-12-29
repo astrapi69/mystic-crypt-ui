@@ -172,7 +172,9 @@ vault and a lost computer, and tells the user whether it has checked that they d
 - Java strings cannot be overwritten. The words are handled as character arrays, as in #294: since
   astrapi69/lethenon#311 the plugin makes no String of the whole phrase to hand to lethenon or to take
   from it, and it overwrites the arrays it copies the words into once the action they were made for is
-  done. A single word is still a String where a text field, a label or the model of the 24 fields holds
+  done. A wallet is closed when the action it was unsealed for is done, which overwrites its entropy and
+  its seed; the key pairs made from it are objects of the JDK and are left to the garbage collector. A
+  single word is still a String where a text field, a label or the model of the 24 fields holds
   it, and a pasted phrase comes from the clipboard as one. The string copies that Swing components hold,
   as recorded in `locking-keeps-the-content`, cannot be cleared from here; the words are not put into
   text components where avoidable. The host keeps every custom property of an entry as a String

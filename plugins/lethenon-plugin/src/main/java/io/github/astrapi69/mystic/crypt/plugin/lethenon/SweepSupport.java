@@ -113,13 +113,20 @@ public final class SweepSupport
 	{
 		Amount fee = order.fee().isBlank() ? Amount.ZERO : Amount.parseLeth(order.fee().trim());
 		PeerAddress node = ServedChainFiles.nodeFor(order.chainFile()).orElse(null);
-		Wallet wallet = source.open();
-		List<BlockBody> chain = ChainReplaySupport.replayed(order.chainFile()).chain();
 		ChainFile chainFile = new ChainFile(order.chainFile());
-		List<SignedTransaction> waiting = new ArrayList<>(chainFile.readPending());
-		List<SignedTransaction> sweep = Sweeps.prepare(wallet, chain, waiting, fee, order.memo());
-		String account = AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519),
-			chain.getFirst().chainIdentifier());
+		List<BlockBody> chain;
+		List<SignedTransaction> waiting;
+		List<SignedTransaction> sweep;
+		String account;
+		// closed before the transfers are handed to a node, which takes as long as the node does
+		try (Wallet wallet = source.open())
+		{
+			chain = ChainReplaySupport.replayed(order.chainFile()).chain();
+			waiting = new ArrayList<>(chainFile.readPending());
+			sweep = Sweeps.prepare(wallet, chain, waiting, fee, order.memo());
+			account = AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519),
+				chain.getFirst().chainIdentifier());
+		}
 		if (sweep.isEmpty())
 		{
 			return new SweptPayments(0, Amount.ZERO, account, waiting.size(), "");

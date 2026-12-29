@@ -107,7 +107,10 @@ final class WalletVault
 	{
 		requireNetwork(network);
 		byte[] sealed = Files.readAllBytes(walletFile);
-		return entryFor(WalletFile.read(sealed, password), sealed, network);
+		try (Wallet wallet = WalletFile.read(sealed, password))
+		{
+			return entryFor(wallet, sealed, network);
+		}
 	}
 
 	/**
@@ -166,7 +169,7 @@ final class WalletVault
 	 *            the wallet's entry; not changed
 	 * @param password
 	 *            the wallet password
-	 * @return the wallet, and what differs
+	 * @return the wallet, and what differs; the caller closes it
 	 */
 	static UnsealedWallet unseal(final WalletEntry entry, final char[] password)
 	{

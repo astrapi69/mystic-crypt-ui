@@ -33,7 +33,7 @@ import io.github.astrapi69.lethenon.Wallet;
  * the address, and the public key of its ML-DSA-65 account
  *
  * @param wallet
- *            the unsealed wallet; it is not kept beyond the action
+ *            the unsealed wallet; it is not kept beyond the action, which closes it
  * @param addressMismatch
  *            both addresses when the recorded one is not the wallet's, for the question of #716
  * @param accountKeyDiffers
@@ -41,4 +41,25 @@ import io.github.astrapi69.lethenon.Wallet;
  */
 record UnsealedWallet(Wallet wallet, Optional<AddressMismatch> addressMismatch,
 	boolean accountKeyDiffers) {
+
+	/**
+	 * Runs a step that belongs to opening the wallet, and closes the wallet when it fails: whoever
+	 * asked for the wallet then does not get it and cannot close it. The step asks the person about
+	 * the entry, for instance, and the vault may be locked meanwhile
+	 *
+	 * @param step
+	 *            the step
+	 */
+	void closeIfThisFails(final Runnable step)
+	{
+		try
+		{
+			step.run();
+		}
+		catch (final RuntimeException failed)
+		{
+			wallet.close();
+			throw failed;
+		}
+	}
 }

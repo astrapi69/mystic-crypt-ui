@@ -26,6 +26,8 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.io.IOException;
 
+import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
 
 /**
@@ -39,9 +41,25 @@ interface WalletSource
 	/**
 	 * Opens the wallet
 	 *
-	 * @return the wallet, in memory
+	 * @return the wallet, in memory, for the caller to close: closing overwrites its entropy and
+	 *         its seed
 	 * @throws IOException
 	 *             if a file cannot be read
 	 */
 	Wallet open() throws IOException;
+
+	/**
+	 * The account a block's reward goes to; the wallet is open for this alone
+	 *
+	 * @return the key of the wallet's Ed25519 account
+	 * @throws IOException
+	 *             if a file cannot be read
+	 */
+	default Bytes rewardAccount() throws IOException
+	{
+		try (Wallet wallet = open())
+		{
+			return wallet.spendKey(SignatureSuite.ED25519);
+		}
+	}
 }

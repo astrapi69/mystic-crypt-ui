@@ -104,8 +104,15 @@ public final class WalletBalanceSupport
 	 */
 	static WalletBalance balance(final Path chainFile, final WalletSource source) throws IOException
 	{
-		Wallet wallet = source.open();
-		ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
+		try (Wallet wallet = source.open())
+		{
+			return balanceOf(wallet, ChainReplaySupport.replayed(chainFile));
+		}
+	}
+
+	private static WalletBalance balanceOf(final Wallet wallet,
+		final ChainReplaySupport.Replayed replayed)
+	{
 		ChainState state = replayed.replay().finalState();
 		String chainIdentifier = replayed.chain().getFirst().chainIdentifier();
 		List<AccountBalance> accounts = Arrays.stream(SignatureSuite.values()).map(suite -> {
