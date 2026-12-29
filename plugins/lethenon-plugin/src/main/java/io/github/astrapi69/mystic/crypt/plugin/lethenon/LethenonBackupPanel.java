@@ -52,7 +52,6 @@ import javax.swing.text.JTextComponent;
 import org.danekja.java.util.function.serializable.SerializableConsumer;
 import org.danekja.java.util.function.serializable.SerializableSupplier;
 
-import io.github.astrapi69.lethenon.SeedPhrase;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
@@ -287,9 +286,8 @@ public class LethenonBackupPanel extends JPanel
 	 */
 	void onQuestionConfirmed()
 	{
-		List<String> words = List.of(new String(modelObject.getShownWords()).split(" "));
-		Optional<Refusal> refused = WalletInput.answers(words, modelObject.getPositions(),
-			modelObject.getAnswers());
+		Optional<Refusal> refused = WalletInput.answers(modelObject.getShownWords(),
+			modelObject.getPositions(), modelObject.getAnswers());
 		if (refused.isPresent())
 		{
 			refuse(refused.get().text(locale));
@@ -372,14 +370,14 @@ public class LethenonBackupPanel extends JPanel
 	/** Checks all 24 typed words against the wallet's address */
 	void onCheckConfirmed()
 	{
-		String typed = modelObject.getCheckWords();
+		List<String> typed = modelObject.getCheckWords();
 		Optional<Refusal> refused = WalletInput.wordsToCheck(typed);
 		if (refused.isPresent())
 		{
 			refuse(refused.get().text(locale));
 			return;
 		}
-		boolean matches = vault.checkBackup(walletId, SeedPhrase.parse(typed), LocalDate.now());
+		boolean matches = vault.checkBackup(walletId, typed, LocalDate.now());
 		checkWords.clear();
 		String result = matches
 			? LethenonMessages.format("lethenon.backup.check.match",
@@ -460,11 +458,10 @@ public class LethenonBackupPanel extends JPanel
 
 	private void fillTheBoard(final char[] words)
 	{
-		String[] split = new String(words).split(" ");
 		for (int position = 1; position <= wordLabels.size(); position++)
 		{
-			String word = position <= split.length ? split[position - 1] : "";
-			wordLabels.get(position - 1).setText(position + ". " + word);
+			wordLabels.get(position - 1)
+				.setText(position + ". " + PhraseCharacters.wordAt(words, position));
 		}
 	}
 

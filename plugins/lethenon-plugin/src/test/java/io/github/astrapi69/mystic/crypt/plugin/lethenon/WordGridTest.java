@@ -91,7 +91,7 @@ class WordGridTest
 		field(5).setText("abandon");
 
 		assertEquals("abandon", words.get(5));
-		assertEquals("abandon", words.phrase());
+		assertEquals(List.of("abandon"), words.words());
 	}
 
 	@ParameterizedTest(name = "pasted into field {0}")
@@ -105,7 +105,7 @@ class WordGridTest
 		{
 			assertEquals(phrase.get(position - 1), textOf(grid, "txtWords" + position));
 		}
-		assertEquals(String.join(" ", phrase), words.phrase());
+		assertEquals(phrase, words.words());
 	}
 
 	/** However the backup sheet numbers its words, each field gets its word and no number (#802) */
@@ -118,7 +118,7 @@ class WordGridTest
 
 		paste(1, numbered);
 
-		assertEquals(String.join(" ", phrase), words.phrase());
+		assertEquals(phrase, words.words());
 		for (int position = 1; position <= 24; position++)
 		{
 			assertEquals(phrase.get(position - 1), textOf(grid, "txtWords" + position));
@@ -154,7 +154,7 @@ class WordGridTest
 			.filter(position -> !textOf(grid, "txtWords" + position).isEmpty()).count());
 		IntStream.rangeClosed(count + 1, 24).forEach(position -> assertEquals("",
 			textOf(grid, "txtWords" + position), "field " + position + " keeps nothing old"));
-		assertEquals(String.join(" ", pasted.subList(0, count)), words.phrase());
+		assertEquals(pasted.subList(0, count), words.words());
 	}
 
 	static Stream<Arguments> pastesOfSeveralWords()
@@ -184,7 +184,7 @@ class WordGridTest
 
 		assertEquals("ability", textOf(grid, "txtWords9"));
 		assertEquals("abandon", textOf(grid, "txtWords1"));
-		assertEquals("abandon ability", words.phrase());
+		assertEquals(List.of("abandon", "ability"), words.words());
 	}
 
 	@ParameterizedTest(name = "pasted: \"{0}\"")
@@ -197,7 +197,7 @@ class WordGridTest
 		paste(3, pasted);
 
 		assertEquals("abandon", textOf(grid, "txtWords3"));
-		assertEquals("abandon", words.phrase());
+		assertEquals(List.of("abandon"), words.words());
 	}
 
 	@Test
@@ -275,7 +275,7 @@ class WordGridTest
 			assertEquals("", textOf(grid, "txtWords" + position));
 			assertNull(field(position).getClientProperty(OUTLINE));
 		}
-		assertEquals("", words.phrase());
+		assertEquals(List.of(), words.words());
 		assertEquals("", said.getLast());
 	}
 

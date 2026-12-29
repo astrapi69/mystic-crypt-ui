@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
@@ -50,11 +51,79 @@ final class VaultWalletEntry
 	}
 
 	/**
+	 * What an action reads from a wallet's entry
+	 *
+	 * @param <T>
+	 *            what it finds out
+	 * @param <E>
+	 *            how it can fail
+	 */
+	@FunctionalInterface
+	interface Reading<T, E extends Exception>
+	{
+
+		/**
+		 * Reads the entry
+		 *
+		 * @param wallet
+		 *            the wallet's properties, overwritten once this returns or throws; must not be
+		 *            kept
+		 * @return what the action finds out
+		 * @throws E
+		 *             when the action fails
+		 */
+		T of(WalletEntry wallet) throws E;
+	}
+
+	/**
+	 * Reads a vault entry for one action and overwrites what was read, the 24 words among it when
+	 * the entry keeps them, when the action returns or throws (lethenon#311)
+	 *
+	 * @param <T>
+	 *            what the action finds out
+	 * @param <E>
+	 *            how it can fail
+	 * @param entry
+	 *            the vault's entry; not changed
+	 * @param reading
+	 *            the action
+	 * @return what the action found out
+	 * @throws E
+	 *             when the action fails
+	 */
+	static <T, E extends Exception> T reading(final MysticCryptEntryModelBean entry,
+		final Reading<T, E> reading) throws E
+	{
+		try (WalletEntry wallet = read(entry))
+		{
+			return reading.of(wallet);
+		}
+	}
+
+	/**
+	 * Changes the wallet's properties in a vault entry; the copy the change works on is overwritten
+	 * afterwards
+	 *
+	 * @param entry
+	 *            the vault's entry, changed in place
+	 * @param change
+	 *            the change; one that throws leaves the entry as it was
+	 */
+	static void change(final MysticCryptEntryModelBean entry, final Consumer<WalletEntry> change)
+	{
+		try (WalletEntry wallet = read(entry))
+		{
+			change.accept(wallet);
+			write(wallet, entry);
+		}
+	}
+
+	/**
 	 * The wallet view of a vault entry
 	 *
 	 * @param entry
 	 *            the vault's entry
-	 * @return the wallet's properties, each with its protection flag
+	 * @return the wallet's properties, each with its protection flag, for the caller to close
 	 */
 	static WalletEntry read(final MysticCryptEntryModelBean entry)
 	{

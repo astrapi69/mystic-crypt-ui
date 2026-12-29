@@ -425,8 +425,8 @@ public class LethenonWalletPanel extends JPanel
 		}
 		try
 		{
-			UUID restored = vault.restore(modelObject.getWords().toCharArray(),
-				modelObject.getPassword(), modelObject.getNetwork());
+			UUID restored = PhraseCharacters.with(modelObject.getWords(), phrase -> vault
+				.restore(phrase, modelObject.getPassword(), modelObject.getNetwork()));
 			clearWords();
 			refresh(restored);
 			notice(

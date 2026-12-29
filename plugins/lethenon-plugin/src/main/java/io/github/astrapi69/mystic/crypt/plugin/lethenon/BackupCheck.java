@@ -26,8 +26,8 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SeedPhrase;
@@ -69,20 +69,32 @@ final class BackupCheck
 				"a backup has " + WORDS + " words, and this list has " + words.size());
 		}
 		requireKnownWords(words);
-		Wallet derived;
-		try
-		{
-			derived = Wallet.fromPhrase(String.join(" ", words));
-		}
-		catch (IllegalArgumentException notAPhrase)
-		{
-			// every word is known here: a failed checksum is a backup that does not match, not an
-			// error
-			return false;
-		}
 		// compared by value: the address's own text form is documented (lethenon#37), its toString
 		// is not
-		return PublishedAddress.parse(entry.addressForCheck()).equals(derived.address());
+		return addressOf(words)
+			.map(derived -> PublishedAddress.parse(entry.addressForCheck()).equals(derived))
+			.orElse(false);
+	}
+
+	/**
+	 * The address of the wallet that 24 known words give. The wallet and the characters it is made
+	 * from are overwritten before this returns
+	 *
+	 * @param words
+	 *            the words, each of them in the BIP-39 list
+	 * @return the address, or empty when the words' own checksum refuses them: a word out of place,
+	 *         which is a backup that does not match, not an error
+	 */
+	static Optional<PublishedAddress> addressOf(final List<String> words)
+	{
+		try (Wallet derived = PhraseCharacters.with(words, Wallet::fromPhrase))
+		{
+			return Optional.of(derived.address());
+		}
+		catch (final IllegalArgumentException failedChecksum)
+		{
+			return Optional.empty();
+		}
 	}
 
 	/**
@@ -114,8 +126,8 @@ final class BackupCheck
 	 */
 	private static List<String> wordsOf(final List<String> typed)
 	{
-		return SeedPhrase.parse(typed.stream().map(field -> field == null ? "" : field)
-			.collect(Collectors.joining(" ")));
+		return typed.stream().filter(Objects::nonNull).map(SeedPhrase::parse).flatMap(List::stream)
+			.toList();
 	}
 
 	private static void requireKnownWords(final List<String> words)

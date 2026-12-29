@@ -33,6 +33,7 @@ import java.io.File;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
@@ -131,6 +132,31 @@ class LethenonChainViewPanelBindingTest
 			panel.getModelObject().getResultText());
 		assertTrue(panel.getModelObject().getResultText().contains("not-written-yet.lethenon"),
 			panel.getModelObject().getResultText());
+	}
+
+	/**
+	 * The table on the screen draws and scrolls what it was told about, and keeps the chosen line
+	 * until it is told that the lines are others
+	 */
+	@Test
+	@DisplayName("the table is told when the blocks are listed and when they are taken away")
+	void showing_aRefusedChainAfterAnAcceptedOne_takesTheChosenLineAway() throws Exception
+	{
+		LethenonChainViewPanel panel = new LethenonChainViewPanel();
+		JTable table = Windows.component(panel, "tblBlocks", JTable.class);
+		List<Integer> told = new ArrayList<>();
+		panel.getTableModel().addTableModelListener(event -> told.add(table.getRowCount()));
+		panel.getModelObject().setChainFile(aGenesisOnlyChain().toString());
+		panel.onShow();
+		assertEquals(1, told.isEmpty() ? null : told.getLast(), "the table was told of the block");
+		table.setRowSelectionInterval(0, 0);
+		panel.getModelObject()
+			.setChainFile(new File(chainDirectory, "not-written-yet.lethenon").getAbsolutePath());
+
+		panel.onShow();
+
+		assertEquals(0, told.getLast(), "the table was told that the block is gone");
+		assertEquals(-1, table.getSelectedRow(), "no line is chosen in an empty table");
 	}
 
 	/**

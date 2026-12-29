@@ -26,15 +26,18 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
+
+import io.github.astrapi69.lethenon.SeedPhrase;
 
 /**
  * The 24 words of a restore or a backup check as they are typed, one position per field of
- * {@link WordGrid} (#804), and the phrase they give together, which is what the restore and the
+ * {@link WordGrid} (#804), and the words they give together, which is what the restore and the
  * check read.
  * <p>
  * The positions are Strings, because text fields hold them; they are emptied after every restore
- * and every check, and the decision record names that limit.
+ * and every check, and the decision record names that limit. They are never put together into one
+ * String: {@link PhraseCharacters} makes the phrase of them, as characters it overwrites
+ * (lethenon#311).
  */
 final class TypedWords
 {
@@ -73,14 +76,14 @@ final class TypedWords
 	}
 
 	/**
-	 * The phrase the positions give, as a restore and a check read it
+	 * The words the positions give, as a restore and a check read them
 	 *
-	 * @return the typed positions in order, separated by one space; an empty position adds nothing
+	 * @return the words of the typed positions in order, read as {@link SeedPhrase#parse} reads
+	 *         them; an empty position adds nothing, and one that holds several words adds each
 	 */
-	String phrase()
+	List<String> words()
 	{
-		return Arrays.stream(positions).map(String::strip).filter(word -> !word.isEmpty())
-			.collect(Collectors.joining(" "));
+		return Arrays.stream(positions).map(SeedPhrase::parse).flatMap(List::stream).toList();
 	}
 
 	/**
@@ -89,7 +92,7 @@ final class TypedWords
 	 * of the phrase is lost and the count check can name how many there were
 	 *
 	 * @param words
-	 *            the words, as {@link io.github.astrapi69.lethenon.SeedPhrase#parse} reads a phrase
+	 *            the words, as {@link SeedPhrase#parse} reads a phrase
 	 */
 	void spread(final List<String> words)
 	{
