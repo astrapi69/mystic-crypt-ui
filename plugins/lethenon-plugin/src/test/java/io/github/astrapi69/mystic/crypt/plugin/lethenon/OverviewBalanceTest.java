@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.util.List;
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.CanonicalEncoding;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.Destination;
 import io.github.astrapi69.lethenon.SignatureSuite;
@@ -277,6 +279,23 @@ class OverviewBalanceTest
 
 		assertEquals(WaitingTransfers.NONE, balance.waiting());
 		assertEquals(balance.total(), balance.afterWaiting());
+	}
+
+	@Test
+	@DisplayName("a chain file of lethenon 0.5.0 or earlier is refused and stays as it was: only the person's yes converts it (#581)")
+	void aChainFileOfTheOldFormat_isNotConverted() throws Exception
+	{
+		restored();
+		Path old = directory.resolve("old.lethenon");
+		byte[] before = CanonicalEncoding
+			.encodeChain(LethenonFixtures.aChainPayingTheWallet(payer, wallet));
+		Files.write(old, before);
+
+		assertThrows(UnconvertedChainFile.class,
+			() -> OverviewBalance.of(old, vault.wallets().get(0)));
+
+		assertArrayEquals(before, Files.readAllBytes(old), "the file stays as it was");
+		assertFalse(Files.exists(ChainFiles.legacyOf(old)), "nothing was converted");
 	}
 
 	@Test

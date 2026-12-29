@@ -32,7 +32,6 @@ import java.util.stream.Stream;
 
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.Bytes;
-import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.ChainState;
 import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignedTransaction;
@@ -65,10 +64,9 @@ final class OverviewBalance
 	 */
 	static AccountsBalance of(final Path chainFile, final VaultWallet wallet) throws IOException
 	{
-		ChainFile file = new ChainFile(chainFile);
-		List<SignedTransaction> waitingBefore = file.readPending();
+		List<SignedTransaction> waitingBefore = ChainFiles.waiting(chainFile);
 		ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
-		List<SignedTransaction> waiting = file.readPending();
+		List<SignedTransaction> waiting = ChainFiles.waiting(chainFile);
 		ChainState state = replayed.replay().finalState();
 		Bytes ed25519Account = PublishedAddress.parse(wallet.address()).spendKey();
 		List<Bytes> accounts = wallet.mlDsaAccount().isEmpty()
