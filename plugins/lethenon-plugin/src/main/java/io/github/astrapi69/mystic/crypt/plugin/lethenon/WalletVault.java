@@ -80,9 +80,12 @@ final class WalletVault
 	static CreatedWallet create(final String network, final char[] password)
 	{
 		requireNetwork(network);
-		Wallet wallet = Wallet.create();
-		return new CreatedWallet(entryFor(wallet, WalletFile.toBytes(wallet, password), network),
-			wallet.phrase().toCharArray());
+		try (Wallet wallet = Wallet.create())
+		{
+			return new CreatedWallet(
+				entryFor(wallet, WalletFile.toBytes(wallet, password), network),
+				wallet.phraseChars());
+		}
 	}
 
 	/**
@@ -111,7 +114,7 @@ final class WalletVault
 	 * Restores a wallet from its 24 words, sealed straight into a new entry
 	 *
 	 * @param words
-	 *            the words, separated by spaces
+	 *            the words, separated by spaces; not kept, the caller overwrites them
 	 * @param password
 	 *            the new wallet password
 	 * @param network
@@ -121,8 +124,10 @@ final class WalletVault
 	static WalletEntry restore(final char[] words, final char[] password, final String network)
 	{
 		requireNetwork(network);
-		Wallet wallet = Wallet.fromPhrase(new String(words));
-		return entryFor(wallet, WalletFile.toBytes(wallet, password), network);
+		try (Wallet wallet = Wallet.fromPhrase(words))
+		{
+			return entryFor(wallet, WalletFile.toBytes(wallet, password), network);
+		}
 	}
 
 	/**

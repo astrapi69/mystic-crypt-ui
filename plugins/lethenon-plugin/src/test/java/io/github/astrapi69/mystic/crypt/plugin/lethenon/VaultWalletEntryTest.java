@@ -27,9 +27,11 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
+import java.io.IOException;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,20 +39,25 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 
 /**
  * The wallet's properties survive the move into the vault's entry model and back, with their
- * protection flag: the words are protected, the network is not.
+ * protection flag: the words are protected, the network is not. What an action reads out of the
+ * entry is overwritten when the action ends (lethenon#311).
  */
 class VaultWalletEntryTest
 {
+
+	/** Stands in for the 24 words; two are enough to see the buffer overwritten */
+	private static final String KEPT = "abandon zoo";
 
 	@Test
 	@DisplayName("a protected words property keeps its protection in the vault's entry model")
 	void theProtectionOfTheWordsSurvivesTheMoveIntoTheEntry()
 	{
 		WalletEntry wallet = WalletEntry.empty();
-		WalletInVault.store(wallet, List.of("abandon", "zoo"), WordsChoice.STORE_IN_VAULT);
+		WalletInVault.store(wallet, "abandon zoo".toCharArray(), WordsChoice.STORE_IN_VAULT);
 		wallet.setProperty(WalletEntry.NETWORK, "testnet".toCharArray(), false);
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
 
@@ -85,5 +92,83 @@ class VaultWalletEntryTest
 			assertEquals("lethenon wallet (testnet)", new String(entry.getTitle()),
 				"people read the title, the plugin reads the marker");
 		}
+	}
+
+	@Test
+	@DisplayName("what an action read from the entry is overwritten when the action ends")
+	void whatAnActionRead_isOverwritten()
+	{
+		MysticCryptEntryModelBean entry = entryKeepingWords();
+
+		char[] read = VaultWalletEntry.reading(entry, wallet -> {
+			assertEquals(KEPT, wallet.textOf(WalletInVault.MNEMONIC));
+			return wallet.protectedBuffer(WalletInVault.MNEMONIC);
+		});
+
+		assertArrayEquals(new char[KEPT.length()], read);
+		assertEquals(KEPT, wordsKeptIn(entry), "the entry itself keeps its words");
+	}
+
+	@Test
+	@DisplayName("what an action read from the entry is overwritten when the action fails, too")
+	void whatAFailedActionRead_isOverwritten()
+	{
+		MysticCryptEntryModelBean entry = entryKeepingWords();
+		AtomicReference<char[]> read = new AtomicReference<>();
+
+		assertThrows(IOException.class, () -> VaultWalletEntry.reading(entry, wallet -> {
+			read.set(wallet.protectedBuffer(WalletInVault.MNEMONIC));
+			throw new IOException("the disk is full");
+		}));
+
+		assertArrayEquals(new char[KEPT.length()], read.get());
+	}
+
+	@Test
+	@DisplayName("a change reaches the entry, and the copy it worked on is overwritten")
+	void aChange_reachesTheEntry_andItsCopyIsOverwritten()
+	{
+		MysticCryptEntryModelBean entry = entryKeepingWords();
+		AtomicReference<char[]> read = new AtomicReference<>();
+
+		VaultWalletEntry.change(entry, wallet -> {
+			read.set(wallet.protectedBuffer(WalletInVault.MNEMONIC));
+			wallet.setProperty(WalletEntry.NETWORK, "mainnet".toCharArray(), false);
+		});
+
+		assertEquals("mainnet", VaultEntryProperties.valuesOf(entry).get(WalletEntry.NETWORK));
+		assertEquals(KEPT, wordsKeptIn(entry), "a change of something else keeps the words");
+		assertArrayEquals(new char[KEPT.length()], read.get());
+	}
+
+	@Test
+	@DisplayName("a change that fails leaves the entry as it was, and its copy is overwritten")
+	void aFailedChange_leavesTheEntry_andItsCopyIsOverwritten()
+	{
+		MysticCryptEntryModelBean entry = entryKeepingWords();
+		AtomicReference<char[]> read = new AtomicReference<>();
+
+		assertThrows(IllegalStateException.class, () -> VaultWalletEntry.change(entry, wallet -> {
+			read.set(wallet.protectedBuffer(WalletInVault.MNEMONIC));
+			wallet.setProperty(WalletEntry.NETWORK, "mainnet".toCharArray(), false);
+			throw new IllegalStateException("nothing was replaced");
+		}));
+
+		assertEquals("testnet", VaultEntryProperties.valuesOf(entry).get(WalletEntry.NETWORK));
+		assertArrayEquals(new char[KEPT.length()], read.get());
+	}
+
+	private static String wordsKeptIn(final MysticCryptEntryModelBean entry)
+	{
+		return VaultEntryProperties.valuesOf(entry).get(WalletInVault.MNEMONIC);
+	}
+
+	private static MysticCryptEntryModelBean entryKeepingWords()
+	{
+		WalletEntry wallet = WalletEntry.newEntry("testnet");
+		WalletInVault.store(wallet, KEPT.toCharArray(), WordsChoice.STORE_IN_VAULT);
+		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
+		VaultWalletEntry.write(wallet, entry);
+		return entry;
 	}
 }

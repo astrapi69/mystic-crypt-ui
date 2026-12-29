@@ -35,7 +35,6 @@ icon-img-extensions-version = "4.2"
 id-generate-version = "1.1"
 izpack-ant-version = "5.2.7"
 jackson-databind-version = "2.23.1"
-jettison-version = "1.5.8"
 json-version = "20260719"
 jobj-core-version = "10.0"
 jsoup-version = "1.24.1"
@@ -74,7 +73,7 @@ throwable-version = "3"
 tika-core-version = "4.2.0"
 tree-api-version = "2.2.1"
 visitor-pattern-version = "7"
-xstream-extensions-version = "1.1"
+xstream-extensions-version = "2.0"
 xstream-version = "1.4.21"
 
 [libraries]
@@ -101,7 +100,6 @@ icon-img-extensions = { module = "io.github.astrapi69:icon-img-extensions", vers
 id-generate = { module = "io.github.astrapi69:id-generate", version.ref = "id-generate-version" }
 izpack-ant = { module = "org.codehaus.izpack:izpack-ant", version.ref = "izpack-ant-version" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson-databind-version" }
-jettison = { module = "org.codehaus.jettison:jettison", version.ref = "jettison-version" }
 json = { module = "org.json:json", version.ref = "json-version" }
 jobj-core = { module = "io.github.astrapi69:jobj-core", version.ref = "jobj-core-version" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup-version" }

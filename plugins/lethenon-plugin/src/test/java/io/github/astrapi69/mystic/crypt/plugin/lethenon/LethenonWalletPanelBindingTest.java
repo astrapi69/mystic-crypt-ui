@@ -214,7 +214,7 @@ class LethenonWalletPanelBindingTest
 		char[] password = ThrowawayPasswords.next();
 		panel.getModelObject().setPassword(password.clone());
 		panel.getModelObject().setPasswordRepeated(password.clone());
-		panel.getModelObject().setWords(String.join(" ", words));
+		panel.getModelObject().setWords(words);
 
 		panel.onRestoreConfirmed();
 
@@ -223,12 +223,12 @@ class LethenonWalletPanelBindingTest
 			"Word 12, \"qqq\", is not in the word list. Check your note for a typing error.",
 			textOf(panel, "txtRefusal"));
 
-		panel.getModelObject().setWords(lost.phrase());
+		panel.getModelObject().setWords(List.of(lost.phrase().split(" ")));
 		panel.onRestoreConfirmed();
 
 		assertEquals(WalletView.OVERVIEW, panel.getModelObject().getView());
 		assertShowsTheAddress(panel, lost, Chain.TEST_IDENTIFIER);
-		assertEquals("", panel.getModelObject().getWords(), "the typed words are cleared");
+		assertEquals(List.of(), panel.getModelObject().getWords(), "the typed words are cleared");
 	}
 
 	/**
@@ -279,7 +279,8 @@ class LethenonWalletPanelBindingTest
 		panel.onFormCancelled();
 		panel.onRestore();
 
-		assertEquals("", panel.getModelObject().getWords(), "the words leave with the form (#801)");
+		assertEquals(List.of(), panel.getModelObject().getWords(),
+			"the words leave with the form (#801)");
 		for (int position = 1; position <= 24; position++)
 		{
 			assertEquals("", textOf(panel, "txtWords" + position), "field " + position);
@@ -426,7 +427,8 @@ class LethenonWalletPanelBindingTest
 
 		panel.onBackupCheck();
 		assertEquals(WalletView.BACKUP, panel.getModelObject().getView());
-		panel.getBackupPanel().getModelObject().setCheckWords(restored.phrase());
+		panel.getBackupPanel().getModelObject()
+			.setCheckWords(List.of(restored.phrase().split(" ")));
 		panel.getBackupPanel().onCheckConfirmed();
 		panel.getBackupPanel().onDone();
 

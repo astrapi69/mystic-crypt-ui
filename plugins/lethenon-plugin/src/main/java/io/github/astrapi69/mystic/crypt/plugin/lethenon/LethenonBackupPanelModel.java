@@ -24,7 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import io.github.astrapi69.lethenon.SeedPhrase;
+import java.util.List;
 
 /**
  * The state of {@link LethenonBackupPanel}, in one object rather than scattered across its widgets
@@ -179,22 +179,22 @@ public class LethenonBackupPanelModel
 	/**
 	 * Gets the words of the check, as the check reads them
 	 *
-	 * @return the 24 positions in order, separated by one space
+	 * @return the words of the 24 positions in order
 	 */
-	public String getCheckWords()
+	public List<String> getCheckWords()
 	{
-		return checkWords.phrase();
+		return checkWords.words();
 	}
 
 	/**
 	 * Sets the words of the check as a paste does: each word of the phrase at its position
 	 *
 	 * @param checkWords
-	 *            the phrase; a missing one empties every position
+	 *            the words in order; missing ones empty every position
 	 */
-	public void setCheckWords(String checkWords)
+	public void setCheckWords(List<String> checkWords)
 	{
-		this.checkWords.spread(SeedPhrase.parse(checkWords == null ? "" : checkWords));
+		this.checkWords.spread(checkWords == null ? List.of() : checkWords);
 	}
 
 	/**

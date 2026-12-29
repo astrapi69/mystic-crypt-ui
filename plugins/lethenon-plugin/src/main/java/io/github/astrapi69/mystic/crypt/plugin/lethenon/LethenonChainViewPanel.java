@@ -193,7 +193,7 @@ public class LethenonChainViewPanel extends JPanel
 	private void setRows(final List<ChainBlockRow> rows)
 	{
 		modelObject.setRows(rows);
-		tableModel.setData(modelObject.getRows());
+		tableModel.replaceWith(modelObject.getRows());
 	}
 
 	/**
