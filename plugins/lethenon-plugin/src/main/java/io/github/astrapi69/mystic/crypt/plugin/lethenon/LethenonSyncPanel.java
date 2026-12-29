@@ -251,7 +251,7 @@ public class LethenonSyncPanel extends JPanel
 			SyncSupport.SyncedFrom syncedFrom = worker.get();
 			LethenonSettingsContribution.rememberASync(chainFile, node, proxy);
 			showTheAnswer(syncedFrom);
-			setResult(syncedFrom.synced().taken() > 0
+			setResult(newBlocksOf(syncedFrom.synced()) > 0
 				? text("lethenon.sync.result.written",
 					"the chain file is at the tip of the node now")
 				: text("lethenon.sync.result.unchanged",
@@ -287,8 +287,17 @@ public class LethenonSyncPanel extends JPanel
 	}
 
 	/**
+	 * How many blocks the node had that the chain file did not: the ones the chain grew by and,
+	 * after a switch to a fork with more work, the ones that took the place of the file's own
+	 */
+	private static long newBlocksOf(final Sync.Synced synced)
+	{
+		return synced.replaced() + synced.taken();
+	}
+
+	/**
 	 * The sentence that answers what the window was opened for (#604, rule 1): whether the chain
-	 * file is up to date now, and where it ends
+	 * file is up to date now, which of its blocks a fork with more work replaced, and where it ends
 	 *
 	 * @param synced
 	 *            what the sync did
@@ -299,6 +308,15 @@ public class LethenonSyncPanel extends JPanel
 	static String answerFor(final Sync.Synced synced, final Locale locale)
 	{
 		long lastBlock = synced.blocksAfter() - 1;
+		if (synced.replaced() > 0)
+		{
+			return LethenonMessages.format("lethenon.sync.answer.fork",
+				"Your chain file is up to date now: the node has a fork with more work, so "
+					+ "{0,choice,1#1 block of your file was|1<{0,number,integer} blocks of your file "
+					+ "were} replaced by {1,choice,1#1 new one|1<{1,number,integer} new ones}. It ends "
+					+ "at block {2,number,integer}.",
+				locale, synced.replaced(), newBlocksOf(synced), lastBlock);
+		}
 		if (synced.taken() == 0)
 		{
 			return LethenonMessages.format("lethenon.sync.answer.unchanged",
@@ -317,7 +335,8 @@ public class LethenonSyncPanel extends JPanel
 		modelObject.clearAnswer();
 		modelObject.setAnswer(answerFor(synced, locale));
 		modelObject.setTaken(LethenonMessages.format("lethenon.sync.taken",
-			"{0,choice,0#none|1#1 block|1<{0,number,integer} blocks}", locale, synced.taken()));
+			"{0,choice,0#none|1#1 block|1<{0,number,integer} blocks}", locale,
+			newBlocksOf(synced)));
 		modelObject.setLastBlock(LethenonMessages.format("lethenon.sync.last.block",
 			"{0,number,integer}", locale, synced.blocksAfter() - 1));
 		modelObject.setFrom(syncedFrom.seedNode()
