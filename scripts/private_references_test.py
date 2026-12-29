@@ -51,10 +51,10 @@ REPOSITORY_LINE, HOME_LINE, RULE_LINE = 2, 3, 4
 ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
 # the hyphen as a percent escape, built so that this file holds no such text (the check refuses one)
 ESCAPED_HYPHEN = "%" + "2D"
-# the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, these four
-# outside the five the check first asked (gh api repos/astrapi69/<name>/security-advisories for every public
-# repository)
-OUTSIDE_THE_FIRST_FIVE = ("adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions")
+# the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, four of
+# them outside the five the check first asked (gh api repos/astrapi69/<name>/security-advisories for every public
+# repository); and lethenon, which published its first on 2026-12-29
+OUTSIDE_THE_FIRST_FIVE = ("lethenon", "adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions")
 # the repositories whose own advisories the check asks about, in its order
 FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer") + OUTSIDE_THE_FIRST_FIVE
 
