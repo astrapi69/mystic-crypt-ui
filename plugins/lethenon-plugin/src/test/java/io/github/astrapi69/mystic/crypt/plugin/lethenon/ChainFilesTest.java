@@ -36,10 +36,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Bytes;
@@ -79,6 +83,58 @@ class ChainFilesTest
 		assertFalse(ChainFiles.isLegacy(database));
 		assertFalse(ChainFiles.isLegacy(directory.resolve("missing.lethenon")));
 		assertArrayEquals(SQLITE_HEADER, Arrays.copyOf(Files.readAllBytes(database), 16));
+	}
+
+	/** What a chain file can be instead of a database, each written into the given directory */
+	static Stream<Arguments> noDatabases()
+	{
+		return Stream.of(
+			Arguments.of("a chain file of the old format",
+				(Writer)file -> Files.write(file,
+					CanonicalEncoding.encodeChain(LethenonFixtures.aChainOf(Chain.TEST_IDENTIFIER,
+						2, Bytes.of(new byte[] { 9 }))))),
+			Arguments.of("an empty file", (Writer)Files::createFile),
+			Arguments.of("some other file", (Writer)file -> Files.writeString(file, "no chain")),
+			Arguments.of("no file at all", (Writer)file -> {
+			}));
+	}
+
+	/** Puts something at the place of a chain file */
+	@FunctionalInterface
+	interface Writer
+	{
+		/**
+		 * Writes it
+		 *
+		 * @param file
+		 *            the place
+		 * @throws IOException
+		 *             if it cannot be written
+		 */
+		void writeTo(Path file) throws IOException;
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("noDatabases")
+	@DisplayName("reading what waits touches no file that is not a database: the old format is converted only when asked to")
+	void waiting_leavesWhatIsNoDatabaseAsItIs(final String what, final Writer writer)
+		throws IOException
+	{
+		Path file = directory.resolve("chain.lethenon");
+		writer.writeTo(file);
+		byte[] before = Files.exists(file) ? Files.readAllBytes(file) : null;
+
+		assertEquals(List.of(), ChainFiles.waiting(file), what);
+
+		try (Stream<Path> left = Files.list(directory))
+		{
+			assertEquals(before == null ? List.of() : List.of(file), left.toList(),
+				"no file appeared beside it");
+		}
+		if (before != null)
+		{
+			assertArrayEquals(before, Files.readAllBytes(file), "the file stays as it was");
+		}
 	}
 
 	@Test

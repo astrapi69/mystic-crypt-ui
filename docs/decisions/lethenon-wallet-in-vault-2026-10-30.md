@@ -83,6 +83,18 @@ and keeps nothing. Until they are checked, the overview says under the balance t
 without unchecked incoming payments, so it is not read as the whole sum. Holding the view key for the
 session was rejected: it would keep a part of the unsealed wallet in memory, against decision 5.
 
+## A transfer that was dropped (added 29 December 2026, #921)
+
+A transfer can leave the waiting list without getting into a block, and nothing told the person. The
+overview now remembers, in memory, the transfers of the wallet it saw waiting, and names one that no
+longer waits and is in no block of the chain. Decided by the maintainer on 10 December 2026: this
+now, and nothing stored. The entry in the vault is unchanged, so a transfer dropped while the window
+was closed, or before its first reading, is not seen. Whether the entry records what was sent is
+decided with the window for the history of a wallet, since that changes what the plugin stores.
+
+A false "not paid" would invite paying twice, so the overview takes a transfer for dropped only when
+it was in the waiting list neither before nor after the chain was read and is in none of its blocks.
+
 ## The windows and the wallet file (added 31 October 2026, #718)
 
 The tool windows that sign (Send, Mine, Sweep, Run a Node) take the wallet the overview shows, from the

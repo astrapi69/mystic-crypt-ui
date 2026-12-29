@@ -109,6 +109,11 @@ From top to bottom:
   `Synced: today 14:02, last block: 3 min ago`. The balance is as of that block;
 - the balance in large letters, what both accounts of the wallet hold, rounded to two decimals,
   and under it the exact amount;
+- while a transfer of yours is in no block yet, how many wait and what is spendable after them, for
+  example `1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After it,
+  1.75000000 LETH is spendable.`;
+- a transfer that was dropped, in bold, with **Understood** (see
+  [A transfer that was dropped](#a-transfer-that-was-dropped));
 - **Take over**, when payments came to your address that are not on your account yet (see
   [Receiving](#receiving));
 - **No chain yet** with **Fetch the chain**, when there is no chain file to read the balance from;
@@ -127,6 +132,28 @@ proposed. Nothing of your wallet is sent.
 The other windows that sign (send, sweep, mine, run a node) use the wallet the overview shows. When
 no wallet of the database is chosen, they offer a wallet file field instead, with the sentence
 `No wallet of the vault is chosen in "Wallet", so the wallet comes from this file.`
+
+The overview reads the chain file again whenever you come back to its window from another one of the
+application, so after **Send** or **Mine a Pun** it shows what became of the transfer. When another
+node mines, bring your chain file up to date with **Sync the chain** first.
+
+### A transfer that was dropped
+
+A transfer can leave the waiting list without getting into a block, for example when a node outside
+this program serves your chain file and does not know the transfer. It is then not paid. So the
+overview remembers the transfers of the wallet it has seen waiting, and names one that no longer
+waits and is in no block of your chain:
+`1 transfer of yours no longer waits and is in no block of your chain. It was not paid: send it
+again if it should still arrive.` Under it stand the amount, where it went and its note. When your
+chain is replaced by another one that leaves out the block with your transfer, and the transfer does
+not wait again, it is named as well.
+
+Send it again if you still want it, then press **Understood** to take the notice away; sending again
+alone does not take it away.
+
+What the overview has seen is kept in memory only. It is forgotten when the window or the database is
+closed or the workspace is locked. A transfer that was dropped while the window was closed, or before
+the overview saw it waiting, is not named.
 
 ### Your address and your accounts
 

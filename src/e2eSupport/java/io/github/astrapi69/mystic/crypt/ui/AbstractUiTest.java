@@ -42,6 +42,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import javax.swing.JDesktopPane;
 import javax.swing.SwingUtilities;
 
 import org.assertj.swing.core.GenericTypeMatcher;
@@ -61,6 +62,7 @@ import io.github.astrapi69.file.delete.DeleteFileExtensions;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentTrustFile;
+import io.github.astrapi69.swing.desktoppane.SingletonDesktopPane;
 
 /**
  * Base class for AssertJ-Swing end-to-end UI tests of this application.
@@ -649,7 +651,22 @@ abstract class AbstractUiTest
 				}
 				window.dispose();
 			}
+			emptyTheDesktopPane();
 		});
+	}
+
+	/**
+	 * Takes the tool windows off the desktop pane, which the library keeps once for the whole JVM:
+	 * the next start in this JVM would find them there, and they would answer its events with a
+	 * plugin whose files are deleted by then (#921). A real process has one start and one pane.
+	 * <p>
+	 * They are taken off together and not closed one by one, since closing a window brings the next
+	 * one to the front, which is an event of its own
+	 */
+	private static void emptyTheDesktopPane()
+	{
+		JDesktopPane desktopPane = SingletonDesktopPane.getInstance();
+		desktopPane.removeAll();
 	}
 
 	/**

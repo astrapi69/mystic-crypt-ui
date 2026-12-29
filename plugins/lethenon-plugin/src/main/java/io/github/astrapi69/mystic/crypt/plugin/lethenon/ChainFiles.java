@@ -37,6 +37,7 @@ import io.github.astrapi69.lethenon.CanonicalEncoding;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.Replay;
+import io.github.astrapi69.lethenon.SignedTransaction;
 
 /**
  * The one way this plugin reads a chain file that already exists (#581).
@@ -80,14 +81,36 @@ final class ChainFiles
 	 */
 	static boolean isLegacy(final Path chainFile) throws IOException
 	{
-		if (!Files.isRegularFile(chainFile) || Files.size(chainFile) == 0)
+		return Files.isRegularFile(chainFile) && Files.size(chainFile) > 0
+			&& !isDatabase(chainFile);
+	}
+
+	private static boolean isDatabase(final Path chainFile) throws IOException
+	{
+		if (!Files.isRegularFile(chainFile))
 		{
 			return false;
 		}
 		try (InputStream in = Files.newInputStream(chainFile))
 		{
-			return !Arrays.equals(SQLITE_HEADER, in.readNBytes(SQLITE_HEADER.length));
+			return Arrays.equals(SQLITE_HEADER, in.readNBytes(SQLITE_HEADER.length));
 		}
+	}
+
+	/**
+	 * Reads the transfers that wait for the next block of a chain file. The library would convert a
+	 * file of the old format on this read as on any other, so only a database is asked; whether a
+	 * file of another kind can be read as a chain is for {@link #read} to say
+	 *
+	 * @param chainFile
+	 *            the file
+	 * @return the transfers in the order they were signed, none for a file that is no database
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	static List<SignedTransaction> waiting(final Path chainFile) throws IOException
+	{
+		return isDatabase(chainFile) ? new ChainFile(chainFile).readPending() : List.of();
 	}
 
 	/**

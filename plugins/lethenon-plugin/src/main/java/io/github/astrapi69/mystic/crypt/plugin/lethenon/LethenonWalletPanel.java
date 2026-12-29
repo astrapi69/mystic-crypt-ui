@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import javax.swing.ComboBoxModel;
@@ -51,6 +52,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
+import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JMenuItem;
@@ -58,8 +60,11 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
+import javax.swing.event.InternalFrameAdapter;
+import javax.swing.event.InternalFrameEvent;
 
 import io.github.astrapi69.lethenon.Amount;
+import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
@@ -137,6 +142,15 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	private final JTextArea txtWaiting = message("txtWaiting", false);
 
+	/** Which transfers were seen waiting, vanished and were not paid (#921) */
+	private final JTextArea txtVanished = message("txtVanished", true);
+
+	/** {@link #txtVanished} and "Understood", hidden while no transfer vanished */
+	private JPanel pnlVanished;
+
+	/** What this window saw waiting, kept while the vault is open (#921) */
+	private final transient VanishedTransfers vanishedTransfers = new VanishedTransfers();
+
 	/** When this program last synced the chain and how old its last block is (#831) */
 	private final JTextArea txtChainState = message("txtChainState", false);
 
@@ -172,8 +186,20 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	private final transient Consumer<LethenonTool> toolOpener;
 
+	/**
+	 * The number of the newest reading of the chain: an older one that has not started yet does
+	 * not, and one that comes back after a newer was asked for is not shown
+	 */
+	private final transient AtomicLong newestReading = new AtomicLong();
+
+	/** Whether this panel hears when its window comes back to the front */
+	private boolean followsItsWindow;
+
 	/** The balance of the wallet shown, null until it is read */
 	private transient AccountsBalance balance;
+
+	/** The chain file {@link #balance} was read from */
+	private transient Path balanceOf;
 
 	/** The one-time payments of the wallet shown, null until they are checked with the password */
 	private transient IncomingPayments incoming;
@@ -434,6 +460,43 @@ public class LethenonWalletPanel extends JPanel
 		showChosen();
 	}
 
+	/**
+	 * Reads the balance again whenever the window comes back to the front, since the window used
+	 * meanwhile may have sent a transfer, mined a block or synchronised the chain (#921)
+	 */
+	@Override
+	public void addNotify()
+	{
+		super.addNotify();
+		JInternalFrame window = (JInternalFrame)SwingUtilities
+			.getAncestorOfClass(JInternalFrame.class, this);
+		if (window == null || followsItsWindow)
+		{
+			return;
+		}
+		followsItsWindow = true;
+		window.addInternalFrameListener(new InternalFrameAdapter()
+		{
+			private boolean wasBehind;
+
+			@Override
+			public void internalFrameDeactivated(final InternalFrameEvent event)
+			{
+				wasBehind = true;
+			}
+
+			@Override
+			public void internalFrameActivated(final InternalFrameEvent event)
+			{
+				if (wasBehind)
+				{
+					wasBehind = false;
+					readTheBalanceAgain();
+				}
+			}
+		});
+	}
+
 	@Override
 	public void removeNotify()
 	{
@@ -464,12 +527,16 @@ public class LethenonWalletPanel extends JPanel
 	/**
 	 * The vault is about to lock or close: the words and every typed secret are overwritten, a
 	 * creation whose words were not confirmed is taken back while the vault can still be written,
-	 * and the window offers nothing until the vault is open again
+	 * what was seen waiting is forgotten (#921), and the window offers nothing until the vault is
+	 * open again
 	 */
 	void onVaultClosing()
 	{
 		backup.forget();
 		clearSecrets();
+		newestReading.incrementAndGet();
+		vanishedTransfers.forget();
+		showWhatVanished(List.of());
 		modelObject.setWallets(List.of());
 		modelObject.setChosen(null);
 		walletChoices.removeAllElements();
@@ -575,35 +642,104 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	private void readTheBalance(final VaultWallet chosen)
 	{
-		balance = null;
-		txtChainState.setText("");
 		Optional<Path> chainFile = configuredChain();
 		showWhetherThereIsAChain(chosen == null || chainFile.isPresent());
+		showNoBalance("");
 		if (chosen == null || chainFile.isEmpty())
 		{
-			showTheBalance("");
+			newestReading.incrementAndGet();
 			return;
 		}
+		readTheBalance(chosen, chainFile.get());
+	}
+
+	/**
+	 * Reads the balance of the wallet shown again, while the overview shows; what it says stays
+	 * until the new reading is there, so that nothing flickers
+	 */
+	private void readTheBalanceAgain()
+	{
+		VaultWallet chosen = modelObject.getChosen();
+		if (chosen == null || modelObject.getView() != WalletView.OVERVIEW)
+		{
+			return;
+		}
+		Optional<Path> chainFile = configuredChain();
+		if (balance == null || chainFile.isEmpty())
+		{
+			readTheBalance(chosen);
+			return;
+		}
+		readTheBalance(chosen, chainFile.get());
+	}
+
+	private void readTheBalance(final VaultWallet chosen, final Path chainFile)
+	{
+		long reading = newestReading.incrementAndGet();
 		background.execute(() -> {
+			if (reading != newestReading.get())
+			{
+				return;
+			}
 			try
 			{
-				AccountsBalance read = OverviewBalance.of(chainFile.get(), chosen);
-				Optional<Instant> synced = ChainSync.lastOf(chainFile.get());
-				ui.execute(() -> {
-					balance = read;
-					txtChainState.setText(ChainCurrency.line(synced, read.lastBlock(),
-						Instant.now(), ZoneId.systemDefault(), locale));
-					showTheBalance(exactBalance());
-				});
+				AccountsBalance read = OverviewBalance.of(chainFile, chosen);
+				Optional<Instant> synced = ChainSync.lastOf(chainFile);
+				showIfNewest(reading, () -> showTheReading(chosen, chainFile, read, synced));
 			}
 			catch (final IOException | RuntimeException unreadable)
 			{
-				ui.execute(() -> showTheBalance(
-					LethenonMessages.format("lethenon.wallet.balance.unreadable",
-						"The chain file {0} could not be read: {1}", locale,
-						chainFile.get().toString(), unreadable.getMessage())));
+				showIfNewest(reading,
+					() -> showNoBalance(
+						LethenonMessages.format("lethenon.wallet.balance.unreadable",
+							"The chain file {0} could not be read: {1}", locale,
+							chainFile.toString(), unreadable.getMessage())));
 			}
 		});
+	}
+
+	private void showIfNewest(final long reading, final Runnable show)
+	{
+		ui.execute(() -> {
+			if (reading == newestReading.get())
+			{
+				show.run();
+			}
+		});
+	}
+
+	/**
+	 * Shows what a reading found. A check of incoming payments is as of the chain it scanned, so it
+	 * goes once the chain has another last block: that block may have brought a payment, or have
+	 * taken the found ones over
+	 */
+	private void showTheReading(final VaultWallet chosen, final Path chainFile,
+		final AccountsBalance read, final Optional<Instant> synced)
+	{
+		if (balance != null && !balance.lastBlock().equals(read.lastBlock()))
+		{
+			incoming = null;
+		}
+		balance = read;
+		txtChainState.setText(ChainCurrency.line(synced, read.lastBlock(), Instant.now(),
+			ZoneId.systemDefault(), locale));
+		showTheBalance(exactBalance());
+		balanceOf = chainFile;
+		showWhatVanished(vanishedTransfers.after(chosen.id(), chainFile, read.transfers()));
+	}
+
+	/**
+	 * Shows no balance
+	 *
+	 * @param reason
+	 *            why, or empty while the reading is not there yet or there is nothing to read
+	 */
+	private void showNoBalance(final String reason)
+	{
+		balance = null;
+		txtChainState.setText("");
+		showTheBalance(reason);
+		showWhatVanished(List.of());
 	}
 
 	private Optional<Path> configuredChain()
@@ -648,6 +784,26 @@ public class LethenonWalletPanel extends JPanel
 		modelObject.setWaiting(waiting);
 		txtWaiting.setText(waiting);
 		txtWaiting.setVisible(!waiting.isEmpty());
+	}
+
+	/**
+	 * Names the transfers that were seen waiting, are gone and are in no block (#921); nothing
+	 * while there is none
+	 */
+	private void showWhatVanished(final List<SignedTransaction> vanished)
+	{
+		modelObject.setVanished(vanished);
+		txtVanished.setText(VanishedNotice.of(vanished, locale));
+		pnlVanished.setVisible(!vanished.isEmpty());
+		revalidate();
+	}
+
+	/** The person has read which transfers vanished, so they are not named again (#921) */
+	private void onVanishedUnderstood()
+	{
+		vanishedTransfers.understood(modelObject.getChosen().id(), balanceOf,
+			modelObject.getVanished());
+		showWhatVanished(List.of());
 	}
 
 	private void showTheBalance(final String exact)
@@ -702,7 +858,7 @@ public class LethenonWalletPanel extends JPanel
 			{
 				SweptPayments swept = SweepSupport.sweep(order,
 					() -> vault.open(chosen.id(), password).wallet());
-				ui.execute(() -> tookOver(swept, chosen));
+				ui.execute(() -> tookOver(swept));
 			}
 			catch (final SecurityException wrongPassword)
 			{
@@ -721,11 +877,11 @@ public class LethenonWalletPanel extends JPanel
 		});
 	}
 
-	private void tookOver(final SweptPayments swept, final VaultWallet chosen)
+	private void tookOver(final SweptPayments swept)
 	{
 		incoming = null;
 		show(WalletView.OVERVIEW);
-		readTheBalance(chosen);
+		readTheBalance(modelObject.getChosen());
 		notice(LethenonSweepPanel.answerFor(swept, "", locale));
 	}
 
@@ -998,6 +1154,23 @@ public class LethenonWalletPanel extends JPanel
 		return entry;
 	}
 
+	/** The transfers that vanished and "Understood", which takes them away (#921) */
+	private JPanel vanishedBlock()
+	{
+		JPanel block = new JPanel(new MigLayout("fillx, insets 0, gap 8 6, wrap 1", "[grow,fill]"));
+		block.setName("pnlVanished");
+		txtVanished.setToolTipText(text("lethenon.wallet.tooltip.vanished",
+			"transfers this window saw waiting that left the waiting list without getting into a "
+				+ "block"));
+		block.add(txtVanished, "wmin 0");
+		block.add(ToolForm.buttons(LethenonSwing.button("btnVanishedUnderstood",
+			text("lethenon.wallet.button.vanished.understood", "Understood"),
+			event -> onVanishedUnderstood(), text("lethenon.wallet.tooltip.vanished.understood",
+				"take this notice away, once you sent the transfer again or no longer want it"))));
+		block.setVisible(false);
+		return block;
+	}
+
 	private JPanel overviewView()
 	{
 		JPanel view = new JPanel(ToolForm.newLayout());
@@ -1023,6 +1196,8 @@ public class LethenonWalletPanel extends JPanel
 		txtWaiting.setToolTipText(text("lethenon.wallet.tooltip.waiting",
 			"transfers you sent that are not in a block yet; they leave your accounts with the next one"));
 		view.add(txtWaiting, ToolForm.WIDE + ", wmin 0, hidemode 3");
+		pnlVanished = vanishedBlock();
+		view.add(pnlVanished, ToolForm.WIDE + ", wmin 0, hidemode 3");
 		pnlTakeOver = ToolForm.buttons(LethenonSwing.button("btnTakeOverIncoming",
 			text("lethenon.wallet.button.take.over.incoming", "Take over"),
 			event -> onTakeOverIncoming(),

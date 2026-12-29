@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.util.List;
 
+import io.github.astrapi69.lethenon.SignedTransaction;
 
 /**
  * The state of {@link LethenonWalletPanel}, in one object rather than scattered across its widgets
@@ -64,6 +65,9 @@ public class LethenonWalletPanelModel
 
 	/** What waits for a block, empty while nothing waits (#921) */
 	private String waiting = "";
+
+	/** The transfers seen waiting that are gone and in no block, empty while none is (#921) */
+	private List<SignedTransaction> vanished = List.of();
 
 	private String refusal = "";
 
@@ -201,6 +205,16 @@ public class LethenonWalletPanelModel
 	public void setWaiting(String waiting)
 	{
 		this.waiting = waiting == null ? "" : waiting;
+	}
+
+	List<SignedTransaction> getVanished()
+	{
+		return vanished;
+	}
+
+	void setVanished(List<SignedTransaction> vanished)
+	{
+		this.vanished = List.copyOf(vanished);
 	}
 
 	public String getBackupNotice()
