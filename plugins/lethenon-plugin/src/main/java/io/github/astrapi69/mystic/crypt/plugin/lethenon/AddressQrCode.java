@@ -27,16 +27,18 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.Locale;
 import java.util.Optional;
 
 import io.nayuki.qrcodegen.QrCode;
 
 /**
  * The address of a wallet as a QR code, for a phone to read it off the screen (#874). It encodes
- * the address text exactly as the overview shows it, so another address format (#924) changes
- * nothing here. Dark modules on a light ground with the quiet zone of four modules ISO/IEC 18004
- * asks for, in black and white whatever the look and feel: a scanner needs the contrast, not the
- * theme.
+ * the address the overview shows in upper case, which lethenon reads as it reads lower case: a QR
+ * code has a mode of its own for upper-case letters, digits and the colon, and the code gets
+ * smaller by it (#924). Dark modules on a light ground with the quiet zone of four modules ISO/IEC
+ * 18004 asks for, in black and white whatever the look and feel: a scanner needs the contrast, not
+ * the theme.
  */
 final class AddressQrCode
 {
@@ -64,7 +66,8 @@ final class AddressQrCode
 		{
 			return Optional.empty();
 		}
-		return Optional.of(QrCode.encodeText(address.strip(), QrCode.Ecc.MEDIUM));
+		return Optional
+			.of(QrCode.encodeText(address.strip().toUpperCase(Locale.ROOT), QrCode.Ecc.MEDIUM));
 	}
 
 	/**

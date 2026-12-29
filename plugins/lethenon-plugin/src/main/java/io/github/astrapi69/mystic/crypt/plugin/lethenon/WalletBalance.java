@@ -44,7 +44,7 @@ import io.github.astrapi69.lethenon.Amount;
  * @param oneTimeAmount
  *            what those payments hold together, spendable after a sweep
  * @param address
- *            the wallet's published address as text, {@code <view key>:<spend key>} - what a payer
+ *            the wallet's published address, written for the chain with its checksum - what a payer
  *            needs in order to pay a one-time destination of it
  * @param replay
  *            the replay this balance comes from, its numbers and its sentence

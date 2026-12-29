@@ -43,6 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
@@ -115,7 +116,7 @@ class MiningSupportTest
 
 		assertEquals(3L, mined.height());
 		assertEquals(1, mined.transfers());
-		assertEquals(miner.toString(), mined.beneficiary());
+		assertEquals(written(miner), mined.beneficiary());
 		assertTrue(mined.pun().startsWith("watching is not protecting"), mined.pun());
 		List<BlockBody> chain = new ChainFile(chainFile).require();
 		assertEquals(4, chain.size(), "the block was written to the chain file");
@@ -191,13 +192,19 @@ class MiningSupportTest
 			PASSWORD.toCharArray(), NOW + 120_000L);
 
 		assertEquals(0L, genesis.height());
-		assertEquals(Genesis.NOBODY.toString(), genesis.beneficiary());
+		assertEquals(written(Genesis.NOBODY), genesis.beneficiary());
 		assertEquals(1L, first.height());
-		assertEquals(miner.toString(), first.beneficiary());
+		assertEquals(written(miner), first.beneficiary());
 		List<BlockBody> chain = new ChainFile(chainFile).require();
 		assertEquals(Genesis.NOBODY, chain.getFirst().beneficiary());
 		assertEquals(miner, chain.getLast().beneficiary());
 		Replay.verify(chain);
+	}
+
+	/** An account as lethenon 0.10.0 writes it for the test chain (#924) */
+	private static String written(final Bytes account)
+	{
+		return AddressText.ofAccount(account, Chain.TEST_IDENTIFIER);
 	}
 
 	@Test

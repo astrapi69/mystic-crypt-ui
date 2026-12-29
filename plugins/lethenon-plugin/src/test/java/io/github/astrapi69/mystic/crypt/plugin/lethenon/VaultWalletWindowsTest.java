@@ -43,8 +43,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.Replay;
 import io.github.astrapi69.lethenon.SignatureSuite;
@@ -168,7 +170,8 @@ class VaultWalletWindowsTest
 			"You hold 3.00000000 LETH, and 5.00000000 LETH came to your address and "
 				+ "waits for a sweep.",
 			panel.getModelObject().getAnswer(), panel.getModelObject().getResultText());
-		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress());
+		assertEquals(AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER),
+			panel.getModelObject().getAddress());
 		assertTrue(typed.everyAnswerOverwritten(),
 			"the password typed at the click is overwritten");
 	}
@@ -214,8 +217,8 @@ class VaultWalletWindowsTest
 
 		panel.onShow();
 
-		assertEquals(wallet.address().toText(), panel.getModelObject().getAddress(),
-			panel.getModelObject().getResultText());
+		assertEquals(AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER),
+			panel.getModelObject().getAddress(), panel.getModelObject().getResultText());
 		assertTrue(typed.everyAnswerOverwritten(),
 			"the password typed at the click is overwritten");
 	}

@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.awt.Color;
 import java.util.Locale;
+import java.util.Optional;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -94,6 +95,21 @@ public enum NetworkKind
 			return TEST;
 		}
 		return WalletNetwork.MAINNET.hint().equals(hint) ? MAIN : UNKNOWN;
+	}
+
+	/**
+	 * The chain an address of this network is written for
+	 *
+	 * @return the chain's identifier, e.g. {@code lethenon-test-2}; empty for an unknown network
+	 */
+	Optional<String> chainIdentifier()
+	{
+		return switch (this)
+		{
+			case TEST -> Optional.of(ChainKind.TEST_NETWORK.identifier());
+			case MAIN -> Optional.of(ChainKind.MAIN_CHAIN.identifier());
+			case UNKNOWN -> Optional.empty();
+		};
 	}
 
 	/**

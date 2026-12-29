@@ -39,6 +39,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
@@ -216,19 +217,20 @@ class ChainReplaySupportTest
 		// mining varies the pun, so the row has to show the one the block was mined with
 		assertEquals(mined.get(0).pun(), genesis.pun());
 		assertTrue(genesis.pun().startsWith("in the beginning was the pun"), genesis.pun());
-		assertEquals(Genesis.NOBODY.toString(), genesis.paidTo(),
+		assertEquals(AddressText.ofAccount(Genesis.NOBODY, Chain.TEST_IDENTIFIER), genesis.paidTo(),
 			"a genesis block pays the burn account (lethenon#148)");
 		assertEquals(0, genesis.transfers());
 		assertEquals(1_759_000_000_000L, genesis.timestamp());
 		assertEquals(8, genesis.difficulty());
 		ChainBlockRow first = rows.get(1);
 		assertEquals(1L, first.height());
-		assertEquals(holderKey.toString(), first.paidTo());
+		assertEquals(AddressText.ofAccount(holderKey, Chain.TEST_IDENTIFIER), first.paidTo(),
+			"the form every window and the command line write an account in (#924)");
 		assertEquals(0, first.transfers());
 		ChainBlockRow third = rows.get(2);
 		assertEquals(2L, third.height());
 		assertEquals(mined.get(2).pun(), third.pun());
-		assertEquals(holderKey.toString(), third.paidTo());
+		assertEquals(first.paidTo(), third.paidTo());
 		assertEquals(1, third.transfers());
 		assertEquals(1_759_000_240_000L, third.timestamp());
 	}

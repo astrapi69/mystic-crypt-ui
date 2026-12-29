@@ -46,7 +46,6 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.lethenon.ChainRejected;
-import io.github.astrapi69.lethenon.Genesis;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
@@ -348,7 +347,7 @@ public class LethenonMinePanel extends JPanel
 		modelObject.setAnswer(answerFor(mined, locale));
 		modelObject.setBlock(LethenonMessages.format("lethenon.mine.block", "{0,number,integer}",
 			locale, mined.height()));
-		modelObject.setPaid(mined.beneficiary().equals(Genesis.NOBODY.toString())
+		modelObject.setPaid(mined.height() == 0L
 			? text("lethenon.mine.paid.nobody", "nothing - the first block of a chain pays nobody")
 			: LethAmounts.format(mined.reward(), locale));
 		modelObject.setCarried(LethenonMessages.format("lethenon.mine.carried",

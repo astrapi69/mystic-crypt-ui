@@ -512,11 +512,11 @@ public class LethenonWalletPanel extends JPanel
 		readTheBalance(chosen);
 	}
 
-	/** The whole address of the wallet shown, empty while none is */
+	/** The whole address of the wallet shown, as a payer gets it; empty while none is */
 	private String chosenAddress()
 	{
 		VaultWallet chosen = modelObject.getChosen();
-		return chosen == null ? "" : chosen.address();
+		return chosen == null ? "" : chosen.writtenAddress();
 	}
 
 	/**

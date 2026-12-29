@@ -30,6 +30,7 @@ import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textsOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import java.awt.Component;
 import java.awt.Container;
@@ -39,6 +40,7 @@ import java.security.KeyPair;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -49,7 +51,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
@@ -184,7 +190,8 @@ class LethenonSendPanelBindingTest
 			textOf(panel, "txtAnswer"));
 		assertEquals("1.25000000 LETH", textOf(panel, "txtSentAmount"));
 		assertEquals("0.00000000 LETH", textOf(panel, "txtSentFee"));
-		assertEquals(recipient.toString(), textOf(panel, "txtSentTo"));
+		assertEquals(AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER),
+			textOf(panel, "txtSentTo"));
 		assertEquals("next to the chain file, until a miner that reads this file mines a block",
 			textOf(panel, "txtWhereItWaits"));
 		assertEquals("0", textOf(panel, "txtNonce"));
@@ -307,6 +314,45 @@ class LethenonSendPanelBindingTest
 		assertFalse(textsOf(panel).stream().anyMatch(text -> text.contains(oneTimeKey.toString())),
 			"the sender's own screen is a place where that link would be written down");
 		assertFalse(panel.getModelObject().getResultText().contains(oneTimeKey.toString()));
+	}
+
+	@ParameterizedTest(name = "{argumentSetName}")
+	@MethodSource("recipientsOfBothForms")
+	@DisplayName("a recipient without a checksum is paid on the test network, and the answer says that a typing mistake in it would not have been noticed (#924)")
+	void sending_toARecipientWithoutAChecksum_saysSo(final RecipientKind kind, final String typedIn,
+		final boolean saidSo) throws Exception
+	{
+		LethenonSendPanel panel = filledPanel(password, "1");
+		panel.getModelObject().setRecipientKind(kind);
+		panel.getModelObject().setRecipient(typedIn);
+
+		panel.onSend();
+
+		assertEquals(1, new ChainFile(chainFile).readPending().size(),
+			panel.getModelObject().getResultText());
+		String answer = textOf(panel, "txtAnswer");
+		assertTrue(answer.startsWith("Sent: 1.00000000 LETH to the "), answer);
+		assertEquals(saidSo,
+			answer.endsWith(" mines a block. The recipient you named has no checksum, so a typing "
+				+ "mistake in it would not have been noticed; ask for the form that starts with "
+				+ "tleth1: next time."),
+			answer);
+		assertEquals(saidSo, answer.contains("checksum"), answer);
+	}
+
+	static Stream<Arguments> recipientsOfBothForms()
+	{
+		Wallet payee = Wallet.create();
+		Bytes account = payee.spendKey(SignatureSuite.ED25519);
+		return Stream.of(
+			argumentSet("an account in the older form", RecipientKind.ACCOUNT_KEY,
+				account.toString(), true),
+			argumentSet("an address in the older form", RecipientKind.PUBLISHED_ADDRESS,
+				payee.address().toText(), true),
+			argumentSet("an account with its checksum", RecipientKind.ACCOUNT_KEY,
+				AddressText.ofAccount(account, Chain.TEST_IDENTIFIER), false),
+			argumentSet("an address with its checksum", RecipientKind.PUBLISHED_ADDRESS,
+				AddressText.of(payee.address(), Chain.TEST_IDENTIFIER), false));
 	}
 
 	@Test
@@ -451,7 +497,8 @@ class LethenonSendPanelBindingTest
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.getModelObject().setWalletFile(walletFile.toString());
 		typesAtTheClick(panel, walletPassword);
-		panel.getModelObject().setRecipient(recipient.toString());
+		panel.getModelObject()
+			.setRecipient(AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER));
 		panel.getModelObject().setAmount(amount);
 		panel.getModelObject().setMemo("watching is not protecting");
 		return panel;

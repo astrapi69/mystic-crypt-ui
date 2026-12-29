@@ -32,6 +32,11 @@ recommended the first. The code this describes is built after the tests for it a
      asked on every unseal through the vault, with "Close" as the default; "Use the wallet's address"
      replaces the recorded address only after a second question that names the old and the new one
      (T6a), and only while the entry still records the address that was shown (#716).
+     The overview, the copy button, the QR code and both questions write the address for the network
+     the entry names, in the form lethenon 0.10.0 writes it, with its network and a checksum (#924).
+     The property itself keeps the text form above: lethenon 0.9.0, which mystic-crypt-ui 8.19 ships,
+     does not read the newer form and would warn of an address that is not the wallet's. An entry that
+     records the newer form is read too.
    - `lethenon.account.ml-dsa-65` = the public key of the wallet's ML-DSA-65 account, in the text form
      of lethenon's `Bytes`, **not protected** (decided by the maintainer on 31 October 2026, #700). The
      balance of a wallet is the sum of its two accounts and of the one-time payments to its address.

@@ -49,7 +49,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.ChainState;
 import io.github.astrapi69.lethenon.Replay;
@@ -145,10 +147,15 @@ class LethenonBalancePanelBindingTest
 		panel.onShow();
 
 		LethenonBalancePanelModel model = panel.getModelObject();
-		assertEquals(wallet.address().toText(), model.getAddress());
-		assertEquals(wallet.spendKey(SignatureSuite.ED25519).toString(), model.getAccount(ED25519));
-		assertEquals(wallet.spendKey(SignatureSuite.ML_DSA_65).toString(),
+		assertEquals(AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER), model.getAddress());
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519), Chain.TEST_IDENTIFIER),
+			model.getAccount(ED25519));
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ML_DSA_65), Chain.TEST_IDENTIFIER),
 			model.getAccount(ML_DSA_65));
+		assertEquals(model.getAccount(ED25519), textOf(panel, "txtAccount_" + ED25519),
+			"short enough to be shown whole");
 		assertEquals("3.00000000 LETH", model.getHolds(ED25519));
 		assertEquals("0.00000000 LETH", model.getHolds(ML_DSA_65));
 		assertEquals("1 payment, 5.00000000 LETH", model.getWaitingForSweep());
@@ -164,7 +171,8 @@ class LethenonBalancePanelBindingTest
 	{
 		LethenonBalancePanel panel = filledPanel(PASSWORD);
 		panel.onShow();
-		String account = wallet.spendKey(SignatureSuite.ML_DSA_65).toString();
+		String account = AddressText.ofAccount(wallet.spendKey(SignatureSuite.ML_DSA_65),
+			Chain.TEST_IDENTIFIER);
 
 		assertEquals(LongValues.shortened(account, Locale.ENGLISH),
 			textOf(panel, "txtAccount_" + ML_DSA_65));
@@ -177,7 +185,7 @@ class LethenonBalancePanelBindingTest
 
 		component(panel, "btnCopyAddress", AbstractButton.class).doClick();
 
-		assertEquals(wallet.address().toText(),
+		assertEquals(AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER),
 			Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor));
 	}
 

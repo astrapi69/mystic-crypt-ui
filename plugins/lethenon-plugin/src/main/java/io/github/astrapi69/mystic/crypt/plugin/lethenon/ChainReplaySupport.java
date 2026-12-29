@@ -29,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.ChainRejected;
 import io.github.astrapi69.lethenon.Replay;
@@ -103,8 +104,8 @@ public final class ChainReplaySupport
 	{
 		return replayed(chainFile).chain().stream()
 			.map(block -> new ChainBlockRow(block.height(), block.pun(),
-				block.beneficiary().toString(), block.transactions().size(), block.timestamp(),
-				block.difficulty()))
+				AddressText.ofAccount(block.beneficiary(), block.chainIdentifier()),
+				block.transactions().size(), block.timestamp(), block.difficulty()))
 			.toList();
 	}
 

@@ -34,13 +34,17 @@ import java.util.Locale;
 final class LongValues
 {
 
-	/** The longest value shown as it is; a published address, 177 characters, is longer */
-	static final int READABLE = 100;
+	/**
+	 * The longest value shown as it is: the account a genesis block pays, written for the test
+	 * network; an Ed25519 account has 104 characters. A published address, 193 characters, is
+	 * longer
+	 */
+	static final int READABLE = 106;
 
 	/** The characters shown from the beginning of a long value */
 	static final int BEGINNING = 12;
 
-	/** The characters shown from the end of a long value */
+	/** The characters shown from the end of a long value; of an address, its checksum */
 	static final int END = 8;
 
 	private LongValues()

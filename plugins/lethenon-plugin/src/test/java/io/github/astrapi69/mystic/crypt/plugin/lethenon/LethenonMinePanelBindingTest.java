@@ -52,6 +52,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.CanonicalEncoding;
@@ -142,7 +143,8 @@ class LethenonMinePanelBindingTest
 		assertEquals("none", textOf(panel, "txtCarried"));
 		assertEquals(chain.getLast().pun(), textOf(panel, "txtMinedPun"));
 		assertEquals(Chain.TEST_IDENTIFIER, textOf(panel, "txtChain"));
-		assertEquals(wallet.spendKey(SignatureSuite.ED25519).toString(),
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519), Chain.TEST_IDENTIFIER),
 			textOf(panel, "txtPaidTo"));
 		assertEquals("4 blocks, 2 transfers, 2 signatures", textOf(panel, "txtChainChecked"));
 		assertEquals(LethAmounts.format(stateOf(chainFile).supply(), Locale.ENGLISH),
@@ -267,7 +269,8 @@ class LethenonMinePanelBindingTest
 		assertEquals("0", textOf(panel, "txtBlock"));
 		assertEquals("nothing - the first block of a chain pays nobody", textOf(panel, "txtPaid"));
 		assertEquals(Chain.TEST_IDENTIFIER, textOf(panel, "txtChain"));
-		assertEquals(Genesis.NOBODY.toString(), textOf(panel, "txtPaidTo"));
+		assertEquals(AddressText.ofAccount(Genesis.NOBODY, Chain.TEST_IDENTIFIER),
+			textOf(panel, "txtPaidTo"));
 		assertFalse(component(panel, "cbxChainKind", JComboBox.class).isEnabled(),
 			"once the genesis block is written, it decides");
 	}

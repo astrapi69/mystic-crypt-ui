@@ -48,10 +48,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
 import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.ChainState;
 import io.github.astrapi69.lethenon.Destination;
@@ -110,7 +112,7 @@ class SweepSupportTest
 
 		assertEquals(1, swept.transfers());
 		assertEquals(Amount.parseLeth("4.9"), swept.total(), "five LETH less the fee of 0.1");
-		assertEquals(account.toString(), swept.account());
+		assertEquals(AddressText.ofAccount(account, Chain.TEST_IDENTIFIER), swept.account());
 		assertEquals(1, swept.waiting());
 		List<SignedTransaction> pending = new ChainFile(chainFile).readPending();
 		assertEquals(1, pending.size());

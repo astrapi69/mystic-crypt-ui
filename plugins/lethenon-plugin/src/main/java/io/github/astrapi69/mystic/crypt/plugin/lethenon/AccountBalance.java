@@ -32,7 +32,8 @@ import io.github.astrapi69.lethenon.Amount;
  * @param suite
  *            the signature suite's wire identifier, e.g. {@code ed25519}
  * @param account
- *            the account, the encoded spend public key as hexadecimal
+ *            the account, the spend public key written for the chain with its checksum, as
+ *            {@code AddressText} of lethenon writes it
  * @param spendable
  *            what the replayed state holds there, which this wallet can move
  */

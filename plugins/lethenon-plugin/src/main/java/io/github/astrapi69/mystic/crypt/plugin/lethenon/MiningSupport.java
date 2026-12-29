@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
@@ -143,7 +144,8 @@ public final class MiningSupport
 		chainFile.write(extended);
 		chainFile.writePending(List.of());
 		return new MinedBlock(mined.chainIdentifier(), mined.height(), mined.pun(),
-			mined.transactions().size(), mined.beneficiary().toString(),
+			mined.transactions().size(),
+			AddressText.ofAccount(mined.beneficiary(), mined.chainIdentifier()),
 			rewardOf(mined, before, replay), ChainReplaySupport.report(replay));
 	}
 

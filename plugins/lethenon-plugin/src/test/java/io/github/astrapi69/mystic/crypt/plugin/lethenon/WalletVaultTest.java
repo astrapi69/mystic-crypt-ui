@@ -53,6 +53,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.lethenon.AddressText;
+import io.github.astrapi69.lethenon.Chain;
+import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
 
@@ -248,7 +251,8 @@ class WalletVaultTest
 			UnsealedWallet unsealed = WalletVault.unseal(entry, PASSWORD);
 
 			assertEquals(
-				Optional.of(new AddressMismatch(foreign, unsealed.wallet().address().toText())),
+				Optional.of(
+					new AddressMismatch(foreign, unsealed.wallet().address().toText(), "testnet")),
 				unsealed.addressMismatch());
 			assertFalse(unsealed.accountKeyDiffers(), "the account key is the wallet's");
 			assertEquals(foreign, entry.addressForCheck(), "the recorded address stays as it is");
@@ -273,13 +277,27 @@ class WalletVaultTest
 
 	static Stream<Arguments> recordedAddresses()
 	{
-		return Stream.of(Arguments.of("the wallet's own address", noChange(), false),
+		return Stream.of(
+			Arguments.of("the wallet's own address, in the older form", noChange(), false),
+			Arguments.of("the wallet's own address, written for the test network",
+				(Consumer<WalletEntry>)entry -> writeItsAddressFor(entry, Chain.TEST_IDENTIFIER),
+				false),
+			Arguments.of("the wallet's own address, written for the main network",
+				(Consumer<WalletEntry>)entry -> writeItsAddressFor(entry, Chain.IDENTIFIER), false),
 			Arguments.of("no recorded address",
 				(Consumer<WalletEntry>)entry -> entry.removeProperty(WalletEntry.ADDRESS), false),
 			Arguments.of(
 				"text that is no address", (Consumer<WalletEntry>)entry -> entry
 					.setProperty(WalletEntry.ADDRESS, "not an address".toCharArray(), false),
 				true));
+	}
+
+	private static void writeItsAddressFor(final WalletEntry entry, final String chainIdentifier)
+	{
+		entry.setProperty(
+			WalletEntry.ADDRESS, AddressText
+				.of(PublishedAddress.parse(entry.addressForCheck()), chainIdentifier).toCharArray(),
+			false);
 	}
 
 	@ParameterizedTest(name = "{0}")

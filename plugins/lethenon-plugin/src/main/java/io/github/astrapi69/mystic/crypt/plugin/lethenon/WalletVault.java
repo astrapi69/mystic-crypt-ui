@@ -167,7 +167,7 @@ final class WalletVault
 	{
 		requireWallet(entry);
 		Wallet wallet = WalletFile.read(entry.sealed(), password);
-		return new UnsealedWallet(wallet, mismatch(entry.addressForCheck(), wallet.address()),
+		return new UnsealedWallet(wallet, mismatch(entry, wallet.address()),
 			accountKeyDiffers(entry, wallet));
 	}
 
@@ -231,12 +231,14 @@ final class WalletVault
 		return entry;
 	}
 
-	private static Optional<AddressMismatch> mismatch(final String recorded,
+	private static Optional<AddressMismatch> mismatch(final WalletEntry entry,
 		final PublishedAddress actual)
 	{
+		String recorded = entry.addressForCheck();
 		return recorded.isEmpty() || isTheAddressOf(recorded, actual)
 			? Optional.empty()
-			: Optional.of(new AddressMismatch(recorded, actual.toText()));
+			: Optional.of(
+				new AddressMismatch(recorded, actual.toText(), entry.textOf(WalletEntry.NETWORK)));
 	}
 
 	private static boolean isTheAddressOf(final String recorded, final PublishedAddress actual)

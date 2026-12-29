@@ -183,7 +183,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		String genesisPaidTo = GuiActionRunner
 			.execute(() -> String.valueOf(tool.table("tblBlocks").target().getValueAt(0, 2)));
 		assertTrue(genesisPun.startsWith("in the beginning was the pun"), genesisPun);
-		assertEquals(Genesis.NOBODY.toString(), genesisPaidTo,
+		assertEquals(AddressText.ofAccount(Genesis.NOBODY, Chain.TEST_IDENTIFIER), genesisPaidTo,
 			"the genesis block paid the burn account (lethenon#148)");
 		assertTrue(transferPun.startsWith("the block with the transfer"), transferPun);
 		assertTrue("1".equals(transfers), "the third block carries the one transfer: " + transfers);
@@ -273,7 +273,7 @@ class LethenonPluginUiTest extends AbstractUiTest
 		assertEquals("3.00000000 LETH", textOf(tool, "txtHolds_ed25519"));
 		assertEquals("0.00000000 LETH", textOf(tool, "txtHolds_ml-dsa-65"));
 		assertEquals("1 payment, 5.00000000 LETH", textOf(tool, "txtWaitingForSweep"));
-		String address = wallet.address().toText();
+		String address = AddressText.of(wallet.address(), Chain.TEST_IDENTIFIER);
 		String shownAddress = textOf(tool, "txtAddress");
 		assertTrue(shownAddress.startsWith(address.substring(0, 12)), shownAddress);
 		assertTrue(shownAddress.endsWith("(" + address.length() + " characters)"), shownAddress);
@@ -403,8 +403,10 @@ class LethenonPluginUiTest extends AbstractUiTest
 
 		assertEquals(
 			"Sent: 1.25000000 LETH to the account you named. It waits next to the chain "
-				+ "file until a miner that reads this file mines a block.",
-			textOf(tool, "txtAnswer"));
+				+ "file until a miner that reads this file mines a block. The recipient you named "
+				+ "has no checksum, so a typing mistake in it would not have been noticed; ask for "
+				+ "the form that starts with tleth1: next time.",
+			textOf(tool, "txtAnswer"), "the account was typed in the older form (#924)");
 		assertEquals("1.25000000 LETH", textOf(tool, "txtSentAmount"));
 		assertEquals(recipient.toString(), textOf(tool, "txtSentTo"));
 		assertEquals("next to the chain file, until a miner that reads this file mines a block",
@@ -533,7 +535,9 @@ class LethenonPluginUiTest extends AbstractUiTest
 			"what only a specialist reads is closed at first");
 		tool.button("btnDetails").click();
 		assertEquals(Chain.TEST_IDENTIFIER, textOf(tool, "txtChain"));
-		assertEquals(wallet.spendKey(SignatureSuite.ED25519).toString(), textOf(tool, "txtPaidTo"));
+		assertEquals(
+			AddressText.ofAccount(wallet.spendKey(SignatureSuite.ED25519), Chain.TEST_IDENTIFIER),
+			textOf(tool, "txtPaidTo"));
 		assertTrue(textOf(tool, "txtChainChecked").startsWith("4 blocks"),
 			textOf(tool, "txtChainChecked"));
 		for (String field : List.of("txtAnswer", "txtBlock", "txtPaid", "txtCarried", "txtMinedPun",
@@ -591,7 +595,8 @@ class LethenonPluginUiTest extends AbstractUiTest
 		assertEquals("nothing - the first block of a chain pays nobody", textOf(tool, "txtPaid"));
 		tool.button("btnDetails").click();
 		assertEquals(Chain.TEST_IDENTIFIER, textOf(tool, "txtChain"));
-		assertEquals(Genesis.NOBODY.toString(), textOf(tool, "txtPaidTo"));
+		assertEquals(AddressText.ofAccount(Genesis.NOBODY, Chain.TEST_IDENTIFIER),
+			textOf(tool, "txtPaidTo"));
 		List<BlockBody> blocks = new ChainFile(chainFile.toPath()).require();
 		assertEquals(1, blocks.size());
 		assertEquals(Chain.TEST_IDENTIFIER, blocks.getFirst().chainIdentifier());
