@@ -144,19 +144,26 @@ node mines, bring your chain file up to date with **Sync the chain** first.
 
 A transfer can leave the waiting list without getting into a block, for example when a node outside
 this program serves your chain file and does not know the transfer. It is then not paid. So the
-overview remembers the transfers of the wallet it has seen waiting, and names one that no longer
-waits and is in no block of your chain:
-`1 transfer of yours no longer waits and is in no block of your chain. It was not paid: send it
-again if it should still arrive.` Under it stand the amount, where it went and its note. When your
-chain is replaced by another one that leaves out the block with your transfer, and the transfer does
-not wait again, it is named as well.
+wallet's entry in your database keeps the transfers that still wait, and the overview names one that
+no longer waits and is in no block of your chain, also when that happened while the database was
+closed:
+`1 transfer of yours no longer waits and is in no block of your chain. It was not paid. Send it again
+if it should still arrive and you have not done so since.` Under it stand the amount, where it went
+and its note.
 
 Send it again if you still want it, then press **Understood** to take the notice away; sending again
 alone does not take it away.
 
-What the overview has seen is kept in memory only. It is forgotten when the window or the database is
-closed or the workspace is locked. A transfer that was dropped while the window was closed, or before
-the overview saw it waiting, is not named.
+The entry keeps a transfer from the moment you send it, or from the first time the overview sees it
+waiting, and forgets it once it is in a block or you pressed **Understood**: your database holds no
+list of your payments. Save the database after **Send** as after every change, or it does not know the
+transfer the next time you open it.
+
+Three cases are not named. On another computer with a chain file of its own, or with a copy of your
+chain file, the overview says nothing about a transfer that waited next to the first one. When your
+chain is replaced by another one that leaves out the block with your transfer, only an overview that
+was open meanwhile names it. And a transfer that the overview never saw waiting, and that was not sent
+from the wallet of your database, is not known.
 
 ### Your address and your accounts
 

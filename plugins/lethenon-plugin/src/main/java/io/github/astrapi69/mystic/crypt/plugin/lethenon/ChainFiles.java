@@ -29,8 +29,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.CanonicalEncoding;
@@ -111,6 +114,25 @@ final class ChainFiles
 	static List<SignedTransaction> waiting(final Path chainFile) throws IOException
 	{
 		return isDatabase(chainFile) ? new ChainFile(chainFile).readPending() : List.of();
+	}
+
+	/**
+	 * When the file was made, which tells it from every other chain file without naming it: it
+	 * stays when the file is written or renamed, and a copy has another one
+	 *
+	 * @param chainFile
+	 *            the file
+	 * @return when it was made, or empty where the file system does not record it; Java then
+	 *         answers with the last change, which is another one after every write
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	static Optional<Instant> madeAt(final Path chainFile) throws IOException
+	{
+		BasicFileAttributes attributes = Files.readAttributes(chainFile, BasicFileAttributes.class);
+		return attributes.creationTime().equals(attributes.lastModifiedTime())
+			? Optional.empty()
+			: Optional.of(attributes.creationTime().toInstant());
 	}
 
 	/**

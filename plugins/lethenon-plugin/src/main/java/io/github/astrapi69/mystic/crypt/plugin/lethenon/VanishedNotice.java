@@ -32,7 +32,6 @@ import java.util.stream.Stream;
 import io.github.astrapi69.lethenon.AddressScheme;
 import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Destination;
-import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.lethenon.TransactionBody;
 
 /**
@@ -55,7 +54,7 @@ final class VanishedNotice
 	 *            the language of the window
 	 * @return one sentence for all and one line for each, empty when none vanished
 	 */
-	static String of(final List<SignedTransaction> vanished, final Locale locale)
+	static String of(final List<TransactionBody> vanished, final Locale locale)
 	{
 		if (vanished.isEmpty())
 		{
@@ -63,12 +62,12 @@ final class VanishedNotice
 		}
 		String notPaid = LethenonMessages.format("lethenon.wallet.vanished",
 			"{0,choice,1#1 transfer of yours no longer waits and is|1<{0,number,integer} transfers of yours no longer wait and are} "
-				+ "in no block of your chain. {0,choice,1#It was|1<They were} not paid: send "
-				+ "{0,choice,1#it|1<them} again if {0,choice,1#it|1<they} should still arrive.",
+				+ "in no block of your chain. {0,choice,1#It was|1<They were} not paid. Send "
+				+ "{0,choice,1#it|1<them} again if {0,choice,1#it|1<they} should still arrive and you "
+				+ "have not done so since.",
 			locale, vanished.size());
 		return Stream
-			.concat(Stream.of(notPaid),
-				vanished.stream().map(transfer -> line(transfer.body(), locale)))
+			.concat(Stream.of(notPaid), vanished.stream().map(transfer -> line(transfer, locale)))
 			.collect(Collectors.joining("\n"));
 	}
 

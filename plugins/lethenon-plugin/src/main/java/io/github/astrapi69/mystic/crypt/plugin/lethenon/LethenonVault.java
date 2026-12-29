@@ -34,6 +34,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletScan;
@@ -50,6 +53,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
  */
 final class LethenonVault
 {
+
+	private static final Logger LOGGER = Logger.getLogger(LethenonVault.class.getName());
 
 	private static final LethenonVault CURRENT = new LethenonVault();
 
@@ -584,6 +589,92 @@ final class LethenonVault
 	{
 		closingListeners.forEach(Runnable::run);
 		choose(null);
+	}
+
+	/**
+	 * The transfers the wallet's entry keeps because they still wait for a block (#921)
+	 *
+	 * @param id
+	 *            the wallet's entry identifier
+	 * @return the transfers; none when the vault is not open, no longer holds the wallet, or a
+	 *         later version of this plugin wrote them
+	 */
+	KeptTransfers keptTransfers(final UUID id)
+	{
+		return readKeptTransfers(id).orElse(KeptTransfers.none());
+	}
+
+	/**
+	 * Lets the wallet's entry keep the transfers that wait next to a chain file
+	 *
+	 * @param wallet
+	 *            the wallet
+	 * @param chainFile
+	 *            the chain file, whose blocks are not read
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	void keepWhatWaits(final VaultWallet wallet, final Path chainFile) throws IOException
+	{
+		WalletTransfers waiting = WalletTransfers.of(ChainFiles.waiting(chainFile), List.of(),
+			wallet.accounts());
+		ChainFiles.madeAt(chainFile)
+			.ifPresent(made -> keepTransfers(wallet.id(), kept -> kept.after(made, waiting)));
+	}
+
+	/**
+	 * Changes which transfers the wallet's entry keeps. The entry is written only when that is
+	 * another set than before, since every write leaves the vault to be saved; a vault that cannot
+	 * be written keeps what it has, and so does an entry a later version of this plugin wrote
+	 *
+	 * @param id
+	 *            the wallet's entry identifier
+	 * @param change
+	 *            what is kept now, given what was kept before
+	 */
+	void keepTransfers(final UUID id, final UnaryOperator<KeptTransfers> change)
+	{
+		Optional<KeptTransfers> before = readKeptTransfers(id);
+		if (before.isEmpty())
+		{
+			return;
+		}
+		KeptTransfers after = change.apply(before.get());
+		if (after.equals(before.get()))
+		{
+			return;
+		}
+		try
+		{
+			change(id, wallet -> write(after, wallet));
+		}
+		catch (final VaultAccessRefusedException notWritable)
+		{
+			LOGGER.log(Level.FINE, "the vault does not take which transfers wait", notWritable);
+		}
+	}
+
+	private static void write(final KeptTransfers kept, final WalletEntry wallet)
+	{
+		if (kept.all().isEmpty())
+		{
+			wallet.removeProperty(WalletEntry.WAITING);
+		}
+		else
+		{
+			wallet.setProperty(WalletEntry.WAITING, kept.text().toCharArray(), false);
+		}
+	}
+
+	private Optional<KeptTransfers> readKeptTransfers(final UUID id)
+	{
+		return isAvailable()
+			? access.entries().stream().filter(entry -> id.equals(entry.getId())).findFirst()
+				.flatMap(entry -> VaultWalletEntry.reading(entry,
+					wallet -> KeptTransfers.parse(wallet.hasProperty(WalletEntry.WAITING)
+						? wallet.textOf(WalletEntry.WAITING)
+						: "")))
+			: Optional.empty();
 	}
 
 	private VaultAccess requireAccess()

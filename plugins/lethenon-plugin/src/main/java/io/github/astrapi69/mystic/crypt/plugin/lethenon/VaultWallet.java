@@ -24,7 +24,11 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
+import java.util.List;
 import java.util.UUID;
+
+import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.PublishedAddress;
 
 /**
  * A wallet as the overview lists it: what can be shown without the wallet password
@@ -51,5 +55,19 @@ record VaultWallet(UUID id, String title, String network, String address, String
 	String writtenAddress()
 	{
 		return WrittenAddress.of(address, network);
+	}
+
+	/**
+	 * The public keys of the wallet's accounts, as the entry records them
+	 *
+	 * @return the Ed25519 account, which is the address's spend key, and after it the ML-DSA-65
+	 *         account once the entry records its key
+	 */
+	List<Bytes> accounts()
+	{
+		Bytes ed25519Account = PublishedAddress.parse(address).spendKey();
+		return mlDsaAccount.isEmpty()
+			? List.of(ed25519Account)
+			: List.of(ed25519Account, Bytes.ofHex(mlDsaAccount));
 	}
 }

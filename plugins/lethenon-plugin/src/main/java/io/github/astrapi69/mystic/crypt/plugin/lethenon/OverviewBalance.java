@@ -33,7 +33,6 @@ import java.util.stream.Stream;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.ChainState;
-import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignedTransaction;
 
 /**
@@ -68,11 +67,8 @@ final class OverviewBalance
 		ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
 		List<SignedTransaction> waiting = ChainFiles.waiting(chainFile);
 		ChainState state = replayed.replay().finalState();
-		Bytes ed25519Account = PublishedAddress.parse(wallet.address()).spendKey();
-		List<Bytes> accounts = wallet.mlDsaAccount().isEmpty()
-			? List.of(ed25519Account)
-			: List.of(ed25519Account, Bytes.ofHex(wallet.mlDsaAccount()));
-		Amount ed25519 = state.balanceOf(ed25519Account);
+		List<Bytes> accounts = wallet.accounts();
+		Amount ed25519 = state.balanceOf(accounts.getFirst());
 		Amount mlDsa = accounts.size() == 1 ? Amount.ZERO : state.balanceOf(accounts.get(1));
 		return new AccountsBalance(ed25519, mlDsa,
 			Instant.ofEpochMilli(replayed.chain().getLast().timestamp()),
