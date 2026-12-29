@@ -40,7 +40,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -168,8 +167,8 @@ final class ModelComparison
 			groups.add(followed(group, id, idsByNode.get(group.parentNodeId())));
 			VaultContentMapper.contentOf(group).ifPresent(beans -> addEntries(beans, id));
 		}
-		return known.toBuilder().groups(groups).entries(entries)
-			.attachments(attachmentsWhere(id -> true)).tombstones(tombstones()).build();
+		return known.toBuilder().groups(groups).entries(entries).attachments(attachments())
+			.tombstones(tombstones()).build();
 	}
 
 	/**
@@ -185,19 +184,15 @@ final class ModelComparison
 		List<VaultEntry> goneEntries = Stream
 			.concat(deleted.entries().stream(), known.entries().stream())
 			.filter(entry -> !entryIds.contains(entry.id())).toList();
-		Set<String> attachmentIds = goneEntries.stream()
-			.flatMap(entry -> Stream.concat(Stream.of(entry.content()), entry.history().stream()))
-			.flatMap(content -> content.attachmentIds().stream()).collect(Collectors.toSet());
-		return VaultDocument.builder().groups(gone).entries(goneEntries)
-			.attachments(attachmentsWhere(attachmentIds::contains)).build();
+		return VaultDocument.builder().groups(gone).entries(goneEntries).attachments(attachments())
+			.build();
 	}
 
 	/** The known attachments and those of deleted entries, each id once. */
-	private List<AttachmentInfo> attachmentsWhere(final Predicate<String> isWanted)
+	private List<AttachmentInfo> attachments()
 	{
 		Map<String, AttachmentInfo> attachments = new LinkedHashMap<>();
 		Stream.concat(known.attachments().stream(), deleted.attachments().stream())
-			.filter(attachment -> isWanted.test(attachment.id()))
 			.forEach(attachment -> attachments.put(attachment.id(), attachment));
 		return List.copyOf(attachments.values());
 	}

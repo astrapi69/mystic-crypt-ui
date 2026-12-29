@@ -708,6 +708,39 @@ class VaultSidecarTest
 	}
 
 	@Test
+	@DisplayName("entries an older build kept under a node that is no group are refused, and the model keeps them")
+	void forMigration_entriesUnderNoGroup_areRefusedAndKept()
+	{
+		ApplicationModelBean legacy = LegacyModels.rootAndMykeys(List.of(),
+			new ArrayList<>(List.of(LegacyModels.entry(2, "other"))));
+		Map<Long, List<MysticCryptEntryModelBean>> beside = new LinkedHashMap<>(
+			Map.of(2L, new ArrayList<>(List.of(LegacyModels.entry(3, "of an older build"))), 7L,
+				new ArrayList<>(List.of(LegacyModels.entry(4, "under no group")))));
+		legacy.setDataOfNodes(beside);
+		VaultSidecar sidecar = VaultSidecar.forMigration(vault.at(CHANGE));
+
+		VaultMappingException refusal = assertThrows(VaultMappingException.class,
+			() -> sidecar.follow(legacy, vault.at(CHANGE)));
+
+		assertTrue(refusal.getMessage().contains("node 7"), refusal.getMessage());
+		assertSame(beside, legacy.getDataOfNodes());
+		assertEquals(1, LegacyModels.element(legacy, 2).getDefaultContent().size());
+	}
+
+	@Test
+	@DisplayName("an entry with a modification time the document cannot hold is refused by its id")
+	void follow_modificationTimeOutsideTheYears_isRefused()
+	{
+		MysticCryptEntryModelBean mail = vault.entriesOf(MAIL).getFirst();
+		mail.setLastModificationTime(OffsetDateTime.of(10000, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC));
+
+		VaultMappingException refusal = assertThrows(VaultMappingException.class, vault::follow);
+
+		assertTrue(refusal.getMessage().contains("the entry " + mail.getId() + " "),
+			refusal.getMessage());
+	}
+
+	@Test
 	@DisplayName("a list that stands in the group and beside the tree is one list, not twice the entries")
 	void forMigration_oneListInBothPlaces_isTakenOnce()
 	{
