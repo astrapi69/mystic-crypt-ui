@@ -155,6 +155,8 @@ io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | of | NegateConditionalsM
 io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | of | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | of | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/lock/KeyFileVerifier::of
 io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | of | VoidMethodCallMutator | removed call to java/security/SecureRandom::nextBytes
+# io.github.astrapi69.mystic.crypt.lock.LockSteps
+io.github.astrapi69.mystic.crypt.lock.LockSteps | runEach | VoidMethodCallMutator | removed call to java/lang/Runnable::run
 # io.github.astrapi69.mystic.crypt.lock.MasterPasswordVerifier
 io.github.astrapi69.mystic.crypt.lock.MasterPasswordVerifier | fingerprint | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/lock/MasterPasswordVerifier::fingerprint
 io.github.astrapi69.mystic.crypt.lock.MasterPasswordVerifier | matches | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/lock/MasterPasswordVerifier::matches
