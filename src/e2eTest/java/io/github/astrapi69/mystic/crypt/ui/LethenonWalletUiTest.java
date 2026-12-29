@@ -64,6 +64,7 @@ import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignatureSuite;
+import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
 import io.github.astrapi69.lethenon.transport.Node;
@@ -372,6 +373,139 @@ class LethenonWalletUiTest extends AbstractUiTest
 				"the waiting sweep comes from the one-time address, not from an account of the "
 					+ "wallet, so nothing of the wallet's own waits for a block (#921)");
 		}
+	}
+
+	/**
+	 * What becomes of a transfer is read where it was started, in the overview: after "Send" it
+	 * waits there, and once "Mine" put it into a block it no longer does. Each window is brought to
+	 * the front, nothing is reloaded by hand (#804 A1, #921)
+	 */
+	@Test
+	@DisplayName("a transfer sent from the overview waits there until \"Mine\" puts it into a block (#921)")
+	void aSentTransfer_waitsInTheOverviewUntilItIsMined() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-sent.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+
+		sendFromTheOverview(tool, walletPassword, "1.25");
+		toTheFront(tool);
+
+		Pause.pause(containing(tool, "txtWaiting", "waits for a block"), 20000);
+		assertEquals("1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After "
+			+ "it, 1.75000000 LETH is spendable.", shownTextOf(tool, "txtWaiting"));
+
+		click(tool, "btnMine");
+		JInternalFrameFixture mine = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Mine a Pun"));
+		GuiActionRunner
+			.execute(() -> mine.textBox("txtPun").target().setText("a pun against the cameras"));
+		click(mine, "btnMine");
+		typeTheWalletPassword(walletPassword);
+		Pause.pause(containing(mine, "txtAnswer", "is yours"), 30000);
+		toTheFront(tool);
+
+		Pause.pause(new Condition("nothing waits any more")
+		{
+			@Override
+			public boolean test()
+			{
+				return textOf(tool, "txtWaiting").isEmpty()
+					&& textOf(tool, "txtBalanceExact").startsWith("exactly");
+			}
+		}, 20000);
+		assertEquals(4, new ChainFile(chainFile.toPath()).require().size(),
+			"the block with the transfer is in the chain file");
+		assertEquals("", textOf(tool, "txtVanished"),
+			"a transfer that got into a block did not vanish");
+	}
+
+	/**
+	 * A node outside this program that serves the same chain file takes a transfer it does not know
+	 * out of the waiting list with its next block. Nothing but the overview tells the person
+	 */
+	@Test
+	@DisplayName("a transfer sent from the overview that leaves the waiting list without a block is named as not paid, until \"Understood\" (#921)")
+	void aTransferThatVanished_isNamedInTheOverview() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-vanished.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		String recipient = sendFromTheOverview(tool, walletPassword, "1.25");
+		toTheFront(tool);
+		Pause.pause(containing(tool, "txtWaiting", "waits for a block"), 20000);
+
+		new ChainFile(chainFile.toPath()).writePending(List.of());
+		application.openLethenonTool("Show a Balance");
+		toTheFront(tool);
+
+		Pause.pause(containing(tool, "txtVanished", "not paid"), 20000);
+		assertEquals(
+			"1 transfer of yours no longer waits and is in no block of your chain. It was not "
+				+ "paid: send it again if it should still arrive.\n1.25000000 LETH to " + recipient
+				+ ", note: watching is not protecting",
+			shownTextOf(tool, "txtVanished"));
+		click(tool, "btnVanishedUnderstood");
+		assertFalse(
+			GuiActionRunner.execute(() -> robot.finder()
+				.findByName(tool.target(), "txtVanished", JTextComponent.class, false).isShowing()),
+			"\"Understood\" takes the notice away");
+	}
+
+	/**
+	 * Sends from the wallet the overview shows, through the window its "Send" opens
+	 *
+	 * @return the account the transfer goes to, as it was typed
+	 */
+	private String sendFromTheOverview(final JInternalFrameFixture tool,
+		final String walletPassword, final String amount)
+	{
+		String recipient = AddressText.ofAccount(
+			TransactionSigner
+				.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic()),
+			Chain.TEST_IDENTIFIER);
+		click(tool, "btnSend");
+		JInternalFrameFixture send = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Send LETH"));
+		GuiActionRunner.execute(() -> {
+			send.textBox("txtRecipient").target().setText(recipient);
+			send.textBox("txtAmount").target().setText(amount);
+			send.textBox("txtMemo").target().setText("watching is not protecting");
+		});
+		click(send, "btnSend");
+		typeTheWalletPassword(walletPassword);
+		Pause.pause(containing(send, "txtAnswer", "Sent:"), 30000);
+		return recipient;
+	}
+
+	/** Answers the dialog that asks for the wallet password at the click (A2.2 of #804) */
+	private void typeTheWalletPassword(final String walletPassword)
+	{
+		JOptionPaneFixture question = awaitOptionPane();
+		question.requireTitle("Wallet password");
+		GuiActionRunner.execute(() -> robot.finder()
+			.findByName(question.target(), "txtAskedPassword", JTextComponent.class, false)
+			.setText(walletPassword));
+		question.buttonWithText("Open the wallet").click();
+	}
+
+	/** Brings the window to the front of the others, as a click on it does */
+	private void toTheFront(final JInternalFrameFixture tool)
+	{
+		assertFalse(GuiActionRunner.execute(() -> tool.target().isSelected()),
+			"another window is in front");
+		GuiActionRunner.execute(() -> {
+			tool.target().moveToFront();
+			tool.target().setSelected(true);
+		});
+		robot.waitForIdle();
+		UiTestSpeed.step();
 	}
 
 	/**
@@ -776,7 +910,18 @@ class LethenonWalletUiTest extends AbstractUiTest
 	/** Stores the node in the file the settings dialog keeps the plugin's settings in */
 	private static void setTheNodeOfTheSettings(final String node) throws IOException
 	{
-		Map<String, String> setting = Map.of("node", node);
+		storeTheSetting("node", node);
+	}
+
+	/** Stores the chain file where the settings dialog does */
+	private static void setTheChainFileOfTheSettings(final File chainFile) throws IOException
+	{
+		storeTheSetting("chain.file", chainFile.getAbsolutePath());
+	}
+
+	private static void storeTheSetting(final String key, final String value) throws IOException
+	{
+		Map<String, String> setting = Map.of(key, value);
 		PluginSettings.save(PluginSettings.configurationDirectory(), "lethenon-plugin", setting,
 			setting);
 	}

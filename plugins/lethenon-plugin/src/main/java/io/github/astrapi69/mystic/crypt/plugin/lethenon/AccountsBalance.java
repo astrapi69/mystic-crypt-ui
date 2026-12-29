@@ -41,8 +41,12 @@ import io.github.astrapi69.lethenon.Amount;
  *            as of then (#831)
  * @param waiting
  *            the transfers of both accounts that wait for a block (#921)
+ * @param transfers
+ *            the transfers of both accounts themselves, waiting and in the blocks, from which the
+ *            overview sees that one vanished (#921)
  */
-record AccountsBalance(Amount ed25519, Amount mlDsa, Instant lastBlock, WaitingTransfers waiting) {
+record AccountsBalance(Amount ed25519, Amount mlDsa, Instant lastBlock, WaitingTransfers waiting,
+	WalletTransfers transfers) {
 
 	/**
 	 * @return what both accounts hold together; one-time payments are not in it
