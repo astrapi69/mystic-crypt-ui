@@ -35,7 +35,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -150,19 +149,19 @@ class ANameSendsNoRequestTest
 	}
 
 	/**
-	 * A file name holds no slash, and Swing reads the entity as one. The dialogs are made on the
-	 * event thread, where Swing components belong
+	 * A file name holds no slash, and Swing reads the entity as one. No file is written, since the
+	 * row of the dialog is made from the name alone and Windows allows no such name. The dialogs
+	 * are made on the event thread, where Swing components belong
 	 */
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = { "javax.swing.plaf.metal.MetalLookAndFeel",
 			"javax.swing.plaf.nimbus.NimbusLookAndFeel",
 			"com.sun.java.swing.plaf.motif.MotifLookAndFeel", "com.formdev.flatlaf.FlatLightLaf" })
-	@DisplayName("a folder that holds a file with such a name asks no server when a file dialog shows it")
+	@DisplayName("a file dialog that shows a file with such a name asks no server")
 	void aFileDialogOverSuchAFile_asksNoServer(final String look, @TempDir final Path folder)
 		throws Exception
 	{
-		File file = Files.createFile(folder.resolve("<html>" + picture("&#47;", "&#47;seen.png")))
-			.toFile();
+		File file = new File(folder.toFile(), "<html>" + picture("&#47;", "&#47;seen.png"));
 		LookAndFeel before = UIManager.getLookAndFeel();
 		try
 		{
