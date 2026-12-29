@@ -38,11 +38,9 @@ import io.github.astrapi69.lethenon.SignatureSuite;
  *            the wallet file that signs
  * @param suite
  *            the signature suite of the sending account
- * @param recipientKind
- *            whether the recipient is an account key or a published address
  * @param recipient
- *            the recipient as typed: an account key in hexadecimal, as every lethenon tool prints
- *            it, or a published address in the form {@code <view key>:<spend key>}
+ *            the recipient as typed: an account or a published address, as every lethenon tool
+ *            prints it; the text says which of the two it is
  * @param amount
  *            the amount in LETH, up to eight decimals, e.g. {@code 12.5}
  * @param fee
@@ -53,9 +51,8 @@ import io.github.astrapi69.lethenon.SignatureSuite;
  *            host:port of a running node that serves the chain file, which the transfer is handed
  *            to instead of being written next to the chain file; blank for no node
  */
-public record TransferOrder(Path chainFile, Path walletFile, SignatureSuite suite,
-	RecipientKind recipientKind, String recipient, String amount, String fee, String memo,
-	String node) {
+public record TransferOrder(Path chainFile, Path walletFile, SignatureSuite suite, String recipient,
+	String amount, String fee, String memo, String node) {
 
 	/**
 	 * A transfer that waits next to the chain file, handed to no node
@@ -66,8 +63,6 @@ public record TransferOrder(Path chainFile, Path walletFile, SignatureSuite suit
 	 *            the wallet file that signs
 	 * @param suite
 	 *            the signature suite of the sending account
-	 * @param recipientKind
-	 *            whether the recipient is an account key or a published address
 	 * @param recipient
 	 *            the recipient as typed
 	 * @param amount
@@ -78,9 +73,8 @@ public record TransferOrder(Path chainFile, Path walletFile, SignatureSuite suit
 	 *            the text signed with the transfer; may be empty
 	 */
 	public TransferOrder(final Path chainFile, final Path walletFile, final SignatureSuite suite,
-		final RecipientKind recipientKind, final String recipient, final String amount,
-		final String fee, final String memo)
+		final String recipient, final String amount, final String fee, final String memo)
 	{
-		this(chainFile, walletFile, suite, recipientKind, recipient, amount, fee, memo, "");
+		this(chainFile, walletFile, suite, recipient, amount, fee, memo, "");
 	}
 }

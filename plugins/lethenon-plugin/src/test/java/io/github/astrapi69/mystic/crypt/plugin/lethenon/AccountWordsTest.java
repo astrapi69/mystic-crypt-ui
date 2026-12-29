@@ -83,10 +83,7 @@ class AccountWordsTest
 	void theSendWindow_namesTheKindOfRecipientByWhatTheChainShows(final String language,
 		final RecipientKind kind, final String expected)
 	{
-		LethenonSendPanel panel = new LethenonSendPanel(ChainConversionConsent.ASK,
-			LethenonVault.current(), SendConfirmation.ASK, Locale.of(language));
-
-		assertEquals(expected, shownIn(namedIn(panel, "cbxRecipientKind"), kind));
+		assertEquals(expected, kind.description(Locale.of(language)));
 	}
 
 	@ParameterizedTest(name = "{0}: \"{1}\" and \"{2}\"")

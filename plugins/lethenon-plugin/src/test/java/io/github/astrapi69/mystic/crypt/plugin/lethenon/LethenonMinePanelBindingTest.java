@@ -179,7 +179,6 @@ class LethenonMinePanelBindingTest
 	void mining_aBlockWithATransfer_saysSo() throws Exception
 	{
 		TransferSupport.send(new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
-			RecipientKind.ACCOUNT_KEY,
 			TransactionSigner
 				.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic())
 				.toString(),

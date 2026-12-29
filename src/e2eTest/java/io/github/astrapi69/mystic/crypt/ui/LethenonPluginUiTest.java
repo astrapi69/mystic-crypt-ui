@@ -730,20 +730,12 @@ class LethenonPluginUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			send.textBox("txtChainFile").target().setText(chainFile.getAbsolutePath());
 			send.textBox("txtWalletFile").target().setText(payerFile.getAbsolutePath());
-			// chosen by value, not by index: EnumComboBoxModel does not keep the declaration order
-			// (measured: PUBLISHED_ADDRESS first in one run, second in another), and the
-			// plugin's enum is not on this classpath, so its name is what is compared
-			javax.swing.JComboBox<?> kinds = send.comboBox("cbxRecipientKind").target();
-			for (int index = 0; index < kinds.getItemCount(); index++)
-			{
-				if ("PUBLISHED_ADDRESS".equals(String.valueOf(kinds.getItemAt(index))))
-				{
-					kinds.setSelectedIndex(index);
-				}
-			}
 			send.textBox("txtRecipient").target().setText(address);
 			send.textBox("txtAmount").target().setText("2");
 		});
+		assertEquals("an address (paid privately)",
+			GuiActionRunner.execute(() -> send.label("lblRecipientKind").target().getText()),
+			"the window says what it recognised, nobody chooses it (#804, A3)");
 		UiTestSpeed.step();
 		sendAnswering(send, "TESTNET");
 		typeThePasswordAtTheClick(payerPassword);

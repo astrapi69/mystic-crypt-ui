@@ -44,16 +44,16 @@ import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
  * <p>
  * It is a library behaviour, pinned here because this application depends on it in several panels -
  * the key size of a new private key, the view mode in the settings, the checksum algorithm, the
- * recipient kind of a Lethenon transfer - and because it was NOT true until swing-base-components
+ * paying account of a Lethenon transfer - and because it was NOT true until swing-base-components
  * 5.2. Up to 5.1 the model built its items from a {@code HashSet}, and {@code Enum} does not
  * override {@code hashCode()}, so the order came from identity hashes: measured over a 26-value
  * enum, 5.1 answered {@code MBENYTQRSFDGXIAZ...} and 5.2 answers {@code ABC...XYZ}
  * (swing-base-components#1, fixed in its #2).
  * <p>
- * What it cost before the fix: an end-to-end test of the Lethenon send window selected the
- * recipient kind by INDEX, passed once and failed on the next run with the two values swapped. That
- * test now selects by value, which is right either way - and this test is what keeps the library
- * side from regressing under a later bump.
+ * What it cost before the fix: an end-to-end test of the Lethenon send window selected the kind of
+ * recipient by INDEX, passed once and failed on the next run with the two values swapped. That
+ * window has no such combo box any more, and this test is what keeps the library side from
+ * regressing under a later bump.
  */
 class EnumComboBoxOrderTest
 {

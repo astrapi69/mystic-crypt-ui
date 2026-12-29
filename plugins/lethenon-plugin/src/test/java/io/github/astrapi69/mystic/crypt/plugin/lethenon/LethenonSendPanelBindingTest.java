@@ -29,6 +29,7 @@ import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textOf;
 import static io.github.astrapi69.mystic.crypt.plugin.lethenon.Windows.textsOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
@@ -44,7 +45,9 @@ import java.util.stream.Stream;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.text.JTextComponent;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,18 +116,92 @@ class LethenonSendPanelBindingTest
 	}
 
 	@Test
-	@DisplayName("the choice of recipient says what a one-time destination hides and what stays on the chain")
-	void theRecipientKind_saysWhatStaysOnTheChain()
+	@DisplayName("the line under the recipient says what a one-time destination hides and what stays on the chain")
+	void theRecognisedKind_saysWhatStaysOnTheChain()
 	{
 		LethenonSendPanel panel = new LethenonSendPanel();
 
-		String tooltip = namedIn(panel, "cbxRecipientKind").getToolTipText();
+		String tooltip = namedIn(panel, "lblRecipientKind").getToolTipText();
 
 		assertTrue(tooltip.contains("the sender and the amount are on the chain"),
 			"no text of the plugin may let a payment to a published address look hidden as a "
 				+ "whole (lethenon#167, #550): " + tooltip);
 		assertFalse(tooltip.contains("nobody but its holder"),
 			"the sender derived the one-time destination and knows it: " + tooltip);
+	}
+
+	@ParameterizedTest(name = "{argumentSetName}")
+	@MethodSource("whatIsTyped")
+	@DisplayName("the line under the recipient says what was recognised in the text, and nobody chooses it (A3 of #804)")
+	void theLineUnderTheRecipient_saysWhatWasRecognised(final String typedIn, final String english,
+		final String german)
+	{
+		for (Locale language : List.of(Locale.ENGLISH, Locale.GERMAN))
+		{
+			LethenonSendPanel panel = new LethenonSendPanel(ChainConversionConsent.ASK,
+				LethenonVault.current(), SendConfirmation.ASK, language);
+
+			((JTextComponent)namedIn(panel, "txtRecipient")).setText(typedIn);
+
+			assertEquals(language == Locale.GERMAN ? german : english,
+				((JLabel)namedIn(panel, "lblRecipientKind")).getText());
+			assertNull(searchIn(panel, "cbxRecipientKind"), "the text answers the question");
+		}
+	}
+
+	static Stream<Arguments> whatIsTyped()
+	{
+		Wallet payee = Wallet.create();
+		Bytes account = payee.spendKey(SignatureSuite.ED25519);
+		String anAccount = "an account (seen on the chain)";
+		String einKonto = "ein Konto (in der Kette sichtbar)";
+		String anAddress = "an address (paid privately)";
+		String eineAdresse = "eine Adresse (privat bezahlt)";
+		String unread = "neither an account nor an address so far: compare it with what the "
+			+ "recipient gave you";
+		String ungelesen = "noch kein Konto und keine Adresse: vergleiche mit dem, was du "
+			+ "vom Empfänger hast";
+		String address = AddressText.of(payee.address(), Chain.TEST_IDENTIFIER);
+		return Stream.of(argumentSet("nothing", "", " ", " "),
+			argumentSet("spaces only", "   ", " ", " "),
+			argumentSet("an account in the older form", account.toString(), anAccount, einKonto),
+			argumentSet("a quantum-safe account in the older form",
+				payee.spendKey(SignatureSuite.ML_DSA_65).toString(), anAccount, einKonto),
+			argumentSet("an address in the older form", payee.address().toText(), anAddress,
+				eineAdresse),
+			argumentSet("an account of the test network",
+				AddressText.ofAccount(account, Chain.TEST_IDENTIFIER), anAccount, einKonto),
+			argumentSet("an address of the test network", address, anAddress, eineAdresse),
+			argumentSet("an account of the main network",
+				AddressText.ofAccount(account, Chain.IDENTIFIER), anAccount, einKonto),
+			argumentSet("an address of the main network",
+				AddressText.of(payee.address(), Chain.IDENTIFIER), anAddress, eineAdresse),
+			argumentSet("an address with spaces around it", "  " + address + " ", anAddress,
+				eineAdresse),
+			argumentSet("an address cut short by one character",
+				address.substring(0, address.length() - 1), unread, ungelesen),
+			argumentSet("an address without its checksum",
+				address.substring(0, address.lastIndexOf(':')), unread, ungelesen),
+			argumentSet("a word", "somebody", unread, ungelesen),
+			argumentSet("a character no address holds", "tleth1:\u00e4", unread, ungelesen));
+	}
+
+	@Test
+	@DisplayName("the line follows the text: emptied, it says nothing any more")
+	void theLineUnderTheRecipient_followsTheText()
+	{
+		LethenonSendPanel panel = new LethenonSendPanel(ChainConversionConsent.ASK,
+			LethenonVault.current(), SendConfirmation.ASK, Locale.ENGLISH);
+		JTextComponent field = (JTextComponent)namedIn(panel, "txtRecipient");
+		JLabel line = (JLabel)namedIn(panel, "lblRecipientKind");
+
+		field.setText(recipient.toString());
+		assertEquals("an account (seen on the chain)", line.getText());
+		field.setText(wallet.address().toText());
+		assertEquals("an address (paid privately)", line.getText());
+		field.setText("");
+
+		assertEquals(" ", line.getText(), "the row keeps its height");
 	}
 
 	private static JComponent namedIn(Container container, String name)
@@ -169,7 +246,6 @@ class LethenonSendPanelBindingTest
 
 		assertEquals("/tmp/configured.lethenon", panel.getModelObject().getChainFile());
 		assertEquals(SignatureSuite.ED25519, panel.getModelObject().getSuite());
-		assertEquals(RecipientKind.ACCOUNT_KEY, panel.getModelObject().getRecipientKind());
 		assertEquals("0", panel.getModelObject().getFee());
 	}
 
@@ -300,7 +376,6 @@ class LethenonSendPanelBindingTest
 	{
 		String address = Wallet.create().address().toText();
 		LethenonSendPanel panel = filledPanel(password, "1");
-		panel.getModelObject().setRecipientKind(RecipientKind.PUBLISHED_ADDRESS);
 		panel.getModelObject().setRecipient(address);
 
 		panel.onSend();
@@ -319,11 +394,10 @@ class LethenonSendPanelBindingTest
 	@ParameterizedTest(name = "{argumentSetName}")
 	@MethodSource("recipientsOfBothForms")
 	@DisplayName("a recipient without a checksum is paid on the test network, and the answer says that a typing mistake in it would not have been noticed (#924)")
-	void sending_toARecipientWithoutAChecksum_saysSo(final RecipientKind kind, final String typedIn,
+	void sending_toARecipientWithoutAChecksum_saysSo(final String what, final String typedIn,
 		final boolean saidSo) throws Exception
 	{
 		LethenonSendPanel panel = filledPanel(password, "1");
-		panel.getModelObject().setRecipientKind(kind);
 		panel.getModelObject().setRecipient(typedIn);
 
 		panel.onSend();
@@ -331,7 +405,8 @@ class LethenonSendPanelBindingTest
 		assertEquals(1, new ChainFile(chainFile).readPending().size(),
 			panel.getModelObject().getResultText());
 		String answer = textOf(panel, "txtAnswer");
-		assertTrue(answer.startsWith("Sent: 1.00000000 LETH to the "), answer);
+		assertTrue(answer.startsWith("Sent: 1.00000000 LETH to the " + what + " you named."),
+			"the text alone says which of the two is paid: " + answer);
 		assertEquals(saidSo,
 			answer.endsWith(" mines a block. The recipient you named has no checksum, so a typing "
 				+ "mistake in it would not have been noticed; ask for the form that starts with "
@@ -345,13 +420,11 @@ class LethenonSendPanelBindingTest
 		Wallet payee = Wallet.create();
 		Bytes account = payee.spendKey(SignatureSuite.ED25519);
 		return Stream.of(
-			argumentSet("an account in the older form", RecipientKind.ACCOUNT_KEY,
-				account.toString(), true),
-			argumentSet("an address in the older form", RecipientKind.PUBLISHED_ADDRESS,
-				payee.address().toText(), true),
-			argumentSet("an account with its checksum", RecipientKind.ACCOUNT_KEY,
+			argumentSet("an account in the older form", "account", account.toString(), true),
+			argumentSet("an address in the older form", "address", payee.address().toText(), true),
+			argumentSet("an account with its checksum", "account",
 				AddressText.ofAccount(account, Chain.TEST_IDENTIFIER), false),
-			argumentSet("an address with its checksum", RecipientKind.PUBLISHED_ADDRESS,
+			argumentSet("an address with its checksum", "address",
 				AddressText.of(payee.address(), Chain.TEST_IDENTIFIER), false));
 	}
 

@@ -122,11 +122,12 @@ public final class TransferSupport
 		throws IOException
 	{
 		PeerAddress node = nodeOf(order.node(), order.chainFile());
-		requireNamed(order.recipientKind(), order.recipient());
+		requireNamed(order.recipient());
+		RecipientKind recipientKind = RecipientKind.of(order.recipient());
 		Amount amount = Amount.parseLeth(order.amount().trim());
 		Amount fee = order.fee().isBlank() ? Amount.ZERO : Amount.parseLeth(order.fee().trim());
 		List<BlockBody> chain = ChainReplaySupport.replayed(order.chainFile()).chain();
-		Destination recipient = destinationOf(order.recipientKind(), order.recipient(),
+		Destination recipient = destinationOf(recipientKind, order.recipient(),
 			chain.getFirst().chainIdentifier());
 		Wallet sender = source.open();
 		ChainFile chainFile = new ChainFile(order.chainFile());
@@ -136,7 +137,7 @@ public final class TransferSupport
 		int nowWaiting = node == null
 			? waitNextToTheChain(chainFile, waiting, signed)
 			: NodeHandover.handOver(node, chain, order.chainFile(), List.of(signed));
-		return new SentTransfer(signed.body().nonce(), amount, fee, order.recipientKind(),
+		return new SentTransfer(signed.body().nonce(), amount, fee, recipientKind,
 			order.recipient().trim(), nowWaiting, node == null ? "" : node.toString());
 	}
 
@@ -165,15 +166,12 @@ public final class TransferSupport
 		return nowWaiting.size();
 	}
 
-	private static void requireNamed(final RecipientKind kind, final String recipient)
+	private static void requireNamed(final String recipient)
 	{
 		if (recipient == null || recipient.isBlank())
 		{
-			throw new IllegalArgumentException("no recipient was named: enter the " + switch (kind)
-			{
-				case ACCOUNT_KEY -> "recipient's account";
-				case PUBLISHED_ADDRESS -> "published address";
-			} + ", as every lethenon tool prints it");
+			throw new IllegalArgumentException("no recipient was named: enter the account or the "
+				+ "address the recipient gave you");
 		}
 	}
 
@@ -198,12 +196,8 @@ public final class TransferSupport
 		}
 		catch (IllegalArgumentException notTaken)
 		{
-			throw new IllegalArgumentException(
-				"the recipient '" + recipient.trim() + "' is not " + switch (kind)
-				{
-				case ACCOUNT_KEY -> "an account";
-				case PUBLISHED_ADDRESS -> "a published address";
-				} + " this chain can pay: " + notTaken.getMessage(), notTaken);
+			throw new IllegalArgumentException("this chain cannot pay the recipient '"
+				+ recipient.trim() + "': " + notTaken.getMessage(), notTaken);
 		}
 	}
 }
