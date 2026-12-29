@@ -81,9 +81,11 @@ class BuiltArchivesNameNoBuildMachineTest
 	 * curl -fsSL https://repo1.maven.org/maven2/GROUP/AS/PATH/ARTIFACT/VERSION/ARTIFACT-VERSION.jar | sha256sum
 	 * </pre>
 	 */
-	private static final List<UnchangedForeignJar> UNCHANGED_FOREIGN_JARS = List
-		.of(new UnchangedForeignJar("io.nayuki:qrcodegen:1.8.0",
-			"1d1aef3caea19387e7dd8034835054bab83db57a02b69cfc6dbc849746f0be21"));
+	private static final List<UnchangedForeignJar> UNCHANGED_FOREIGN_JARS = List.of(
+		new UnchangedForeignJar("io.nayuki:qrcodegen:1.8.0",
+			"1d1aef3caea19387e7dd8034835054bab83db57a02b69cfc6dbc849746f0be21"),
+		new UnchangedForeignJar("org.xerial:sqlite-jdbc:3.55.0.0",
+			"e3c658125a6faf6399baa84bb4418c739f4eab8266be9648c0c1a0df97ec2c0f"));
 
 	/** An archive the build made, with what it is */
 	record BuiltArchive(String description, Path path) {
