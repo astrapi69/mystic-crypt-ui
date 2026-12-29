@@ -45,6 +45,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileStoreWorker;
 import io.github.astrapi69.mystic.crypt.clipboard.ClipboardAtTheLock;
 import io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier;
+import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.lock.MasterPasswordVerifier;
 import io.github.astrapi69.mystic.crypt.lock.UnlockCheck;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
@@ -107,19 +108,19 @@ public class LockWorkspaceAction extends AbstractAction
 			// them - so locking writes them here, while it still can
 			// the plugins that keep entries in the vault drop what they hold first, while the
 			// vault is still unlocked (#675)
-			frame.announceVaultClosing();
-			persistPendingChanges(frame.getModelObject());
-			forgetTheKeyMaterial(frame.getModelObject().getMasterPwFileModelBean());
-			frame.getModelObject().setSignedIn(false);
-			WindowsBehindTheLock.cover(frame, () -> promptForUnlock(frame));
-			closeTheWindowsOnTheDesktop(frame);
-			frame.switchToDesktopPane();
-			((DesktopMenu)frame.getMenu()).onEnableByPublic();
-			// a password copied before locking would otherwise still be there to paste; whether it
-			// held one is what the unlock prompt says (#1001)
-			ClipboardAtTheLock.empty(Toolkit.getDefaultToolkit().getSystemClipboard());
-			// prompt asynchronously so the locked state is fully in effect before the modal blocks
-			SwingUtilities.invokeLater(() -> promptForUnlock(frame));
+			LockSteps.runEach(frame::announceVaultClosing,
+				() -> persistPendingChanges(frame.getModelObject()),
+				() -> forgetTheKeyMaterial(frame.getModelObject().getMasterPwFileModelBean()),
+				() -> frame.getModelObject().setSignedIn(false),
+				() -> WindowsBehindTheLock.cover(frame, () -> promptForUnlock(frame)),
+				() -> closeTheWindowsOnTheDesktop(frame), frame::switchToDesktopPane,
+				() -> ((DesktopMenu)frame.getMenu()).onEnableByPublic(),
+				// a password copied before locking would otherwise still be there to paste; whether
+				// it held one is what the unlock prompt says (#1001)
+				() -> ClipboardAtTheLock.empty(Toolkit.getDefaultToolkit().getSystemClipboard()),
+				// prompt asynchronously so the locked state is fully in effect before the modal
+				// blocks
+				() -> SwingUtilities.invokeLater(() -> promptForUnlock(frame)));
 		}
 		else
 		{
@@ -450,6 +451,9 @@ public class LockWorkspaceAction extends AbstractAction
 	 * either, because the streams still pointed into the text area of a window nobody could see
 	 * (#375). Closing is the host's half - what a window has to let go of when it closes is its
 	 * own, and the console erases its buffer on exactly this event.
+	 * <p>
+	 * What a window or the one that is activated after it does on that event is code of others, so
+	 * each is closed on its own, and one that did not get off the screen that way is hidden.
 	 *
 	 * @param frame
 	 *            the application frame being locked
@@ -464,7 +468,7 @@ public class LockWorkspaceAction extends AbstractAction
 		for (javax.swing.JInternalFrame internalFrame : frame.getDesktopPanePanel().getDesktopPane()
 			.getAllFrames())
 		{
-			internalFrame.dispose();
+			LockSteps.runEach(internalFrame::dispose, () -> internalFrame.setVisible(false));
 		}
 	}
 

@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.logging.Level;
 
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
+import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
@@ -98,15 +99,7 @@ public final class PluginVaultConnections
 	{
 		for (VaultAccessContribution contribution : connected)
 		{
-			try
-			{
-				contribution.vaultClosing();
-			}
-			catch (RuntimeException failed)
-			{
-				// the lock must happen whatever a plugin does; its failure is recorded, not obeyed
-				log.log(Level.SEVERE, "a plugin failed while the vault was closing", failed);
-			}
+			LockSteps.runEach(contribution::vaultClosing);
 		}
 	}
 
