@@ -34,12 +34,13 @@ OWN_ENTRIES = {MANIFEST: "Main-Class: Start\r\n", START_CLASS: "start", IZPACK_C
 
 
 def zip_of(entries):
-    """A zip archive of the given name and content pairs, two of one name included"""
+    """A zip archive of the given name and content pairs, two of one name included; the fixed default time of ZipInfo
+    makes the same pairs the same bytes, where a bare name would take the current time"""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive, warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
         for name, content in entries:
-            archive.writestr(name, content)
+            archive.writestr(zipfile.ZipInfo(name), content)
     return buffer.getvalue()
 
 
