@@ -46,10 +46,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.lethenon.AddressScheme;
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
 import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.ChainState;
 import io.github.astrapi69.lethenon.Destination;
@@ -209,7 +211,7 @@ class TransferSupportTest
 			"no address at all||enter the published address",
 			"an account key where an address belongs|ACCOUNT|is not a published address",
 			"halves that are not hexadecimal|zz:yy|'zz:yy' is not a published address",
-			"halves that are hexadecimal but no keys|00ff:00ff|not an X25519 public key" })
+			"halves that are hexadecimal but no keys|00ff:00ff|part 1 is no X25519 public key" })
 	void send_toAnAddressTheChainCannotTake_isRefusedBeforeAnythingIsWritten(final String name,
 		final String addressText, final String namedInTheMessage)
 	{
@@ -222,6 +224,75 @@ class TransferSupportTest
 
 		assertTrue(refused.getMessage().contains(namedInTheMessage), refused.getMessage());
 		assertFalse(Files.exists(pendingFile()));
+	}
+
+	@Test
+	@DisplayName("an account is paid in the form lethenon 0.10.0 prints it, with its network and its checksum")
+	void send_toAnAccountInTheWrittenForm_paysTheAccount() throws Exception
+	{
+		String written = AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER);
+
+		SentTransfer sent = TransferSupport.send(toAnAccount(written), PASSWORD.toCharArray());
+
+		assertEquals(Destination.direct(recipient),
+			new ChainFile(chainFile).readPending().getFirst().body().recipient());
+		assertEquals(written, sent.recipient(), "the window names what was typed");
+	}
+
+	@Test
+	@DisplayName("a published address is paid in the form lethenon 0.10.0 prints it")
+	void send_toAPublishedAddressInTheWrittenForm_paysItsHolder() throws Exception
+	{
+		Wallet payee = Wallet.create();
+
+		TransferSupport.send(
+			toAnAddress(AddressText.of(payee.address(), Chain.TEST_IDENTIFIER), "2"),
+			PASSWORD.toCharArray());
+
+		assertTrue(
+			OneTimeAddresses.belongsTo(
+				new ChainFile(chainFile).readPending().getFirst().body().recipient(),
+				payee.address(), payee.viewKeyPair().getPrivate()),
+			"the payee recognises the payment with its view key");
+	}
+
+	@ParameterizedTest(name = "{0}, {1}")
+	@CsvSource(delimiter = '|', value = {
+			"an account|for the main network|is an address of the main chain",
+			"an account|with one character mistyped|its checksum does not match",
+			"an address|for the main network|is an address of the main chain",
+			"an address|with one character mistyped|its checksum does not match" })
+	void send_toAWrittenFormTheTestNetworkCannotTake_isRefusedBeforeAnythingIsWritten(
+		final String what, final String how, final String namedInTheMessage)
+	{
+		boolean anAccount = "an account".equals(what);
+		String chain = "for the main network".equals(how)
+			? Chain.IDENTIFIER
+			: Chain.TEST_IDENTIFIER;
+		String written = anAccount
+			? AddressText.ofAccount(recipient, chain)
+			: AddressText.of(Wallet.create().address(), chain);
+		String typed = "with one character mistyped".equals(how) ? mistyped(written) : written;
+		TransferOrder order = anAccount ? toAnAccount(typed) : toAnAddress(typed, "1");
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+			() -> TransferSupport.send(order, PASSWORD.toCharArray()));
+
+		assertTrue(refused.getMessage().contains(namedInTheMessage), refused.getMessage());
+		assertFalse(Files.exists(pendingFile()));
+	}
+
+	/** The last character of the checksum is another one */
+	private static String mistyped(final String written)
+	{
+		char last = written.charAt(written.length() - 1);
+		return written.substring(0, written.length() - 1) + (last == '0' ? '1' : '0');
+	}
+
+	private TransferOrder toAnAccount(final String account)
+	{
+		return new TransferOrder(chainFile, walletFile, SignatureSuite.ED25519,
+			RecipientKind.ACCOUNT_KEY, account, "1", "0", "");
 	}
 
 	@Test

@@ -30,13 +30,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
-import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.Destination;
 import io.github.astrapi69.lethenon.OneTimeAddresses;
-import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
@@ -123,11 +122,13 @@ public final class TransferSupport
 		throws IOException
 	{
 		PeerAddress node = nodeOf(order.node(), order.chainFile());
-		Destination recipient = destinationOf(order.recipientKind(), order.recipient());
+		requireNamed(order.recipientKind(), order.recipient());
 		Amount amount = Amount.parseLeth(order.amount().trim());
 		Amount fee = order.fee().isBlank() ? Amount.ZERO : Amount.parseLeth(order.fee().trim());
-		Wallet sender = source.open();
 		List<BlockBody> chain = ChainReplaySupport.replayed(order.chainFile()).chain();
+		Destination recipient = destinationOf(order.recipientKind(), order.recipient(),
+			chain.getFirst().chainIdentifier());
+		Wallet sender = source.open();
 		ChainFile chainFile = new ChainFile(order.chainFile());
 		List<SignedTransaction> waiting = new ArrayList<>(chainFile.readPending());
 		SignedTransaction signed = Transfers.prepare(sender, order.suite(), chain, waiting,
@@ -164,56 +165,45 @@ public final class TransferSupport
 		return nowWaiting.size();
 	}
 
-	private static Destination destinationOf(final RecipientKind kind, final String recipient)
+	private static void requireNamed(final RecipientKind kind, final String recipient)
 	{
-		return switch (kind)
+		if (recipient == null || recipient.isBlank())
 		{
-			case ACCOUNT_KEY -> Destination.direct(recipientOf(recipient));
-			case PUBLISHED_ADDRESS -> oneTimeDestinationOf(recipient);
-		};
+			throw new IllegalArgumentException("no recipient was named: enter the " + switch (kind)
+			{
+				case ACCOUNT_KEY -> "recipient's account";
+				case PUBLISHED_ADDRESS -> "published address";
+			} + ", as every lethenon tool prints it");
+		}
 	}
 
 	/**
-	 * Derives the one-time destination of a published address. Only the shape is checked by
-	 * {@link PublishedAddress#parse}; whether the halves are keys is answered by the derivation, so
-	 * both refusals are caught here and name what was typed
+	 * Where the money goes. {@link AddressText} reads both kinds of recipient for the chain of the
+	 * transfer, as lethenon's own command line does: the written form with its network and its
+	 * checksum, and on the test chain the old form without them
 	 */
-	private static Destination oneTimeDestinationOf(final String recipient)
+	private static Destination destinationOf(final RecipientKind kind, final String recipient,
+		final String chainIdentifier)
 	{
-		if (recipient == null || recipient.isBlank())
-		{
-			throw new IllegalArgumentException("no recipient was named: enter the published "
-				+ "address, its view key and its spend key in hexadecimal separated by '"
-				+ PublishedAddress.SEPARATOR + "', as lethenon prints it after 'address (publish "
-				+ "this):'");
-		}
 		try
 		{
-			return OneTimeAddresses.destinationFor(PublishedAddress.parse(recipient.trim()),
-				OneTimeAddresses.newEphemeralKeyPair());
+			return switch (kind)
+			{
+				case ACCOUNT_KEY -> Destination
+					.direct(AddressText.account(recipient, chainIdentifier));
+				case PUBLISHED_ADDRESS -> OneTimeAddresses.destinationFor(
+					AddressText.published(recipient, chainIdentifier),
+					OneTimeAddresses.newEphemeralKeyPair());
+			};
 		}
-		catch (IllegalArgumentException notAnAddress)
+		catch (IllegalArgumentException notTaken)
 		{
-			throw new IllegalArgumentException("the recipient '" + recipient.trim()
-				+ "' is not a published address: " + notAnAddress.getMessage(), notAnAddress);
-		}
-	}
-
-	private static Bytes recipientOf(final String recipient)
-	{
-		if (recipient == null || recipient.isBlank())
-		{
-			throw new IllegalArgumentException("no recipient was named: enter the recipient's "
-				+ "account key in hexadecimal, as every lethenon tool prints it");
-		}
-		try
-		{
-			return Bytes.ofHex(recipient.trim());
-		}
-		catch (IllegalArgumentException notHex)
-		{
-			throw new IllegalArgumentException("the recipient '" + recipient.trim()
-				+ "' is not an account key in hexadecimal: " + notHex.getMessage(), notHex);
+			throw new IllegalArgumentException(
+				"the recipient '" + recipient.trim() + "' is not " + switch (kind)
+				{
+				case ACCOUNT_KEY -> "an account";
+				case PUBLISHED_ADDRESS -> "a published address";
+				} + " this chain can pay: " + notTaken.getMessage(), notTaken);
 		}
 	}
 }

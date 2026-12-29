@@ -190,8 +190,11 @@ payment you choose.
 ## Sending
 
 **Send LETH** signs a transfer from one of your accounts (**Pay from:**) to what the recipient gave
-you (**To:**): **an account (seen on the chain)**, or **an address (paid privately)**, the one with
-a `:` in the middle. **Amount (LETH):** is what the
+you (**To:**): **an account (seen on the chain)**, or **an address (paid privately)**. lethenon 0.10.0
+writes both with their network and a checksum, as `tleth1:...` on the test network and `leth1:...` on
+the main network. A mistyped one and one of the other network are refused before anything is signed.
+The older form without that beginning carries no checksum and is taken on the test network only.
+**Amount (LETH):** is what the
 recipient gets, **Fee (LETH):** what you pay on top to whoever mines the block (0 is allowed), and
 **Note:** goes with the transfer, readable by everyone who reads the chain: write nothing private.
 

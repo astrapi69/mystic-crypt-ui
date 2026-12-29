@@ -555,8 +555,9 @@ public class LethenonSendPanel extends JPanel
 				+ "while its holder and the sender can; the sender and the amount are on the chain "
 				+ "either way"));
 		txtRecipient.setToolTipText(text("lethenon.send.tooltip.recipient",
-			"paste what the recipient gave you: an account, or an address with a ':' in the "
-				+ "middle"));
+			"paste what the recipient gave you, an account or an address: on the test network it "
+				+ "starts with tleth1:, on the main network with leth1:; the older form without "
+				+ "that beginning is taken on the test network only"));
 		txtAmount.setToolTipText(text("lethenon.send.tooltip.amount",
 			"how much the recipient gets, in LETH, for example 12.5"));
 		txtFee.setToolTipText(text("lethenon.send.tooltip.fee",
