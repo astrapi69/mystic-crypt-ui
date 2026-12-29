@@ -112,6 +112,7 @@ class ChainFileRowTest
 			Arguments.of("Mine a Pun", (Supplier<JPanel>)LethenonMinePanel::new),
 			Arguments.of("Sweep One-Time Payments", (Supplier<JPanel>)LethenonSweepPanel::new),
 			Arguments.of("Show a Balance", (Supplier<JPanel>)LethenonBalancePanel::new),
+			Arguments.of("Show the History", (Supplier<JPanel>)LethenonHistoryPanel::new),
 			Arguments.of("Run a Node", (Supplier<JPanel>)LethenonNodePanel::new));
 	}
 

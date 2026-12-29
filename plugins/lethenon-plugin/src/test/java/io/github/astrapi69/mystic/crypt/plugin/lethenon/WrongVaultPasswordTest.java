@@ -118,16 +118,17 @@ class WrongVaultPasswordTest
 		}
 	}
 
-	static Stream<Click> theFourClicks()
+	static Stream<Click> theFiveClicks()
 	{
 		return Stream.of(new Click("Send LETH", WrongVaultPasswordTest::send),
 			new Click("Mine a Pun", WrongVaultPasswordTest::mine),
 			new Click("Sweep One-Time Payments", WrongVaultPasswordTest::sweep),
-			new Click("Show a Balance", WrongVaultPasswordTest::balance));
+			new Click("Show a Balance", WrongVaultPasswordTest::balance),
+			new Click("Show the History", WrongVaultPasswordTest::history));
 	}
 
 	@ParameterizedTest(name = "a wrong password in {0} says the wallet password is not right, names the wallet and changes nothing")
-	@MethodSource("theFourClicks")
+	@MethodSource("theFiveClicks")
 	void aWrongPassword_saysSo(final Click click) throws Exception
 	{
 		JPanel panel = click.click().apply(this, ThrowawayPasswords.next());
@@ -139,7 +140,7 @@ class WrongVaultPasswordTest
 	}
 
 	@ParameterizedTest(name = "an empty password in {0} is asked for, not tried")
-	@MethodSource("theFourClicks")
+	@MethodSource("theFiveClicks")
 	void anEmptyPassword_isAskedFor(final Click click)
 	{
 		JPanel panel = click.click().apply(this, new char[0]);
@@ -208,6 +209,16 @@ class WrongVaultPasswordTest
 	private JPanel balance(final char[] password)
 	{
 		LethenonBalancePanel panel = new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
+			Locale.ENGLISH);
+		panel.getModelObject().setChainFile(chainFile.toString());
+		panel.askThePasswordWith(TypedPassword.typing(password));
+		panel.onShow();
+		return panel;
+	}
+
+	private JPanel history(final char[] password)
+	{
+		LethenonHistoryPanel panel = new LethenonHistoryPanel(ChainConversionConsent.ASK, vault,
 			Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.askThePasswordWith(TypedPassword.typing(password));

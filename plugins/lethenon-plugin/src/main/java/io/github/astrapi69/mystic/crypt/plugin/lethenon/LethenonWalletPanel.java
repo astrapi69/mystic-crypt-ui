@@ -1077,10 +1077,10 @@ public class LethenonWalletPanel extends JPanel
 		view.add(practice, ToolForm.WIDE);
 		view.add(ToolForm.buttons(moreButton("btnEmptyMore",
 			List.of(LethenonTool.SEND, LethenonTool.MINE, LethenonTool.SHOW_BALANCE,
-				LethenonTool.SWEEP),
+				LethenonTool.SHOW_HISTORY, LethenonTool.SWEEP),
 			List.of(),
 			text("lethenon.wallet.tooltip.more.empty",
-				"sending, mining, a balance or sweeping with a wallet file, and the tools that need no wallet"))),
+				"sending, mining, a balance, the history or sweeping with a wallet file, and the tools that need no wallet"))),
 			ToolForm.BUTTON_ROW);
 		return view;
 	}
@@ -1227,10 +1227,12 @@ public class LethenonWalletPanel extends JPanel
 					LethenonTool.MINE,
 					text("lethenon.wallet.tooltip.mine",
 						"mine a block with your pun, in a window of its own")),
-				moreButton("btnMore", List.of(LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP),
+				moreButton("btnMore",
+					List.of(
+						LethenonTool.SHOW_BALANCE, LethenonTool.SHOW_HISTORY, LethenonTool.SWEEP),
 					List.of(exportEntry()),
 					text("lethenon.wallet.tooltip.more",
-						"a wallet file's balance, sweeping one-time payments, exporting the wallet file, and the tools that need no wallet"))),
+						"the wallet's balance and its history, sweeping one-time payments, exporting the wallet file, and the tools that need no wallet"))),
 			ToolForm.BUTTON_ROW);
 		cbxWallet.setName("cbxWallet");
 		cbxWallet.setToolTipText(text("lethenon.wallet.tooltip.choose",

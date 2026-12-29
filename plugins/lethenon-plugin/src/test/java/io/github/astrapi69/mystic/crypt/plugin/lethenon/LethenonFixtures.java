@@ -43,8 +43,10 @@ import io.github.astrapi69.lethenon.Mining;
 import io.github.astrapi69.lethenon.OneTimeAddresses;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.SignedTransaction;
+import io.github.astrapi69.lethenon.Sweeps;
 import io.github.astrapi69.lethenon.TransactionBody;
 import io.github.astrapi69.lethenon.TransactionSigner;
+import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
 
 /**
@@ -175,6 +177,37 @@ final class LethenonFixtures
 				.mine(Mining.nextBlock(chain, payerKey, List.of(direct, oneTime), "the third pun",
 					CHAIN_START + 2 * DifficultyRule.TARGET_BLOCK_MILLIS), 1_000_000L)
 				.orElseThrow());
+		return List.copyOf(chain);
+	}
+
+	/**
+	 * {@link #aChainPayingTheWallet} and one block more, which the wallet mined itself and which
+	 * holds what it sent: 1 LETH to the payer's account, 0.5 LETH to somebody's published address,
+	 * and the sweep of the 5 LETH it had got at its own address, each for a fee of 0.1 LETH
+	 *
+	 * @param payer
+	 *            the miner of block 1, who pays the wallet and is paid by it
+	 * @param wallet
+	 *            the wallet whose history it is
+	 * @return the four blocks, genesis first
+	 */
+	static List<BlockBody> aChainWithAHistory(final KeyPair payer, final Wallet wallet)
+	{
+		List<BlockBody> chain = new ArrayList<>(aChainPayingTheWallet(payer, wallet));
+		Amount fee = Amount.parseLeth("0.1");
+		List<SignedTransaction> signed = new ArrayList<>();
+		signed.add(Transfers.prepare(wallet, SignatureSuite.ED25519, chain, signed,
+			Destination.direct(TransactionSigner.asBytes(payer.getPublic())), Amount.ofLeth(1L),
+			fee, "the rent"));
+		signed.add(Transfers.prepare(wallet, SignatureSuite.ED25519, chain, signed,
+			OneTimeAddresses.destinationFor(Wallet.create().address(),
+				OneTimeAddresses.newEphemeralKeyPair()),
+			Amount.parseLeth("0.5"), fee, "a present"));
+		signed.addAll(Sweeps.prepare(wallet, chain, signed, fee, "swept"));
+		chain.add(Blocks.mine(
+			Mining.nextBlock(chain, wallet.spendKey(SignatureSuite.ED25519), signed,
+				"the wallet's own block", CHAIN_START + 3 * DifficultyRule.TARGET_BLOCK_MILLIS),
+			1_000_000L).orElseThrow());
 		return List.copyOf(chain);
 	}
 

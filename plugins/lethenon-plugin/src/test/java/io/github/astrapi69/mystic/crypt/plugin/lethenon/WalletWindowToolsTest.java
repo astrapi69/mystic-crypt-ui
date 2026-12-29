@@ -44,10 +44,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The tools that start from the wallet window since A1 of #804: the overview's buttons Send, Sync
- * the chain and Mine, its "More ..." with Show a Balance, Sweep, the export of the wallet file (A7)
- * and the tools that need no wallet, and the "More ..." of the empty view, which offers send, mine,
- * balance and sweep for a wallet file (decided on 2026-12-10). Each opens the window it opened from
- * the menu before, beside the wallet window.
+ * the chain and Mine, its "More ..." with Show a Balance, Show the History, Sweep, the export of
+ * the wallet file (A7) and the tools that need no wallet, and the "More ..." of the empty view,
+ * which offers send, mine, balance, history and sweep for a wallet file (decided on 2026-12-10).
+ * Each opens the window it opened from the menu before, beside the wallet window.
  */
 class WalletWindowToolsTest
 {
@@ -97,23 +97,23 @@ class WalletWindowToolsTest
 	}
 
 	@Test
-	@DisplayName("the overview's \"More ...\" offers Show a Balance, Sweep and the export of the wallet file, then the tools that need no wallet (A1, A7)")
-	void theOverviewsMore_offersBalanceSweepAndTheExport_thenTheToolsWithoutAWallet()
+	@DisplayName("the overview's \"More ...\" offers Show a Balance, Show the History, Sweep and the export of the wallet file, then the tools that need no wallet (A1, A7)")
+	void theOverviewsMore_offersBalanceHistorySweepAndTheExport_thenTheToolsWithoutAWallet()
 	{
-		List<String> expected = new ArrayList<>(List.of("Show a Balance", "Sweep One-Time Payments",
-			"Export the wallet file ...", SEPARATOR));
+		List<String> expected = new ArrayList<>(List.of("Show a Balance", "Show the History",
+			"Sweep One-Time Payments", "Export the wallet file ...", SEPARATOR));
 		expected.addAll(WITHOUT_A_WALLET);
 
 		assertEquals(expected, entriesOf(more(window(), "btnMore")));
 	}
 
 	@Test
-	@DisplayName("with no wallet in the vault, \"More ...\" offers send, mine, balance and sweep for a wallet file, then the tools that need no wallet")
+	@DisplayName("with no wallet in the vault, \"More ...\" offers send, mine, balance, history and sweep for a wallet file, then the tools that need no wallet")
 	void theEmptyViewsMore_offersTheToolsForAWalletFile_thenTheToolsWithoutAWallet()
 	{
 		LethenonWalletPanel panel = window();
 		List<String> expected = new ArrayList<>(List.of("Send LETH", "Mine a Pun", "Show a Balance",
-			"Sweep One-Time Payments", SEPARATOR));
+			"Show the History", "Sweep One-Time Payments", SEPARATOR));
 		expected.addAll(WITHOUT_A_WALLET);
 
 		assertEquals(WalletView.EMPTY, panel.getModelObject().getView());
@@ -122,14 +122,14 @@ class WalletWindowToolsTest
 
 	static Stream<Arguments> moreItems()
 	{
-		Stream<Arguments> overview = Stream.of(LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP,
+		Stream<Arguments> overview = Stream.of(LethenonTool.SHOW_BALANCE, LethenonTool.SHOW_HISTORY,
+			LethenonTool.SWEEP, LethenonTool.VERIFY, LethenonTool.SHOW_CHAIN, LethenonTool.SYNC,
+			LethenonTool.NODE, LethenonTool.FOR_OPERATORS)
+			.map(tool -> Arguments.of("btnMore", tool));
+		Stream<Arguments> empty = Stream.of(LethenonTool.SEND, LethenonTool.MINE,
+			LethenonTool.SHOW_BALANCE, LethenonTool.SHOW_HISTORY, LethenonTool.SWEEP,
 			LethenonTool.VERIFY, LethenonTool.SHOW_CHAIN, LethenonTool.SYNC, LethenonTool.NODE,
-			LethenonTool.FOR_OPERATORS).map(tool -> Arguments.of("btnMore", tool));
-		Stream<Arguments> empty = Stream
-			.of(LethenonTool.SEND, LethenonTool.MINE, LethenonTool.SHOW_BALANCE, LethenonTool.SWEEP,
-				LethenonTool.VERIFY, LethenonTool.SHOW_CHAIN, LethenonTool.SYNC, LethenonTool.NODE,
-				LethenonTool.FOR_OPERATORS)
-			.map(tool -> Arguments.of("btnEmptyMore", tool));
+			LethenonTool.FOR_OPERATORS).map(tool -> Arguments.of("btnEmptyMore", tool));
 		return Stream.concat(overview, empty);
 	}
 

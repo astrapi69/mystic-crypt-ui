@@ -139,7 +139,7 @@ class PasswordAtTheClickTest
 		}
 	}
 
-	static Stream<WalletWindow> theFiveWindows()
+	static Stream<WalletWindow> theSixWindows()
 	{
 		return Stream.of(
 			new WalletWindow("Send LETH",
@@ -152,11 +152,14 @@ class PasswordAtTheClickTest
 			new WalletWindow("Show a Balance",
 				vault -> new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
 					Locale.ENGLISH)),
+			new WalletWindow("Show the History",
+				vault -> new LethenonHistoryPanel(ChainConversionConsent.ASK, vault,
+					Locale.ENGLISH)),
 			new WalletWindow("Run a Node",
 				vault -> new LethenonNodePanel(ChainConversionConsent.ASK, vault, Locale.ENGLISH)));
 	}
 
-	static Stream<Click> theFourClicks()
+	static Stream<Click> theFiveClicks()
 	{
 		return Stream.of(
 			new Click("Send LETH", "to sign the transfer", "the transfer was not signed",
@@ -166,11 +169,13 @@ class PasswordAtTheClickTest
 			new Click("Sweep One-Time Payments", "to sweep its one-time payments",
 				"nothing was swept", PasswordAtTheClickTest::sweep),
 			new Click("Show a Balance", "to read its balance", "the balance could not be read",
-				PasswordAtTheClickTest::balance));
+				PasswordAtTheClickTest::balance),
+			new Click("Show the History", "to read its history", "the history could not be read",
+				PasswordAtTheClickTest::history));
 	}
 
 	@ParameterizedTest(name = "{0} has no password field")
-	@MethodSource("theFiveWindows")
+	@MethodSource("theSixWindows")
 	void theWindow_hasNoPasswordField(final WalletWindow window)
 	{
 		JPanel panel = window.build().apply(vault);
@@ -180,7 +185,7 @@ class PasswordAtTheClickTest
 	}
 
 	@ParameterizedTest(name = "Cancel in the password question of {0} leaves the chain as it was and says so")
-	@MethodSource("theFourClicks")
+	@MethodSource("theFiveClicks")
 	void cancel_leavesTheActionUndone(final Click click) throws Exception
 	{
 		TypedPassword question = TypedPassword.cancelling();
@@ -286,6 +291,16 @@ class PasswordAtTheClickTest
 	private JPanel balance(final PasswordQuestion question)
 	{
 		LethenonBalancePanel panel = new LethenonBalancePanel(ChainConversionConsent.ASK, vault,
+			Locale.ENGLISH);
+		panel.getModelObject().setChainFile(chainFile.toString());
+		panel.askThePasswordWith(question);
+		panel.onShow();
+		return panel;
+	}
+
+	private JPanel history(final PasswordQuestion question)
+	{
+		LethenonHistoryPanel panel = new LethenonHistoryPanel(ChainConversionConsent.ASK, vault,
 			Locale.ENGLISH);
 		panel.getModelObject().setChainFile(chainFile.toString());
 		panel.askThePasswordWith(question);

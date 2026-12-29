@@ -93,6 +93,8 @@ class AnswerToComeInEveryWindowTest
 				"After the check, this shows whether your chain holds.")),
 			Arguments.of(new Window("Show my balance", LethenonBalancePanel::new,
 				"Your balance shows here once you ask for it.")),
+			Arguments.of(new Window("Show my history", LethenonHistoryPanel::new,
+				"Your history shows here once you ask for it.")),
 			Arguments.of(new Window("Mine the pun", LethenonMinePanel::new,
 				"After mining, this shows the new block and what it brought.")),
 			Arguments.of(new Window("Start my node", LethenonNodePanel::new,
