@@ -248,6 +248,11 @@ is converted once before any of these windows reads it, after a question that sa
 the file as it was stays beside it, and only the older versions of the program can still read that
 copy.
 
+The first time this version writes to a chain file, by a transfer, a sweep, a mined block, a sync or
+a running node, the file gets the format of lethenon 0.10.0, without a question. mystic-crypt-ui 8.19
+and earlier and lethenon 0.9.0 and earlier then refuse it. Copy the chain file first if you want to go
+back to one of them. Reading a balance changes nothing.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Lethenon** in the list on the

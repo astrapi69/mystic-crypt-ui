@@ -119,8 +119,8 @@ own chain, consensus and network, built as a library on Maven Central. Its READM
 currency" and "a protest against the politics of surveillance". This section states where it
 stands; it says nothing about value.
 
-- **Version:** the latest release is 0.9.0 (`RELEASE-0.9.0`, 2026-11-12); `develop` is
-  0.10.0-SNAPSHOT. mystic-crypt-ui's plugin uses 0.9.0 (`gradle/libs.versions.toml:60`).
+- **Version:** the latest release is 0.10.0 (`RELEASE-0.10.0`, 2026-12-29); `develop` is
+  0.11.0-SNAPSHOT. mystic-crypt-ui's plugin uses 0.10.0 (`gradle/libs.versions.toml:50`).
 - **Test network only:** there are two chains, the main chain `lethenon-2` and the test chain
   `lethenon-test-2` (lethenon `Chain.java`). The main chain does not exist yet: its genesis block is
   to be fixed in the code on its start day and released as 1.0.0, and until then a main chain
