@@ -192,6 +192,16 @@ alike** (groups are renamed, moved and deleted too):
 - the **history** of each entry: its earlier versions, each with its own modification time;
 - one **modification time of the vault root**, for its own settings and `extensions`.
 
+Today's classes have no place for the ids of the groups, the move times and the tombstones, nor for
+`extensions`, unknown members and the ids of the attachments. Decided by the maintainer on 29 December
+2026 (#866): while a vault is open they are kept in a **structure of its own beside the model**, the last
+loaded or written document without the contents of its entries, and are found again by UUID; an entry
+carries its own, a group has it as a property of its tree element. Today's classes get no new fields, and
+no edit path has to know the structure: the model is compared with it wherever the vault is marked as
+changed, which dates a deletion, a move and a rename at the click, and once more at the save, which
+catches a path that marked nothing. **Only a new parent is a move**; another place among the siblings is
+none. Built and not yet wired: `VaultSidecar` in the package `vault.content`.
+
 **Limit, decided:** the merge's base is a **shared 9.0 vault**, recognised by the vault UUID of section
 1 - one migration, then the copies. Legacy copies migrated independently are distinct vaults: merging
 them is refused and import is offered instead (#856); migration identity is decided by this record (section 6
