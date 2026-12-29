@@ -555,9 +555,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-masked-words.mcrdb");
 		List<String> words = createAWalletWithItsWordsStored(tool);
 		String title = new String(walletsOfTheVault().get(0).getTitle());
-		// back to the database view: the desktop pane still holds the windows of earlier tests,
-		// their
-		// entries tables included, while this view is the panel of this sign-in alone
+		// back to the database view, whose tree and entries table are looked for in the frame
 		FrameFixture frame = application.switchToPanelMode().showMainFrame();
 
 		// the wallet's entry hangs at the root, whose entries the table shows with no node selected
