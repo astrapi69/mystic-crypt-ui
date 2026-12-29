@@ -290,13 +290,22 @@ final class LethenonVault
 	 *            the wallet's entry identifier
 	 * @param password
 	 *            the wallet password
-	 * @return the wallet, with what its entry records about it and is not true
+	 * @return the wallet, with what its entry records about it and is not true; the caller closes
+	 *         it
 	 */
 	UnsealedWallet open(final UUID id, final char[] password)
 	{
 		MysticCryptEntryModelBean entry = entryOf(requireAccess(), id);
 		UnsealedWallet unsealed = VaultWalletEntry.reading(entry,
 			wallet -> WalletVault.unseal(wallet, password));
+		unsealed.closeIfThisFails(() -> correctTheEntry(id, entry, unsealed));
+		return unsealed;
+	}
+
+	/** Adds the account key an older entry lacks, and asks about what the entry records wrongly */
+	private void correctTheEntry(final UUID id, final MysticCryptEntryModelBean entry,
+		final UnsealedWallet unsealed)
+	{
 		boolean recordsAnAccountKey = VaultWalletEntry.reading(entry,
 			WalletVault::recordsAnAccountKey);
 		unsealed.addressMismatch().ifPresent(mismatch -> answer(id, mismatch));
@@ -312,7 +321,6 @@ final class LethenonVault
 			recordTheAccountKey(id, unsealed.wallet());
 			tellTheWindowsWhenChosen(id);
 		}
-		return unsealed;
 	}
 
 	private void recordTheAccountKey(final UUID id, final Wallet wallet)
@@ -391,9 +399,8 @@ final class LethenonVault
 	IncomingPayments incomingPayments(final UUID id, final char[] password, final Path chainFile)
 		throws IOException
 	{
-		try
+		try (Wallet wallet = open(id, password).wallet())
 		{
-			Wallet wallet = open(id, password).wallet();
 			ChainReplaySupport.Replayed replayed = ChainReplaySupport.replayed(chainFile);
 			WalletScan scan = WalletScan.over(replayed.chain(), wallet.address(),
 				wallet.viewKeyPair().getPrivate());

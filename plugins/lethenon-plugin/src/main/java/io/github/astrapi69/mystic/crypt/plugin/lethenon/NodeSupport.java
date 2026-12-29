@@ -31,7 +31,6 @@ import java.util.List;
 
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.ChainFile;
-import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.transport.Miner;
 import io.github.astrapi69.lethenon.transport.Node;
 import io.github.astrapi69.lethenon.transport.PeerAddress;
@@ -103,7 +102,7 @@ public final class NodeSupport
 		ChainReplaySupport.replayed(order.chainFile());
 		int port = portOf(order.port());
 		List<PeerAddress> peers = peersOf(order.peers());
-		Bytes beneficiary = order.mine() ? source.open().spendKey(SignatureSuite.ED25519) : null;
+		Bytes beneficiary = order.mine() ? source.rewardAccount() : null;
 		return started(order.chainFile(), port, peers, beneficiary, order.pun());
 	}
 
