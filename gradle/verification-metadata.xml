@@ -97,7 +97,7 @@
          <trusted-key id="CF4B3A3F53BEF9A2CE2CBFB895962C5E716C39AA" group="com.autonomousapps"/>
          <trusted-key id="D421D1DF4570BFB13E485D0BF95ADD0A28D2F139" group="org.projectlombok" name="lombok" version="1.18.48"/>
          <trusted-key id="D5F46BC0B86AF5DC56DF58F05E975CB00C643DBF" group="com.google.inject"/>
-         <trusted-key id="DB45ECD19B97514F727105AE67BF80B10AD53983" group="org.codehaus.jettison" name="jettison" version="1.5.7"/>
+         <trusted-key id="DB45ECD19B97514F727105AE67BF80B10AD53983" group="org.codehaus.jettison" name="jettison" version="1.5.8"/>
          <trusted-key id="DBD744ACE7ADE6AA50DD591F66B50994442D2D40" group="^com[.]squareup($|([.].*))" regex="true"/>
          <trusted-key id="DC61AE5DFD409C64F592AC1A6FD54E1F311B47E9" group="org.cyclonedx" name="cyclonedx-core-java" version="13.4.0"/>
          <trusted-key id="E597C867B0C60ED648BC3DD939876E5E1D561807" group="org.codehaus.izpack"/>
