@@ -219,7 +219,9 @@ class EntryPropertiesTypeIsPartOfTheFormatTest
 		XStream writer = XStreamFactory.initializeXStream(null, null);
 		writer.alias("holder", WithCharacterProperties.class);
 		String writtenByAHypotheticalFutureBuild = writer.toXML(new WithCharacterProperties());
-		XStream readingItAsTodaysBuildWould = XStreamFactory.initializeXStream(null, null);
+		XStream readingItAsTodaysBuildWould = XStreamFactory.newXStream();
+		readingItAsTodaysBuildWould
+			.allowTypes(new Class<?>[] { WithStringProperties.class, KeyValuePair.class });
 		readingItAsTodaysBuildWould.alias("holder", WithStringProperties.class);
 
 		WithStringProperties parsed = (WithStringProperties)readingItAsTodaysBuildWould
