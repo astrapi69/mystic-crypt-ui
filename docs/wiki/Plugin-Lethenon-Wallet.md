@@ -227,9 +227,9 @@ remembered.
 - **Show a Balance** (**Show my balance**) reads what a wallet holds from the chain file: your
   address, each account with what it holds, and the payments waiting for a sweep.
 - **Synchronise with a Node** (**Bring my chain up to date**) asks a node for the blocks your
-  chain file is missing and checks each one here before it is written. Leave **Node (optional):**
-  empty to ask the seed nodes of the test network, which are reached through Tor at their onion
-  addresses, or type the host:port of a node you trust. **Tor proxy (optional):** is Tor's SOCKS
+  chain file is missing and checks each one here before it is written. Type the host:port of a node
+  you trust into **Node (optional):**. Left empty, the seed nodes of the test network are asked, at
+  present only through Tor at their onion addresses. **Tor proxy (optional):** is Tor's SOCKS
   proxy, usually `127.0.0.1:9050`; an onion address needs it. A chain file that does not exist yet
   starts with the node's first block, and the window says so.
 - **Mine a Pun** (**Mine the pun**) looks for a block with your words and adds it to the chain file;
@@ -247,6 +247,11 @@ A chain file written by lethenon 0.5.0 or earlier, as mystic-crypt-ui 8.9 and ea
 is converted once before any of these windows reads it, after a question that says what happens:
 the file as it was stays beside it, and only the older versions of the program can still read that
 copy.
+
+The first time this version writes to a chain file, by a transfer, a sweep, a mined block, a sync or
+a running node, the file gets the format of lethenon 0.10.0, without a question. mystic-crypt-ui 8.19
+and earlier and lethenon 0.9.0 and earlier then refuse it. Copy the chain file first if you want to go
+back to one of them. Reading a balance changes nothing.
 
 ## Settings
 

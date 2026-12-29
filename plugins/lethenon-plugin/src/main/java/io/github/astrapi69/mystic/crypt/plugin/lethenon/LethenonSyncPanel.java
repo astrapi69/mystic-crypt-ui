@@ -393,8 +393,8 @@ public class LethenonSyncPanel extends JPanel
 			"your chain file on the test network; one that does not exist yet starts with the "
 				+ "node's first block"));
 		txtNode.setToolTipText(text("lethenon.sync.tooltip.node",
-			"leave it empty to ask the seed nodes of the test network, through Tor at their onion "
-				+ "addresses; or type the host:port of a node you trust, for example 127.0.0.1:18480"));
+			"the host:port of a node you trust, for example 127.0.0.1:18480; left empty, the seed "
+				+ "nodes of the test network are asked, at present only through Tor"));
 		txtProxy.setToolTipText(text("lethenon.sync.tooltip.proxy",
 			"only for Tor: its SOCKS proxy, usually 127.0.0.1:9050; leave it empty to connect "
 				+ "directly. An onion address needs it"));

@@ -99,10 +99,25 @@ class FetchTheChainTest
 
 		assertTrue(shows(panel, "btnFetchChain"), "no button fetches the chain");
 		assertEquals("No chain yet", textOf(panel, "lblNoChainTitle"));
-		assertEquals("No node in the settings: the seed nodes of the test network are asked.",
+		assertEquals(
+			"No node in the settings, and the test network has no seed node that is "
+				+ "reached without Tor at present: synchronise once with a node you trust.",
 			textOf(panel, "txtFetchNode"));
 		assertFalse(shows(panel, "lblBalance"), "an empty balance shows");
 		assertFalse(shows(panel, "btnCheckIncoming"), "incoming payments without a chain to check");
+	}
+
+	@Test
+	@DisplayName("with Tor's proxy in the settings the empty state says that the seed nodes are asked")
+	void theEmptyState_throughTor_namesTheSeedNodes()
+	{
+		LethenonSettingsContribution
+			.remember(Map.of(LethenonSettingsContribution.KEY_PROXY, "127.0.0.1:9050"));
+
+		LethenonWalletPanel panel = new LethenonWalletPanel(vault, Locale.ENGLISH);
+
+		assertEquals("No node in the settings: the seed nodes of the test network are asked.",
+			textOf(panel, "txtFetchNode"));
 	}
 
 	@Test

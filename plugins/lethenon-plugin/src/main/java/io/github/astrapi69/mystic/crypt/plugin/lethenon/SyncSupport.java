@@ -135,10 +135,10 @@ public final class SyncSupport
 	 *             seed node - cannot be reached, refuses, breaks off or does not hand over its tip
 	 *             in time; the file is then as it was
 	 * @throws IllegalArgumentException
-	 *             when no file was named, no node was named for a chain the seed nodes do not
-	 *             serve, an address is not host:port, an onion address has no proxy, or the chain
-	 *             file is not on the test network - then with the file's absolute path in front of
-	 *             the reason
+	 *             when no file was named, no node was named for a chain the seed nodes do not serve
+	 *             or while none of them is reached that way, an address is not host:port, an onion
+	 *             address has no proxy, or the chain file is not on the test network - then with
+	 *             the file's absolute path in front of the reason
 	 * @throws ChainRejected
 	 *             when the chain file does not verify, with the file's absolute path in front of
 	 *             the library's reason
@@ -147,6 +147,24 @@ public final class SyncSupport
 		throws IOException
 	{
 		return sync(chainFile, node, proxy, TEST_NETWORK_SEEDS);
+	}
+
+	/**
+	 * Whether a sync that is given no node has a seed node of the test network to ask
+	 *
+	 * @param proxy
+	 *            host:port of a SOCKS proxy the connections go through; blank for a direct
+	 *            connection
+	 * @return true when at least one seed node is reached that way
+	 */
+	static boolean hasASeedNode(final String proxy)
+	{
+		return !TEST_NETWORK_SEEDS.reachedThrough(isGiven(proxy)).isEmpty();
+	}
+
+	private static boolean isGiven(final String proxy)
+	{
+		return proxy != null && !proxy.isBlank();
 	}
 
 	/**
@@ -207,9 +225,16 @@ public final class SyncSupport
 				+ "and the test network's seed nodes serve another chain than this file's: give the "
 				+ "host and port of a node on this chain, for example 127.0.0.1:18480");
 		}
-		boolean tor = proxy != null && !proxy.isBlank();
+		List<PeerAddress> addresses = seeds.reachedThrough(isGiven(proxy));
+		if (addresses.isEmpty())
+		{
+			throw new IllegalArgumentException("no node was named, and the test network has no "
+				+ "seed node " + (isGiven(proxy) ? "" : "that is reached without Tor ")
+				+ "at present: give the host and port of a node you trust, for example "
+				+ "127.0.0.1:18480");
+		}
 		List<String> reasons = new ArrayList<>();
-		for (PeerAddress seed : seeds.reachedThrough(tor))
+		for (PeerAddress seed : addresses)
 		{
 			try
 			{
@@ -266,7 +291,7 @@ public final class SyncSupport
 	 */
 	private static Outbound outbound(final PeerAddress address, final String proxy)
 	{
-		if (proxy == null || proxy.isBlank())
+		if (!isGiven(proxy))
 		{
 			if (address.isOnion())
 			{

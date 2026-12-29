@@ -44,6 +44,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Bytes;
@@ -258,6 +259,23 @@ class SyncSupportTest
 		assertTrue(refused.getMessage().contains(first.toString()), refused.getMessage());
 		assertTrue(refused.getMessage().contains(second.toString()), refused.getMessage());
 		assertFalse(Files.exists(chainFile), "a sync that fails writes nothing");
+	}
+
+	@ParameterizedTest(name = "proxy ''{0}''")
+	@ValueSource(strings = { "", "127.0.0.1:9050" })
+	@DisplayName("no node named and the test network has no seed node reached that way: the refusal asks for a node, and nothing is written")
+	void sync_withoutANode_withoutASeedNode_asksForANode(final String proxy)
+	{
+		Path chainFile = directory.resolve("no-seed.lethenon");
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+			() -> SyncSupport.sync(chainFile, "", proxy, new Seeds(List.of())));
+
+		assertEquals("no node was named, and the test network has no seed node "
+			+ (proxy.isEmpty() ? "that is reached without Tor " : "")
+			+ "at present: give the host and port of a node you trust, for example 127.0.0.1:18480",
+			refused.getMessage());
+		assertFalse(Files.exists(chainFile), "a sync that is refused writes nothing");
 	}
 
 	@Test
