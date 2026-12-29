@@ -47,6 +47,9 @@ final class InMemoryVaultAccess implements VaultAccess
 
 	boolean readOnly;
 
+	/** What a change of an entry fails with, or null when it does not */
+	RuntimeException failure;
+
 	/** How often an entry was changed: every change leaves the vault to be saved */
 	int changes;
 
@@ -83,6 +86,10 @@ final class InMemoryVaultAccess implements VaultAccess
 	public void change(final MysticCryptEntryModelBean entry)
 	{
 		requireAvailable();
+		if (failure != null)
+		{
+			throw failure;
+		}
 		for (int index = 0; index < stored.size(); index++)
 		{
 			if (stored.get(index).getId().equals(entry.getId()))

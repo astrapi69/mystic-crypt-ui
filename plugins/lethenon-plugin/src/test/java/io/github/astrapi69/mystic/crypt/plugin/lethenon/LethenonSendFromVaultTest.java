@@ -46,9 +46,18 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.lethenon.Amount;
+import io.github.astrapi69.lethenon.BlockBody;
+import io.github.astrapi69.lethenon.Blocks;
 import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
+import io.github.astrapi69.lethenon.Destination;
+import io.github.astrapi69.lethenon.DifficultyRule;
+import io.github.astrapi69.lethenon.Mining;
 import io.github.astrapi69.lethenon.SignatureSuite;
+import io.github.astrapi69.lethenon.SignedTransaction;
+import io.github.astrapi69.lethenon.TransactionBody;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
@@ -77,6 +86,10 @@ class LethenonSendFromVaultTest
 
 	private Path chainFile;
 
+	private KeyPair payer;
+
+	private List<BlockBody> chain;
+
 	private Bytes recipient;
 
 	private final RecordedConfirmation confirmation = new RecordedConfirmation();
@@ -90,9 +103,9 @@ class LethenonSendFromVaultTest
 		vault.connect(entries);
 		wallet = Wallet.create();
 		password = ThrowawayPasswords.next();
-		KeyPair payer = TransactionSigner.newKeyPair(SignatureSuite.ED25519);
-		chainFile = LethenonFixtures.written(directory.resolve("chain.lethenon"),
-			LethenonFixtures.aChainPayingTheWallet(payer, wallet));
+		payer = TransactionSigner.newKeyPair(SignatureSuite.ED25519);
+		chain = LethenonFixtures.aChainPayingTheWallet(payer, wallet);
+		chainFile = LethenonFixtures.written(directory.resolve("chain.lethenon"), chain);
 		recipient = TransactionSigner
 			.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic());
 	}
@@ -168,6 +181,59 @@ class LethenonSendFromVaultTest
 		LethenonWalletPanel overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
 		assertTrue(textOf(overview, "txtVanished").contains("not paid"),
 			textOf(overview, "txtVanished"));
+	}
+
+	@Test
+	@DisplayName("a transfer of the second account is kept too when the entry learns that account only at this click (#921)")
+	void theFirstTransferOfTheSecondAccount_isKept() throws Exception
+	{
+		theSecondAccountHoldsThreeLeth();
+		LethenonSettingsContribution
+			.remember(Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, chainFile.toString()));
+		vault.restore(wallet.phrase().toCharArray(), password.clone(), WalletNetwork.TESTNET);
+		VaultWalletEntry.change(entries.stored.getFirst(),
+			entry -> entry.removeProperty(WalletEntry.ACCOUNT_ML_DSA));
+		vault.choose(vault.wallets().getFirst());
+		LethenonSendPanel panel = aSendWindow();
+		panel.getModelObject().setSuite(SignatureSuite.ML_DSA_65);
+		panel.askThePasswordWith(TypedPassword.typing(password));
+
+		panel.onSend();
+		assertEquals(1, waiting(), textOf(panel, "lblResult"));
+		new ChainFile(chainFile).writePending(List.of());
+
+		LethenonWalletPanel overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
+		assertTrue(textOf(overview, "txtVanished").contains("not paid"),
+			textOf(overview, "txtVanished"));
+	}
+
+	private void theSecondAccountHoldsThreeLeth() throws Exception
+	{
+		List<BlockBody> longer = new ArrayList<>(chain);
+		Bytes payerKey = TransactionSigner.asBytes(payer.getPublic());
+		SignedTransaction pays = TransactionSigner.sign(new TransactionBody(Chain.TEST_IDENTIFIER,
+			2L, payerKey, Destination.direct(wallet.spendKey(SignatureSuite.ML_DSA_65)),
+			Amount.ofLeth(3L), Amount.ZERO, ""), SignatureSuite.ED25519, payer.getPrivate());
+		longer.add(Blocks
+			.mine(Mining.nextBlock(chain, payerKey, List.of(pays), "a pun",
+				chain.getLast().timestamp() + DifficultyRule.TARGET_BLOCK_MILLIS), 1_000_000L)
+			.orElseThrow());
+		new ChainFile(chainFile).write(longer);
+	}
+
+	@Test
+	@DisplayName("whatever keeps the vault from taking the transfer, the answer to the click is that it was signed")
+	void aVaultThatFails_doesNotHideTheSend() throws Exception
+	{
+		LethenonSendPanel panel = aSendWindowOn(WalletNetwork.TESTNET);
+		entries.failure = new IllegalStateException("the disk is full");
+		panel.askThePasswordWith(TypedPassword.typing(password));
+
+		panel.onSend();
+
+		assertEquals(1, waiting());
+		assertEquals("the transfer was signed and waits next to the chain file",
+			panel.getModelObject().getResultText());
 	}
 
 	@Test
