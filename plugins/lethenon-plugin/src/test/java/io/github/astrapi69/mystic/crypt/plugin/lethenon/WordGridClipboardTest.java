@@ -83,7 +83,7 @@ class WordGridClipboardTest
 
 		field(5).paste();
 
-		assertEquals(phrase, words.phrase());
+		assertEquals(phrase, String.join(" ", words.words()));
 		assertEquals(List.of(phrase.split(" ")).getLast(), textOf(grid, "txtWords24"));
 		assertEquals("", readClipboard());
 	}
@@ -108,7 +108,7 @@ class WordGridClipboardTest
 
 		Windows.paste(grid, "txtWords1", phrase);
 
-		assertEquals(phrase, words.phrase());
+		assertEquals(phrase, String.join(" ", words.words()));
 		assertEquals("something the person copied elsewhere", readClipboard());
 	}
 

@@ -106,8 +106,8 @@ final class LethenonVault
 			return List.of();
 		}
 		return access.entries().stream()
-			.filter(entry -> WalletVault.isWallet(VaultWalletEntry.read(entry)))
-			.map(LethenonVault::listed).toList();
+			.filter(entry -> VaultWalletEntry.reading(entry, WalletVault::isWallet))
+			.map(entry -> listed(entry)).toList();
 	}
 
 	/**
@@ -294,10 +294,13 @@ final class LethenonVault
 	 */
 	UnsealedWallet open(final UUID id, final char[] password)
 	{
-		WalletEntry entry = VaultWalletEntry.read(entryOf(requireAccess(), id));
-		UnsealedWallet unsealed = WalletVault.unseal(entry, password);
+		MysticCryptEntryModelBean entry = entryOf(requireAccess(), id);
+		UnsealedWallet unsealed = VaultWalletEntry.reading(entry,
+			wallet -> WalletVault.unseal(wallet, password));
+		boolean recordsAnAccountKey = VaultWalletEntry.reading(entry,
+			WalletVault::recordsAnAccountKey);
 		unsealed.addressMismatch().ifPresent(mismatch -> answer(id, mismatch));
-		if (!WalletVault.recordsAnAccountKey(entry))
+		if (!recordsAnAccountKey)
 		{
 			// an entry from before #700: the public key it lacks is added now that the wallet is
 			// open
@@ -414,7 +417,10 @@ final class LethenonVault
 	 */
 	char[] wordsOf(final UUID id, final char[] password)
 	{
-		return open(id, password).wallet().phrase().toCharArray();
+		try (Wallet wallet = open(id, password).wallet())
+		{
+			return wallet.phraseChars();
+		}
 	}
 
 	/**
@@ -433,8 +439,7 @@ final class LethenonVault
 		{
 			return;
 		}
-		change(id,
-			wallet -> WalletInVault.store(wallet, List.of(new String(words).split(" ")), choice));
+		change(id, wallet -> WalletInVault.store(wallet, words, choice));
 	}
 
 	/**
@@ -479,8 +484,8 @@ final class LethenonVault
 	 */
 	boolean checkBackup(final UUID id, final List<String> typed, final LocalDate today)
 	{
-		WalletEntry wallet = VaultWalletEntry.read(entryOf(requireAccess(), id));
-		boolean matches = BackupCheck.checkAndRecord(typed, wallet, today);
+		boolean matches = VaultWalletEntry.reading(entryOf(requireAccess(), id),
+			wallet -> BackupCheck.checkAndRecord(typed, wallet, today));
 		if (matches)
 		{
 			change(id, entry -> entry.setProperty(BackupReminder.VERIFIED,
@@ -500,7 +505,8 @@ final class LethenonVault
 	 */
 	BackupState backupStateOf(final UUID id, final LocalDate today)
 	{
-		return BackupReminder.stateOf(VaultWalletEntry.read(entryOf(requireAccess(), id)), today);
+		return VaultWalletEntry.reading(entryOf(requireAccess(), id),
+			wallet -> BackupReminder.stateOf(wallet, today));
 	}
 
 	/**
@@ -518,8 +524,8 @@ final class LethenonVault
 	 */
 	String export(final UUID id, final Path target, final ExportConsent consent) throws IOException
 	{
-		return WalletVault.export(VaultWalletEntry.read(entryOf(requireAccess(), id)), target,
-			consent);
+		return VaultWalletEntry.reading(entryOf(requireAccess(), id),
+			wallet -> WalletVault.export(wallet, target, consent));
 	}
 
 	/**
@@ -596,9 +602,7 @@ final class LethenonVault
 	{
 		VaultAccess target = requireAccess();
 		MysticCryptEntryModelBean entry = entryOf(target, id);
-		WalletEntry wallet = VaultWalletEntry.read(entry);
-		change.accept(wallet);
-		VaultWalletEntry.write(wallet, entry);
+		VaultWalletEntry.change(entry, change);
 		target.change(entry);
 	}
 
@@ -613,7 +617,12 @@ final class LethenonVault
 
 	private static VaultWallet listed(final MysticCryptEntryModelBean entry)
 	{
-		WalletEntry wallet = VaultWalletEntry.read(entry);
+		return VaultWalletEntry.reading(entry, wallet -> listed(entry, wallet));
+	}
+
+	private static VaultWallet listed(final MysticCryptEntryModelBean entry,
+		final WalletEntry wallet)
+	{
 		String network = wallet.hasProperty(WalletEntry.NETWORK)
 			? wallet.textOf(WalletEntry.NETWORK)
 			: "";

@@ -30,7 +30,6 @@ import java.util.Locale;
 import java.util.Optional;
 
 import io.github.astrapi69.lethenon.SeedPhrase;
-import io.github.astrapi69.lethenon.Wallet;
 
 /**
  * What the wallet window checks before it touches the vault (#680): the wallet password typed
@@ -72,12 +71,12 @@ final class WalletInput
 	 * Checks the words of a restore: 24 of them, each in the word list, together a wallet
 	 *
 	 * @param typed
-	 *            the words as typed, separated by any spaces or line breaks
+	 *            the typed words in order, as {@link TypedWords#words} reads them
 	 * @return the refusal, or empty when the words give a wallet
 	 */
-	static Optional<Refusal> words(final String typed)
+	static Optional<Refusal> words(final List<String> typed)
 	{
-		return wordsToCheck(typed).or(() -> givesAWallet(SeedPhrase.parse(typed))
+		return wordsToCheck(typed).or(() -> BackupCheck.addressOf(typed).isPresent()
 			? Optional.empty()
 			: Optional.of(new Refusal("lethenon.wallet.form.refused.words.checksum",
 				"These 24 words do not give a wallet: one is wrong or two are swapped. Compare "
@@ -90,18 +89,17 @@ final class WalletInput
 	 * not match", not a typing error (decision record, backup assistant 3)
 	 *
 	 * @param typed
-	 *            the words as typed, separated by any spaces or line breaks
+	 *            the typed words in order, as {@link TypedWords#words} reads them
 	 * @return the refusal, or empty when there are 24 known words
 	 */
-	static Optional<Refusal> wordsToCheck(final String typed)
+	static Optional<Refusal> wordsToCheck(final List<String> typed)
 	{
-		List<String> words = SeedPhrase.parse(typed == null ? "" : typed);
-		if (words.size() != BackupCheck.WORDS)
+		if (typed.size() != BackupCheck.WORDS)
 		{
 			return Optional.of(new Refusal("lethenon.wallet.form.refused.words.count",
-				"A wallet is restored from its 24 words, and you typed {0}.", words.size()));
+				"A wallet is restored from its 24 words, and you typed {0}.", typed.size()));
 		}
-		return BackupCheck.firstUnknownWord(words)
+		return BackupCheck.firstUnknownWord(typed)
 			.map(unknown -> unknownWord(unknown.position(), unknown.word()));
 	}
 
@@ -110,8 +108,8 @@ final class WalletInput
 	 * lethenon reads a phrase, lower case, without the spaces around them and without a number in
 	 * front, as a note copied from the backup sheet carries one (T2, #802)
 	 *
-	 * @param words
-	 *            the wallet's 24 words
+	 * @param phrase
+	 *            the wallet's 24 words, separated by single spaces; only read
 	 * @param positions
 	 *            the asked positions, counted from 1, in the order of the answers
 	 * @param answers
@@ -119,7 +117,7 @@ final class WalletInput
 	 * @return the refusal for the first answer that is not a word of the list or not the right
 	 *         word, or empty when all three are right
 	 */
-	static Optional<Refusal> answers(final List<String> words, final int[] positions,
+	static Optional<Refusal> answers(final char[] phrase, final int[] positions,
 		final String[] answers)
 	{
 		for (int index = 0; index < positions.length; index++)
@@ -130,7 +128,7 @@ final class WalletInput
 			{
 				return Optional.of(unknownWord(position, answer));
 			}
-			if (!words.get(position - 1).equals(answer))
+			if (!PhraseCharacters.isWordAt(phrase, position, answer))
 			{
 				return Optional.of(new Refusal("lethenon.backup.question.wrong",
 					"Word {0} is not right. Look at your note and try again.", position));
@@ -183,20 +181,5 @@ final class WalletInput
 			? Optional
 				.of(new Refusal("lethenon.wallet.form.refused.file", "Pick the wallet file first."))
 			: Optional.empty();
-	}
-
-	private static boolean givesAWallet(final List<String> words)
-	{
-		try
-		{
-			Wallet.fromPhrase(String.join(" ", words));
-			return true;
-		}
-		catch (final IllegalArgumentException failedChecksum)
-		{
-			// every word is known here, so the phrase's own checksum refused it: a word out of
-			// place
-			return false;
-		}
 	}
 }

@@ -497,19 +497,20 @@ class LethenonBackupPanelBindingTest
 		panel.startCheck(id);
 		assertEquals(BackupStep.CHECK, panel.getModelObject().getStep());
 
-		panel.getModelObject().setCheckWords(Wallet.create().phrase());
+		panel.getModelObject().setCheckWords(List.of(Wallet.create().phrase().split(" ")));
 		panel.onCheckConfirmed();
 		assertTrue(textOf(panel, "txtCheckResult").startsWith("The words do not match this wallet"),
 			textOf(panel, "txtCheckResult"));
 		assertEquals(BackupState.NOT_CHECKED, vault.backupStateOf(id, LocalDate.now()));
 
-		panel.getModelObject().setCheckWords(wallet.phrase());
+		panel.getModelObject().setCheckWords(List.of(wallet.phrase().split(" ")));
 		panel.onCheckConfirmed();
 
 		assertTrue(textOf(panel, "txtCheckResult").startsWith("These words match your wallet"),
 			textOf(panel, "txtCheckResult"));
 		assertEquals(BackupState.CURRENT, vault.backupStateOf(id, LocalDate.now()));
-		assertEquals("", panel.getModelObject().getCheckWords(), "the typed words are cleared");
+		assertEquals(List.of(), panel.getModelObject().getCheckWords(),
+			"the typed words are cleared");
 	}
 
 	/**
@@ -522,7 +523,7 @@ class LethenonBackupPanelBindingTest
 	{
 		LethenonBackupPanel panel = new LethenonBackupPanel(vault, locale, finished::add);
 		panel.startCheck(id);
-		panel.getModelObject().setCheckWords(Wallet.create().phrase());
+		panel.getModelObject().setCheckWords(List.of(Wallet.create().phrase().split(" ")));
 
 		panel.onCheckConfirmed();
 
@@ -543,7 +544,7 @@ class LethenonBackupPanelBindingTest
 		typed.set(6, wordAt(7).equals("abandon") ? "ability" : "abandon");
 		LethenonBackupPanel panel = assistant();
 		panel.startCheck(id);
-		panel.getModelObject().setCheckWords(String.join(" ", typed));
+		panel.getModelObject().setCheckWords(typed);
 
 		panel.onCheckConfirmed();
 
@@ -609,7 +610,7 @@ class LethenonBackupPanelBindingTest
 		words.set(2, "zzz");
 		LethenonBackupPanel panel = assistant();
 		panel.startCheck(id);
-		panel.getModelObject().setCheckWords(String.join(" ", words));
+		panel.getModelObject().setCheckWords(words);
 
 		panel.onCheckConfirmed();
 

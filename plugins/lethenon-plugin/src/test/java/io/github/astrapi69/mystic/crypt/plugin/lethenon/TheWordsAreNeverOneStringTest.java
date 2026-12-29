@@ -43,10 +43,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The 24 words of a wallet pass through the plugin as characters, which are overwritten when they
- * are no longer needed, and never as one String, which nobody can overwrite (lethenon#311). The
- * compiled classes are read, so a call written as a method reference or inside a lambda is seen as
- * well
+ * The 24 words of a wallet go to lethenon and come from it as characters, which are overwritten
+ * when they are no longer needed, and never as one String, which nobody can overwrite
+ * (lethenon#311). The compiled classes are read, so a method reference or a call inside a lambda is
+ * seen as well
  */
 class TheWordsAreNeverOneStringTest
 {

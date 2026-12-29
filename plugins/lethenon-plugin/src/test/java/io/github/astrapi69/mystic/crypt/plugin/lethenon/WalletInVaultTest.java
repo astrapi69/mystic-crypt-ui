@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -51,13 +52,18 @@ class WalletInVaultTest
 	/** One wallet's 24 words, made once for the class */
 	private static final List<String> WORDS = List.of(Wallet.create().phrase().split(" "));
 
+	private static char[] phrase()
+	{
+		return String.join(" ", WORDS).toCharArray();
+	}
+
 	@Test
 	@DisplayName("the words are not stored unless the user chooses it")
 	void theWordsAreNotStoredWithoutAnExplicitChoice()
 	{
 		WalletEntry entry = WalletEntry.newEntry("testnet");
 
-		WalletInVault.store(entry, WORDS, WordsChoice.KEEP_OUT);
+		WalletInVault.store(entry, phrase(), WordsChoice.KEEP_OUT);
 
 		assertFalse(entry.hasProperty("lethenon.mnemonic"), "the default is no words in the vault");
 	}
@@ -68,7 +74,7 @@ class WalletInVaultTest
 	{
 		WalletEntry entry = WalletEntry.newEntry("testnet");
 
-		WalletInVault.store(entry, WORDS, WordsChoice.STORE_IN_VAULT);
+		WalletInVault.store(entry, phrase(), WordsChoice.STORE_IN_VAULT);
 
 		assertTrue(entry.hasProperty("lethenon.mnemonic"));
 		assertTrue(entry.isProtected("lethenon.mnemonic"),
@@ -80,7 +86,7 @@ class WalletInVaultTest
 	void removingTheWordsDeletesThemAndOverwritesTheBuffers()
 	{
 		WalletEntry entry = WalletEntry.newEntry("testnet");
-		WalletInVault.store(entry, WORDS, WordsChoice.STORE_IN_VAULT);
+		WalletInVault.store(entry, phrase(), WordsChoice.STORE_IN_VAULT);
 		char[] held = entry.protectedBuffer("lethenon.mnemonic");
 
 		WalletInVault.remove(entry);
@@ -90,6 +96,20 @@ class WalletInVaultTest
 		{
 			assertEquals('\0', c, "the buffer still holds a character of a word");
 		}
+	}
+
+	/** The words handed in are the caller's to overwrite, so the entry must keep a copy */
+	@Test
+	@DisplayName("the entry keeps the words when the caller overwrites its own")
+	void theEntryKeepsTheWords_whenTheCallerOverwritesItsOwn()
+	{
+		WalletEntry entry = WalletEntry.newEntry("testnet");
+		char[] handedIn = phrase();
+
+		WalletInVault.store(entry, handedIn, WordsChoice.STORE_IN_VAULT);
+		Arrays.fill(handedIn, '\0');
+
+		assertEquals(String.join(" ", WORDS), entry.textOf(WalletInVault.MNEMONIC));
 	}
 
 	@Test
