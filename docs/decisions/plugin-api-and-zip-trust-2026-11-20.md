@@ -32,7 +32,13 @@ Built, in this order, each step a change of its own:
 | the host's helpers the plugins call (1.2) go into the API | not built |
 | the certificate wizard in a subproject of its own | not built |
 | the subproject `plugin-api`, `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
-| a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | not built |
+| a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
+
+**The jdeps test came before the steps it measures**, so that no new use is added while they are built. `make
+check-plugin-boundary` compares every built zip with `plugins/host-classes.txt`, which names each use of a host class outside
+the API and only gets shorter. At its start, on 2026-12-30, it held 108 uses in 15 plugins, without the menu designer; most
+are of the main window, `TextAsWritten`, `PluginSettings` and `ToolForm`. `docs/plugin-development.md`, "What a plugin may use
+of the host", says how to read it.
 
 **The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
 
