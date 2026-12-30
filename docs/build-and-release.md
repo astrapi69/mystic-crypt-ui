@@ -449,6 +449,13 @@ gate in `.claude/rules/release-workflow.md` calls this out explicitly. The entri
 plugin and version, so a renamed plugin breaks the installer build with a missing-file error; a new
 version does not, since the entries take it from the plugin's `plugin.properties`.
 
+**An update removes the plugin zips of the version before.** The version is part of the file name, so
+the new zip does not replace the old one. The `updatecheck` of the pack names every shipped plugin,
+`plugins/<plugin>-*.zip` and its `.asc`: after the pack is installed, IzPack deletes the files these
+names match and it has not just written, and leaves everything else in the folder alone.
+`InstallerRemovesOldPluginZipsTest` holds the names to the zips the pack ships. A plugin the installer
+stops shipping keeps its two lines, so that the update takes its zip away.
+
 ### What the installer needs in place
 
 `make izpack-installer` runs four steps (the target in the `Makefile`): its prerequisite

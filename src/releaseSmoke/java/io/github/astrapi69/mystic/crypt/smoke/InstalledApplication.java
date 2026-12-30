@@ -170,10 +170,39 @@ final class InstalledApplication
 		List<String> names = namesIn(home.resolve(SHIPPED_PLUGINS)).stream()
 			.filter(name -> name.endsWith(".zip"))
 			.map(name -> name.substring(0, name.length() - ".zip".length())).toList();
-		assertEquals(Version.parse(version).compareTo(LAST_WITH_THE_PLUGINS_IN_THE_PROFILE) > 0,
-			!names.isEmpty(),
+		assertEquals(shipsItsPlugins(version), !names.isEmpty(),
 			"whether release " + version + " ships plugins in " + SHIPPED_PLUGINS + ": " + names);
 		return names;
+	}
+
+	/**
+	 * Puts a plugin zip of an older version and its signature where an installation has its
+	 * plugins, as the release before leaves them there when a plugin has a new version (#1614)
+	 *
+	 * @param home
+	 *            the home the release is installed into
+	 * @return the two files
+	 * @throws IOException
+	 *             when a file cannot be written
+	 */
+	static List<Path> leaveAnOlderPluginZipIn(final Path home) throws IOException
+	{
+		Path folder = Files.createDirectories(home.resolve(SHIPPED_PLUGINS));
+		return List.of(
+			Files.writeString(folder.resolve("checksum-plugin-0.0.1.zip"), "an older version"),
+			Files.writeString(folder.resolve("checksum-plugin-0.0.1.zip.asc"), "its signature"));
+	}
+
+	/**
+	 * Whether a release ships its plugins in its installation directory (#1612)
+	 *
+	 * @param version
+	 *            the version of the release
+	 * @return false up to 8.20
+	 */
+	static boolean shipsItsPlugins(final String version)
+	{
+		return Version.parse(version).compareTo(LAST_WITH_THE_PLUGINS_IN_THE_PROFILE) > 0;
 	}
 
 	/**
