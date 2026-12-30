@@ -503,7 +503,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		// the sign-in dialog has already been on screen at this point, and the screen it was on is
 		// the one the user is sitting in front of - filling the first screen instead is how the
 		// application used to open somewhere else entirely on a desk with two monitors
-		ScreenPlacement.fillScreen(this, signinScreen);
+		ScreenPlacement.openMaximized(this, signinScreen);
 		onEnableMenu();
 		onWindowClosing();
 	}

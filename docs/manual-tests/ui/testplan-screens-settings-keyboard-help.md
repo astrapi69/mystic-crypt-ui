@@ -20,19 +20,22 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       each appears on the screen the application is on. - automated by
       `TheSecondScreenUiTest#everyDialog_opensOnTheScreenOfTheMainWindow` (the main window on
       the second screen; the settings and the certificate with the pointer on the first)
-- [ ] TC-0185 Sign in on the second screen, then View > Window > Maximize: the window fills
-      the second screen and Maximize is greyed out. View > Window > Restore: the window becomes
-      smaller than the screen, stays centred on the SECOND screen and its title bar is reachable.
-      View > Window > Minimize: the window goes to the task bar or dock and comes back from
-      there in the state it had. After a restart the window again fills the screen, and Restore
-      makes it smaller again. - automated by
+- [ ] TC-0185 Sign in on the second screen: the main window opens maximized there, with its title
+      bar, and View > Window > Maximize is greyed out. View > Window > Restore: the window has
+      about 8/10 of the width and height of the screen, stays centred on the SECOND screen and its
+      title bar is reachable. Maximize, then the restore button in the title bar: the window has
+      the smaller size again. View > Window > Minimize: the window goes to the task bar or dock and
+      comes back from there in the state it had. After a restart the window is maximized again,
+      and Restore makes it smaller again. The same on the first screen, the one with the desktop's
+      own bar (#1610: GNOME treats a screen with a bar differently from one without). - automated by
       `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#maximizeRestoreAndMinimize_changeTheStateOfTheWindow`
-      (the state after each item) and
-      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_makesAWindowThatFillsItsScreenSmaller`
-      (a window that fills its screen as at the start is made smaller), on one screen, and by
-      `TheSecondScreenUiTest#theWindowMenu_actsOnTheScreenOfTheMainWindow` (Maximize, greyed
-      out afterwards, Restore and Minimize, on each of two screens); that a start fills the
-      screen, whatever the window was before, by
+      (the state after each item),
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#theMainWindow_isMaximizedAfterTheStart` and
+      `TheWindowMenuMaximizesMinimizesAndRestoresUiTest#restore_afterTheStartAndAfterMaximize_givesTheSmallerSize`
+      (the size after Restore), on one screen, and by
+      `TheSecondScreenUiTest#theWindowMenu_actsOnTheScreenOfTheMainWindow` (Maximize greyed out
+      after the start, Restore, Maximize and Minimize, on each of two screens); that a start fills
+      the screen of the pointer by
       `TheSecondScreenUiTest#theApplication_opensOnTheScreenOfThePointer`; coming back from the task
       bar or dock and whether the window manager's title-bar buttons agree with the menu manual
       only (the harness runs fluxbox)
