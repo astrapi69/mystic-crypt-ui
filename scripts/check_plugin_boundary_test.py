@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests for check-plugin-boundary.py, the check of what the plugins use of the host beside the plugin API (#1092).
 
-A host, a library and the classes of some plugins are compiled once with javac, and each test packs from them the host
-jar and the plugin zips it needs, laid out as the plugin builds leave them. The script is run as the Makefile runs it,
+A host, the plugin API, a library and the classes of some plugins are compiled once with javac, and each test packs from
+them the host jar, the API jar and the plugin zips it needs, laid out as the builds leave them. The script is run as the Makefile runs it,
 in a subprocess with python3 -I, and its exit code, standard output and standard error are read.
 
 Run: python3 scripts/check_plugin_boundary_test.py
@@ -18,7 +18,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "check-plugin-boundary.py"
 BASE = "io.github.astrapi69.mystic.crypt"
-HOST = {"plugin.api.Menu": "public interface Menu { String title(); }",
+API = {"plugin.api.Menu": "public interface Menu { String title(); }"}
+HOST = {"MysticCryptApplicationFrame": "public class MysticCryptApplicationFrame { }",
         "ui.form.ToolForm": "public class ToolForm { public static class Row { public int height; } }",
         "write.OwnersFile": "public class OwnersFile { public static void create() { } }"}
 LIBRARY = {"key.Signer": "public class Signer { public static void sign() { } }"}
@@ -62,7 +63,7 @@ class CheckPluginBoundaryTest(unittest.TestCase):
         sources = Path(directory.name) / "sources"
         cls.classes = Path(directory.name) / "classes"
         files = []
-        for name, body in {**HOST, **LIBRARY, **PLUGIN}.items():
+        for name, body in {**API, **HOST, **LIBRARY, **PLUGIN}.items():
             package, _, simple = f"{BASE}.{name}".rpartition(".")
             file = sources / Path(*package.split(".")) / f"{simple}.java"
             file.parent.mkdir(parents=True, exist_ok=True)
@@ -76,6 +77,7 @@ class CheckPluginBoundaryTest(unittest.TestCase):
         self.directory = Path(directory.name)
         self.plugins = self.directory / "plugins"
         self.host = archive(self.directory / "host.jar", class_files(self.classes, HOST))
+        self.api = archive(self.directory / "api.jar", class_files(self.classes, API))
 
     def plugin(self, plugin, *names, libraries=None, zip_name=None):
         """A plugin's directory with the zip its build leaves there, holding the named classes and jars"""
@@ -88,9 +90,9 @@ class CheckPluginBoundaryTest(unittest.TestCase):
             entries[f"lib/{library}"] = jar.read_bytes()
         archive(self.plugins / plugin / "build" / "plugin-dist" / (zip_name or f"{plugin}-1.0.0.zip"), entries)
 
-    def check(self, *lines, host=None):
+    def check(self, *lines, host=None, api=None):
         (self.plugins / "host-classes.txt").write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
-        return self.run_script(str(host or self.host), str(self.plugins))
+        return self.run_script(str(host or self.host), str(api or self.api), str(self.plugins))
 
     def run_script(self, *arguments):
         return subprocess.run([sys.executable, "-I", str(SCRIPT), *arguments], capture_output=True, text=True,
@@ -154,14 +156,15 @@ class CheckPluginBoundaryTest(unittest.TestCase):
 
         self.assert_refuses(self.check(), "a-plugin: uses write.OwnersFile of the host")
 
-    def test_a_copy_of_a_host_class_in_the_zip_is_refused(self):
-        for name, contents in {"in its classes": {"names": ["write.OwnersFile"]},
-                               "in a jar it brings": {"names": [], "libraries": {"old.jar": ["write.OwnersFile"]}}}.items():
-            with self.subTest(name):
-                self.plugin("a-plugin", "plugin.a.WithAFile", *contents["names"], libraries=contents.get("libraries"))
+    def test_a_copy_of_a_class_of_the_host_or_the_api_in_the_zip_is_refused(self):
+        for copied in ("write.OwnersFile", "plugin.api.Menu"):
+            for name, contents in {"in its classes": {"names": [copied]},
+                                   "in a jar it brings": {"names": [], "libraries": {"old.jar": [copied]}}}.items():
+                with self.subTest(name, copied=copied):
+                    self.plugin("a-plugin", "plugin.a.WithAFile", *contents["names"], libraries=contents.get("libraries"))
 
-                self.assert_refuses(self.check("a-plugin write.OwnersFile"),
-                                    "a-plugin: brings a copy of the host's write.OwnersFile")
+                    self.assert_refuses(self.check("a-plugin write.OwnersFile"),
+                                        f"a-plugin: brings a copy of {copied}, which the host provides")
 
     def test_an_exempt_plugin_passes_with_its_reason_and_only_with_one(self):
         self.plugin("a-plugin", "plugin.a.WithAForm")
@@ -199,12 +202,26 @@ class CheckPluginBoundaryTest(unittest.TestCase):
         (self.plugins / "a-plugin" / "build" / "plugin-dist" / "a-plugin-1.0.0.zip").write_bytes(b"no zip")
         self.assert_refuses(self.check(), "cannot be read as a zip archive")
 
-    def test_a_host_jar_without_the_plugin_api_or_that_is_missing_is_a_failure(self):
-        self.plugin("a-plugin", "plugin.a.WithAForm")
-        other = archive(self.directory / "other.jar", class_files(self.classes, LIBRARY))
+    def test_a_jar_that_is_not_the_one_expected_is_a_failure(self):
+        self.plugin("a-plugin", "plugin.a.OnlyTheApi")
+        library = archive(self.directory / "library.jar", class_files(self.classes, LIBRARY))
 
-        self.assert_refuses(self.check(host=other), "holds no class of the plugin API")
+        self.assert_refuses(self.check(host=library), "library.jar does not hold MysticCryptApplicationFrame")
         self.assert_refuses(self.check(host=self.directory / "missing.jar"), "missing.jar cannot be read")
+        self.assert_refuses(self.check(api=library), "library.jar holds no class of the plugin API")
+        self.assert_refuses(self.check(api=self.directory / "missing.jar"), "missing.jar cannot be read")
+
+    def test_a_host_jar_that_still_holds_the_api_is_refused(self):
+        self.plugin("a-plugin", "plugin.a.OnlyTheApi")
+        both = archive(self.directory / "both.jar", class_files(self.classes, {**HOST, **API}))
+
+        self.assert_refuses(self.check(host=both), "both.jar holds plugin.api.Menu", "an artifact of its own")
+
+    def test_an_api_jar_with_a_class_outside_the_api_is_refused(self):
+        self.plugin("a-plugin", "plugin.a.WithAFile")
+        wide = archive(self.directory / "wide.jar", class_files(self.classes, [*API, "write.OwnersFile"]))
+
+        self.assert_refuses(self.check(api=wide), "wide.jar holds write.OwnersFile", f"{BASE}.plugin.api alone")
 
     def test_a_line_in_another_form_or_twice_there_is_a_failure(self):
         self.plugin("a-plugin", "plugin.a.WithAForm")
@@ -214,7 +231,7 @@ class CheckPluginBoundaryTest(unittest.TestCase):
                             "a second time")
 
     def test_a_call_in_another_form_is_a_failure(self):
-        for arguments in ((), ("host.jar",), ("host.jar", "plugins", "more")):
+        for arguments in ((), ("host.jar",), ("host.jar", "plugins"), ("host.jar", "api.jar", "plugins", "more")):
             with self.subTest(arguments):
                 self.assertEqual(1, self.run_script(*arguments).returncode)
 
