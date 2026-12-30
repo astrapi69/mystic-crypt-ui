@@ -38,7 +38,7 @@ the bytes. A key-file database therefore does not carry the MCRDB2 marker,
 and reading it through the password-only path will not yield the XML.
 
 This is the format of 8.x. From 9.0 the XML inside the envelope gives way to a versioned container, whose
-bytes are laid out in [the 9.0 container](vault-container-9.0.md); its reader and writer are built and not yet wired into the application (#865, #866).
+bytes are laid out in [the 9.0 container](vault-container-9.0.md); the application opens it read-only and writes none yet (#865, #866).
 
 ## MCRDB2: the byte layout
 

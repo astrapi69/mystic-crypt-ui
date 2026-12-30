@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.GeneralSecurityException;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -204,7 +205,7 @@ public final class PasswordVaultFormat
 		{
 			return decryptLegacy(applicationFile, password);
 		}
-		byte[] plaintext = PassphraseEnvelope.decrypt(MAGIC, fileContent, password);
+		byte[] plaintext = decryptContent(fileContent, password);
 		try
 		{
 			return SecretBuffers.fromUtf8(plaintext);
@@ -213,6 +214,24 @@ public final class PasswordVaultFormat
 		{
 			SecretBuffers.wipe(plaintext);
 		}
+	}
+
+	/**
+	 * Decrypts a file in the current format to the bytes it holds: the xml of the database, or the
+	 * container of format 9.0 (#866)
+	 *
+	 * @param fileContent
+	 *            the bytes of the file, which start with the marker
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the content, in an array the caller owns and is expected to overwrite
+	 * @throws GeneralSecurityException
+	 *             if the password is wrong or the file was tampered with
+	 */
+	static byte[] decryptContent(final byte[] fileContent, final char[] password)
+		throws GeneralSecurityException
+	{
+		return PassphraseEnvelope.decrypt(MAGIC, fileContent, password);
 	}
 
 	/**

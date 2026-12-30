@@ -6,7 +6,7 @@ rule. Revised on 2026-11-10, the day it was merged: the acceptance's own wording
 version's choices - preservation of `extensions` moved from raw byte-equal fragments to canonical JSON
 (RFC 8785), the vault UUID and the RFC 3339 timestamp rule were added, three sync tickets were added
 (#858, #859, #860) with #855 narrowed to the rules for merging groups, and the legacy-id measurement was
-taken. The content layer and the container (model, reader, writer, mapper) are built in #865, the frozen legacy reader of section 6 in #866, and none of them is wired into the application or the migration yet; the binding short form is the code of the 9.0 initiative, whose
+taken. The content layer and the container (model, reader, writer, mapper) are built in #865, the frozen legacy reader of section 6 in #866, and of them the application uses the container's reader, which opens a 9.0 vault read-only; nothing writes one yet; the binding short form is the code of the 9.0 initiative, whose
 issues the last section names. The measured figures below are of 2026-11-08, against `develop` at
 `1eca866f`, and were checked by a second pass against the same commit; the legacy-id measurement of
 section 6 is of 2026-11-10, against `c1b930c`, checked the same way.
