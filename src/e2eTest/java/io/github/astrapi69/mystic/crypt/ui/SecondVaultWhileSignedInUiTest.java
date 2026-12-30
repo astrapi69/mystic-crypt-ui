@@ -141,7 +141,7 @@ class SecondVaultWhileSignedInUiTest extends AbstractUiTest
 
 	private static void fireNewApplicationFileAction()
 	{
-		SwingUtilities.invokeLater(() -> new NewApplicationFileAction("New Application")
+		SwingUtilities.invokeLater(() -> new NewApplicationFileAction("New Database")
 			.actionPerformed(new ActionEvent(MysticCryptApplicationFrame.getInstance(), 0, "")));
 	}
 

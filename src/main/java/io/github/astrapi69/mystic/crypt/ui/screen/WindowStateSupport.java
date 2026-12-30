@@ -31,12 +31,11 @@ import java.awt.Rectangle;
  * The decisions behind the Window items of the View menu: what each of them may do in the state the
  * main window is in, and where a window goes when it is restored.
  * <p>
- * The application opens its main window by giving it the whole usable area of its screen, which is
- * a normal window that is as big as the screen and not a maximized one. A window manager can only
- * "restore" a maximized window, so a window like that had no way back to a smaller size (the report
- * behind this class: maximized on the second screen, then no way to make it smaller). Restoring
- * therefore does not trust the bounds the window had: a window that fills (nearly) its screen is
- * given a smaller size, centred on that screen.
+ * The application opens its main window maximized, with the smaller size set before
+ * ({@link ScreenPlacement#openMaximized}). Restoring does not trust the bounds the window had all
+ * the same: a normal window can be as big as its screen too, by hand or where the desktop cannot
+ * maximize, and a window manager has nothing to restore there. A window that fills (nearly) its
+ * screen is therefore given a smaller size, centred on that screen.
  * <p>
  * Plain integers and rectangles only, so it is checked without a display.
  */

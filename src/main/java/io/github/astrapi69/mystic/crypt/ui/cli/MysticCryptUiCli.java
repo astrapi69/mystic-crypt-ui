@@ -153,7 +153,7 @@ public final class MysticCryptUiCli
 	{
 		try
 		{
-			pluginManager.checkBeforeLoading().notLoaded().forEach(refused -> LOGGER.warning(
+			pluginManager.checkBeforeLoading().refusedZips().forEach(refused -> LOGGER.warning(
 				refused.zip() + " is not loaded: " + refused.reason() + " " + refused.detail()));
 		}
 		catch (IOException exception)

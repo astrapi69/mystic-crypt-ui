@@ -78,6 +78,21 @@ class PluginStartNoticeTest
 	}
 
 	@Test
+	@DisplayName("a zip that gave way to a newer version of its plugin is nothing to tell")
+	void textOf_otherVersionLoaded_isEmpty()
+	{
+		PluginStartReport report = new PluginStartReport(
+			List.of(
+				new ZipStatus(Path.of("plugins", "checksum-plugin-1.0.0.zip"), Standing.NOT_LOADED,
+					Reason.OTHER_VERSION_LOADED, "1.1.0: checksum-plugin-1.1.0.zip", "abc", "def"),
+				new ZipStatus(Path.of("plugins", "checksum-plugin-1.1.0.zip"), Standing.SIGNED,
+					Reason.NONE, "", "abd", "def")),
+			List.of(Path.of("plugins", "checksum-plugin-1.1.0")), List.of());
+
+		assertTrue(PluginStartNotice.textOf(report).isEmpty());
+	}
+
+	@Test
 	@DisplayName("a folder without a verified zip is named")
 	void textOf_refusedDirectory_isNamed()
 	{

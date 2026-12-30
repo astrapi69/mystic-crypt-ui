@@ -11,7 +11,7 @@ in the file and what protects it.
 
 - **In the sign-in dialog** (**Enter your credentials**), with the `New...` button next to
   **Application File**. This is the way on the first launch.
-- **In the main window**, with the first toolbar button, **New application**. It closes a database
+- **In the main window**, with the first toolbar button, **New Database**. It closes a database
   that is open first, asking about its unsaved changes, and opens the new database as soon as it is
   created. While the workspace is locked it refuses, because the locked database would otherwise
   be closed without its master password.
@@ -25,12 +25,17 @@ A save dialog titled "Specify the database file to save" opens, filtered to
 `.mcrdb`. Nothing is written yet: the file comes into being when **OK** in the next dialog writes
 the database.
 
+The dialog starts in your documents folder, under the name it has on your desktop, `Dokumente` on a
+German one, or in your home directory if there is none. You can choose any other folder. Better not
+the one of the settings, `.config/mystic-crypt-ui`: whoever deletes it to start with fresh settings
+deletes the database with it.
+
 If a file of that name already exists, a question titled **Replace this database?** comes first:
 "'<name>' already exists. Replacing it destroys what it holds, and nothing can produce it again.
 Replace it?". **No** ends it, and the file stays as it was. **Yes** goes on, and clicking **OK** in
 the next dialog writes the new, empty database over that file; its previous content is kept beside
 it as `<name>.mcrdb.bak` only until you sign in to the new database. The toolbar's
-**New application** asks the same question.
+**New Database** asks the same question.
 
 ## 2. The dialog "Create your master key"
 
@@ -38,7 +43,7 @@ Under the heading "Create Master Key" the dialog shows:
 
 | Row | What it offers |
 |---|---|
-| **Application File** | The path you just chose, read-only. `Browse...` chooses another path instead, and asks the same question first when the file it is given exists. |
+| **Application File** | The path you just chose, read-only. `Browse...` chooses another path instead, starting in the folder of that file, and asks the same question first when the file it is given exists. |
 | **Master Password:** | A checkbox, the password field, `***` to show or hide what you typed, and `Generate`. |
 | **Repeat Password:** | The second password field. |
 | **Key File:** | A checkbox, a dropdown of key files, `Browse..` to select a private key file you already have, and `Create key file...` to make a new one. |
@@ -86,11 +91,10 @@ checked key file exists.
 
 - Started with `New...`, you are back in the sign-in dialog with the new file selected and **OK**
   enabled: click it to open the database you just created.
-- Started with **New application**, the new database opens directly.
+- Started with **New Database**, the new database opens directly.
 
-One thing to know about `Browse...` next to **Application File**: the database is then written to
-the file you browsed to, but the sign-in dialog keeps the file from `New...` selected, which stays
-empty. Select the other file there with `Browse...` before you click **OK**.
+After `Browse...` next to **Application File** the database is written to the file you browsed to,
+and the sign-in dialog has that file selected, not the one you named first.
 
 **Cancel** writes nothing and leaves the disk as it was. **Help** opens the help page
 of this dialog in your browser, or a short help text in a window of its own when the page cannot

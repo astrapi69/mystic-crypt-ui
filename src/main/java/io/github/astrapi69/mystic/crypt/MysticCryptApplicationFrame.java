@@ -343,8 +343,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			if (pluginManager instanceof VerifiedPluginManager verified)
 			{
 				PluginStartReport report = verified.checkBeforeLoading();
-				report.notLoaded().forEach(refused -> log.warning(refused.zip() + " is not loaded: "
-					+ refused.reason() + " " + refused.detail()));
+				report.refusedZips().forEach(refused -> log.warning(refused.zip()
+					+ " is not loaded: " + refused.reason() + " " + refused.detail()));
 				pluginStartReport = report;
 				return;
 			}
@@ -503,7 +503,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		// the sign-in dialog has already been on screen at this point, and the screen it was on is
 		// the one the user is sitting in front of - filling the first screen instead is how the
 		// application used to open somewhere else entirely on a desk with two monitors
-		ScreenPlacement.fillScreen(this, signinScreen);
+		ScreenPlacement.openMaximized(this, signinScreen);
 		onEnableMenu();
 		onWindowClosing();
 	}
@@ -783,9 +783,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		toolBar.add(JButtonInfo.builder()
 			.icon(
 				ImageIconFactory.newImageIcon("io/github/astrapi69/silk/icons/application_add.png"))
-			.toolTipText(
-				Messages.getString("global.toolbar.tooltip.new.database", "New application"))
-			.actionListener(new NewApplicationFileAction("New Application"))
+			.toolTipText(Messages.getString("global.toolbar.tooltip.new.database", "New Database"))
+			.actionListener(new NewApplicationFileAction("New Database"))
 			.name(MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey()).build().toJButton());
 
 		toolBar.add(JButtonInfo.builder()

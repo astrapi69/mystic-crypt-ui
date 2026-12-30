@@ -72,13 +72,14 @@ class MoveNodeUiTest extends AbstractUiTest
 		assertEquals(List.of("mykeys", "Alpha", "Beta", "Gamma"), application.treeRootChildNames(),
 			"'Move down' must swap the node with the one below it");
 
-		// the order survives a save and a reopen
+		// a chosen order survives a save and a reopen, not only the one the nodes were added in
+		application.moveNodeUp(frame, "Gamma");
 		application.saveDatabase();
 		shutdownApplication();
 		ApplicationSteps reopened = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture reopenedFrame = reopened.showMainFrame();
-		assertEquals(List.of("mykeys", "Alpha", "Beta", "Gamma"), reopened.treeRootChildNames(),
-			"the order of the nodes must survive saving and reopening");
+		assertEquals(List.of("mykeys", "Alpha", "Gamma", "Beta"), reopened.treeRootChildNames(),
+			"the chosen order of the nodes must survive saving and reopening");
 
 		// move a node under another one
 		reopened.moveNodeUnder(reopenedFrame, "Gamma", "Alpha");

@@ -128,6 +128,11 @@ key alone, so it loads a plugin zip only when the plugin signing subkey signed i
   `<directory>.files.sha256`), compared without regard to case. Two zips that own one name, as `x.zip` and `x.files.zip` do
   (the records of `x` and the directory of `x.files`), or as `foo.zip` and `foo.ZIP` do, are both not loaded and not unpacked,
   with the reason "its name collides with that of another plugin zip". A zip whose name collides with none loads.
+- Of several zips that pass and hold the same plugin id, only the one of the highest version is loaded (#1614,
+  `HighestPluginVersion`, compared by SemVer with pf4j's `VersionManager`), since an update puts `x-1.1.0.zip` beside
+  `x-1.0.0.zip` and pf4j would keep the first by name, the old one. The others are listed in Settings > Plugins as "another
+  version of this plugin is loaded"; they are not refused, so neither the notice at the start nor the command line names
+  them. A zip that does not pass takes no part, whatever version it claims.
 - The installer (fifth slice, #1093): `src/main/izpack/install.xml` lays down a `<zip>.asc` beside each of the 15 plugin zips, so
   the installer cannot be built until each zip is signed, and `make verify-installer` gains three checks. "release version"
   refuses a SNAPSHOT version; "development code" refuses an application jar that holds the development source set of the plugin

@@ -87,7 +87,7 @@ public final class PluginStartNotice
 
 	private static PluginStartReport namedOf(final PluginStartReport report)
 	{
-		List<ZipStatus> zips = report.notLoaded().stream().limit(MAXIMUM_NAMED).toList();
+		List<ZipStatus> zips = report.refusedZips().stream().limit(MAXIMUM_NAMED).toList();
 		List<Path> folders = report.refusedDirectories().stream().limit(MAXIMUM_NAMED - zips.size())
 			.toList();
 		return new PluginStartReport(zips, List.of(), folders);
@@ -103,7 +103,7 @@ public final class PluginStartNotice
 	public static Optional<String> textOf(final PluginStartReport report)
 	{
 		List<String> lines = new ArrayList<>();
-		for (ZipStatus status : report.notLoaded())
+		for (ZipStatus status : report.refusedZips())
 		{
 			lines.add(
 				status.zip().getFileName() + ": " + PluginTableModel.reasonText(status.reason()));

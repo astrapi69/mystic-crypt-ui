@@ -24,11 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
-import java.awt.Color;
-
 import javax.swing.JLabel;
 import javax.swing.JTree;
-import javax.swing.UIManager;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
@@ -36,23 +33,18 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTreeNodeCellRenderer;
 
 /**
- * The tree's cell renderer with the colours of the look instead of the library's fixed ones.
- * <p>
- * {@link NewGenericBaseTreeNodeCellRenderer} draws the selected label in {@code Color.blue} and the
- * others in {@code Color.black} whatever the look, which is unreadable on the dark backgrounds of
- * FlatLaf Dark and Darcula. The colours are read from the {@link UIManager} each time a label is
- * drawn, so a look applied after the renderer was made is followed too. The name of a node is shown
- * as it is written, whatever characters it holds.
- * <p>
- * TODO(#1429): remove this class when swing-renderer returns the look's colours itself
- * (astrapi69/swing-renderer#29); the library's renderer is then used again.
+ * The tree's cell renderer: the one of the library, with the name of a node shown as it is written,
+ * whatever characters it holds. The colours and the font of a label are the library's, which takes
+ * them from the look and from the tree.
  *
  * @param <T>
  *            the type of the tree elements' content
  * @param <K>
  *            the type of the node ids
  */
-public class LookAwareTreeNodeCellRenderer<T, K> extends NewGenericBaseTreeNodeCellRenderer<T, K>
+public class NameAsWrittenTreeNodeCellRenderer<T, K>
+	extends
+		NewGenericBaseTreeNodeCellRenderer<T, K>
 {
 
 	/** What the library puts into the label instead of the name, which follows as it is written */
@@ -77,43 +69,5 @@ public class LookAwareTreeNodeCellRenderer<T, K> extends NewGenericBaseTreeNodeC
 			TextAsWritten.on(label).setText(node.getDisplayValue());
 		}
 		return label;
-	}
-
-	/** {@inheritDoc} */
-	@Override
-	protected Color getSelectedLabelForeground()
-	{
-		return lookColour(Color.white, "Tree.selectionForeground", "Table.selectionForeground",
-			"textHighlightText");
-	}
-
-	/** {@inheritDoc} */
-	@Override
-	protected Color getLabelForeground()
-	{
-		return lookColour(Color.black, "Tree.textForeground", "Tree.foreground",
-			"Label.foreground");
-	}
-
-	/**
-	 * The first colour the look defines for one of the given keys
-	 *
-	 * @param fallback
-	 *            the colour when the look defines none of the keys
-	 * @param keys
-	 *            the {@link UIManager} keys, in order of preference
-	 * @return the colour of the look
-	 */
-	static Color lookColour(final Color fallback, final String... keys)
-	{
-		for (String key : keys)
-		{
-			Color colour = UIManager.getColor(key);
-			if (colour != null)
-			{
-				return colour;
-			}
-		}
-		return fallback;
 	}
 }

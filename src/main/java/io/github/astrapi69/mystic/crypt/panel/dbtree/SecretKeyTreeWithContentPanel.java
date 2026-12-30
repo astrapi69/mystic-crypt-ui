@@ -127,7 +127,7 @@ public class SecretKeyTreeWithContentPanel
 	{
 		JTree tree = super.newTree();
 		tree.setCellRenderer(
-			new LookAwareTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
+			new NameAsWrittenTreeNodeCellRenderer<List<MysticCryptEntryModelBean>, Long>());
 		// the root is what the whole database hangs off, not something the user put there: there
 		// can only ever be one of it, it cannot be renamed away, moved or deleted, and showing it
 		// only makes every real node look like it sits one level too deep. Hidden, the nodes the

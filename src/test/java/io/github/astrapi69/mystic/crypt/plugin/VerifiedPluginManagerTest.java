@@ -73,6 +73,24 @@ class VerifiedPluginManagerTest
 	}
 
 	@Test
+	@DisplayName("an update that brings a new version beside the old one: the new version is loaded")
+	void loadPlugins_twoVersionsOfOnePlugin_loadsTheHigher() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "old"));
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+		signer.sign(PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.1.0", "new"));
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		assertEquals(List.of("1.1.0"), manager.getPlugins().stream()
+			.map(plugin -> plugin.getDescriptor().getVersion()).toList());
+	}
+
+	@Test
 	@DisplayName("a manager whose check never ran loads nothing, though a signed zip and a directory lie there")
 	void loadPlugins_withoutTheCheck_loadsNothing() throws Exception
 	{

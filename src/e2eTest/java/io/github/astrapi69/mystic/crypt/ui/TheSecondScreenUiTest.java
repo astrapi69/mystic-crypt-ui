@@ -157,7 +157,6 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		MysticCryptApplicationFrame mainWindow = MysticCryptApplicationFrame.getInstance();
 		FrameFixture frame = new FrameFixture(robot, mainWindow);
 
-		clickWindowItem(frame, "Maximize");
 		awaitState("maximized", state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
 		Rectangle maximized = UiTestSpeed.awaitSettled(mainWindow)[0];
 		frame.menuItemWithPath("View", "Window").click();
@@ -165,11 +164,17 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		robot.click(itemInTheOpenMenu(MenuId.VIEW_WINDOW_RESTORE));
 		awaitState("restored", state -> state == Frame.NORMAL);
 		Rectangle restored = UiTestSpeed.awaitSettled(mainWindow)[0];
+		clickWindowItem(frame, "Maximize");
+		awaitState("maximized again",
+			state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
+		Rectangle maximizedAgain = UiTestSpeed.awaitSettled(mainWindow)[0];
 		clickWindowItem(frame, "Minimize");
 		awaitState("minimized", state -> (state & Frame.ICONIFIED) != 0);
 
 		assertAll(() -> assertOn(screen, maximized, "the maximized main window"),
 			() -> assertFills(screen, maximized, "the maximized main window"),
+			() -> assertOn(screen, maximizedAgain, "the main window maximized by the menu"),
+			() -> assertFills(screen, maximizedAgain, "the main window maximized by the menu"),
 			() -> assertFalse(maximizeOffered, "Maximize is greyed out on a maximized window"),
 			() -> assertOn(screen, restored, "the restored main window"),
 			() -> assertCentredIn(screen, restored, "the restored main window"),

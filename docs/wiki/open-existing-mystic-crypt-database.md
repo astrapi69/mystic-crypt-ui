@@ -13,7 +13,7 @@ Under the heading "Enter Master Key" there are three rows:
 
 | Row | What it offers |
 |---|---|
-| **Application File** | A dropdown of the database files you opened before. `Browse...` picks another file from disk. `New...` creates a new database instead, see [[create-new-mystic-crypt-database]]. |
+| **Application File** | A dropdown of the database files you opened before. `Browse...` picks another file from disk; it starts in the folder of the database shown in the dropdown, or in your documents folder. `New...` creates a new database instead, see [[create-new-mystic-crypt-database]]. |
 | **Master Password:** | A checkbox, the password field, and a `***` button that shows or hides what you typed. The field and the button only work while the checkbox is checked. |
 | **Key File:** | A checkbox, a dropdown of the key files you used before, and a `Browse...` button for another one. Both only work while the checkbox is checked. |
 
