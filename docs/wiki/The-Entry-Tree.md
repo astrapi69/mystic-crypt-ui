@@ -226,6 +226,13 @@ A double click on a row shows the attachment's content in a window of its own: a
 text, as a description when it is not. Only one attachment can be selected at a time, and `Remove`
 and `Save to` stay disabled until a row is selected.
 
+A save encrypts the whole database in memory, the attachments included, and needs several times
+their size: with an attachment of 32 MB, 250 MB were not enough and 300 MB were. By default Java
+gives the application a quarter of the memory of your computer. When that is not enough, a message
+says so, the database on the disk stays as it was, and your changes stay open. Remove a large
+attachment and save again. For more memory at the next start, set the environment variable
+`JDK_JAVA_OPTIONS` to `-Xmx4g`, for example.
+
 ### Properties
 
 Free key/value pairs of your own, shown in a table with the columns `Key` and `Value`:
