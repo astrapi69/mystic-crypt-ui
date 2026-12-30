@@ -71,7 +71,32 @@ public final class NodeDuplication
 		final BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> source,
 		final BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parent)
 	{
-		GenericTreeElement<List<MysticCryptEntryModelBean>> sourceValue = source.getValue();
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> copy = BaseTreeNode
+			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
+			.id(source.getId()).value(copyOf(source.getValue())).parent(parent)
+			.displayValue(source.getDisplayValue()).leaf(source.isLeaf()).build();
+		if (source.getChildren() != null)
+		{
+			for (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> child : source
+				.getChildren())
+			{
+				copy.addChild(copyOf(child, copy));
+			}
+		}
+		return copy;
+	}
+
+	/**
+	 * Copies what a tree node holds: its name, its icons, its properties and its entries, each of
+	 * them as a new entry. The KeePass UUID of the group stays behind
+	 *
+	 * @param sourceValue
+	 *            the element of the tree node
+	 * @return the copy, which shares no mutable state with the source
+	 */
+	public static GenericTreeElement<List<MysticCryptEntryModelBean>> copyOf(
+		final GenericTreeElement<List<MysticCryptEntryModelBean>> sourceValue)
+	{
 		GenericTreeElement<List<MysticCryptEntryModelBean>> copiedValue = GenericTreeElement
 			.<List<MysticCryptEntryModelBean>> builder().name(sourceValue.getName())
 			.leaf(sourceValue.isLeaf()).withText(sourceValue.isWithText())
@@ -94,20 +119,7 @@ public final class NodeDuplication
 			}
 			copiedValue.setDefaultContent(copiedEntries);
 		}
-
-		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> copy = BaseTreeNode
-			.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
-			.id(source.getId()).value(copiedValue).parent(parent)
-			.displayValue(source.getDisplayValue()).leaf(source.isLeaf()).build();
-		if (source.getChildren() != null)
-		{
-			for (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> child : source
-				.getChildren())
-			{
-				copy.addChild(copyOf(child, copy));
-			}
-		}
-		return copy;
+		return copiedValue;
 	}
 
 	/**

@@ -55,8 +55,10 @@ public final class EntryIdentitySupport
 	}
 
 	/**
-	 * The whole of what opening a vault does to entry identity: every entry without an identifier
-	 * gets one, and nothing else happens (#272).
+	 * The whole of what opening a vault does to identity: the nodes an old "Duplicate node" left
+	 * entangled are separated, their copied entries being entries of their own
+	 * ({@link SharedNodes}), and every entry without an identifier gets one (#272). Nothing else
+	 * happens.
 	 * <p>
 	 * In particular the model is NOT marked as changed. Opening a file is not an edit the person
 	 * made, and marking it would put an unsaved-changes question in front of somebody who only
@@ -77,7 +79,12 @@ public final class EntryIdentitySupport
 	 */
 	public static void migrateOnLoad(final ApplicationModelBean applicationModelBean)
 	{
-		if (assignMissingIdentifiers(applicationModelBean) > 0)
+		if (applicationModelBean == null)
+		{
+			return;
+		}
+		boolean separated = SharedNodes.separate(applicationModelBean);
+		if (assignMissingIdentifiers(applicationModelBean) > 0 || separated)
 		{
 			applicationModelBean.setIdentifiersAwaitASave(true);
 		}
