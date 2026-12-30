@@ -135,12 +135,19 @@ public class ApplicationXmlFileReader
 	 * application pointing at where the file used to be, and every later save goes there instead: a
 	 * moved file is recreated at the old location holding the new entries, and a copy overwrites
 	 * the database it was copied from. Neither says anything.
+	 * <p>
+	 * The path of the key file is in the xml as well, and the same holds for it: the save of a
+	 * database with a password and a key file reads the key from that path. A key file that was
+	 * moved since is not there, and the changes cannot be saved; another key that lies there by now
+	 * encrypts the database, and the key file that opened it does not open it any more.
 	 *
 	 * @param applicationModelBean
 	 *            the model read out of the file
 	 * @param applicationFile
 	 *            the file the user actually opened
-	 * @return the same model, pointing at the file it was read from
+	 * @param credentials
+	 *            what the user signed in with
+	 * @return the same model, pointing at the files it was opened with
 	 * @throws VaultContentUnreadableException
 	 *             when the model holds no sign-in data, which the sign-in takes over
 	 */
@@ -157,6 +164,12 @@ public class ApplicationXmlFileReader
 		// the password is not in the file and must not be: it comes from whoever just signed in,
 		// and the model needs it for the next save and for the unlock dialog
 		signInModelBean.setMasterPw(credentials.getMasterPw());
+		if (credentials.isWithKeyFile() && credentials.getKeyFileInfo() != null)
+		{
+			File keyFile = credentials.getKeyFileInfo().toFile().getAbsoluteFile();
+			signInModelBean.setKeyFileInfo(FileInfo.toFileInfo(keyFile));
+			signInModelBean.setSelectedKeyFilePath(keyFile.getPath());
+		}
 		return applicationModelBean;
 	}
 
