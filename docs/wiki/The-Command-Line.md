@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 14.0 in this release.
+built on, mystic-crypt 14.1 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -86,14 +86,15 @@ the library and does not change with its version.
 
 ### Passwords, passphrases and other secrets
 
-Eight commands need a secret: `hash` and `verify` (a password), `checksum --hmac` (a MAC key),
+Nine commands need a secret: `hash` and `verify` (a password), `checksum --hmac` (a MAC key),
 `encrypt` and `decrypt` (a passphrase), `keystore` (the key store password), `share split` (the
-secret to split) and `sign-openpgp` (the passphrase of the secret key). Each takes it in one of two
-ways that keep it off the command line.
+secret to split), `sign-openpgp` (the passphrase of the secret key) and `release-key` with
+`add-subkey`, `revoke-subkey` and `copy-secret` (the same). Each takes it in one of two ways that
+keep it off the command line.
 
 **Asked for in the terminal.** Leave the secret out, and the command asks for it without echoing
 what you type: `password: `, `MAC key: `, `passphrase: `, `key store password: `, `secret: ` or
-`key passphrase: `.
+`key passphrase: `; `release-key` says which key's passphrase it wants.
 
 ```
 $ mystic-crypt hash
@@ -111,8 +112,8 @@ inside a Java stack trace and ended with 1 on the `--cli` path.
 
 **From standard input, for scripts.** Each of those commands has a `-stdin` option that reads the
 secret from the first line of standard input: `--password-stdin` (`hash`, `verify`, `keystore`),
-`--key-stdin` (`checksum`), `--passphrase-stdin` (`encrypt`, `decrypt`, `sign-openpgp`) and
-`--secret-stdin` (`share split`). In bash, read the secret once into a variable and hand it over
+`--key-stdin` (`checksum`), `--passphrase-stdin` (`encrypt`, `decrypt`, `sign-openpgp`,
+`release-key`) and `--secret-stdin` (`share split`). In bash, read the secret once into a variable and hand it over
 with `printf`, which is built into the shell and therefore never shows up in the process list:
 
 ```
@@ -124,7 +125,8 @@ A file only you can read works as well: `--password-stdin < store-password.txt`.
 
 `encrypt` and `decrypt` also take `--passphrase-file`, a file whose first line is the passphrase. It
 leaves standard input to the data, so a script can pipe a text through and still keep the passphrase
-off the command line. In bash the file need not exist on the disk:
+off the command line; `--in -` together with `--passphrase-stdin` is refused, since both read
+standard input. In bash the file need not exist on the disk:
 
 ```
 printf 'a piped note' | mystic-crypt encrypt --in - --passphrase-file <(printf '%s\n' "$PASSPHRASE")
@@ -275,7 +277,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 14.0. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 14.1. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -298,7 +300,7 @@ The list below is the library's root command in mystic-crypt 14.0. Run `mystic-c
 | `share` | Split a secret into shares and combine them back (Shamir secret sharing). |
 | `keyx` | Exchange a shared secret with another person: `new` on the recipient's side, `send` on the sender's, `receive` back on the recipient's. |
 | `convert` | Say what a key or certificate file is, and convert it between PEM and DER or between PKCS#1 and PKCS#8. Exit code 0 = done, 2 = error. |
-| `release-key` | Show the state of an OpenPGP release key in a GnuPG home, read with Bouncy Castle: nothing is written to the home and gpg is never run. |
+| `release-key` | Look after an OpenPGP release key: show its state, make a new signing subkey, revoke a replaced one, copy single secret keys. It works with Bouncy Castle: gpg is never run and nothing is written to a GnuPG home. |
 | `help` | Display help information about the specified command. |
 
 `keystore`, `share`, `keyx` and `release-key` group their work into subcommands; `mystic-crypt keystore
@@ -314,7 +316,7 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   `--password-stdin`, without which it asks.
 - **`verify`**: `--hash` (required), the encoded hash, in single quotes so the shell leaves its
   dollar signs alone; `--password-stdin`, without which it asks.
-- **`keygen`**: `-a`, `--algorithm` (default `RSA`; for example `EC`, `X25519`, `X448`,
+- **`keygen`**: `-a`, `--algorithm` (default `RSA`; for example `EC`, `Ed25519`, `X25519`, `X448`,
   `ML-KEM-768`, `ML-DSA-65`, dashes or underscores); `-c`, `--curve`, the named curve of an EC key
   (`secp256r1`, `secp384r1`, `secp521r1`); `-s`, `--size` in bits for RSA and other size-based
   algorithms (default `2048`); `--format` `pkcs8` (default) or `pkcs1`; `--out-private` and
@@ -383,6 +385,28 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   holds the primary key or only a stub, whether the revocation certificate verifies, and when the
   key expires, read only and never with a passphrase; `--json`. Exit code 0 = read, 1 = the key
   named with `--key` is not in the home, 2 = the home or a medium cannot be read.
+- **`release-key add-subkey`**: `--secret-key` (required), the file with the primary key's secret
+  part, as `gpg --armor --export-secret-keys` writes it; `--key` (required), the full fingerprint of
+  the primary key; `--expires` (required), the day the subkey expires, for example `2028-12-31`;
+  `--algorithm` `rsa4096` (default) or `ed25519`; `--out` (required), the new file for the subkey, in
+  which the primary key is only a stub; `--passphrase-stdin`, without which it asks. The subkey gets
+  the passphrase of the primary key. Exit code 0 = written, 1 = the primary key cannot bind a subkey,
+  2 = error.
+- **`release-key revoke-subkey`**: `--secret-key` (required), as above; `--certificate` (required),
+  the file with the public key that holds the subkey, as `gpg --armor --export` writes it; `--subkey`
+  (required), the full fingerprint of the subkey; `--out` (required), the new file for the public key
+  with the revocation; `--passphrase-stdin`, without which it asks. The reason is always "superseded":
+  what the subkey signed before still counts, so it is not for a subkey whose secret part somebody
+  else may have. Exit code 0 = written, 1 = the subkey cannot be revoked, 2 = error.
+- **`release-key copy-secret`**: `--secret-key` (required), the file with the secret keys; `--key`
+  (required, repeatable), the full fingerprint of a key to copy; `--out` (required), the new file, in
+  which a primary key that is not named is only a stub; `--same-passphrase`, which keeps the
+  passphrase instead of giving the copy one of its own; `--passphrase-stdin`, which reads the
+  passphrase of the keys from the first line and that of the copy from the second, and without which
+  it asks for both. Exit code 0 = written, 1 = a named key cannot be copied, 2 = error.
+
+  These three write their result into a new file, which `gpg --import` takes, and never overwrite one
+  that is there. The files they read stay as they are.
 - **`help`**: the command to describe, as its argument.
 
 `encrypt`, `decrypt`, `convert`, `share split`, `share combine`, `keyx send` and `keyx receive` read
