@@ -92,7 +92,13 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		 * a name it owns (its directory, its checksum record, its digest record) is also owned by
 		 * another zip, or differs from it in case only, so neither is loaded
 		 */
-		NAME_CLASH
+		NAME_CLASH,
+		/**
+		 * it passed the check, but another zip of the directory holds the same plugin in a higher
+		 * version, or in the same one under a name that comes first, and that one is loaded. This
+		 * is what an update leaves behind, not a refusal
+		 */
+		OTHER_VERSION_LOADED
 	}
 
 	/**
@@ -149,6 +155,17 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		{
 			return standing != Standing.NOT_LOADED;
 		}
+
+		/**
+		 * Whether the check refused the zip, so that its plugin is missing: a zip that only gives
+		 * way to another version of its plugin is not loaded either, and is not refused
+		 *
+		 * @return false for a loaded zip and for {@link Reason#OTHER_VERSION_LOADED}
+		 */
+		public boolean refused()
+		{
+			return !loaded() && reason != Reason.OTHER_VERSION_LOADED;
+		}
 	}
 
 	/**
@@ -189,6 +206,16 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	public List<ZipStatus> notLoaded()
 	{
 		return zips.stream().filter(status -> !status.loaded()).toList();
+	}
+
+	/**
+	 * The zips the check refused, which is what the user is told about
+	 *
+	 * @return the statuses for which {@link ZipStatus#refused()} holds, in name order
+	 */
+	public List<ZipStatus> refusedZips()
+	{
+		return zips.stream().filter(ZipStatus::refused).toList();
 	}
 
 	/**

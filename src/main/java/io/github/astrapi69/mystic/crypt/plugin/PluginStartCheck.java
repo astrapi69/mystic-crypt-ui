@@ -59,6 +59,8 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.ZipStatus;
  * afterwards is replaced by the verified zip's content, never loaded as it is</li>
  * <li>a directory with no passing zip beside it, which pf4j would load as it is, is refused, and so
  * is a directory that is or holds a link, and two zips that own one name</li>
+ * <li>of several passing zips that hold the same plugin only the one of the highest version is
+ * loaded ({@link HighestPluginVersion}, #1614)</li>
  * </ol>
  * Each zip is copied once and the copy is judged and unpacked, so what is unpacked is what was
  * judged. Nothing of a refused zip or directory is loaded, whatever an earlier start unpacked from
@@ -108,19 +110,16 @@ public final class PluginStartCheck
 		PluginArchives.removeWhatWasMovedAside(pluginsDirectory);
 		List<Path> zips = zipsOf(pluginsDirectory);
 		Map<Path, Path> clashing = clashingNames(zips);
-		List<ZipStatus> statuses = new ArrayList<>();
-		List<Path> loadable = new ArrayList<>();
+		List<ZipStatus> checked = new ArrayList<>();
 		for (Path zip : zips)
 		{
-			ZipStatus status = clashing.containsKey(zip)
+			checked.add(clashing.containsKey(zip)
 				? nameClash(zip, clashing.get(zip))
-				: checkOne(zip, trust, consent, afterJudging);
-			statuses.add(status);
-			if (status.loaded())
-			{
-				loadable.add(PluginArchives.directoryOf(zip));
-			}
+				: checkOne(zip, trust, consent, afterJudging));
 		}
+		List<ZipStatus> statuses = HighestPluginVersion.of(checked);
+		List<Path> loadable = statuses.stream().filter(ZipStatus::loaded)
+			.map(status -> PluginArchives.directoryOf(status.zip())).toList();
 		return new PluginStartReport(statuses, loadable,
 			directoriesWithoutAZip(pluginsDirectory, statuses));
 	}
