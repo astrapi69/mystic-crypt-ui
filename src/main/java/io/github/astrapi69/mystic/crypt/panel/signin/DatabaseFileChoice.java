@@ -24,14 +24,23 @@
  */
 package io.github.astrapi69.mystic.crypt.panel.signin;
 
+import java.io.File;
+
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import org.apache.commons.lang3.StringUtils;
+
 import io.github.astrapi69.mystic.crypt.Messages;
+import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import lombok.experimental.UtilityClass;
 
 /**
- * What a file chooser shows when it asks for a database file
+ * What a file chooser shows when it asks for a database file, and the folder it starts in.
+ * <p>
+ * A new database is not suggested in the folder of the settings: that one is hidden, and whoever
+ * deletes it to start with fresh settings would delete the database with it (#1613). A database
+ * that lies there already is still found, since a chooser starts beside the database that is known.
  */
 @UtilityClass
 public class DatabaseFileChoice
@@ -41,16 +50,54 @@ public class DatabaseFileChoice
 	private static final String EXTENSION = "mcrdb";
 
 	/**
-	 * Sets the title and the filter a chooser has when it asks for the file of a new database
+	 * The chooser that asks for the file of a new database, with its title and its filter. It
+	 * starts in the documents folder of the user
 	 *
-	 * @param fileChooser
-	 *            the chooser to set up
+	 * @return the chooser
 	 */
-	public static void ofANewDatabase(final JFileChooser fileChooser)
+	public static JFileChooser ofANewDatabase()
 	{
+		JFileChooser fileChooser = startingIn(DocumentsFolder.ofTheUser());
 		fileChooser.setDialogTitle(Messages.getString("signin.create.file.chooser.title",
 			"Specify the database file to save"));
 		fileChooser.setFileFilter(databaseFiles());
+		return fileChooser;
+	}
+
+	/**
+	 * A chooser that starts in the folder of the given database
+	 *
+	 * @param databasePath
+	 *            the path of the database, null or blank when none is known
+	 * @return the chooser
+	 */
+	public static JFileChooser beside(final String databasePath)
+	{
+		return startingIn(folderOf(databasePath, DocumentsFolder.ofTheUser()));
+	}
+
+	/**
+	 * The folder of the given database
+	 *
+	 * @param databasePath
+	 *            the path of the database, null or blank when none is known
+	 * @param otherwise
+	 *            the folder when no database is known, or when its folder is gone
+	 * @return the folder
+	 */
+	static File folderOf(final String databasePath, final File otherwise)
+	{
+		if (StringUtils.isBlank(databasePath))
+		{
+			return otherwise;
+		}
+		File folder = new File(databasePath).getAbsoluteFile().getParentFile();
+		return folder != null && folder.isDirectory() ? folder : otherwise;
+	}
+
+	private static JFileChooser startingIn(final File folder)
+	{
+		return TextAsWritten.inTheNamesOf(new JFileChooser(folder));
 	}
 
 	/**

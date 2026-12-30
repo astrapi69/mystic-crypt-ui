@@ -26,11 +26,15 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 import javax.swing.JFileChooser;
 import javax.swing.SwingUtilities;
@@ -46,9 +50,13 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.mystic.crypt.MenuId;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.panel.signin.DocumentsFolder;
 
 /**
  * The folder each file dialog for a database opens in (#1613).
+ * <p>
+ * It was the settings folder for all of them, a hidden one that is easily deleted to start afresh,
+ * and the database with it. The dialogs for a key file still start there.
  */
 class WhereTheDatabaseFileDialogsStartUiTest extends AbstractUiTest
 {
@@ -59,28 +67,33 @@ class WhereTheDatabaseFileDialogsStartUiTest extends AbstractUiTest
 
 	private static final String BROWSE = "btnApplicationFileChooser";
 
+	private static final String KEY_FILE = "btnKeyFileChooser";
+
 	@Test
-	@DisplayName("without a database opened before, every dialog starts in the settings folder")
+	@DisplayName("without a database opened before, the dialogs start in the documents folder")
 	void withoutADatabaseOpenedBefore() throws Exception
 	{
 		SignInDialogSteps signIn = launchApplication();
 		File newInTheSignIn = folderOf(() -> click(signIn.dialog(), NEW));
 		File browseInTheSignIn = folderOf(() -> click(signIn.dialog(), BROWSE));
 		signIn.checkKeyFile();
-		File keyFileInTheSignIn = folderOf(() -> click(signIn.dialog(), "btnKeyFileChooser"));
+		File keyFileInTheSignIn = folderOf(() -> click(signIn.dialog(), KEY_FILE));
 		signIn.cancel();
 		awaitApplicationInitialized();
 		File newInTheMenu = folderOf(
 			() -> new ApplicationSteps(robot).fireMenuItem(MenuId.NEW_DATABASE.propertiesKey()));
 
-		assertAll(() -> assertFolder(settingsFolder(), newInTheSignIn, "New... of the sign-in"),
-			() -> assertFolder(settingsFolder(), browseInTheSignIn, "Browse... of the sign-in"),
+		File documents = DocumentsFolder.ofTheUser();
+		assertNotEquals(settingsFolder().getCanonicalFile(), documents.getCanonicalFile(),
+			"the documents folder is not the settings folder");
+		assertAll(() -> assertFolder(documents, newInTheSignIn, "New... of the sign-in"),
+			() -> assertFolder(documents, browseInTheSignIn, "Browse... of the sign-in"),
 			() -> assertFolder(settingsFolder(), keyFileInTheSignIn, "the key file"),
-			() -> assertFolder(settingsFolder(), newInTheMenu, "New Database... of the menu"));
+			() -> assertFolder(documents, newInTheMenu, "New Database... of the menu"));
 	}
 
 	@Test
-	@DisplayName("with a database opened before, every dialog starts in the settings folder too")
+	@DisplayName("with a database opened before, the dialogs start beside it, and New... in the documents folder")
 	void withADatabaseOpenedBefore() throws Exception
 	{
 		File databases = Files.createDirectory(tempHome.toPath().resolve("my-databases")).toFile();
@@ -100,11 +113,28 @@ class WhereTheDatabaseFileDialogsStartUiTest extends AbstractUiTest
 		File browseInCreateMasterKey = folderOf(() -> click(createMasterKey.dialog(), BROWSE));
 		createMasterKey.cancelAndAwaitClose();
 
-		assertAll(() -> assertFolder(settingsFolder(), saveAs, "Save as"),
-			() -> assertFolder(settingsFolder(), browseInTheSignIn, "Browse... of the sign-in"),
-			() -> assertFolder(settingsFolder(), newInTheSignIn, "New... of the sign-in"),
-			() -> assertFolder(settingsFolder(), browseInCreateMasterKey,
+		assertAll(() -> assertFolder(databases, saveAs, "Save as"),
+			() -> assertFolder(databases, browseInTheSignIn, "Browse... of the sign-in"),
+			() -> assertFolder(DocumentsFolder.ofTheUser(), newInTheSignIn,
+				"New... of the sign-in"),
+			() -> assertFolder(other, browseInCreateMasterKey,
 				"Browse... of Create your master key"));
+	}
+
+	@Test
+	@DisplayName("after New..., the dialog for the key file does not ask for a database")
+	void theKeyFileDialogAfterNew() throws Exception
+	{
+		SignInDialogSteps signIn = launchApplication();
+		folderOf(() -> click(signIn.dialog(), NEW));
+		signIn.checkKeyFile();
+
+		String title = read(() -> click(signIn.dialog(), KEY_FILE), JFileChooser::getDialogTitle);
+		boolean showsKeyFiles = read(() -> click(signIn.dialog(), KEY_FILE),
+			fileChooser -> fileChooser.accept(new File(tempHome, "my-key.pem")));
+
+		assertAll(() -> assertNull(title, "no title of its own, so the one of the look"),
+			() -> assertTrue(showsKeyFiles, "a key file is shown"));
 	}
 
 	private static File settingsFolder()
@@ -127,10 +157,16 @@ class WhereTheDatabaseFileDialogsStartUiTest extends AbstractUiTest
 	/** Opens a file dialog, reads the folder it shows and cancels it */
 	private File folderOf(final Runnable open)
 	{
+		return read(open, JFileChooser::getCurrentDirectory);
+	}
+
+	/** Opens a file dialog, reads something of it and cancels it */
+	private <T> T read(final Runnable open, final Function<JFileChooser, T> something)
+	{
 		open.run();
 		JFileChooser fileChooser = JFileChooserFinder.findFileChooser()
 			.withTimeout(15, TimeUnit.SECONDS).using(robot).target();
-		File folder = GuiActionRunner.execute(fileChooser::getCurrentDirectory);
+		T value = GuiActionRunner.execute(() -> something.apply(fileChooser));
 		SwingUtilities.invokeLater(fileChooser::cancelSelection);
 		Pause.pause(new Condition("the file dialog is closed")
 		{
@@ -141,6 +177,6 @@ class WhereTheDatabaseFileDialogsStartUiTest extends AbstractUiTest
 			}
 		}, 15000);
 		robot.waitForIdle();
-		return folder;
+		return value;
 	}
 }
