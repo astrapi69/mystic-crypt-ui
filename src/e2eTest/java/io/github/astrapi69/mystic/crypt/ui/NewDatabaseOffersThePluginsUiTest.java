@@ -58,7 +58,7 @@ import io.github.astrapi69.mystic.crypt.action.NewApplicationFileAction;
  * without a vault; its submenu "Key Generation" is greyed out by {@code PublicAccess} (through
  * {@code DesktopMenu#onEnableByPublic}) only while nobody is signed in, which at a normal start it
  * never is: the plugins load after the first sign-in and their menu is built enabled. The cases
- * here are that first sign-in, and the sign-in of New application after a start that was cancelled,
+ * here are that first sign-in, and the sign-in of New Database after a start that was cancelled,
  * over a menu that {@code onEnableByPublic} has greyed out
  */
 class NewDatabaseOffersThePluginsUiTest extends AbstractUiTest
@@ -119,7 +119,7 @@ class NewDatabaseOffersThePluginsUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("a database New application creates after a cancelled start offers the plugins that need a vault")
+	@DisplayName("a database New Database creates after a cancelled start offers the plugins that need a vault")
 	void aNewApplicationAfterACancelledStart_offersThePluginsThatNeedAVault() throws Exception
 	{
 		installPluginRequiringItBuilt(KEYGEN_ZIP);
@@ -143,7 +143,7 @@ class NewDatabaseOffersThePluginsUiTest extends AbstractUiTest
 		new ApplicationSteps(robot).awaitSignedIn();
 
 		assertEquals(Optional.of(true), pluginSubmenuEnabled(KEY_GENERATION),
-			"signed in through New application after a cancelled start, the Key Generation "
+			"signed in through New Database after a cancelled start, the Key Generation "
 				+ "submenu is enabled again (#1006)");
 	}
 

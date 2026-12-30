@@ -33,6 +33,7 @@ import java.awt.Dialog;
 import java.io.File;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -85,6 +86,20 @@ class NewDatabaseInTheFileMenuUiTest extends AbstractUiTest
 			"and it says what it does");
 		assertTrue(GuiActionRunner.execute(() -> menuItem().isEnabled()),
 			"with nothing open it is the way to a first database, as the toolbar button is");
+	}
+
+	@Test
+	@DisplayName("the toolbar button has the name of the menu item")
+	void theToolbarButtonHasTheNameOfTheMenuItem()
+	{
+		SignInDialogSteps signIn = launchApplication();
+		signIn.requireOkDisabled().cancel();
+		awaitApplicationInitialized();
+
+		assertEquals("New Database",
+			GuiActionRunner.execute(() -> robot.finder()
+				.findByName(MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey(), JButton.class, false)
+				.getToolTipText()));
 	}
 
 	@Test
