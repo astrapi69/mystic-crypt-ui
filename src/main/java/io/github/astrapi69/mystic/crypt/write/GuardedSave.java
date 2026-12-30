@@ -155,9 +155,8 @@ public final class GuardedSave
 		if (cause instanceof OutOfMemoryError)
 		{
 			return Messages.getString("dialog.save.failed.no.memory",
-				"there is not enough memory to write the database. Remove a large attachment and "
-					+ "save again, or start the application with more memory, for example with the "
-					+ "Java option -Xmx4g");
+				"not enough memory. Remove a large attachment, or start the application next time "
+					+ "with JDK_JAVA_OPTIONS=-Xmx4g");
 		}
 		String message = cause.getMessage();
 		return message == null || message.isBlank()
