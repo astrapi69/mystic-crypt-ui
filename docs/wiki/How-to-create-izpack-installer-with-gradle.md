@@ -89,7 +89,8 @@ the full build with every test included.
 
 `src/main/izpack/install.xml` is read relative to the base directory `build/`, which is why it
 names the jar as `signed/@{app.name}-@{app.version}-all.jar` and the plugins as
-`../plugins/<name>-plugin/build/plugin-dist/<name>-plugin-1.0.0.zip`. The installer shows the
+`../plugins/<name>-plugin/build/plugin-dist/<name>-plugin-@{<name>-plugin.version}.zip`, with the version from
+the plugin's `plugin.properties`. The installer shows the
 panels `HelloPanel`, `HTMLInfoPanel` (with `src/main/izpack/installation.html`), `LicencePanel`,
 `TargetPanel`, `PacksPanel`, `InstallPanel` and `FinishPanel`, and offers three packs:
 

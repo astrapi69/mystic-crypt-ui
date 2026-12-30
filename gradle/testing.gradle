@@ -106,8 +106,10 @@ test {
         .withPropertyName('workingTreeFiles').withPathSensitivity(PathSensitivity.RELATIVE)
     // and the plugin builds: EveryTestTaskRunsOnTheBuildsOwnDisplayTest reads their build files, and
     // PluginBuildsTakeALibraryCandidateFromMavenLocalTest runs one against the repositories they
-    // share (#508). Neither is an input otherwise, so a change there alone would come back UP-TO-DATE
-    inputs.files(fileTree('plugins') { include '*/build.gradle', '*/settings.gradle' }, 'gradle/plugin-repositories.gradle')
+    // share (#508). Neither is an input otherwise, so a change there alone would come back UP-TO-DATE.
+    // The descriptors carry the plugins' versions, which the script tests of the unit suite read (#1614)
+    inputs.files(fileTree('plugins') { include '*/build.gradle', '*/settings.gradle', '*/src/main/resources/plugin.properties' },
+            'gradle/plugin-repositories.gradle')
         .withPropertyName('pluginBuilds').withPathSensitivity(PathSensitivity.RELATIVE)
     // and the plugin sources: PublicPluginGrantTest reads every plugin's main sources for a grant to
     // be used without a vault, PasswordLiteralInventoryTest every plugin's test sources for a

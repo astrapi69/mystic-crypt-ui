@@ -63,17 +63,6 @@ class PluginLoadingUiTest extends AbstractUiTest
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
-	private static final Path OBFUSCATION_ZIP = Path
-		.of("plugins/obfuscation-plugin/build/plugin-dist/obfuscation-plugin-1.0.0.zip");
-	private static final Path CHECKSUM_ZIP = Path
-		.of("plugins/checksum-plugin/build/plugin-dist/checksum-plugin-1.0.0.zip");
-	private static final Path CONVERSION_ZIP = Path
-		.of("plugins/conversion-plugin/build/plugin-dist/conversion-plugin-1.0.0.zip");
-	private static final Path CONSOLE_ZIP = Path
-		.of("plugins/console-plugin/build/plugin-dist/console-plugin-1.0.0.zip");
-	private static final Path KEYGEN_ZIP = Path
-		.of("plugins/keygen-plugin/build/plugin-dist/keygen-plugin-1.0.0.zip");
-
 	@Test
 	void internalPluginsLoadFromZipAndContributeTheirMenuItems() throws Exception
 	{

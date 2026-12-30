@@ -88,49 +88,33 @@ abstract class AbstractUiTest
 	 * Built zips of the internal plugins, produced by {@code make plugins} (or the per-plugin
 	 * targets)
 	 */
-	protected static final Path OBFUSCATION_ZIP = Path
-		.of("plugins/obfuscation-plugin/build/plugin-dist/obfuscation-plugin-1.0.0.zip");
-	protected static final Path CHECKSUM_ZIP = Path
-		.of("plugins/checksum-plugin/build/plugin-dist/checksum-plugin-1.0.0.zip");
-	protected static final Path CONVERSION_ZIP = Path
-		.of("plugins/conversion-plugin/build/plugin-dist/conversion-plugin-1.0.0.zip");
-	protected static final Path CONSOLE_ZIP = Path
-		.of("plugins/console-plugin/build/plugin-dist/console-plugin-1.0.0.zip");
-	protected static final Path KEYGEN_ZIP = Path
-		.of("plugins/keygen-plugin/build/plugin-dist/keygen-plugin-1.0.0.zip");
+	protected static final Path OBFUSCATION_ZIP = BuiltPluginZip.of("obfuscation-plugin");
+	protected static final Path CHECKSUM_ZIP = BuiltPluginZip.of("checksum-plugin");
+	protected static final Path CONVERSION_ZIP = BuiltPluginZip.of("conversion-plugin");
+	protected static final Path CONSOLE_ZIP = BuiltPluginZip.of("console-plugin");
+	protected static final Path KEYGEN_ZIP = BuiltPluginZip.of("keygen-plugin");
 
-	protected static final Path CERTIFICATE_ZIP = Path
-		.of("plugins/certificate-plugin/build/plugin-dist/certificate-plugin-1.0.0.zip");
+	protected static final Path CERTIFICATE_ZIP = BuiltPluginZip.of("certificate-plugin");
 
-	protected static final Path PASSWORD_HASH_ZIP = Path
-		.of("plugins/password-hash-plugin/build/plugin-dist/password-hash-plugin-1.0.0.zip");
+	protected static final Path PASSWORD_HASH_ZIP = BuiltPluginZip.of("password-hash-plugin");
 
-	protected static final Path KEM_DEMO_ZIP = Path
-		.of("plugins/kem-demo-plugin/build/plugin-dist/kem-demo-plugin-1.0.0.zip");
+	protected static final Path KEM_DEMO_ZIP = BuiltPluginZip.of("kem-demo-plugin");
 
-	protected static final Path MENU_DESIGNER_ZIP = Path
-		.of("plugins/menu-designer-plugin/build/plugin-dist/menu-designer-plugin-1.0.0.zip");
+	protected static final Path MENU_DESIGNER_ZIP = BuiltPluginZip.of("menu-designer-plugin");
 
-	protected static final Path PQC_SIGNATURE_ZIP = Path
-		.of("plugins/pqc-signature-plugin/build/plugin-dist/pqc-signature-plugin-1.0.0.zip");
+	protected static final Path PQC_SIGNATURE_ZIP = BuiltPluginZip.of("pqc-signature-plugin");
 
-	protected static final Path KEYSTORE_ZIP = Path
-		.of("plugins/keystore-plugin/build/plugin-dist/keystore-plugin-1.0.0.zip");
+	protected static final Path KEYSTORE_ZIP = BuiltPluginZip.of("keystore-plugin");
 
-	protected static final Path FILE_CRYPT_ZIP = Path
-		.of("plugins/file-crypt-plugin/build/plugin-dist/file-crypt-plugin-1.0.0.zip");
+	protected static final Path FILE_CRYPT_ZIP = BuiltPluginZip.of("file-crypt-plugin");
 
-	protected static final Path SECRET_SHARING_ZIP = Path
-		.of("plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-1.0.0.zip");
+	protected static final Path SECRET_SHARING_ZIP = BuiltPluginZip.of("secret-sharing-plugin");
 
-	protected static final Path RELEASE_KEY_ZIP = Path
-		.of("plugins/release-key-plugin/build/plugin-dist/release-key-plugin-1.0.0.zip");
+	protected static final Path RELEASE_KEY_ZIP = BuiltPluginZip.of("release-key-plugin");
 
-	protected static final Path LETHENON_ZIP = Path
-		.of("plugins/lethenon-plugin/build/plugin-dist/lethenon-plugin-1.0.0.zip");
+	protected static final Path LETHENON_ZIP = BuiltPluginZip.of("lethenon-plugin");
 
-	protected static final Path WIFI_QR_ZIP = Path
-		.of("plugins/wifi-qr-plugin/build/plugin-dist/wifi-qr-plugin-1.0.0.zip");
+	protected static final Path WIFI_QR_ZIP = BuiltPluginZip.of("wifi-qr-plugin");
 
 	/** The key of this JVM that signs the plugin zips its tests install (#1093) */
 	private static DevelopmentPluginSigner throwawaySigner;
@@ -554,7 +538,7 @@ abstract class AbstractUiTest
 				if (!notInstalled.contains(name))
 				{
 					names.add(name);
-					zips.add(directory.resolve("build/plugin-dist/" + name + "-1.0.0.zip"));
+					zips.add(BuiltPluginZip.of(name));
 				}
 			}
 		}

@@ -82,7 +82,7 @@ class SettingsInstallUnsignedPluginUiTest extends AbstractUiTest
 		Path plugins = pluginsDirectory();
 		assertFalse(Files.exists(plugins.resolve(chosenZip.getFileName())),
 			"the zip was copied although the user said No");
-		assertFalse(Files.exists(plugins.resolve("obfuscation-plugin-1.0.0")),
+		assertFalse(Files.exists(plugins.resolve(BuiltPluginZip.unpackedNameOf(OBFUSCATION_ZIP))),
 			"the zip was unpacked although the user said No");
 		assertFalse(PluginZipConsent.in(configurationDirectory()).isAccepted(sha256),
 			"the content was recorded although the user said No");
