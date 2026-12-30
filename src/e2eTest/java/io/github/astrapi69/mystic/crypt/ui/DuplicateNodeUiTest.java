@@ -24,9 +24,11 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.util.List;
 
 import org.assertj.swing.fixture.FrameFixture;
 import org.junit.jupiter.api.Test;
@@ -45,6 +47,7 @@ class DuplicateNodeUiTest extends AbstractUiTest
 	private static final String NODE_NAME = "Original Node";
 	private static final String DUPLICATE_NAME = "Duplicated Node";
 	private static final String ENTRY_TITLE = "Entry Inside";
+	private static final String LATER_NAME = "Added Later";
 
 	@Test
 	void duplicatedNodeWithEntrySurvivesReopen() throws Exception
@@ -75,5 +78,35 @@ class DuplicateNodeUiTest extends AbstractUiTest
 			"the duplicate node must still be there after save and reopen");
 		assertTrue(reopened.entryExistsWithTitle(ENTRY_TITLE),
 			"the entry inside must still be there after save and reopen");
+	}
+
+	/**
+	 * The duplicate gets the numbers above every one in the tree, and the vault has to say which
+	 * was the last one handed out. Until it did, the first node added after a reopen got the number
+	 * of the duplicate, and the save kept only one of the two
+	 */
+	@Test
+	void aNodeAddedAfterTheReopenStandsBesideTheDuplicate() throws Exception
+	{
+		File databaseFile = new File(tempHome, "node-after-duplicate-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.addNodeToTreeRoot(frame, NODE_NAME);
+		application.selectTreeRowByName(frame, NODE_NAME);
+		application.addEntry(frame, ENTRY_TITLE, "dup-user", TestPasswords.throwaway());
+		application.duplicateNode(frame, NODE_NAME, DUPLICATE_NAME);
+		application.saveDatabase();
+		shutdownApplication();
+
+		ApplicationSteps reopened = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		reopened.addNodeToTreeRoot(reopened.showMainFrame(), LATER_NAME);
+		List<String> beforeTheSave = reopened.treeRootChildNames();
+		reopened.saveDatabase();
+		shutdownApplication();
+
+		ApplicationSteps openedAgain = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		assertEquals(beforeTheSave, openedAgain.treeRootChildNames(),
+			"every node shown before the save must be there when the database is opened again");
 	}
 }
