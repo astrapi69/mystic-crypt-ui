@@ -35,7 +35,7 @@ import org.pf4j.PluginWrapper;
  * (#1045, #1060): whether it is a plugin zip at all, and how it stands to the plugins that are
  * loaded - a new plugin, an update of a loaded one, or a zip that must be refused because it holds
  * another plugin than the one installed under its file name, a plugin that is loaded from another
- * file, or a plugin that comes with the application
+ * file in no older version, or a plugin that comes with the application
  */
 public final class PluginZipInstallation
 {
@@ -49,11 +49,17 @@ public final class PluginZipInstallation
 	{
 		/** no loaded plugin has its id or its file name */
 		NEW_PLUGIN,
-		/** it holds the loaded plugin that was installed under this file name */
+		/**
+		 * it holds the loaded plugin that was installed under this file name, or a newer version of
+		 * a loaded plugin under another one, since the version is part of the file name (#1614)
+		 */
 		UPDATE_OF_LOADED,
 		/** the plugin installed under this file name is another one */
 		REFUSED_OTHER_PLUGIN,
-		/** the plugin it holds is loaded from another file */
+		/**
+		 * the plugin it holds is loaded from another file and not in an older version, so both zips
+		 * would lie in the plugins directory and the next start would load the other one again
+		 */
 		REFUSED_OTHER_FILE,
 		/** the plugin it holds comes with the application, which updates it itself (#1612) */
 		REFUSED_SHIPPED
@@ -115,7 +121,8 @@ public final class PluginZipInstallation
 		{
 			return new Decision(Kind.REFUSED_SHIPPED, pluginId, loaded, null);
 		}
-		if (loaded != null && installedUnderTheName == null)
+		if (loaded != null && installedUnderTheName == null && !HighestPluginVersion
+			.isHigher(PluginArchives.pluginVersionOf(zip), loaded.getDescriptor().getVersion()))
 		{
 			return new Decision(Kind.REFUSED_OTHER_FILE, pluginId, loaded, null);
 		}

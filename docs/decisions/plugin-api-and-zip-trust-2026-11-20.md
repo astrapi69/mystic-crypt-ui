@@ -157,7 +157,7 @@ key alone, so it loads a plugin zip only when the plugin signing subkey signed i
   SHA-256 and the signing key's fingerprint or "no signature", with No as the default; on Yes the host writes the SHA-256
   into the consent record (`PluginZipConsent.accept`, the only place the application writes it) and then installs. The
   question comes after the checks that refuse a zip outright (not a plugin zip, another plugin under that name, the plugin
-  loaded from another file) and after the "same version already installed" message, so it is never asked for a zip that would
+  loaded from another file in the same or a newer version) and after the "same version already installed" message, so it is never asked for a zip that would
   be refused anyway or that changes nothing. A new plugin is then checked and unpacked as the start checks every zip
   (`VerifiedPluginManager.admit`) and loaded; an update of a loaded plugin puts the zip and its signature beside the running
   directory and runs from the next start, which judges it again. `loadPlugin(Path)` of pf4j loads a directory, or the directory

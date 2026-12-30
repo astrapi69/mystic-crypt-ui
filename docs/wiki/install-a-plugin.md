@@ -29,6 +29,9 @@ There are two ways, and both end with the plugin in the plugins directory.
 3. The plugin is copied into the plugins directory, loaded and started at once. No restart is
    needed.
 
+A newer version of a plugin you installed goes in the same two ways. It runs from the next start,
+and the zip of the version before may stay or be deleted: the application loads the highest version.
+
 The **Plugins** tab is greyed out while no database is open: installing a plugin runs its code,
 and the application does not offer that before you have signed in. [[Settings-And-Plugins]]
 describes the tab, including how to disable a plugin again.
