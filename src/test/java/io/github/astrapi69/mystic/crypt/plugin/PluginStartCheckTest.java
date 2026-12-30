@@ -324,6 +324,22 @@ class PluginStartCheckTest
 	}
 
 	@Test
+	@DisplayName("two versions of one plugin in the directory are both loadable")
+	void run_twoVersionsOfOnePlugin_areBothLoadable() throws Exception
+	{
+		Path older = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "old");
+		Path newer = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.1.0", "new");
+		signer.sign(older);
+		signer.sign(newer);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(PluginArchives.directoryOf(older), PluginArchives.directoryOf(newer)),
+			report.loadableDirectories());
+		assertEquals(List.of(), report.notLoaded());
+	}
+
+	@Test
 	@DisplayName("a zip swapped after it was judged is not what is unpacked: the directory holds the content that was judged")
 	void run_zipSwappedAfterJudging_unpacksWhatWasJudged() throws Exception
 	{
