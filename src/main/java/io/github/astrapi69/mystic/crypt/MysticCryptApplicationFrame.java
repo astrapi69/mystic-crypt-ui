@@ -95,6 +95,7 @@ import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
 import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
+import io.github.astrapi69.mystic.crypt.vault.NodeNumbers;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.swing.base.ApplicationPanelFrame;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -195,24 +196,19 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		return instance;
 	}
 
+	/**
+	 * The one generator that numbers the nodes added to the open vault, whichever way they are
+	 * added
+	 *
+	 * @return the generator
+	 */
 	public LongIdGenerator getIdGenerator()
 	{
 		if (this.idGenerator == null)
 		{
-			Long lastId = getModelObject().getLastId();
-			// LongIdGenerator.getNextId() returns its seed value on the first call
-			// (AtomicLong.getAndIncrement()), so seed with lastId + 1 to avoid reissuing
-			// the id that was already used for the last created node
-			this.idGenerator = lastId != null
-				? LongIdGenerator.of(lastId + 1)
-				: LongIdGenerator.of(0L);
+			this.idGenerator = NodeNumbers.generatorFor(getModelObject());
 		}
 		return this.idGenerator;
-	}
-
-	public void setIdGenerator(@NonNull final LongIdGenerator idGenerator)
-	{
-		this.idGenerator = idGenerator;
 	}
 
 	/**

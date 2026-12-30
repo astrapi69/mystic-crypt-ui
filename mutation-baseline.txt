@@ -392,6 +392,15 @@ io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | lambda$entriesOfTr
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | lambda$entriesOfTree$2 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/EntryIdentitySupport::addAll
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | markAsModified | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | markAsModified | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/panel/dbtree/MysticCryptEntryModelBean::setLastModificationTime
+# io.github.astrapi69.mystic.crypt.vault.NodeNumbers
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | generatorFor | MathMutator | Replaced long addition with subtraction
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | generatorFor | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | generatorFor | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/NodeNumbers::generatorFor
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | highestOf | EmptyObjectReturnValsMutator | replaced Long return value with 0L for io/github/astrapi69/mystic/crypt/vault/NodeNumbers::highestOf
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | highestOf | EmptyObjectReturnValsMutator | replaced Long return value with 0L for io/github/astrapi69/mystic/crypt/vault/NodeNumbers::highestOf
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | highestOf | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | lambda$highestOf$0 | EmptyObjectReturnValsMutator | replaced Long return value with 0L for io/github/astrapi69/mystic/crypt/vault/NodeNumbers::lambda$highestOf$0
+io.github.astrapi69.mystic.crypt.vault.NodeNumbers | lambda$highestOf$0 | NegateConditionalsMutator | negated conditional
 # io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | aVaultIsOpen | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/VaultCloseSupport::aVaultIsOpen
 io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport | aVaultIsOpen | NegateConditionalsMutator | negated conditional
