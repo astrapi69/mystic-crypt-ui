@@ -28,7 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -40,9 +42,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.gen.tree.TreeIdNode;
@@ -249,6 +256,83 @@ class SharedNodesOfAnOldVaultTest
 		assertEquals(before.keySet(), read.keySet());
 		before.forEach((number, node) -> assertSame(node, read.get(number)));
 		assertFalse(vault.isIdentifiersAwaitASave());
+	}
+
+	/**
+	 * The releases up to 8 gave the first node added after an open the number of the last one
+	 * again. Of two nodes with one number the file kept one, and the children of the other were
+	 * listed by no node
+	 */
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("vaultsWithANodeNoNodeLists")
+	@DisplayName("a node that no node lists stands below the root and is stored again")
+	void aNodeThatNoNodeListsIsKept(final String situation, final List<StoredNode> stored,
+		final List<String> shown)
+	{
+		ApplicationModelBean vault = opened(read(stored));
+
+		assertEquals(shown, namesFromTheRoot(vault));
+		assertEquals(0L, treeOf(vault).getId());
+		assertEveryNodeStandsInOnePlace(vault);
+		assertFalse(vault.isIdentifiersAwaitASave(), "nothing was copied");
+	}
+
+	static Stream<Arguments> vaultsWithANodeNoNodeLists()
+	{
+		StoredNode root = new StoredNode(0, "root", null, 1);
+		return Stream.of(
+			arguments("the node with the parent's number is its own parent",
+				List.of(new StoredNode(2, "Shop", 1L), new StoredNode(1, ORIGINAL, 1L), root),
+				List.of("root", ORIGINAL, "Shop")),
+			arguments("the node with the parent's number stands below the root",
+				List.of(new StoredNode(1, ORIGINAL, 0L), new StoredNode(2, "Shop", 1L), root),
+				List.of("root", ORIGINAL, "Shop")),
+			arguments("no node has the parent's number",
+				List.of(new StoredNode(2, "Shop", 7L), new StoredNode(1, ORIGINAL, 0L), root),
+				List.of("root", ORIGINAL, "Shop")),
+			arguments("it names no parent",
+				List.of(new StoredNode(2, "Shop", null), new StoredNode(1, ORIGINAL, 0L), root),
+				List.of("root", ORIGINAL, "Shop")),
+			arguments("it has a child, and there is a second one",
+				List.of(new StoredNode(4, "Club", 1L), new StoredNode(3, CHILD, 2L),
+					new StoredNode(2, "Shop", 1L, 3), new StoredNode(1, ORIGINAL, 1L), root),
+				List.of("root", ORIGINAL, "Shop", CHILD, "Club")));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("vaultsWithoutAPlaceForANode")
+	@DisplayName("a vault in which a node has no way to the root is still refused, and nothing of it is dropped")
+	void aVaultWithoutAPlaceForANodeIsRefused(final String situation, final List<StoredNode> stored)
+	{
+		ApplicationModelBean vault = opened(read(stored));
+
+		assertThrows(IllegalStateException.class, () -> treeOf(vault));
+		assertEquals(stored.size(), vault.getRootTreeAsMap().size());
+	}
+
+	static Stream<Arguments> vaultsWithoutAPlaceForANode()
+	{
+		return Stream.of(arguments("the root is gone", List.of(new StoredNode(3, ORIGINAL, 3L))),
+			arguments("two nodes list each other",
+				List.of(new StoredNode(0, "root", null), new StoredNode(1, ORIGINAL, 2L, 2),
+					new StoredNode(2, CHILD, 1L, 1), new StoredNode(3, "Shop", 1L))));
+	}
+
+	/** A node as the file holds it: its number, its name, the parent it names, what it lists */
+	private record StoredNode(long number, String name, Long parent, long... listed) {
+	}
+
+	private static Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> read(
+		final List<StoredNode> stored)
+	{
+		Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> read = new LinkedHashMap<>();
+		stored.forEach(node -> read.put(node.number(),
+			TreeIdNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
+				.id(node.number()).parentId(node.parent())
+				.childrenIds(LongStream.of(node.listed()).boxed().collect(Collectors.toSet()))
+				.displayValue(node.name()).value(node(node.number(), node.name(), null).getValue())
+				.build()));
+		return read;
 	}
 
 	/**
