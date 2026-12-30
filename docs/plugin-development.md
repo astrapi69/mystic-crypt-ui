@@ -757,7 +757,7 @@ directory (`MysticCryptApplicationFrame.onBeforeInitialize`):
 
 ```java
 File pluginsDirectory = DirectoryFactory.newDirectory(getConfigurationDirectory(), "plugins");
-pluginManager = new DefaultPluginManager(pluginsDirectory.toPath());
+pluginManager = VerifiedPluginManager.ofThisApplication(pluginsDirectory.toPath());
 ```
 
 Resolved, that is:
@@ -773,18 +773,23 @@ Resolved, that is:
     └── secret-sharing-plugin.properties       one file per plugin, written by PluginSettings
 ```
 
-The same directory is used by:
+That is the directory of the plugins a user installs. The ones the application ships lie in the
+folder `plugins` beside its jar, where the izpack installer puts them
+(`target="${INSTALL_PATH}/plugins/..."`), and are unpacked into `~/.cache/mystic-crypt-ui/plugins`
+(`ShippedPlugins`, #1612). A zip in the user's directory whose `plugin.id` is that of a shipped plugin
+gives way to it, whatever its version is.
+
+The user's directory is used by:
 
 - `make plugins-install` (`PLUGIN_INSTALL_DIR := $(HOME)/.config/mystic-crypt-ui/plugins`),
-- the izpack installer (`target="${USER_HOME}/.config/mystic-crypt-ui/plugins/..."`),
 - the settings dialog's "Install from Zip..." button, which copies the chosen zip into
   `pluginManager.getPluginsRoot()` and loads it immediately,
 - the command line, which reads the same directory unless
   `-Dmystic.crypt.ui.plugins.dir=/somewhere/else` says otherwise
   (`MysticCryptUiCli.PLUGINS_DIRECTORY_PROPERTY`).
 
-pf4j itself persists the enabled/disabled state as a `disabled.txt` in the plugins directory, so the
-Plugins settings tab's Enable/Disable survives a restart.
+pf4j itself persists the enabled/disabled state as a `disabled.txt` in the user's plugins directory, for the
+shipped plugins too, so the Plugins settings tab's Enable/Disable survives a restart.
 
 A new version of a plugin has a zip of another name, so after an update both versions lie in the directory. Of the zips
 that pass the check of their signature and name the same `plugin.id`, only the one with the highest `plugin.version` is
@@ -849,9 +854,9 @@ entry for the zip and one for its signature, and extend the pack description:
 
 ```xml
 <singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip"
-            target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
+            target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
 <singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc"
-            target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
+            target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
 ```
 
 `@{<plugin>.version}` is the version the plugin's `plugin.properties` declares: `gradle/izpack.gradle` hands

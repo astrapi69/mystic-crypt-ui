@@ -43,7 +43,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.mystic.crypt.plugin.ShippedPlugins;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentTrustFile;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.ClashingContribution;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.FreeNameCommand;
 import io.github.astrapi69.mystic.crypt.ui.cli.clash.TakenNameCommand;
@@ -65,9 +67,23 @@ class CommandLineWithInstalledPluginsTest
 
 	private String originalPluginsDirectory;
 
+	private final String originalShippedPlugins = System
+		.getProperty(ShippedPlugins.DIRECTORY_PROPERTY);
+
+	private final String originalHome = System.getProperty("user.home");
+
 	@AfterEach
 	void restoreThePluginsDirectory()
 	{
+		System.setProperty("user.home", originalHome);
+		if (originalShippedPlugins == null)
+		{
+			System.clearProperty(ShippedPlugins.DIRECTORY_PROPERTY);
+		}
+		else
+		{
+			System.setProperty(ShippedPlugins.DIRECTORY_PROPERTY, originalShippedPlugins);
+		}
 		if (originalPluginsDirectory == null)
 		{
 			System.clearProperty(MysticCryptUiCli.PLUGINS_DIRECTORY_PROPERTY);
@@ -196,6 +212,38 @@ class CommandLineWithInstalledPluginsTest
 
 		assertEquals(0, exitCode[0], "the contributed command did not run: " + output);
 		assertTrue(output.contains("the free command ran"), output);
+	}
+
+	/**
+	 * The plugins the application ships lie in the installation and are unpacked into the cache, so
+	 * a user without a plugins directory has their commands too (#1612)
+	 */
+	@Test
+	@DisplayName("a shipped plugin's command works for a user who has no plugins directory")
+	void aShippedPluginsCommandWorksWithoutAPluginsDirectory(@TempDir File directory)
+		throws Exception
+	{
+		Path home = directory.toPath().resolve("home");
+		Path configuration = home.resolve(".config/mystic-crypt-ui");
+		Path installed = Files.createDirectories(directory.toPath().resolve("installation"));
+		installTheClashingPlugin(installed.toFile());
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(installed.resolve(PLUGIN_ID + "-1.0.0.zip"));
+		DevelopmentTrustFile.write(configuration, List.of(signer.trustedKey()));
+		System.setProperty("user.home", home.toString());
+		System.setProperty(ShippedPlugins.DIRECTORY_PROPERTY, installed.toString());
+		pluginsLiveIn(configuration.resolve("plugins").toFile());
+
+		int[] exitCode = new int[1];
+		String output = outputOf(
+			() -> exitCode[0] = MysticCryptUiCli.execute("a-name-nobody-uses"));
+
+		assertEquals(0, exitCode[0], "the contributed command did not run: " + output);
+		assertTrue(output.contains("the free command ran"), output);
+		assertTrue(
+			Files.isDirectory(
+				home.resolve(".cache/mystic-crypt-ui/plugins/" + PLUGIN_ID + "-1.0.0")),
+			"the shipped plugin is unpacked into the user's cache");
 	}
 
 	/**

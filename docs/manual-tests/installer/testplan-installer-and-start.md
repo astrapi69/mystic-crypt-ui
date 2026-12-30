@@ -66,18 +66,21 @@ covers #1075 as it covers the other changes of 8.16).
 - [ ] TC-0180 First start: end the application, move `~/.config/mystic-crypt-ui` aside (or use
       a fresh user), start. The sign-in dialog opens on the screen, with the default look
       (FlatLaf Light), no error window and no stack trace on the terminal; create a database
-      through New..., set a master password, sign in: the main window opens in the same look. -
-      automated half:
+      through New..., set a master password, sign in: the main window opens in the same look, and
+      the menu **Plugins** holds the tools of the release, since they lie in the installation and
+      not in the folder moved aside (#1612). - automated half:
       `CreateNewDatabaseUiTest#createFirstDatabaseThroughNewFlowAndSignIn` (a throwaway home
       without a configuration directory, New..., sign in) and
       `SignInDialogBuiltOnTheEventThreadUiTest#theLookIsSwitchedOnTheEventThreadBeforeTheDialogExists`
-      (the event thread builds the dialog); in the installed release by
+      (the event thread builds the dialog) and
+      `ShippedPluginsUiTest#deletedSettingsFolder_leavesTheShippedPlugins` (the plugins after the
+      settings folder was deleted); in the installed release by
       `ReleaseSmokeTest#aFirstStartInAProfileThatDoesNotExistComesUpInTheDefaultLook` (scenario
       S8: a home whose `.config/mystic-crypt-ui` does not exist, the installed launcher, the
       sign-in dialog in `FlatLightLaf` with every UI class it reports drawn by FlatLaf, a database
       made through New..., the main window in the same look, the sign-in dialog and then the main
-      window each the only window showing, and no line with "Exception" in the application's
-      output), against the latest
+      window each the only window showing, no line with "Exception" in the application's
+      output, and every plugin of the installation unpacked for the new user), against the latest
       published release in `e2e.yml` after every merge and every night; against the release candidate by `release-smoke.yml` on its draft, before the tag; that the dialog is on a
       real screen: manual only (Xvfb has no real screen)
 - [ ] TC-0181 Start with a saved FlatLaf look: choose View > Look and Feel > FlatLaf Dark, end

@@ -180,73 +180,75 @@
 		</pack>
 		<!--
 			The internal plugins contribute their tools to the application's "Plugins" menu. They are
-			installed into the user's plugin directory, which is where the application's plugin
-			manager looks for them; without this pack the "Plugins" menu stays empty until the user
-			adds them by hand through Settings > Plugins > "Install from Zip...".
+			installed into the folder plugins beside the application's jar, where the application
+			looks for the plugins it ships (ShippedPlugins, #1612): deleting the settings folder does
+			not take them away, and every user of the computer has them. Without this pack the
+			"Plugins" menu shows only what the user adds through Settings > Plugins > "Install from
+			Zip...", which goes into the plugins folder of that user's settings.
 		-->
 		<pack name="plugins" id="plugins" required="no" preselected="yes">
 			<description>The internal plugins: obfuscation, checksums, der to pem, console, key generation, certificates, password hashing, key encapsulation demo, post-quantum signatures, key store management, file encryption, secret sharing, the Lethenon chain, the release key status and the Wi-Fi QR code</description>
 			<depends packname="executables" />
 			<singlefile src="../plugins/obfuscation-plugin/build/plugin-dist/obfuscation-plugin-@{obfuscation-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/obfuscation-plugin-@{obfuscation-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/obfuscation-plugin-@{obfuscation-plugin.version}.zip" />
 			<singlefile src="../plugins/obfuscation-plugin/build/plugin-dist/obfuscation-plugin-@{obfuscation-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/obfuscation-plugin-@{obfuscation-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/obfuscation-plugin-@{obfuscation-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/checksum-plugin/build/plugin-dist/checksum-plugin-@{checksum-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/checksum-plugin-@{checksum-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/checksum-plugin-@{checksum-plugin.version}.zip" />
 			<singlefile src="../plugins/checksum-plugin/build/plugin-dist/checksum-plugin-@{checksum-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/checksum-plugin-@{checksum-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/checksum-plugin-@{checksum-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/conversion-plugin/build/plugin-dist/conversion-plugin-@{conversion-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/conversion-plugin-@{conversion-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/conversion-plugin-@{conversion-plugin.version}.zip" />
 			<singlefile src="../plugins/conversion-plugin/build/plugin-dist/conversion-plugin-@{conversion-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/conversion-plugin-@{conversion-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/conversion-plugin-@{conversion-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/console-plugin/build/plugin-dist/console-plugin-@{console-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/console-plugin-@{console-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/console-plugin-@{console-plugin.version}.zip" />
 			<singlefile src="../plugins/console-plugin/build/plugin-dist/console-plugin-@{console-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/console-plugin-@{console-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/console-plugin-@{console-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/keygen-plugin/build/plugin-dist/keygen-plugin-@{keygen-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/keygen-plugin-@{keygen-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/keygen-plugin-@{keygen-plugin.version}.zip" />
 			<singlefile src="../plugins/keygen-plugin/build/plugin-dist/keygen-plugin-@{keygen-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/keygen-plugin-@{keygen-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/keygen-plugin-@{keygen-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/certificate-plugin/build/plugin-dist/certificate-plugin-@{certificate-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/certificate-plugin-@{certificate-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/certificate-plugin-@{certificate-plugin.version}.zip" />
 			<singlefile src="../plugins/certificate-plugin/build/plugin-dist/certificate-plugin-@{certificate-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/certificate-plugin-@{certificate-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/certificate-plugin-@{certificate-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/password-hash-plugin/build/plugin-dist/password-hash-plugin-@{password-hash-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/password-hash-plugin-@{password-hash-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/password-hash-plugin-@{password-hash-plugin.version}.zip" />
 			<singlefile src="../plugins/password-hash-plugin/build/plugin-dist/password-hash-plugin-@{password-hash-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/password-hash-plugin-@{password-hash-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/password-hash-plugin-@{password-hash-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/kem-demo-plugin/build/plugin-dist/kem-demo-plugin-@{kem-demo-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/kem-demo-plugin-@{kem-demo-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/kem-demo-plugin-@{kem-demo-plugin.version}.zip" />
 			<singlefile src="../plugins/kem-demo-plugin/build/plugin-dist/kem-demo-plugin-@{kem-demo-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/kem-demo-plugin-@{kem-demo-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/kem-demo-plugin-@{kem-demo-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/pqc-signature-plugin/build/plugin-dist/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip" />
 			<singlefile src="../plugins/pqc-signature-plugin/build/plugin-dist/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/pqc-signature-plugin-@{pqc-signature-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/keystore-plugin/build/plugin-dist/keystore-plugin-@{keystore-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/keystore-plugin-@{keystore-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/keystore-plugin-@{keystore-plugin.version}.zip" />
 			<singlefile src="../plugins/keystore-plugin/build/plugin-dist/keystore-plugin-@{keystore-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/keystore-plugin-@{keystore-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/keystore-plugin-@{keystore-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/file-crypt-plugin/build/plugin-dist/file-crypt-plugin-@{file-crypt-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/file-crypt-plugin-@{file-crypt-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/file-crypt-plugin-@{file-crypt-plugin.version}.zip" />
 			<singlefile src="../plugins/file-crypt-plugin/build/plugin-dist/file-crypt-plugin-@{file-crypt-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/file-crypt-plugin-@{file-crypt-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/file-crypt-plugin-@{file-crypt-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
 			<singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/lethenon-plugin/build/plugin-dist/lethenon-plugin-@{lethenon-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/lethenon-plugin-@{lethenon-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/lethenon-plugin-@{lethenon-plugin.version}.zip" />
 			<singlefile src="../plugins/lethenon-plugin/build/plugin-dist/lethenon-plugin-@{lethenon-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/lethenon-plugin-@{lethenon-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/lethenon-plugin-@{lethenon-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/release-key-plugin/build/plugin-dist/release-key-plugin-@{release-key-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/release-key-plugin-@{release-key-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/release-key-plugin-@{release-key-plugin.version}.zip" />
 			<singlefile src="../plugins/release-key-plugin/build/plugin-dist/release-key-plugin-@{release-key-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/release-key-plugin-@{release-key-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/release-key-plugin-@{release-key-plugin.version}.zip.asc" />
 			<singlefile src="../plugins/wifi-qr-plugin/build/plugin-dist/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip" />
+						target="${INSTALL_PATH}/plugins/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip" />
 			<singlefile src="../plugins/wifi-qr-plugin/build/plugin-dist/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip.asc"
-						target="${USER_HOME}/.config/mystic-crypt-ui/plugins/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip.asc" />
+						target="${INSTALL_PATH}/plugins/wifi-qr-plugin-@{wifi-qr-plugin.version}.zip.asc" />
 			<!--
 				The licences of the libraries the lethenon plugin's zip bundles, sqlite-jdbc, lethenon and qrcodegen,
 				with NOTICE.txt naming each: the Zentus licence sqlite-jdbc carries asks for its notice in

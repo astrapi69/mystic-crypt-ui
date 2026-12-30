@@ -35,6 +35,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -46,6 +47,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.pf4j.DefaultPluginManager;
+
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
 
 /**
  * What installing a chosen zip means for the plugins that are loaded, decided by a real plugin
@@ -181,6 +184,30 @@ class PluginZipInstallationTest
 		Path zip = writeZip(chosen.resolve("v-plugin-1.2.3.zip"), "v-plugin", "1.2.3");
 
 		assertEquals("1.2.3", PluginArchives.pluginVersionOf(zip));
+	}
+
+	@ParameterizedTest(name = "a zip of version {0} named {1}")
+	@CsvSource({ "2.0.0, shipped-plugin-2.0.0.zip", "1.0.0, shipped-plugin-1.0.0.zip" })
+	@DisplayName("the zip of a plugin that comes with the application is refused, whatever its version and its file name")
+	void theZipOfAShippedPlugin_isRefused(final String version, final String fileName)
+		throws Exception
+	{
+		Path installed = Files.createDirectories(chosen.resolve("installation"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(
+			writeZip(installed.resolve("shipped-plugin-1.0.0.zip"), "shipped-plugin", "1.0.0"));
+		VerifiedPluginManager verified = new VerifiedPluginManager(pluginsRoot,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(chosen),
+			Optional.of(new ShippedPlugins(installed, chosen.resolve("cache"))));
+		verified.checkBeforeLoading();
+		verified.loadPlugins();
+		Path zip = writeZip(chosen.resolve(fileName), "shipped-plugin", version);
+
+		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(verified, zip,
+			pluginsRoot.resolve(fileName));
+
+		assertEquals(PluginZipInstallation.Kind.REFUSED_SHIPPED, decision.kind());
+		assertEquals("shipped-plugin", decision.pluginId());
 	}
 
 	static Path writeZip(final Path zip, final String pluginId, final String version)

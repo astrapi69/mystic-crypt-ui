@@ -18,8 +18,8 @@ die Startskripte <code>start.sh</code> und <code>start.bat</code>, ihr Symbol, d
 Anwendung unter Linux im Menü des Desktops erscheint.</li>
 <li>Optional, standardmäßig gewählt: das Kommandozeilenwerkzeug, <code>mystic-crypt</code> und
 <code>mystic-crypt.bat</code> im Installationsverzeichnis.</li>
-<li>Optional, standardmäßig gewählt: die internen Plugins, als Zip-Dateien in
-<code>~/.config/mystic-crypt-ui/plugins</code>. Sie ergänzen die Werkzeuge im Plugins-Menü: Verschleierung,
+<li>Optional, standardmäßig gewählt: die internen Plugins, als Zip-Dateien im Ordner
+<code>plugins</code> im Installationsverzeichnis. Sie ergänzen die Werkzeuge im Plugins-Menü: Verschleierung,
 Prüfsummen, DER-zu-PEM-Umwandlung, eine Konsole, Schlüsselerzeugung, Zertifikate, Passwort-Hashing, eine
 Demo zur Schlüsselkapselung, Post-Quanten-Signaturen, Schlüsselspeicher-Verwaltung, Dateiverschlüsselung,
 Geheimnisteilung, die Lethenon-Kette, der Status des Release-Schlüssels und der WLAN-QR-Code. Die Lizenzen der
@@ -33,8 +33,10 @@ Installationsverzeichnis.</li>
 die oben aufgeführten Dateien.</li>
 <li>Die Versionshinweise sagen, wann sich das Tresorformat ändert und welche früheren Versionen lesen, was diese
 schreibt.</li>
-<li>Die Plugin-Zips dieser Version werden nach <code>~/.config/mystic-crypt-ui/plugins</code> geschrieben;
-Zip-Dateien, die du selbst dort abgelegt hast, bleiben.</li>
+<li>Die internen Plugins gehören zur Installation und werden mit ihr aktualisiert. Deine eigenen Plugins bleiben
+in <code>~/.config/mystic-crypt-ui/plugins</code>; diesen Ordner rührt der Installer nicht an. Zip-Dateien interner
+Plugins, die eine Version bis 8.20 dorthin geschrieben hat, bleiben ebenfalls, und die Anwendung lädt an ihrer
+Stelle die der Installation.</li>
 </ul>
 
 <h2>Wo es mehr zu lesen gibt</h2>

@@ -133,9 +133,10 @@ bwp: build-with-plugins ## [build] the same as build-with-plugins
 run: run-isolated ## [start] the same as run-isolated
 
 # the development build and the internal plugins built from this checkout, started in a profile of
-# its own: user.home points at ISOLATED_HOME, so its configuration and plugins directory is
+# its own: user.home points at ISOLATED_HOME, so its configuration directory is
 # ISOLATED_HOME/.config/mystic-crypt-ui and never the installed release's (#498). A vault is opened
-# where it lies; the profile holds settings, the sign-in memory and the plugins
+# where it lies; the profile holds settings, the sign-in memory and plugins installed by hand, and
+# the internal plugins lie in ISOLATED_HOME/shipped-plugins, as an installation has them (#1612)
 ISOLATED_HOME ?= $(HOME)/mystic-crypt-ui-dev
 # The plugins are built without their tests here: a start needs their zips, not fifteen test suites
 # run again; make plugins and the gates still run them (#909)
@@ -344,7 +345,9 @@ ifeq ($(SCRIPT_TESTS),yes)
 endif
 
 # build all internal plugins and install them into the app's plugins directory, the menu designer left out: it is
-# development tooling no installer ships, and an installed release refuses it at every start
+# development tooling no installer ships, and an installed release refuses it at every start.
+# An installed release from 8.21 on brings its plugins in its own folder and loads those: a copy of the same plugin in
+# the plugins directory gives way to them, whatever its version (#1612)
 plugins-install: plugins ## [plugins] plugins, then copies the zips but the menu designer's into ~/.config/mystic-crypt-ui/plugins, the real profile
 	mkdir -p "$(PLUGIN_INSTALL_DIR)"
 	cp $(PLUGIN_OBFUSCATION_DIR)/build/plugin-dist/*.zip "$(PLUGIN_INSTALL_DIR)/"

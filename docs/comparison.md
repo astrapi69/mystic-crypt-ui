@@ -27,8 +27,9 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
 
 - **Plugin framework:** [pf4j](https://pf4j.org) 3.16.1 (`gradle/libs.versions.toml:65`). The
   application creates its plugin manager on `<config>/plugins`, which is
-  `~/.config/mystic-crypt-ui/plugins` (`MysticCryptApplicationFrame.java:289-293`,
-  `docs/plugin-development.md`). A plugin is a zip in that directory; it is unpacked again whenever
+  `~/.config/mystic-crypt-ui/plugins` (`MysticCryptApplicationFrame#onBeforeInitialize`,
+  `docs/plugin-development.md`), and loads the plugins it ships from its installation (`ShippedPlugins`, #1612). A
+  plugin is a zip in one of the two folders; it is unpacked again whenever
   its SHA-256 changes (`PluginArchives`, tested by `PluginArchivesTest`, #998). Settings has
   "Install from Zip..." and enables or disables a plugin (`PluginsSettingsPanel`).
 - **Extension points:** `PluginMenuContribution`, `PluginSettingsContribution`,

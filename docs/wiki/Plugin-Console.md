@@ -12,8 +12,7 @@ command line, use the application's command line mode instead.
 **Plugins** menu, **Console** submenu, item **Console**.
 
 The entry only exists once the console plugin is installed. The installer's internal-plugins pack
-puts `console-plugin-<version>.zip` into the plugins directory (`~/.config/mystic-crypt-ui/plugins` on
-Linux); a manual install works the same way as for any other plugin, see
+puts `console-plugin-<version>.zip` into the folder `plugins` of the installation directory, see
 [[install-a-plugin]]. If the entry is missing, check **File > Settings...**, tab **Plugins**: the
 plugin is listed there with its state, and it can be enabled, disabled or installed from a zip on
 that tab.

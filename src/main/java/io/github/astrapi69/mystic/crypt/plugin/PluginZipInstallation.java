@@ -34,8 +34,8 @@ import org.pf4j.PluginWrapper;
  * Decides what installing a chosen zip means before anything of an installed plugin is touched
  * (#1045, #1060): whether it is a plugin zip at all, and how it stands to the plugins that are
  * loaded - a new plugin, an update of a loaded one, or a zip that must be refused because it holds
- * another plugin than the one installed under its file name, or a plugin that is loaded from
- * another file
+ * another plugin than the one installed under its file name, a plugin that is loaded from another
+ * file, or a plugin that comes with the application
  */
 public final class PluginZipInstallation
 {
@@ -54,7 +54,9 @@ public final class PluginZipInstallation
 		/** the plugin installed under this file name is another one */
 		REFUSED_OTHER_PLUGIN,
 		/** the plugin it holds is loaded from another file */
-		REFUSED_OTHER_FILE
+		REFUSED_OTHER_FILE,
+		/** the plugin it holds comes with the application, which updates it itself (#1612) */
+		REFUSED_SHIPPED
 	}
 
 	/**
@@ -107,6 +109,11 @@ public final class PluginZipInstallation
 		{
 			return new Decision(Kind.REFUSED_OTHER_PLUGIN, pluginId, null,
 				installedUnderTheName.getPluginId());
+		}
+		if (loaded != null && pluginManager instanceof VerifiedPluginManager verified
+			&& verified.isShipped(loaded))
+		{
+			return new Decision(Kind.REFUSED_SHIPPED, pluginId, loaded, null);
 		}
 		if (loaded != null && installedUnderTheName == null)
 		{

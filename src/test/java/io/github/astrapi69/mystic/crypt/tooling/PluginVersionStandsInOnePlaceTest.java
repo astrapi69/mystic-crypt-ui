@@ -78,7 +78,7 @@ class PluginVersionStandsInOnePlaceTest
 		.compile("\\.\\./plugins/([a-z0-9-]+-plugin)/build/plugin-dist/(.*)");
 
 	/** Where the installer lays the zips down, up to the file name */
-	private static final String PLUGINS_DIRECTORY = "${USER_HOME}/.config/mystic-crypt-ui/plugins/";
+	private static final String PLUGINS_DIRECTORY = "${INSTALL_PATH}/plugins/";
 
 	@Test
 	@DisplayName("every plugin build takes its version from the plugin's descriptor and writes none of its own")

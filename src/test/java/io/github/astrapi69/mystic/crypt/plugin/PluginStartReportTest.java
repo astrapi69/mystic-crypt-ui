@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -104,5 +105,92 @@ class PluginStartReportTest
 
 		assertTrue(report.isLoadable(Path.of("plugins", "x", "..", "a-plugin-1.0.0")));
 		assertFalse(report.isLoadable(Path.of("plugins", "b-plugin-1.0.0")));
+	}
+
+	private static ZipStatus givingWay(final Path directory, final Reason reason,
+		final String signingKeyFingerprint)
+	{
+		return new ZipStatus(ZIP, directory, Standing.NOT_LOADED, reason, "", "",
+			signingKeyFingerprint);
+	}
+
+	@Test
+	@DisplayName("a signed zip that gives way to a shipped plugin was left by an update, and Settings > Plugins does not name it")
+	void notLoaded_signedCopyOfAShippedPlugin_isLeftOut()
+	{
+		ZipStatus copy = givingWay(PluginArchives.directoryOf(ZIP), Reason.SHIPPED_PLUGIN_LOADED,
+			"0A1B");
+
+		assertTrue(copy.leftByAnUpdate());
+		assertFalse(copy.refused());
+		assertEquals(List.of(), PluginStartReport.NOT_CHECKED.with(copy).notLoaded());
+	}
+
+	@Test
+	@DisplayName("one the user accepted without a signature is somebody's own work, and is named without being a refusal")
+	void notLoaded_acceptedCopyOfAShippedPlugin_isNamed()
+	{
+		ZipStatus own = givingWay(PluginArchives.directoryOf(ZIP), Reason.SHIPPED_PLUGIN_LOADED,
+			"");
+
+		assertFalse(own.leftByAnUpdate());
+		assertFalse(own.refused());
+		assertEquals(List.of(own), PluginStartReport.NOT_CHECKED.with(own).notLoaded());
+	}
+
+	@Test
+	@DisplayName("a lower version is left by an update in the installation, and is named in the user's folder")
+	void notLoaded_otherVersion_isNamedOnlyInTheUsersFolder()
+	{
+		ZipStatus shipped = givingWay(Path.of("cache", "a-plugin-1.0.0"),
+			Reason.OTHER_VERSION_LOADED, "0A1B");
+		ZipStatus own = givingWay(PluginArchives.directoryOf(ZIP), Reason.OTHER_VERSION_LOADED,
+			"0A1B");
+
+		assertTrue(shipped.leftByAnUpdate());
+		assertFalse(own.leftByAnUpdate());
+		assertEquals(List.of(), PluginStartReport.NOT_CHECKED.with(shipped).notLoaded());
+		assertEquals(List.of(own), PluginStartReport.NOT_CHECKED.with(own).notLoaded());
+	}
+
+	@Test
+	@DisplayName("a refused zip is no leftover, wherever it lies")
+	void leftByAnUpdate_refusedZip_isNot()
+	{
+		ZipStatus shipped = givingWay(Path.of("cache", "a-plugin-1.0.0"),
+			Reason.SIGNATURE_NOT_VALID, "");
+
+		assertFalse(shipped.leftByAnUpdate());
+		assertTrue(shipped.refused());
+		assertEquals(List.of(shipped), PluginStartReport.NOT_CHECKED.with(shipped).notLoaded());
+	}
+
+	@Test
+	@DisplayName("a zip unpacked into another folder is found by the directory it was unpacked into")
+	void statusOfDirectory_unpackedElsewhere_isFoundThere()
+	{
+		Path cache = Path.of("cache", "a-plugin-1.0.0");
+		ZipStatus shipped = new ZipStatus(ZIP, cache, Standing.SIGNED, Reason.NONE, "", "", "0A1B");
+		PluginStartReport report = PluginStartReport.NOT_CHECKED.with(shipped);
+
+		assertEquals(Optional.of(shipped), report.statusOfDirectory(cache));
+		assertEquals(Optional.empty(), report.statusOfDirectory(PluginArchives.directoryOf(ZIP)));
+		assertTrue(report.isLoadable(cache));
+	}
+
+	@Test
+	@DisplayName("the reports of two folders are joined, the first one's entries first")
+	void and_joinsEveryPart()
+	{
+		Path other = Path.of("own", "b-plugin-1.0.0.zip");
+		PluginStartReport first = new PluginStartReport(List.of(loaded(ZIP)), List.of(Path.of("z")),
+			List.of(Path.of("y")));
+		PluginStartReport second = new PluginStartReport(List.of(refused(other)),
+			List.of(Path.of("a")), List.of(Path.of("b")));
+
+		assertEquals(
+			new PluginStartReport(List.of(loaded(ZIP), refused(other)),
+				List.of(Path.of("z"), Path.of("a")), List.of(Path.of("y"), Path.of("b"))),
+			first.and(second));
 	}
 }

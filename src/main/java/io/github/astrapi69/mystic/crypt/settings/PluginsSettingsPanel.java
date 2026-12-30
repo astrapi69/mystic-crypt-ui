@@ -97,7 +97,7 @@ public class PluginsSettingsPanel extends JPanel
 			Messages.getString("settings.plugins.button.open.folder", "Open plugins folder"),
 			e -> openPluginsFolder(),
 			Messages.getString("settings.plugins.tooltip.open.folder.button",
-				"opens the folder the plugins are installed in")));
+				"opens the folder your own plugins are installed in")));
 		buttons.add(button("btnRefreshPlugins",
 			Messages.getString("settings.plugins.button.refresh", "Refresh"), e -> refresh(),
 			Messages.getString("settings.plugins.tooltip.refresh.button",
@@ -218,6 +218,11 @@ public class PluginsSettingsPanel extends JPanel
 					Messages.getString("settings.plugins.install.other.name",
 						"The plugin %s is loaded from another file than %s"),
 					decision.pluginId(), admission.fileName()));
+			case REFUSED_SHIPPED :
+				throw new IOException(String.format(
+					Messages.getString("settings.plugins.install.shipped",
+						"The plugin %s comes with the application and is updated with it"),
+					decision.pluginId()));
 			default :
 				break;
 		}
@@ -660,6 +665,9 @@ public class PluginsSettingsPanel extends JPanel
 				case OTHER_VERSION_LOADED -> Messages.getString(
 					"settings.plugins.other.version.loaded",
 					"another version of this plugin is loaded");
+				case SHIPPED_PLUGIN_LOADED -> Messages.getString(
+					"settings.plugins.shipped.plugin.loaded",
+					"the plugin of this name that comes with the application is loaded");
 				case NONE -> "";
 			};
 		}

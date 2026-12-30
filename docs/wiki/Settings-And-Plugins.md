@@ -44,7 +44,8 @@ plugin runs on the defaults it declares in code, and the settings dialog shows t
 Two system properties can point the application somewhere else, mainly so that tests can run
 against a throwaway directory: `mystic.crypt.ui.config.dir` for the configuration directory the
 plugins read their settings from, and `mystic.crypt.ui.plugins.dir` for the plugins directory the
-command line reads.
+command line reads. A third one, `mystic.crypt.ui.shipped.plugins.dir`, names the folder of the plugins
+that come with the application, which is otherwise the folder `plugins` of the installation.
 
 ## The General tab
 
@@ -77,8 +78,8 @@ installed plugin, and five buttons below it:
 - **Enable** - enables the selected plugin and starts it. Its state becomes `STARTED`.
 - **Disable** - disables the selected plugin. Its state becomes `DISABLED`.
 - **Install from Zip...** - see below.
-- **Open plugins folder** - opens the plugins directory in your system file manager, where the
-  desktop environment supports it.
+- **Open plugins folder** - opens the plugins directory, which holds the plugins you installed
+  yourself, in your system file manager, where the desktop environment supports it.
 - **Refresh** - re-reads the plugin list into the table.
 
 Enabling and disabling take effect at once, not when the dialog is closed, and the state is
@@ -96,6 +97,9 @@ closing the dialog does not undo a disable.
 
 If the archive cannot be installed, an **Install failed** dialog names the reason instead. No
 restart is needed: a freshly installed plugin contributes its menu items right away.
+
+A plugin that comes with the application cannot be replaced this way, whatever version the zip has:
+it is updated with the application.
 
 Copying the zip into the plugins directory by hand and restarting the application does the same
 thing, see [[install-a-plugin]]. A plugin runs with all the rights of the application, so install

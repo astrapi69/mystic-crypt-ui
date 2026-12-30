@@ -32,10 +32,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import io.github.astrapi69.mystic.crypt.ForkedJvm;
 import io.github.astrapi69.mystic.crypt.StartMysticCryptApplication;
+import io.github.astrapi69.mystic.crypt.plugin.ShippedPlugins;
 
 /**
  * Runs the application's command line the way a user does: the application's main class with
@@ -75,10 +77,36 @@ final class CommandLineProcess
 	static Run run(final Path home, final Path directory, final boolean verbose,
 		final String standardInput, final List<String> arguments) throws Exception
 	{
+		return run(home, Optional.empty(), directory, verbose, standardInput, arguments);
+	}
+
+	/**
+	 * As {@link #run(Path, Path, boolean, String, List)}, with the plugins an installation ships
+	 *
+	 * @param home
+	 *            the user's home of the run
+	 * @param shippedPlugins
+	 *            the folder of the shipped plugin zips, empty for an installation without them
+	 * @param directory
+	 *            the directory the run starts in
+	 * @param verbose
+	 *            whether the verbose switch is on
+	 * @param standardInput
+	 *            what the run reads from standard input
+	 * @param arguments
+	 *            the command and its arguments, without {@code --cli}
+	 * @return the exit code and both streams
+	 */
+	static Run run(final Path home, final Optional<Path> shippedPlugins, final Path directory,
+		final boolean verbose, final String standardInput, final List<String> arguments)
+		throws Exception
+	{
 		List<String> processArguments = new ArrayList<>();
 		processArguments.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
 		processArguments.add("-Duser.home=" + home);
 		processArguments.addAll(ForkedJvm.localeOptions());
+		shippedPlugins.ifPresent(folder -> processArguments
+			.add("-D" + ShippedPlugins.DIRECTORY_PROPERTY + "=" + folder));
 		if (verbose)
 		{
 			processArguments.add("-D" + MysticCryptUiCli.VERBOSE_PROPERTY + "=true");

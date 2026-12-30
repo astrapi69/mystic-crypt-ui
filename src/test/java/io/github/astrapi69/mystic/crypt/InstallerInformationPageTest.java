@@ -95,7 +95,7 @@ class InstallerInformationPageTest
 
 	@ParameterizedTest(name = "install.xml writes to {0}, and the page names {1}")
 	@CsvSource({ "${USER_HOME}/.local/share/applications/, ~/.local/share/applications/",
-			"${USER_HOME}/.config/mystic-crypt-ui/plugins/, ~/.config/mystic-crypt-ui/plugins",
+			"${INSTALL_PATH}/plugins/, <code>plugins</code> in the installation directory",
 			"${INSTALL_PATH}/legal/lethenon-plugin, legal/lethenon-plugin",
 			"resources/main/doc/start.sh, start.sh", "resources/main/doc/start.bat, start.bat",
 			"resources/main/doc/mystic-crypt\", mystic-crypt</code>",

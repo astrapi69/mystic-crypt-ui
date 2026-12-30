@@ -122,8 +122,9 @@ files hold (drafted on 2026-11-14).
 
 ### Plugins run with the application's own rights
 
-Features ship as internal plugins, and the application loads them from a plugin
-directory on the user's machine. A plugin runs in the same process as the vault:
+Features ship as internal plugins, and the application loads them from its
+installation directory; plugins the user installs are loaded from a plugin
+directory in the user's configuration directory. A plugin runs in the same process as the vault:
 there is no sandbox between them.
 
 **Plugin zips are checked for their origin, from 8.19 on.** The application
@@ -133,7 +134,9 @@ accepted exactly that zip, by its SHA-256, in the dialog of the plugin settings.
 Any other zip is neither unpacked nor loaded, and the plugin settings say why;
 this holds for a zip installed from the plugin settings, for one that lies in
 the plugin directory when the application starts, and for the zips the
-installer lays down, which are signed. The certificate is embedded in the
+installer lays down, which are signed. For those only the signature counts, not
+an acceptance, and a zip in the plugin directory never takes the place of a
+plugin the application ships. The certificate is embedded in the
 application, so the check does not depend on a key server.
 
 **Known limits, tracked in public**
