@@ -35,6 +35,7 @@ import java.io.StringWriter;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -148,6 +149,18 @@ class MysticCryptUiCliTest
 
 		assertEquals(1, commands.size(),
 			"the working contribution must survive a broken one next to it");
+	}
+
+	@Test
+	@DisplayName("a plugin whose commands need a class that is gone is left out, and the others are there")
+	void commands_leavesOutAPluginThatMissesAClass()
+	{
+		PluginCommandContribution unfit = () -> {
+			throw new NoClassDefFoundError("a/class/the/host/no/longer/has");
+		};
+
+		assertEquals(1, MysticCryptUiCli.commands(List.of(unfit, new WorkingContribution())).size(),
+			"the working contribution must survive the one that does not fit");
 	}
 
 	@Test

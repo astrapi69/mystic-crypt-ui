@@ -337,13 +337,13 @@ public class PluginSettingsPanel extends JPanel
 		{
 			try
 			{
-				if (contribution.getPluginId() != null && contribution.getDefaults() != null
-					&& !contribution.getDefaults().isEmpty())
+				if (contribution.getPluginId() != null && contribution.getDisplayName() != null
+					&& contribution.getDefaults() != null && !contribution.getDefaults().isEmpty())
 				{
 					usable.add(contribution);
 				}
 			}
-			catch (RuntimeException exception)
+			catch (RuntimeException | LinkageError exception)
 			{
 				System.err.println("the settings of " + contribution.getClass().getName()
 					+ " are not available: " + exception);

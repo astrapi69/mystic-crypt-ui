@@ -1263,6 +1263,14 @@ that is in neither list, and remember that a library update can introduce a new 
 command duplicates a name the library later takes, the CLI breaks on the next dependency bump.
 `MysticCryptUiCliTest` pins a handful of library command names for exactly this reason.
 
+### A plugin built against another version of the host
+
+A class or a method of the host that is gone does not show when the plugin is loaded, but when its code
+runs into it: the JVM throws a `NoClassDefFoundError`, an `AbstractMethodError` or a `NoSuchMethodError`,
+which are errors and no exceptions. The host treats them like an exception of the plugin: what the plugin
+contributes there - its menu, its settings, its entry action, its commands - is left out and logged, and
+the application and the other plugins go on.
+
 ### The host version in build.gradle must match gradle.properties
 
 `compileOnly "io.github.astrapi69:mystic-crypt-ui:8.2-SNAPSHOT"` has to match `projectVersion` in

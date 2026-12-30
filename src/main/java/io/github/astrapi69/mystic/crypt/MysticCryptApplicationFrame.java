@@ -1009,7 +1009,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			for (VaultKeyCryptContribution contribution : pluginManager
 				.getExtensions(VaultKeyCryptContribution.class, plugin.getPluginId()))
 			{
-				contribution.connect(new SignedInKeyCrypt(this::getModelObject));
+				PluginVaultConnections.connect(plugin.getPluginId(), contribution,
+					new SignedInKeyCrypt(this::getModelObject));
 			}
 		}
 	}

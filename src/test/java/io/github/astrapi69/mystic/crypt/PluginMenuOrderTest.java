@@ -34,7 +34,11 @@ import javax.swing.JMenuItem;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.swing.menu.enumeration.Anchor;
 
@@ -131,6 +135,75 @@ class PluginMenuOrderTest
 		assertEquals(List.of("Checksum", "Zebra", "Obfuscation"),
 			submenusForContributions(contributions),
 			"DesktopMenu did not place the submenu where PluginMenuOrder decided it belongs");
+	}
+
+	@Test
+	@DisplayName("a plugin that gives null for its anchor stands where one without a preference stands")
+	@NeedsADisplay
+	void aPluginThatGivesNullForItsAnchor_hasNoPreference()
+	{
+		assertEquals(List.of("Checksum", "Obfuscation"), submenusForContributions(
+			List.of(contributing("Obfuscation", null, null), contributing("Checksum"))));
+	}
+
+	static java.util.stream.Stream<Arguments> failingMenus()
+	{
+		RuntimeException broken = new IllegalStateException("the plugin is broken");
+		Error unfit = new NoClassDefFoundError("a/class/the/host/no/longer/has");
+		return java.util.stream.Stream.of(
+			Arguments.of("its items fail with an exception", failingAt("items", broken)),
+			Arguments.of("its items need a class that is gone", failingAt("items", unfit)),
+			Arguments.of("its name fails with an exception", failingAt("name", broken)),
+			Arguments.of("its name needs a class that is gone", failingAt("name", unfit)),
+			Arguments.of("it cannot take the main window", failingAt("window", unfit)));
+	}
+
+	private static PluginMenuContribution failingAt(final String question, final Throwable failure)
+	{
+		return new PluginMenuContribution()
+		{
+			@Override
+			public String getMenuName()
+			{
+				return answerTo("name", "Failing");
+			}
+
+			@Override
+			public List<JMenuItem> getMenuItems()
+			{
+				return answerTo("items", List.of(new JMenuItem("Failing")));
+			}
+
+			@Override
+			public void connect(final HostWindow hostWindow)
+			{
+				answerTo("window", hostWindow);
+			}
+
+			private <T> T answerTo(final String asked, final T answer)
+			{
+				if (question.equals(asked) && failure instanceof RuntimeException exception)
+				{
+					throw exception;
+				}
+				if (question.equals(asked) && failure instanceof Error error)
+				{
+					throw error;
+				}
+				return answer;
+			}
+		};
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failingMenus")
+	@DisplayName("a plugin whose menu cannot be built is left out, and the others are there")
+	@NeedsADisplay
+	void aPluginWhoseMenuCannotBeBuilt_isLeftOut(final String when,
+		final PluginMenuContribution failing)
+	{
+		assertEquals(List.of("Checksum", "Obfuscation"), submenusForContributions(
+			List.of(contributing("Obfuscation"), failing, contributing("Checksum"))), when);
 	}
 
 	@Test

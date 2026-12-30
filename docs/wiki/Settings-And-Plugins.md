@@ -111,6 +111,9 @@ Copying the zip into the plugins directory by hand and restarting the applicatio
 thing, see [[install-a-plugin]]. A plugin runs with all the rights of the application, so install
 only plugins from a source you trust.
 
+A plugin built for another version of the application may miss something it needs. The application starts
+without the menu or the settings of that plugin then; install the version of the plugin that fits.
+
 ## Disabling a plugin removes what it contributed
 
 A plugin can contribute menu items and command line commands, and disabling it withdraws both.

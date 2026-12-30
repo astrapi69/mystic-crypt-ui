@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,6 +55,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
 
 /**
  * How the host hands a plugin its access (docs/decisions/plugin-vault-access-2026-10-31.md): only
@@ -150,6 +152,85 @@ class PluginVaultConnectionsTest
 		assertDoesNotThrow(connections::vaultClosing);
 
 		assertEquals(1, lethenon.entriesSeenWhenClosing.size(), "the next plugin heard nothing");
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is handed its access is reported as not connected, and still hears that the vault is going")
+	void aPluginThatFailsWhileItIsConnected_isNotConnected(final Runnable failure)
+	{
+		PluginVaultConnections connections = new PluginVaultConnections(new HandheldVaultState());
+		RecordingContribution failing = new RecordingContribution("failing.entry")
+		{
+			@Override
+			public void connect(final VaultAccess vaultAccess)
+			{
+				super.connect(vaultAccess);
+				failure.run();
+			}
+		};
+
+		assertFalse(connections.connect("failing-plugin", failing));
+
+		connections.vaultClosing();
+		assertEquals(1, failing.entriesSeenWhenClosing.size(),
+			"it was handed the access before it failed, so it has to let go of it");
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is asked for its marker gets no access")
+	void aPluginThatFailsToNameItsMarker_getsNoAccess(final Runnable failure)
+	{
+		RecordingContribution failing = new RecordingContribution("failing.entry")
+		{
+			@Override
+			public String getEntryMarker()
+			{
+				failure.run();
+				return super.getEntryMarker();
+			}
+		};
+
+		assertFalse(new PluginVaultConnections(new HandheldVaultState()).connect("failing-plugin",
+			failing));
+
+		assertNull(failing.access);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is handed the encryption by the key file is reported as not connected")
+	void aPluginThatFailsWithTheKeyCrypt_isNotConnected(final Runnable failure)
+	{
+		assertFalse(PluginVaultConnections.connect("failing-plugin", keyCrypt -> failure.run(),
+			new SignedInKeyCrypt(() -> null)));
+	}
+
+	@Test
+	@DisplayName("a plugin that asks for the encryption by the key file is handed it")
+	void aPluginThatAsksForTheKeyCrypt_isHandedIt()
+	{
+		List<VaultKeyCrypt> handed = new ArrayList<>();
+		VaultKeyCrypt keyCrypt = new SignedInKeyCrypt(() -> null);
+
+		assertTrue(PluginVaultConnections.connect("obfuscation-plugin", handed::add, keyCrypt));
+
+		assertEquals(List.of(keyCrypt), handed);
+	}
+
+	@Test
+	@DisplayName("a plugin whose line needs a class that is gone gives none, and the export goes on")
+	void aPluginWhoseLineMissesAClass_givesNoLine()
+	{
+		PluginVaultConnections connections = new PluginVaultConnections(new HandheldVaultState());
+		connections.connect("failing-plugin", new NoticeContribution("failing.entry", export -> {
+			throw new NoClassDefFoundError("a/plugin/Class");
+		}));
+		connections.connect("lethenon-plugin",
+			new NoticeContribution("lethenon.wallet", export -> Optional.of("wallets")));
+
+		assertEquals(List.of("wallets"), connections.databaseExportNotices());
 	}
 
 	@Test

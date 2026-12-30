@@ -193,4 +193,67 @@ class EntryActionsTest
 		assertEquals(List.of("The action of the plugin wifi-qr-plugin failed: no network name"),
 			told);
 	}
+
+	@Test
+	@DisplayName("an action built for another version of the application says so instead of naming a class")
+	void anActionThatDoesNotFit_isNamed()
+	{
+		EntryActionContribution unfit = new EntryActionContribution()
+		{
+			@Override
+			public String getActionName()
+			{
+				return "built against the last version";
+			}
+
+			@Override
+			public Icon getIcon()
+			{
+				return icon;
+			}
+
+			@Override
+			public void act(final PickedEntry picked, final Component where)
+			{
+				throw new AbstractMethodError("act");
+			}
+		};
+		List<String> told = new ArrayList<>();
+
+		EntryActions.perform(action(unfit), entry, parent, told::add);
+
+		assertEquals(List.of(
+			"The plugin wifi-qr-plugin does not fit this version of the application. Install its current version."),
+			told);
+	}
+
+	@Test
+	@DisplayName("an action that cannot name itself is left out of the menu, and the others are there")
+	void menuItems_leavesOutAnActionThatCannotNameItself()
+	{
+		EntryActionContribution unfit = new EntryActionContribution()
+		{
+			@Override
+			public String getActionName()
+			{
+				throw new NoClassDefFoundError("a/class/the/host/no/longer/has");
+			}
+
+			@Override
+			public Icon getIcon()
+			{
+				return icon;
+			}
+
+			@Override
+			public void act(final PickedEntry picked, final Component where)
+			{
+			}
+		};
+
+		assertEquals(List.of("Show Wi-Fi QR code"),
+			EntryActions
+				.menuItems(List.of(action(unfit), action(recording)), Optional.of(entry), parent)
+				.stream().map(JMenuItem::getText).toList());
+	}
 }
