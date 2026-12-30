@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.id.generate.LongIdGenerator;
@@ -51,7 +52,11 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * The person asked for a second node with the same content and has seen one ever since. That is
  * what each node gets here: an element with entries of its own and children of its own, copied the
  * way "Duplicate node" copies them today ({@link NodeDuplication}). The node with the lowest number
- * is the original, since a duplicate was always numbered above every node there was.
+ * is taken for the original, since a duplicate was numbered above every node there was. Once the
+ * node above both was duplicated too, everything below that was numbered anew, and the duplicate
+ * can have the lower number. The file does not say which of the two it was: then the duplicate
+ * keeps the identifiers of the entries and the earlier versions, and the original gets the copies.
+ * The names are right either way, since each node keeps its own.
  */
 final class SharedNodes
 {
@@ -88,6 +93,7 @@ final class SharedNodes
 		SharedNodes sharedNodes = new SharedNodes(applicationModelBean);
 		sharedNodes.separateElements();
 		sharedNodes.giveEveryChildOneParent();
+		sharedNodes.hangBelowTheRootWhatNoNodeLists();
 		sharedNodes.copyChildrenOfAnotherNode();
 		sharedNodes.nodes.putAll(sharedNodes.copies);
 		if (!sharedNodes.copies.isEmpty())
@@ -154,6 +160,27 @@ final class SharedNodes
 		TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parent = nodes
 			.get(node.getParentId());
 		return parent != null && parent.getChildrenIds().contains(node.getId());
+	}
+
+	/**
+	 * A node that no node lists is shown nowhere, and the next save would drop it. The releases up
+	 * to 8 wrote such nodes: they gave the first node added after an open the number of the last
+	 * one again, and of two nodes with one number the file kept one. The children of the other one
+	 * name the node that took its number, not the one they stood below, so they do not go there
+	 */
+	private void hangBelowTheRootWhatNoNodeLists()
+	{
+		Set<Long> listed = nodes.values().stream().flatMap(node -> node.getChildrenIds().stream())
+			.collect(Collectors.toSet());
+		List<TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> unlisted = numbersFromTheLowest()
+			.stream().filter(number -> !listed.contains(number)).map(nodes::get).toList();
+		unlisted.stream().filter(node -> node.getParentId() == null).findFirst()
+			.ifPresent(root -> unlisted.stream().filter(node -> node != root).forEach(node -> {
+				Set<Long> children = new LinkedHashSet<>(root.getChildrenIds());
+				children.add(node.getId());
+				root.setChildrenIds(children);
+				node.setParentId(root.getId());
+			}));
 	}
 
 	private void copyChildrenOfAnotherNode()
