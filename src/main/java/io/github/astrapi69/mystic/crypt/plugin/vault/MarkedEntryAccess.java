@@ -101,7 +101,9 @@ public final class MarkedEntryAccess implements VaultAccess
 	 * <p>
 	 * The vault's entry takes the change over and stays the object it was, as after an edit in the
 	 * dialog: the entries table and an open edit dialog hold that object, and what the user does
-	 * with it has to reach the vault
+	 * with it has to reach the vault. Its earlier versions stay with it: a plugin's copy carries
+	 * none ({@link MysticCryptEntryModelBean#duplicate()}), and what the entry was is not the
+	 * plugin's to change
 	 */
 	@Override
 	public void change(final MysticCryptEntryModelBean entry)
@@ -110,7 +112,9 @@ public final class MarkedEntryAccess implements VaultAccess
 		requireMarked(entry);
 		Location location = locate(entry.getId());
 		MysticCryptEntryModelBean stored = location.group().get(location.index());
+		List<MysticCryptEntryModelBean> earlierVersions = stored.getHistory();
 		EntryEditing.takeOver(stored, copyOf(entry));
+		stored.setHistory(earlierVersions);
 		EntryIdentitySupport.markAsModified(stored);
 		vault.markChanged();
 	}

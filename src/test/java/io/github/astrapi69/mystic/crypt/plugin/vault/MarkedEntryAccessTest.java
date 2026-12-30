@@ -27,10 +27,12 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -147,6 +149,26 @@ class MarkedEntryAccessTest
 		assertEquals(marked.getId(), stored.getId(), "the same entry, in the same place");
 		assertTrue(stored != changed, "the vault keeps a copy, not the plugin's object");
 		assertEquals(1, vault.changes);
+	}
+
+	@Test
+	@DisplayName("a change leaves the entry's earlier versions with it, whatever the plugin's copy says about them")
+	void aChange_keepsTheEntrysEarlierVersions()
+	{
+		MysticCryptEntryModelBean first = entry("the first title", Map.of(MARKER, "1"));
+		MysticCryptEntryModelBean second = entry("the second title", Map.of(MARKER, "1"));
+		marked.setHistory(List.of(first, second));
+		MysticCryptEntryModelBean changed = access.entries().get(0);
+		assertNull(changed.getHistory(), "a plugin is not handed the earlier versions");
+		changed.setTitle("lethenon wallet (testnet)".toCharArray());
+		access.change(changed);
+
+		assertEquals(List.of(first, second), marked.getHistory());
+
+		changed.setHistory(List.of(entry("made up by the plugin", Map.of(MARKER, "1"))));
+		access.change(changed);
+
+		assertEquals(List.of(first, second), marked.getHistory());
 	}
 
 	@Test
