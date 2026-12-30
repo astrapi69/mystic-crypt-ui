@@ -32,8 +32,9 @@ privilege, instead of access through `MysticCryptApplicationFrame.getInstance()`
    unlocked again.
 6. **Copies out, checked changes in.** What the plugin reads are copies of its entries; a change goes
    back through the interface, which checks the marker on the stored entry and on the changed one,
-   then marks the vault changed, and the entries table shows it at once, as after the host's own
-   edits (`SecretKeyTreeWithContentPanel.showEntriesOfTheSelectedNode`). The stored entry takes the
+   takes over what differs from the stored entry and nothing else, marks the vault changed, and the
+   entries table shows it at once, as after the host's own edits
+   (`SecretKeyTreeWithContentPanel.showEntriesOfTheSelectedNode`). The stored entry takes the
    change over and stays the same object, so an edit of its row reaches the vault. A new entry goes
    into the root group. The group selected in the tree is known only to the tree panel; handing it
    to the interface would tie the interface to the window, and a plugin finds its entries by its
@@ -46,6 +47,12 @@ privilege, instead of access through `MysticCryptApplicationFrame.getInstance()`
    and the export goes on. Option 1 of three, decided by the maintainer; the others were the host
    knowing the lethenon marker itself, which ties the host to one plugin, and a generic warning on
    every "Save to" with no plugin line in the KDBX export.
+
+8. **The entry a plugin gets holds only what the interface is for (added 30 December 2026, #1092).** `PluginEntry` carries the
+   identifier, the title, the custom properties with their protection flag and the attachments; the entry's password, user name,
+   URL, notes, icon, expiry, times and history are not in it. What a plugin does not see it cannot change: the stored entry keeps
+   it, also when the user changed it after the plugin had read. The host maps the type to its own model, whose class name is
+   part of the vault format and stays.
 
 ## Why not `getInstance()`
 

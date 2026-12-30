@@ -49,7 +49,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 
 /**
  * The backup assistant's work on the vault (#690): the words again from the wallet password, the
@@ -88,7 +87,7 @@ class LethenonVaultBackupTest
 
 	private Map<String, String> storedProperties()
 	{
-		return VaultEntryProperties.valuesOf(access.stored.get(0));
+		return InMemoryVaultAccess.valuesOf(access.stored.get(0));
 	}
 
 	@Test
@@ -109,8 +108,9 @@ class LethenonVaultBackupTest
 		vault.storeWords(id, wallet.phrase().toCharArray(), WordsChoice.STORE_IN_VAULT);
 
 		assertEquals(wallet.phrase(), storedProperties().get(WalletInVault.MNEMONIC));
-		assertTrue(VaultEntryProperties.protectedNamesOf(access.stored.get(0))
-			.contains(WalletInVault.MNEMONIC), "the words are a protected field");
+		assertTrue(
+			access.stored.get(0).getProperty(WalletInVault.MNEMONIC).orElseThrow().isProtected(),
+			"the words are a protected field");
 		assertTrue(vault.wallets().get(0).address().equals(wallet.address().toText()),
 			"the wallet is still the same wallet");
 	}

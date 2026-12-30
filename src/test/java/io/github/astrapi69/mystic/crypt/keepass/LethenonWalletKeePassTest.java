@@ -37,8 +37,8 @@ import org.junit.jupiter.api.Test;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxEntry;
 
+import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 
 /**
@@ -66,14 +66,16 @@ class LethenonWalletKeePassTest
 			.title("lethenon wallet (testnet)".toCharArray()).build();
 		VaultEntryProperties.replace(bean,
 			Map.of("lethenon.wallet", "1", "lethenon.network", "testnet"), Set.of());
-		VaultEntryAttachments.put(bean, ATTACHMENT, SEALED);
+		bean.getResources().add(FileContentInfo.builder().name(ATTACHMENT).content(SEALED).build());
 
 		KdbxEntry written = KeePassEntryConverter.toJacksonEntry(new KdbxDatabase(), bean);
 		MysticCryptEntryModelBean read = KeePassEntryConverter.toEntryModelBean(written);
 
 		assertArrayEquals(SEALED, written.getBinaryProperty(ATTACHMENT),
 			"the KDBX entry must carry the sealed wallet unchanged");
-		assertArrayEquals(SEALED, VaultEntryAttachments.contentOf(read, ATTACHMENT).orElseThrow());
+		assertEquals(1, read.getResources().size());
+		assertEquals(ATTACHMENT, read.getResources().get(0).getName());
+		assertArrayEquals(SEALED, read.getResources().get(0).getContent());
 		assertEquals("1", VaultEntryProperties.valuesOf(read).get("lethenon.wallet"));
 		for (String name : written.getPropertyNames())
 		{

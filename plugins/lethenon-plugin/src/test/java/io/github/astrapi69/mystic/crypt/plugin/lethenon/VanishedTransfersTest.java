@@ -51,7 +51,6 @@ import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.lethenon.TransactionBody;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 
 /**
  * What the overview remembers of the transfers it saw waiting (#921): one that is gone from the
@@ -210,7 +209,7 @@ class VanishedTransfersTest
 
 		assertEquals(0, entries.changes);
 		assertEquals("2 something else",
-			VaultEntryProperties.valuesOf(entries.stored.getFirst()).get(WalletEntry.WAITING));
+			InMemoryVaultAccess.valuesOf(entries.stored.getFirst()).get(WalletEntry.WAITING));
 	}
 
 	@Test

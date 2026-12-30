@@ -31,11 +31,8 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
@@ -56,8 +53,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
 
 /**
  * A wallet's entry that records the key of a quantum-safe account the wallet does not have (#700):
@@ -187,10 +183,7 @@ class AForeignAccountKeyIsShownTest
 
 	private void record(final String property, final String recorded)
 	{
-		MysticCryptEntryModelBean entry = access.stored.get(0);
-		Map<String, String> values = new HashMap<>(VaultEntryProperties.valuesOf(entry));
-		values.put(property, recorded);
-		VaultEntryProperties.replace(entry, values, Set.of());
+		access.stored.get(0).setProperty(new EntryProperty(property, recorded, false));
 	}
 
 	/** Unseals beside the event thread, as the windows do it */

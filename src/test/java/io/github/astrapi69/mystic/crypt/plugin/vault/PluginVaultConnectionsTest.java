@@ -50,6 +50,7 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportField;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
@@ -290,7 +291,7 @@ class PluginVaultConnectionsTest
 
 		private final String marker;
 
-		private final List<MysticCryptEntryModelBean> exported = new ArrayList<>();
+		private final List<PluginEntry> exported = new ArrayList<>();
 
 		private SubsetContribution(final String marker)
 		{
@@ -310,7 +311,7 @@ class PluginVaultConnectionsTest
 
 		@Override
 		public Optional<String> exportNotice(final VaultExport export,
-			final List<MysticCryptEntryModelBean> entries)
+			final List<PluginEntry> entries)
 		{
 			exported.addAll(entries);
 			return Optional.of(marker + ": " + entries.size() + " entries");

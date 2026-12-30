@@ -27,13 +27,12 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,10 +47,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 
@@ -88,7 +90,7 @@ class MarkedEntryAccessTest
 	@DisplayName("a plugin reads only the entries with its marker, as copies")
 	void readsOnlyItsOwnEntriesAsCopies()
 	{
-		var entries = access.entries();
+		List<PluginEntry> entries = access.entries();
 
 		assertEquals(1, entries.size());
 		assertEquals(marked.getId(), entries.get(0).getId());
@@ -100,9 +102,9 @@ class MarkedEntryAccessTest
 	@DisplayName("a plugin can neither change nor remove an entry without its marker, even by its identifier")
 	void cannotChangeOrRemoveAForeignEntry()
 	{
-		MysticCryptEntryModelBean forged = foreign.duplicate();
+		PluginEntry forged = new PluginEntry(foreign.getId());
 		forged.setTitle("taken over".toCharArray());
-		VaultEntryProperties.replace(forged, Map.of(MARKER, "1"), Set.of());
+		forged.setProperty(new EntryProperty(MARKER, "1", false));
 
 		assertThrows(VaultAccessRefusedException.class, () -> access.change(forged));
 		assertThrows(VaultAccessRefusedException.class, () -> access.remove(foreign.getId()));
@@ -117,8 +119,8 @@ class MarkedEntryAccessTest
 	@DisplayName("a change that takes the marker off is refused, and the stored entry keeps it")
 	void cannotTakeTheMarkerOff()
 	{
-		MysticCryptEntryModelBean unmarked = access.entries().get(0);
-		VaultEntryProperties.replace(unmarked, Map.of(), Set.of());
+		PluginEntry unmarked = access.entries().get(0);
+		unmarked.removeProperty(MARKER);
 
 		assertThrows(VaultAccessRefusedException.class, () -> access.change(unmarked));
 
@@ -130,7 +132,7 @@ class MarkedEntryAccessTest
 	@DisplayName("a change is taken over by the vault's own entry, which the entries table and an open edit dialog hold")
 	void aChange_leavesTheVaultsEntryTheSameObject()
 	{
-		MysticCryptEntryModelBean changed = access.entries().get(0);
+		PluginEntry changed = access.entries().get(0);
 		changed.setTitle("lethenon wallet (testnet)".toCharArray());
 
 		access.change(changed);
@@ -143,7 +145,7 @@ class MarkedEntryAccessTest
 	@DisplayName("a change to its own entry is stored and marks the vault changed")
 	void changesItsOwnEntry()
 	{
-		MysticCryptEntryModelBean changed = access.entries().get(0);
+		PluginEntry changed = access.entries().get(0);
 		changed.setTitle("lethenon wallet (testnet)".toCharArray());
 
 		access.change(changed);
@@ -151,25 +153,21 @@ class MarkedEntryAccessTest
 		MysticCryptEntryModelBean stored = vault.group.get(0);
 		assertEquals("lethenon wallet (testnet)", new String(stored.getTitle()));
 		assertEquals(marked.getId(), stored.getId(), "the same entry, in the same place");
-		assertTrue(stored != changed, "the vault keeps a copy, not the plugin's object");
+		changed.setTitle("changed after it was handed back".toCharArray());
+		assertEquals("lethenon wallet (testnet)", new String(stored.getTitle()),
+			"the vault keeps a copy");
 		assertEquals(1, vault.changes);
 	}
 
 	@Test
-	@DisplayName("a change leaves the entry's earlier versions with it, whatever the plugin's copy says about them")
+	@DisplayName("a change leaves the entry's earlier versions with it")
 	void aChange_keepsTheEntrysEarlierVersions()
 	{
 		MysticCryptEntryModelBean first = entry("the first title", Map.of(MARKER, "1"));
 		MysticCryptEntryModelBean second = entry("the second title", Map.of(MARKER, "1"));
 		marked.setHistory(List.of(first, second));
-		MysticCryptEntryModelBean changed = access.entries().get(0);
-		assertNull(changed.getHistory(), "a plugin is not handed the earlier versions");
+		PluginEntry changed = access.entries().get(0);
 		changed.setTitle("lethenon wallet (testnet)".toCharArray());
-		access.change(changed);
-
-		assertEquals(List.of(first, second), marked.getHistory());
-
-		changed.setHistory(List.of(entry("made up by the plugin", Map.of(MARKER, "1"))));
 		access.change(changed);
 
 		assertEquals(List.of(first, second), marked.getHistory());
@@ -179,7 +177,7 @@ class MarkedEntryAccessTest
 	@DisplayName("a change leaves alone what the plugin does not see, also when the user changed it after the plugin read the entry (#1092)")
 	void aChange_leavesAloneWhatThePluginDoesNotSee()
 	{
-		var changed = access.entries().get(0);
+		PluginEntry changed = access.entries().get(0);
 		char[] password = TestPasswords.throwawayChars();
 		marked.setPassword(password);
 		marked.setUserName("someone".toCharArray());
@@ -212,18 +210,80 @@ class MarkedEntryAccessTest
 	}
 
 	@Test
+	@DisplayName("a changed property and a changed attachment are stored, the others stay as they are, two of one name included (#1092)")
+	void aChange_storesWhatIsDifferent()
+	{
+		marked.setProperties(new ArrayList<>(List.of(new KeyValuePair<>(MARKER, "1"),
+			new KeyValuePair<>("note", "the first"), new KeyValuePair<>("note", "the second"))));
+		marked.setProtectedPropertyKeys(new LinkedHashSet<>(Set.of("note", "removed long ago")));
+		marked.setResources(new ArrayList<>(List.of(attachment("wallet.lethwf", 1),
+			attachment("scan.png", 2), attachment("scan.png", 3))));
+		PluginEntry changed = access.entries().get(0);
+		assertEquals(List.of("wallet.lethwf", "scan.png"), changed.getAttachmentNames());
+
+		changed.setProperty(new EntryProperty("lethenon.mnemonic", "made up", true));
+		changed.setAttachment("wallet.lethwf", new byte[] { 9 });
+		changed.setAttachment("new.txt", new byte[] { 4 });
+		access.change(changed);
+
+		assertEquals(List.of(new KeyValuePair<>(MARKER, "1"),
+			new KeyValuePair<>("note", "the first"), new KeyValuePair<>("note", "the second"),
+			new KeyValuePair<>("lethenon.mnemonic", "made up")), marked.getProperties());
+		assertEquals(Set.of("note", "removed long ago", "lethenon.mnemonic"),
+			marked.getProtectedPropertyKeys());
+		assertEquals(List.of("wallet.lethwf 9", "scan.png 2", "scan.png 3", "new.txt 4"),
+			marked.getResources().stream()
+				.map(stored -> stored.getName() + " " + stored.getContent()[0]).toList());
+	}
+
+	@Test
+	@DisplayName("a property that is no longer protected loses its mark, and one that is removed too (#1092)")
+	void aChange_takesTheProtectionOff()
+	{
+		VaultEntryProperties.replace(marked, Map.of(MARKER, "1", "PIN", "made up", "note", "text"),
+			Set.of("PIN", "note"));
+		PluginEntry changed = access.entries().get(0);
+
+		changed.setProperty(new EntryProperty("PIN", "made up", false));
+		changed.removeProperty("note");
+		access.change(changed);
+
+		assertEquals(Set.of(), VaultEntryProperties.protectedNamesOf(marked));
+		assertEquals(Map.of(MARKER, "1", "PIN", "made up"), VaultEntryProperties.valuesOf(marked));
+	}
+
+	@Test
 	@DisplayName("an added entry goes into the root group with an identifier, and marks the vault changed")
 	void addsIntoTheRootGroup()
 	{
-		MysticCryptEntryModelBean wallet = entry("new wallet", Map.of(MARKER, "1"));
-		wallet.setId(null);
+		PluginEntry wallet = newEntry("new wallet", MARKER);
+		wallet.setAttachment("wallet.lethwf", new byte[] { 1, 2, 3 });
 
 		access.add(wallet);
 
 		assertEquals(2, vault.root.size());
-		assertNotNull(vault.root.get(1).getId(), "the host gives it an identifier");
+		MysticCryptEntryModelBean added = vault.root.get(1);
+		assertEquals(wallet.getId(), added.getId());
+		assertEquals("new wallet", new String(added.getTitle()));
+		assertEquals("wallet.lethwf", added.getResources().get(0).getName());
+		assertArrayEquals(new byte[] { 1, 2, 3 }, added.getResources().get(0).getContent());
 		assertEquals(1, vault.changes);
 		assertEquals(2, access.entries().size());
+	}
+
+	@Test
+	@DisplayName("an entry whose identifier the vault already has is not added, not even a foreign one's (#1092)")
+	void doesNotAddAnIdentifierTwice()
+	{
+		PluginEntry again = access.entries().get(0);
+		PluginEntry foreignId = new PluginEntry(foreign.getId());
+		foreignId.setProperty(new EntryProperty(MARKER, "1", false));
+
+		assertThrows(VaultAccessRefusedException.class, () -> access.add(again));
+		assertThrows(VaultAccessRefusedException.class, () -> access.add(foreignId));
+
+		assertEquals(List.of(foreign), vault.root);
+		assertEquals(0, vault.changes);
 	}
 
 	@Test
@@ -231,7 +291,7 @@ class MarkedEntryAccessTest
 	void doesNotAddAnEntryWithoutItsMarker()
 	{
 		assertThrows(VaultAccessRefusedException.class,
-			() -> access.add(entry("no marker", Map.of())));
+			() -> access.add(newEntry("no marker", "note")));
 
 		assertEquals(1, vault.root.size());
 		assertEquals(0, vault.changes);
@@ -244,11 +304,12 @@ class MarkedEntryAccessTest
 		final Consumer<HandheldVaultState> make, final String reason)
 	{
 		make.accept(vault);
-		MysticCryptEntryModelBean changed = marked.duplicate();
+		PluginEntry changed = new PluginEntry(marked.getId());
 		changed.setTitle("changed".toCharArray());
+		changed.setProperty(new EntryProperty(MARKER, "1", false));
 
 		VaultAccessRefusedException adding = assertThrows(VaultAccessRefusedException.class,
-			() -> access.add(entry("new", Map.of(MARKER, "1"))));
+			() -> access.add(newEntry("new", MARKER)));
 		assertThrows(VaultAccessRefusedException.class, () -> access.change(changed));
 		assertThrows(VaultAccessRefusedException.class, () -> access.remove(marked.getId()));
 
@@ -292,6 +353,19 @@ class MarkedEntryAccessTest
 
 		assertFalse(vault.group.contains(marked));
 		assertEquals(1, vault.changes);
+	}
+
+	private static FileContentInfo attachment(final String name, final int content)
+	{
+		return FileContentInfo.builder().name(name).content(new byte[] { (byte)content }).build();
+	}
+
+	private static PluginEntry newEntry(final String title, final String propertyName)
+	{
+		PluginEntry entry = new PluginEntry();
+		entry.setTitle(title.toCharArray());
+		entry.setProperty(new EntryProperty(propertyName, "1", false));
+		return entry;
 	}
 
 	private static MysticCryptEntryModelBean entry(final String title,

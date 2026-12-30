@@ -53,7 +53,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
@@ -72,8 +71,8 @@ import io.github.astrapi69.lethenon.TransactionBody;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
@@ -132,9 +131,8 @@ class OverviewVanishedTransferTest
 	/** Whether the wallet's entry in the vault keeps a transfer that waits */
 	private boolean theEntryKeepsATransfer()
 	{
-		return VaultEntryProperties.valuesOf(entries.stored.stream()
-			.filter(entry -> entry.getId().equals(walletId)).findFirst().orElseThrow())
-			.containsKey("lethenon.waiting");
+		return entries.stored.stream().filter(entry -> entry.getId().equals(walletId)).findFirst()
+			.orElseThrow().getProperty("lethenon.waiting").isPresent();
 	}
 
 	@AfterEach
@@ -361,11 +359,12 @@ class OverviewVanishedTransferTest
 	@DisplayName("keeping what waits changes that property alone: the title and the other properties stay as the person left them")
 	void keepingWhatWaits_changesNothingElse() throws Exception
 	{
-		MysticCryptEntryModelBean entry = entries.stored.getFirst();
+		PluginEntry entry = entries.stored.getFirst();
 		entry.setTitle("Savings, not for daily use".toCharArray());
-		entry.getProperties().add(new KeyValuePair<>("note", "the first"));
-		entry.getProperties().add(new KeyValuePair<>("note", "the second"));
-		List<KeyValuePair<String, String>> before = List.copyOf(entry.getProperties());
+		List<EntryProperty> before = new ArrayList<>(entry.getProperties());
+		before.add(new EntryProperty("note", "the first", false));
+		before.add(new EntryProperty("note", "the second", false));
+		entry.setProperties(before);
 
 		waits(transfer(Destination.direct(recipient), "1.5", ""));
 		overview();
@@ -373,7 +372,7 @@ class OverviewVanishedTransferTest
 		nothingWaits();
 		Windows.component(overview(), "btnVanishedUnderstood", JButton.class).doClick();
 
-		MysticCryptEntryModelBean after = entries.stored.getFirst();
+		PluginEntry after = entries.stored.getFirst();
 		assertEquals(before, after.getProperties());
 		assertEquals("Savings, not for daily use", new String(after.getTitle()));
 	}

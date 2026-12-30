@@ -37,7 +37,6 @@ import java.security.KeyPair;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -57,8 +56,8 @@ import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
@@ -123,11 +122,11 @@ class OverviewBalanceTest
 	{
 		restored();
 
-		MysticCryptEntryModelBean entry = access.stored.get(0);
-		assertEquals(wallet.spendKey(SignatureSuite.ML_DSA_65).toString(),
-			VaultEntryProperties.valuesOf(entry).get(WalletEntry.ACCOUNT_ML_DSA));
-		assertFalse(
-			VaultEntryProperties.protectedNamesOf(entry).contains(WalletEntry.ACCOUNT_ML_DSA),
+		PluginEntry entry = access.stored.get(0);
+		assertEquals(
+			new EntryProperty(WalletEntry.ACCOUNT_ML_DSA,
+				wallet.spendKey(SignatureSuite.ML_DSA_65).toString(), false),
+			entry.getProperty(WalletEntry.ACCOUNT_ML_DSA).orElseThrow(),
 			"the key is public, like the address");
 		assertEquals(wallet.spendKey(SignatureSuite.ML_DSA_65).toString(),
 			vault.wallets().get(0).mlDsaAccount());
@@ -138,10 +137,7 @@ class OverviewBalanceTest
 	void anOlderEntry_getsTheKeyWhenUnsealed()
 	{
 		UUID id = restored();
-		MysticCryptEntryModelBean entry = access.stored.get(0);
-		Map<String, String> values = new java.util.HashMap<>(VaultEntryProperties.valuesOf(entry));
-		values.remove(WalletEntry.ACCOUNT_ML_DSA);
-		VaultEntryProperties.replace(entry, values, Set.of());
+		access.stored.get(0).removeProperty(WalletEntry.ACCOUNT_ML_DSA);
 		assertEquals("", vault.wallets().get(0).mlDsaAccount());
 
 		vault.open(id, password.clone());
@@ -156,10 +152,8 @@ class OverviewBalanceTest
 	{
 		UUID id = restored();
 		String other = Wallet.create().spendKey(SignatureSuite.ML_DSA_65).toString();
-		MysticCryptEntryModelBean entry = access.stored.get(0);
-		Map<String, String> values = new java.util.HashMap<>(VaultEntryProperties.valuesOf(entry));
-		values.put(WalletEntry.ACCOUNT_ML_DSA, other);
-		VaultEntryProperties.replace(entry, values, Set.of());
+		access.stored.get(0)
+			.setProperty(new EntryProperty(WalletEntry.ACCOUNT_ML_DSA, other, false));
 
 		UnsealedWallet opened = vault.open(id, password.clone());
 

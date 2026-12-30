@@ -51,7 +51,7 @@ import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 
 /**
  * The address in the wallet overview, A3 of #804 after draft 01: shown short, with "Copy address"
@@ -162,7 +162,7 @@ class WalletOverviewAddressTest
 
 	private void recordOnTheEntry(final String network, final String recorded)
 	{
-		MysticCryptEntryModelBean entry = access.entries().get(0);
+		PluginEntry entry = access.entries().get(0);
 		WalletEntry walletEntry = VaultWalletEntry.read(entry);
 		walletEntry.setProperty(WalletEntry.NETWORK, network.toCharArray(), false);
 		walletEntry.setProperty(WalletEntry.ADDRESS, recorded.toCharArray(), false);

@@ -29,18 +29,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import io.github.astrapi69.file.create.model.FileContentInfo;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.EntryEditing;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
 
 /**
  * The access one plugin gets: bound to its marker, it reads and writes only the entries that carry
- * it (docs/decisions/plugin-vault-access-2026-10-31.md). Entries go out as copies and come back
- * checked, so a plugin cannot reach the vault's own objects.
+ * it (docs/decisions/plugin-vault-access-2026-10-31.md). Entries go out and come back as
+ * {@link PluginEntry}, translated by {@link PluginEntries}, so a plugin cannot reach the vault's
+ * own objects.
  */
 public final class MarkedEntryAccess implements VaultAccess
 {
@@ -70,29 +70,28 @@ public final class MarkedEntryAccess implements VaultAccess
 	}
 
 	@Override
-	public List<MysticCryptEntryModelBean> entries()
+	public List<PluginEntry> entries()
 	{
 		if (!isAvailable())
 		{
 			return List.of();
 		}
-		List<MysticCryptEntryModelBean> copies = new ArrayList<>();
+		List<PluginEntry> copies = new ArrayList<>();
 		for (List<MysticCryptEntryModelBean> group : vault.entryLists())
 		{
-			group.stream().filter(this::isMarked).map(MarkedEntryAccess::copyOf)
+			group.stream().filter(this::isMarked).map(PluginEntries::keptEntryOf)
 				.forEach(copies::add);
 		}
 		return copies;
 	}
 
 	@Override
-	public void add(final MysticCryptEntryModelBean entry)
+	public void add(final PluginEntry entry)
 	{
 		requireWritable();
 		requireMarked(entry);
-		MysticCryptEntryModelBean stored = copyOf(entry);
-		EntryIdentitySupport.assignIdentifierIfMissing(stored);
-		vault.rootEntries().add(stored);
+		requireNew(entry.getId());
+		vault.rootEntries().add(PluginEntries.newEntryFrom(entry));
 		vault.markChanged();
 	}
 
@@ -101,20 +100,16 @@ public final class MarkedEntryAccess implements VaultAccess
 	 * <p>
 	 * The vault's entry takes the change over and stays the object it was, as after an edit in the
 	 * dialog: the entries table and an open edit dialog hold that object, and what the user does
-	 * with it has to reach the vault. Its earlier versions stay with it: a plugin's copy carries
-	 * none ({@link MysticCryptEntryModelBean#duplicate()}), and what the entry was is not the
-	 * plugin's to change
+	 * with it has to reach the vault
 	 */
 	@Override
-	public void change(final MysticCryptEntryModelBean entry)
+	public void change(final PluginEntry entry)
 	{
 		requireWritable();
 		requireMarked(entry);
 		Location location = locate(entry.getId());
 		MysticCryptEntryModelBean stored = location.group().get(location.index());
-		List<MysticCryptEntryModelBean> earlierVersions = stored.getHistory();
-		EntryEditing.takeOver(stored, copyOf(entry));
-		stored.setHistory(earlierVersions);
+		PluginEntries.takeOver(entry, stored);
 		EntryIdentitySupport.markAsModified(stored);
 		vault.markChanged();
 	}
@@ -150,12 +145,22 @@ public final class MarkedEntryAccess implements VaultAccess
 		}
 	}
 
-	private void requireMarked(final MysticCryptEntryModelBean entry)
+	private void requireMarked(final PluginEntry entry)
 	{
-		if (!isMarked(entry))
+		if (entry.getProperty(marker).isEmpty())
 		{
 			throw new VaultAccessRefusedException(
 				"the entry does not carry this plugin's marker " + marker);
+		}
+	}
+
+	private void requireNew(final UUID id)
+	{
+		if (vault.entryLists().stream().flatMap(List::stream)
+			.anyMatch(stored -> id.equals(stored.getId())))
+		{
+			throw new VaultAccessRefusedException(
+				"the vault already has an entry with the identifier " + id);
 		}
 	}
 
@@ -172,46 +177,13 @@ public final class MarkedEntryAccess implements VaultAccess
 			for (int index = 0; index < group.size(); index++)
 			{
 				MysticCryptEntryModelBean stored = group.get(index);
-				if (id != null && id.equals(stored.getId()) && isMarked(stored))
+				if (id.equals(stored.getId()) && isMarked(stored))
 				{
 					return Optional.of(new Location(group, index));
 				}
 			}
 		}
 		return Optional.empty();
-	}
-
-	/**
-	 * A copy that shares no array and no attachment with the given entry, so neither side can
-	 * change the other through it
-	 */
-	static MysticCryptEntryModelBean copyOf(final MysticCryptEntryModelBean entry)
-	{
-		MysticCryptEntryModelBean copy = entry.duplicate();
-		copy.setTitle(cloned(entry.getTitle()));
-		copy.setUserName(cloned(entry.getUserName()));
-		copy.setPassword(cloned(entry.getPassword()));
-		copy.setRepeat(cloned(entry.getRepeat()));
-		copy.setUrl(cloned(entry.getUrl()));
-		copy.setNotes(cloned(entry.getNotes()));
-		List<FileContentInfo> attachments = new ArrayList<>();
-		if (entry.getResources() != null)
-		{
-			for (FileContentInfo attachment : entry.getResources())
-			{
-				attachments.add(FileContentInfo.builder().name(attachment.getName())
-					.content(
-						attachment.getContent() == null ? null : attachment.getContent().clone())
-					.build());
-			}
-		}
-		copy.setResources(attachments);
-		return copy;
-	}
-
-	private static char[] cloned(final char[] value)
-	{
-		return value == null ? null : value.clone();
 	}
 
 	private record Location(List<MysticCryptEntryModelBean> group, int index) {

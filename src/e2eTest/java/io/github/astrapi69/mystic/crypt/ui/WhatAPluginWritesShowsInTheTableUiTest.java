@@ -29,8 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
@@ -43,8 +41,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 
@@ -147,8 +145,8 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 			.typeTitle(TYPED_TITLE).ok();
 
 		assertEquals(List.of(TYPED_TITLE), titlesInTheVault());
-		assertEquals(Map.of(MARKER, "2"), VaultEntryProperties.valuesOf(plugin.entries().get(0)),
-			"the edit keeps what the plugin wrote");
+		assertEquals(List.of(new EntryProperty(MARKER, "2", false)),
+			plugin.entries().get(0).getProperties(), "the edit keeps what the plugin wrote");
 	}
 
 	@Test
@@ -240,18 +238,18 @@ class WhatAPluginWritesShowsInTheTableUiTest extends AbstractUiTest
 		assertEquals(List.of(TITLE), titlesInTheTable(), "this test needs the row in the table");
 	}
 
-	private static MysticCryptEntryModelBean entryOfThePlugin()
+	private static PluginEntry entryOfThePlugin()
 	{
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder()
-			.title(TITLE.toCharArray()).build();
-		VaultEntryProperties.replace(entry, Map.of(MARKER, "1"), Set.of());
+		PluginEntry entry = new PluginEntry();
+		entry.setTitle(TITLE.toCharArray());
+		entry.setProperty(new EntryProperty(MARKER, "1", false));
 		return entry;
 	}
 
 	private void changeTheMarker()
 	{
-		MysticCryptEntryModelBean entry = plugin.entries().get(0);
-		VaultEntryProperties.replace(entry, Map.of(MARKER, "2"), Set.of());
+		PluginEntry entry = plugin.entries().get(0);
+		entry.setProperty(new EntryProperty(MARKER, "2", false));
 		plugin.change(entry);
 	}
 

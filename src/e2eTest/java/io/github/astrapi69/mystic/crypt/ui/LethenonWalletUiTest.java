@@ -72,9 +72,9 @@ import io.github.astrapi69.lethenon.WalletFile;
 import io.github.astrapi69.lethenon.transport.Node;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.panel.properties.ProtectedPropertiesTableModel;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.vault.MarkedEntryAccess;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
@@ -130,11 +130,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 		click(tool, "btnDone");
 		Pause.pause(shown(tool, "txtAddress"), 10000);
 
-		List<MysticCryptEntryModelBean> wallets = walletsOfTheVault();
-		assertEquals(1, wallets.size());
+		assertEquals(1, walletsOfTheVault().size());
 		click(tool, "btnShowWholeAddress");
-		assertEquals(written(VaultEntryProperties.valuesOf(wallets.get(0)).get("lethenon.address")),
-			textOf(tool, "txtAddress"),
+		assertEquals(written(onTheEntry("lethenon.address")), textOf(tool, "txtAddress"),
 			"the overview shows the address the entry records, whole on request (A3 of #804) and "
 				+ "written for the test network (#924)");
 		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isDirty(),
@@ -633,11 +631,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 	{
 		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-remove-words.mcrdb");
 		List<String> words = createAWalletWithItsWordsStored(tool);
-		assertEquals(String.join(" ", words),
-			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get(WORDS),
+		assertEquals(String.join(" ", words), onTheEntry(WORDS),
 			"the words are stored, as ticked in step 2");
-		Map<String, String> before = new LinkedHashMap<>(
-			VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)));
+		Map<String, String> before = propertiesOfTheWallet();
 
 		click(tool, "btnRemoveWords");
 		assertTrue(
@@ -649,7 +645,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 		Map<String, String> expected = new LinkedHashMap<>(before);
 		expected.remove(WORDS);
-		assertEquals(expected, VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)),
+		assertEquals(expected, propertiesOfTheWallet(),
 			"the entry lost more or less than the words");
 		assertFalse(GuiActionRunner.execute(() -> robot.finder()
 			.findByName(tool.target(), "btnRemoveWords", java.awt.Component.class, false)
@@ -921,18 +917,23 @@ class LethenonWalletUiTest extends AbstractUiTest
 		GuiActionRunner.execute(() -> {
 			MarkedEntryAccess access = new MarkedEntryAccess(WALLET_MARKER,
 				new ModelVaultState(MysticCryptApplicationFrame.getInstance().getModelObject()));
-			MysticCryptEntryModelBean entry = access.entries().get(0);
-			Map<String, String> values = new LinkedHashMap<>(VaultEntryProperties.valuesOf(entry));
-			values.put(property, recorded);
-			VaultEntryProperties.replace(entry, values,
-				VaultEntryProperties.protectedNamesOf(entry));
+			PluginEntry entry = access.entries().get(0);
+			entry.setProperty(new EntryProperty(property, recorded, false));
 			access.change(entry);
 		});
 	}
 
 	private static String onTheEntry(final String property)
 	{
-		return VaultEntryProperties.valuesOf(walletsOfTheVault().get(0)).get(property);
+		return propertiesOfTheWallet().get(property);
+	}
+
+	private static Map<String, String> propertiesOfTheWallet()
+	{
+		Map<String, String> values = new LinkedHashMap<>();
+		walletsOfTheVault().get(0).getProperties()
+			.forEach(property -> values.put(property.name(), property.value()));
+		return values;
 	}
 
 	/** Types the words step 2 asks for, read from the positions its labels name */
@@ -1082,7 +1083,7 @@ class LethenonWalletUiTest extends AbstractUiTest
 		return words;
 	}
 
-	private static List<MysticCryptEntryModelBean> walletsOfTheVault()
+	private static List<PluginEntry> walletsOfTheVault()
 	{
 		return GuiActionRunner.execute(() -> new MarkedEntryAccess(WALLET_MARKER,
 			new ModelVaultState(MysticCryptApplicationFrame.getInstance().getModelObject()))

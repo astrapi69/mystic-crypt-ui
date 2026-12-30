@@ -27,16 +27,16 @@ package io.github.astrapi69.mystic.crypt.plugin.vault;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.swing.Icon;
@@ -49,7 +49,10 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
 
 /**
  * A plugin's action on one entry (#1120) reaches only the entry the user picked, only at the click,
@@ -59,7 +62,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
 class EntryActionsTest
 {
 
-	private final List<MysticCryptEntryModelBean> handed = new ArrayList<>();
+	private final List<PickedEntry> handed = new ArrayList<>();
 
 	private final JPanel parent = new JPanel();
 
@@ -91,7 +94,7 @@ class EntryActionsTest
 		}
 
 		@Override
-		public void act(final MysticCryptEntryModelBean picked, final Component where)
+		public void act(final PickedEntry picked, final Component where)
 		{
 			handed.add(picked);
 		}
@@ -125,19 +128,38 @@ class EntryActionsTest
 	}
 
 	@Test
-	@DisplayName("the click hands the plugin a copy: changing it changes nothing of the vault's entry")
+	@DisplayName("the click hands over the entry's title, password and properties: overwriting them changes nothing of the vault's entry")
 	void theClick_handsACopy()
 	{
+		VaultEntryProperties.replace(entry, Map.of("ssid", "home", "PIN", "made up"),
+			Set.of("PIN"));
+
 		EntryActions.menuItems(List.of(action(recording)), Optional.of(entry), parent).get(0)
 			.doClick();
 
 		assertEquals(1, handed.size());
-		MysticCryptEntryModelBean copy = handed.get(0);
-		assertNotSame(entry, copy);
-		assertNotSame(entry.getPassword(), copy.getPassword());
-		assertArrayEquals(password, copy.getPassword());
-		Arrays.fill(copy.getPassword(), '\0');
+		PickedEntry picked = handed.get(0);
+		assertEquals("home network", new String(picked.getTitle()));
+		assertArrayEquals(password, picked.getPassword());
+		assertEquals(Set.of(new EntryProperty("ssid", "home", false),
+			new EntryProperty("PIN", "made up", true)), Set.copyOf(picked.getProperties()));
+		picked.wipe();
 		assertArrayEquals(password, entry.getPassword(), "the vault's password is untouched");
+		assertEquals("home network", new String(entry.getTitle()));
+	}
+
+	@Test
+	@DisplayName("an entry with nothing filled in is handed over with an empty title and password (#1092)")
+	void anEmptyEntry_isHandedOverEmpty()
+	{
+		EntryActions.perform(action(recording),
+			MysticCryptEntryModelBean.builder().id(UUID.randomUUID()).build(), parent, failure -> {
+				throw new AssertionError(failure);
+			});
+
+		assertEquals(0, handed.get(0).getTitle().length);
+		assertEquals(0, handed.get(0).getPassword().length);
+		assertEquals(List.of(), handed.get(0).getProperties());
 	}
 
 	@Test
@@ -159,7 +181,7 @@ class EntryActionsTest
 			}
 
 			@Override
-			public void act(final MysticCryptEntryModelBean picked, final Component where)
+			public void act(final PickedEntry picked, final Component where)
 			{
 				throw new IllegalStateException("no network name");
 			}

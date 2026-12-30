@@ -40,8 +40,8 @@ import javax.swing.WindowConstants;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import net.miginfocom.swing.MigLayout;
@@ -76,7 +76,7 @@ public class WifiQrEntryAction implements EntryActionContribution
 	}
 
 	@Override
-	public void act(final MysticCryptEntryModelBean entry, final Component parent)
+	public void act(final PickedEntry entry, final Component parent)
 	{
 		WifiNetwork network;
 		try
@@ -91,7 +91,7 @@ public class WifiQrEntryAction implements EntryActionContribution
 		}
 		finally
 		{
-			wipe(entry);
+			entry.wipe();
 		}
 		window(parent, network.ssid(), imageOf(network)).setVisible(true);
 	}
@@ -161,17 +161,5 @@ public class WifiQrEntryAction implements EntryActionContribution
 	private static String title()
 	{
 		return WifiQrMessages.getString("wifiqr.dialog.title", "Wi-Fi QR code");
-	}
-
-	private static void wipe(final MysticCryptEntryModelBean entry)
-	{
-		if (entry.getPassword() != null)
-		{
-			Arrays.fill(entry.getPassword(), '\0');
-		}
-		if (entry.getRepeat() != null)
-		{
-			Arrays.fill(entry.getRepeat(), '\0');
-		}
 	}
 }

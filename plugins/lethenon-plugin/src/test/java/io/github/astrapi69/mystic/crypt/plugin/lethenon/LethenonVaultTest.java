@@ -34,8 +34,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -45,8 +43,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 
 /**
@@ -98,7 +96,7 @@ class LethenonVaultTest
 			String words = new String(created.words());
 			assertTrue(
 				access.stored.stream()
-					.noneMatch(entry -> VaultEntryProperties.valuesOf(entry).values().stream()
+					.noneMatch(entry -> InMemoryVaultAccess.valuesOf(entry).values().stream()
 						.anyMatch(words::contains)),
 				"no property of the stored entry holds the words");
 		}
@@ -158,9 +156,8 @@ class LethenonVaultTest
 	@DisplayName("an entry with the marker but without the sealed wallet is not listed as a wallet")
 	void aMarkedEntryWithoutAttachmentIsNotAWallet()
 	{
-		MysticCryptEntryModelBean broken = MysticCryptEntryModelBean.builder().id(UUID.randomUUID())
-			.build();
-		VaultEntryProperties.replace(broken, Map.of(WalletVault.WALLET, "1"), Set.of());
+		PluginEntry broken = new PluginEntry();
+		broken.setProperty(new EntryProperty(WalletVault.WALLET, "1", false));
 		access.stored.add(broken);
 
 		assertEquals(List.of(), vault.wallets());

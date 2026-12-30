@@ -34,6 +34,7 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
 import lombok.extern.java.Log;
@@ -136,10 +137,10 @@ public final class PluginVaultConnections
 		List<String> notices = new ArrayList<>();
 		for (VaultAccessContribution contribution : connected)
 		{
-			List<MysticCryptEntryModelBean> marked = selected.stream()
+			List<PluginEntry> marked = selected.stream()
 				.filter(entry -> VaultEntryProperties.valuesOf(entry).keySet()
 					.contains(contribution.getEntryMarker()))
-				.map(choice::exportedCopyOf).toList();
+				.map(choice::exportedCopyOf).map(PluginEntries::keptEntryOf).toList();
 			if (!marked.isEmpty())
 			{
 				noticeOf(contribution, VaultExport.SELECTED_ENTRIES, marked)
@@ -185,7 +186,7 @@ public final class PluginVaultConnections
 	 * none
 	 */
 	private static Optional<String> noticeOf(final VaultAccessContribution contribution,
-		final VaultExport export, final List<MysticCryptEntryModelBean> entries)
+		final VaultExport export, final List<PluginEntry> entries)
 	{
 		try
 		{

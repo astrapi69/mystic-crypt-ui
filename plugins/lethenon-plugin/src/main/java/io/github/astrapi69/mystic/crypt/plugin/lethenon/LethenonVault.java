@@ -40,9 +40,8 @@ import java.util.logging.Logger;
 
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletScan;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
@@ -137,9 +136,7 @@ final class LethenonVault
 				"This file is a sealed lethenon wallet. The wallet password is needed to use it; the 24 words are not in it.",
 				locale));
 		}
-		List<MysticCryptEntryModelBean> walletEntries = isAvailable()
-			? access.entries()
-			: List.of();
+		List<PluginEntry> walletEntries = isAvailable() ? access.entries() : List.of();
 		if (walletEntries.isEmpty())
 		{
 			return Optional.empty();
@@ -172,17 +169,15 @@ final class LethenonVault
 	 *            the language of the line
 	 * @return the line, or empty when the file holds neither a sealed wallet nor the words of one
 	 */
-	Optional<String> exportNotice(final VaultExport export,
-		final List<MysticCryptEntryModelBean> exported, final Locale locale)
+	Optional<String> exportNotice(final VaultExport export, final List<PluginEntry> exported,
+		final Locale locale)
 	{
 		if (export != VaultExport.SELECTED_ENTRIES)
 		{
 			return exportNotice(export, locale);
 		}
 		long sealed = exported.stream()
-			.filter(
-				entry -> VaultEntryAttachments.contentOf(entry, WalletVault.ATTACHMENT).isPresent())
-			.count();
+			.filter(entry -> entry.getAttachment(WalletVault.ATTACHMENT).isPresent()).count();
 		long keepingTheirWords = exported.stream().filter(LethenonVault::keepsItsWords).count();
 		if (keepingTheirWords > 0 && sealed == 0)
 		{
@@ -205,10 +200,9 @@ final class LethenonVault
 		return Optional.empty();
 	}
 
-	private static boolean keepsItsWords(final MysticCryptEntryModelBean entry)
+	private static boolean keepsItsWords(final PluginEntry entry)
 	{
-		return entry.getProperties().stream()
-			.anyMatch(property -> WalletInVault.MNEMONIC.equals(property.getKey()));
+		return entry.getProperty(WalletInVault.MNEMONIC).isPresent();
 	}
 
 	/**
@@ -301,7 +295,7 @@ final class LethenonVault
 	 */
 	UnsealedWallet open(final UUID id, final char[] password)
 	{
-		MysticCryptEntryModelBean entry = entryOf(requireAccess(), id);
+		PluginEntry entry = entryOf(requireAccess(), id);
 		UnsealedWallet unsealed = VaultWalletEntry.reading(entry,
 			wallet -> WalletVault.unseal(wallet, password));
 		unsealed.closeIfThisFails(() -> correctTheEntry(id, entry, unsealed));
@@ -309,7 +303,7 @@ final class LethenonVault
 	}
 
 	/** Adds the account key an older entry lacks, and asks about what the entry records wrongly */
-	private void correctTheEntry(final UUID id, final MysticCryptEntryModelBean entry,
+	private void correctTheEntry(final UUID id, final PluginEntry entry,
 		final UnsealedWallet unsealed)
 	{
 		boolean recordsAnAccountKey = VaultWalletEntry.reading(entry,
@@ -650,7 +644,7 @@ final class LethenonVault
 		try
 		{
 			VaultAccess target = requireAccess();
-			MysticCryptEntryModelBean entry = entryOf(target, id);
+			PluginEntry entry = entryOf(target, id);
 			VaultWalletEntry.setPlainProperty(entry, WalletEntry.WAITING, after.text());
 			target.change(entry);
 		}
@@ -665,7 +659,7 @@ final class LethenonVault
 		return isAvailable()
 			? access.entries().stream().filter(entry -> id.equals(entry.getId())).findFirst()
 				.flatMap(entry -> KeptTransfers.parse(
-					VaultEntryProperties.valuesOf(entry).getOrDefault(WalletEntry.WAITING, "")))
+					entry.getProperty(WalletEntry.WAITING).map(EntryProperty::value).orElse("")))
 			: Optional.empty();
 	}
 
@@ -680,7 +674,7 @@ final class LethenonVault
 		return current;
 	}
 
-	private static MysticCryptEntryModelBean entryOf(final VaultAccess source, final UUID id)
+	private static PluginEntry entryOf(final VaultAccess source, final UUID id)
 	{
 		return source.entries().stream().filter(candidate -> id.equals(candidate.getId()))
 			.findFirst().orElseThrow(() -> new IllegalArgumentException(
@@ -691,36 +685,33 @@ final class LethenonVault
 	private void change(final UUID id, final Consumer<WalletEntry> change)
 	{
 		VaultAccess target = requireAccess();
-		MysticCryptEntryModelBean entry = entryOf(target, id);
+		PluginEntry entry = entryOf(target, id);
 		VaultWalletEntry.change(entry, change);
 		target.change(entry);
 	}
 
 	private static UUID store(final VaultAccess target, final WalletEntry wallet)
 	{
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().id(UUID.randomUUID())
-			.build();
+		PluginEntry entry = new PluginEntry();
 		VaultWalletEntry.write(wallet, entry);
 		target.add(entry);
 		return entry.getId();
 	}
 
-	private static VaultWallet listed(final MysticCryptEntryModelBean entry)
+	private static VaultWallet listed(final PluginEntry entry)
 	{
 		return VaultWalletEntry.reading(entry, wallet -> listed(entry, wallet));
 	}
 
-	private static VaultWallet listed(final MysticCryptEntryModelBean entry,
-		final WalletEntry wallet)
+	private static VaultWallet listed(final PluginEntry entry, final WalletEntry wallet)
 	{
 		String network = wallet.hasProperty(WalletEntry.NETWORK)
 			? wallet.textOf(WalletEntry.NETWORK)
 			: "";
-		String title = entry.getTitle() == null ? "" : new String(entry.getTitle());
 		String mlDsaAccount = wallet.hasProperty(WalletEntry.ACCOUNT_ML_DSA)
 			? wallet.textOf(WalletEntry.ACCOUNT_ML_DSA)
 			: "";
-		return new VaultWallet(entry.getId(), title, network, wallet.addressForCheck(),
-			mlDsaAccount);
+		return new VaultWallet(entry.getId(), new String(entry.getTitle()), network,
+			wallet.addressForCheck(), mlDsaAccount);
 	}
 }
