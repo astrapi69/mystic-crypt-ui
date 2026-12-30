@@ -33,7 +33,6 @@ Libraries under the Apache License, Version 2.0
   - picocli (info.picocli:picocli)
   - JSR-305 annotations (com.google.code.findbugs:jsr305)
   - JSpecify (org.jspecify:jspecify)
-  - Cloning (io.github.kostaskougios:cloning)
 
 JSR-305 concurrency annotations
   GuardedBy, Immutable, NotThreadSafe and ThreadSafe in javax.annotation.concurrent
