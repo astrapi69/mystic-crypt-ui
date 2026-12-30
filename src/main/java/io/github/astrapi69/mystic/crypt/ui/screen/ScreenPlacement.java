@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.ui.screen;
 
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Frame;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
@@ -244,6 +245,34 @@ public final class ScreenPlacement
 	{
 		String waylandDisplay = environment.get("WAYLAND_DISPLAY");
 		return waylandDisplay != null && !waylandDisplay.isBlank();
+	}
+
+	/**
+	 * Has the given frame open maximized on the given screen, with a smaller size to go back to.
+	 * <p>
+	 * The frame gets the bounds of a restored window first
+	 * ({@link WindowStateSupport#restoredBounds}) and is then asked to be maximized, so the window
+	 * manager knows both: Restore in the menu, the button in the title bar and the desktop's own
+	 * shortcut all lead to the smaller size. A normal window as big as the screen, which this
+	 * replaces, has nothing to go back to: GNOME makes it a full screen window where the usable
+	 * area is the whole screen, and neither Restore nor new bounds end that (#1610). Where the
+	 * desktop cannot maximize, the frame fills the screen instead.
+	 *
+	 * @param frame
+	 *            the frame, not shown yet
+	 * @param screen
+	 *            the screen it is to open on; null falls back to the screen under the pointer
+	 */
+	public static void openMaximized(final Frame frame, final GraphicsConfiguration screen)
+	{
+		GraphicsConfiguration target = screen != null ? screen : screenUnderThePointer();
+		if (!Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH))
+		{
+			fillScreen(frame, target);
+			return;
+		}
+		frame.setBounds(WindowStateSupport.restoredBounds(null, usableBoundsOf(target)));
+		frame.setExtendedState(Frame.MAXIMIZED_BOTH);
 	}
 
 	/**

@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Frame;
@@ -43,9 +44,8 @@ import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.screen.WindowStateSupport;
 
 /**
- * View > Window offers Maximize, Minimize and Restore for the main window. Before, a window that
- * was maximized on a second screen could not be made smaller again: the application opens as a
- * normal window as big as its screen, and the menu had no way back.
+ * View > Window offers Maximize, Minimize and Restore for the main window, which opens maximized
+ * and has a smaller size to go back to (#1610).
  */
 class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 {
@@ -53,6 +53,9 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	private static final long WAIT_MILLIS = 15000;
+
+	/** How far a size may be off, for the frame the window manager draws */
+	private static final int WINDOW_FRAME = 40;
 
 	@Test
 	@DisplayName("Maximize maximizes the window, Restore makes it normal again and Minimize iconifies it")
@@ -89,14 +92,36 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("the main window opens as a normal window that is as big as its screen")
-	void theMainWindow_fillsItsScreenAfterTheStart() throws Exception
+	@DisplayName("the main window opens maximized")
+	void theMainWindow_isMaximizedAfterTheStart() throws Exception
 	{
 		MysticCryptApplicationFrame applicationFrame = mainWindowAsItOpens(
 			"window-menu-start.mcrdb");
 
-		awaitExtendedState(Frame.NORMAL);
+		awaitExtendedState(Frame.MAXIMIZED_BOTH);
 		assertTrue(fillsItsScreen(applicationFrame), "the main window after the start");
+	}
+
+	@Test
+	@DisplayName("Restore right after the start gives 8/10 of the screen, and again after Maximize")
+	void restore_afterTheStartAndAfterMaximize_givesTheSmallerSize() throws Exception
+	{
+		MysticCryptApplicationFrame applicationFrame = mainWindowAsItOpens(
+			"window-menu-restore-after-start.mcrdb");
+		FrameFixture frame = new FrameFixture(robot, applicationFrame);
+
+		clickWindowItem(frame, "Restore");
+		awaitExtendedState(Frame.NORMAL);
+		Rectangle afterTheStart = UiTestSpeed.awaitSettled(applicationFrame)[0];
+		clickWindowItem(frame, "Maximize");
+		awaitExtendedState(Frame.MAXIMIZED_BOTH);
+		UiTestSpeed.awaitSettled(applicationFrame);
+		clickWindowItem(frame, "Restore");
+		awaitExtendedState(Frame.NORMAL);
+		Rectangle afterMaximize = UiTestSpeed.awaitSettled(applicationFrame)[0];
+
+		assertAll(() -> assertIsTheRestoredSize(applicationFrame, afterTheStart),
+			() -> assertIsTheRestoredSize(applicationFrame, afterMaximize));
 	}
 
 	/**
@@ -105,12 +130,11 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 	 * corrects them. Setting the state asks the window manager for the same
 	 */
 	@Test
-	@DisplayName("restored without the menu, the window is as big as its screen")
+	@DisplayName("restored without the menu, the window has 8/10 of the screen too")
 	void aRestoreByTheWindowManager_goesBackToTheNormalBounds() throws Exception
 	{
 		MysticCryptApplicationFrame applicationFrame = mainWindowAsItOpens(
 			"window-manager-restores.mcrdb");
-		GuiActionRunner.execute(() -> applicationFrame.setExtendedState(Frame.MAXIMIZED_BOTH));
 		awaitExtendedState(Frame.MAXIMIZED_BOTH);
 		UiTestSpeed.awaitSettled(applicationFrame);
 
@@ -118,7 +142,19 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 		awaitExtendedState(Frame.NORMAL);
 		Rectangle restored = UiTestSpeed.awaitSettled(applicationFrame)[0];
 
-		assertTrue(fillsItsScreen(applicationFrame), "the restored window " + restored);
+		assertIsTheRestoredSize(applicationFrame, restored);
+	}
+
+	/** The size of the restored window, up to the frame the window manager draws around it */
+	private static void assertIsTheRestoredSize(final MysticCryptApplicationFrame applicationFrame,
+		final Rectangle restored)
+	{
+		Rectangle expected = GuiActionRunner.execute(() -> WindowStateSupport.restoredBounds(null,
+			ScreenPlacement.usableBoundsOf(applicationFrame.getGraphicsConfiguration())));
+		assertTrue(
+			Math.abs(expected.width - restored.width) <= WINDOW_FRAME
+				&& Math.abs(expected.height - restored.height) <= WINDOW_FRAME,
+			"the restored window " + restored + " has the size of " + expected);
 	}
 
 	private FrameFixture signedInMainFrame(final String databaseName) throws Exception
