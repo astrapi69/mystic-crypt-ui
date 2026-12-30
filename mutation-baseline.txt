@@ -140,6 +140,11 @@ io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | noteWhetherItIsLocked |
 io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | noteWhetherItIsLocked | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | noteWhetherItIsLocked | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | noteWhetherItIsLocked | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | start | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | start | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/lock/IdleLockWatchdog::noteActivity
+io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | start | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/lock/UserActivity::watch
+io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | stop | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.lock.IdleLockWatchdog | stop | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/lock/UserActivity::stop
 # io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier
 io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | digestOf | MathMutator | Replaced integer addition with subtraction
 io.github.astrapi69.mystic.crypt.lock.KeyFileVerifier | digestOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/lock/KeyFileVerifier::digestOf
