@@ -93,6 +93,7 @@ import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
+import io.github.astrapi69.mystic.crypt.ui.screen.SwingUserActivity;
 import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
 import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
 import io.github.astrapi69.mystic.crypt.vault.NodeNumbers;
@@ -592,7 +593,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			() -> MysticCryptSettings.load(getConfigurationDirectory()).getAutoLockMinutes(),
 			() -> MysticCryptSettings.load(getConfigurationDirectory())
 				.getCloseLockedAfterMinutes());
-		idleLockWatchdog.start();
+		idleLockWatchdog.start(new SwingUserActivity());
 	}
 
 	/**

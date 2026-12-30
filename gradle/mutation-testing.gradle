@@ -35,12 +35,10 @@
 // ProcessHardening.applyToThisProcess and its helpers show as not covered. HardenedSigningTest and
 // HardenedChildOnLinuxTest test all of it on the real child.
 //
-// IdleLockWatchdog keeps a handful of surviving mutants in start() and stop(), and they stay:
-// what is left there is a javax.swing.Timer and a Toolkit listener registration, which is the
-// same Swing wiring this scope excludes everywhere else. Its DECISION is measured -
-// checkNow() is package visible and driven over an injected clock, so "locks after the
-// timeout", "does not lock twice" and "never locks when switched off" are real assertions
-// rather than a timer nobody waits for.
+// IdleLockWatchdog is measured whole since #1436: the javax.swing.Timer and the Toolkit listener are in
+// SwingUserActivity, among the user interface this scope leaves out, and have their own SwingUserActivityTest.
+// The watchdog is driven over an injected clock, so "locks after the timeout", "does not lock twice" and
+// "never locks when switched off" are real assertions rather than a timer nobody waits for.
 //
 // Run it with `./gradlew pitest`; the report lands in build/reports/pitest. CI runs it every Monday, by hand, and
 // on a pull request that changes one of the measured packages: .github/workflows/mutation.yml lists them, and it
