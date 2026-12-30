@@ -71,7 +71,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.sun.net.httpserver.HttpServer;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.LookAwareTreeNodeCellRenderer;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.NameAsWrittenTreeNodeCellRenderer;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.OverwriteDecision;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
@@ -227,8 +227,9 @@ class ANameSendsNoRequestTest
 			.<GenericTreeElement<List<String>>, Long> builder().id(1L)
 			.value(GenericTreeElement.<List<String>> builder().name(name).build())
 			.displayValue(name).build();
-		return new LookAwareTreeNodeCellRenderer<List<String>, Long>().getTreeCellRendererComponent(
-			new JTree(), new DefaultMutableTreeNode(node), false, false, true, 0, false);
+		return new NameAsWrittenTreeNodeCellRenderer<List<String>, Long>()
+			.getTreeCellRendererComponent(new JTree(), new DefaultMutableTreeNode(node), false,
+				false, true, 0, false);
 	}
 
 	private static Component inAMessage(final String name)

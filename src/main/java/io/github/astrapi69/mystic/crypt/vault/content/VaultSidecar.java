@@ -53,7 +53,8 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * attachments again.
  *
  * <p>
- * Not wired into the opening or the saving of a vault yet.
+ * Not wired into the opening or the saving of a vault yet: a 9.0 vault opens read-only, so nothing
+ * of it is written back.
  */
 public final class VaultSidecar
 {

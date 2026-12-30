@@ -310,8 +310,8 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 
 	private Path unpackedPlugin()
 	{
-		return tempHome.toPath()
-			.resolve(".config/mystic-crypt-ui/plugins/obfuscation-plugin-1.0.0");
+		return tempHome.toPath().resolve(
+			".config/mystic-crypt-ui/plugins/" + BuiltPluginZip.unpackedNameOf(OBFUSCATION_ZIP));
 	}
 
 	private Path installedZipFile()

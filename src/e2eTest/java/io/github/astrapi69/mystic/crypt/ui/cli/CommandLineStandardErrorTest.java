@@ -66,6 +66,7 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+import io.github.astrapi69.mystic.crypt.ui.BuiltPluginZip;
 import io.github.astrapi69.mystic.crypt.ui.cli.CommandLineProcess.Run;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.ArgSpec;
@@ -499,8 +500,10 @@ class CommandLineStandardErrorTest
 		List<Path> zips = new ArrayList<>();
 		while (matcher.find())
 		{
-			// the installer resolves its sources against the build directory (gradle/izpack.gradle)
-			Path zip = Path.of("build").resolve(matcher.group(1)).normalize();
+			// the installer resolves its sources against the build directory and fills in the
+			// version of the plugin (gradle/izpack.gradle), so only the plugin is read here
+			Path source = Path.of("build").resolve(matcher.group(1)).normalize();
+			Path zip = BuiltPluginZip.of(source.getName(1).toString());
 			assertTrue(Files.isRegularFile(zip), zip + " is not built: run make plugins first");
 			zips.add(zip);
 		}

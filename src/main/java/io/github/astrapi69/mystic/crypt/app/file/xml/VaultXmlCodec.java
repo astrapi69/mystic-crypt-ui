@@ -39,7 +39,6 @@ import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.secret.WipingCharWriter;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
@@ -133,10 +132,9 @@ public final class VaultXmlCodec
 	 */
 	public static char[] toXml(final ApplicationModelBean applicationModelBean)
 	{
-		if (isNewerThanThisBuild(applicationModelBean))
-		{
-			throw new IllegalStateException(whyItIsReadOnly(applicationModelBean));
-		}
+		ReadOnlyVault.reasonOf(applicationModelBean).ifPresent(reason -> {
+			throw new IllegalStateException(reason);
+		});
 		applicationModelBean.setFormatVersion(FORMAT_VERSION);
 		WipingCharWriter writer = new WipingCharWriter(INITIAL_CAPACITY);
 		try
@@ -163,24 +161,6 @@ public final class VaultXmlCodec
 	{
 		return applicationModelBean != null && applicationModelBean.getFormatVersion() != null
 			&& FORMAT_VERSION < applicationModelBean.getFormatVersion();
-	}
-
-	/**
-	 * What the user is told when a vault opens read-only, and what a refused write says
-	 *
-	 * @param applicationModelBean
-	 *            the model of a vault in a newer format
-	 * @return the reason, naming the format version the vault needs
-	 */
-	public static String whyItIsReadOnly(final ApplicationModelBean applicationModelBean)
-	{
-		// %1$s rather than {0}: the bundle lookup formats braces itself and fills them with null
-		return String.format(Messages.getString("dialog.read.only.newer.format.message",
-			"This database is in format version %1$s, and this version of the application reads "
-				+ "format version %2$s. It is open read-only: saving would remove from the file what "
-				+ "this version cannot read. Open it with a version that reads format version %1$s "
-				+ "to change it."),
-			applicationModelBean.getFormatVersion(), FORMAT_VERSION);
 	}
 
 	/**

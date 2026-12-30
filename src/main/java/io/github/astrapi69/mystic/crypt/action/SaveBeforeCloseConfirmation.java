@@ -31,7 +31,7 @@ import javax.swing.JOptionPane;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
+import io.github.astrapi69.mystic.crypt.app.file.xml.ReadOnlyVault;
 import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
@@ -148,7 +148,7 @@ public final class SaveBeforeCloseConfirmation
 		}
 		// read-only before locked: a locked vault in a newer format cannot be saved after unlocking
 		// either, and the locked text tells the user to unlock and save (#402)
-		if (VaultXmlCodec.isNewerThanThisBuild(applicationModelBean))
+		if (ReadOnlyVault.reasonOf(applicationModelBean).isPresent())
 		{
 			return askWhetherToDiscardWhileReadOnly(parent);
 		}

@@ -32,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.Security;
 import java.util.ArrayList;
@@ -44,6 +46,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
@@ -134,6 +138,35 @@ class VaultFormatVersionTest
 		assertEquals(VaultXmlCodec.FORMAT_VERSION + 1, fromANewerVersion.getFormatVersion(),
 			"and the model keeps its version - stamping this build's over it would turn the next "
 				+ "attempt into a write");
+	}
+
+	/**
+	 * A vault this build can write proves with the read that the file is good, and the backup of
+	 * its last save has served. One of a newer format it can only show: what it skipped it cannot
+	 * vouch for, and the backup can be the last state it could still write
+	 */
+	@ParameterizedTest(name = "format version {0} above the one of this build: the backup beside the vault stays: {1}")
+	@CsvSource({ "0, false", "1, true" })
+	void theBackup_staysBesideAVaultOfANewerFormat(final int above, final boolean stays,
+		@TempDir final File directory) throws Exception
+	{
+		char[] password = TestPasswords.throwawayChars();
+		File vault = new File(directory, "vault.mcrdb");
+		MasterPwFileModelBean credentials = MasterPwFileModelBean.builder()
+			.applicationFileInfo(FileInfo.toFileInfo(vault)).masterPw(password).withMasterPw(true)
+			.withKeyFile(false).build();
+		ApplicationModelBean model = aModelWithOneEntry();
+		model.setMasterPwFileModelBean(credentials);
+		String xml = new String(VaultXmlCodec.toXml(model));
+		String named = xml.replaceFirst(" formatVersion=\"" + VaultXmlCodec.FORMAT_VERSION + "\"",
+			" formatVersion=\"" + (VaultXmlCodec.FORMAT_VERSION + above) + "\"");
+		Files.write(vault.toPath(), PasswordVaultFormat.encrypt(named.toCharArray(), password));
+		File backup = new File(directory, "vault.mcrdb.bak");
+		Files.write(backup.toPath(), "the save before".getBytes(StandardCharsets.UTF_8));
+
+		ApplicationXmlFileReader.read(credentials);
+
+		assertEquals(stays, backup.exists());
 	}
 
 	@Test

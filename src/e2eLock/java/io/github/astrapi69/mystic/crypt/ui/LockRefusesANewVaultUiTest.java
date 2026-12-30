@@ -82,7 +82,7 @@ class LockRefusesANewVaultUiTest extends AbstractUiTest
 		application.showMainFrame();
 		application.lockWorkspace();
 
-		SwingUtilities.invokeLater(() -> new NewApplicationFileAction("New Application")
+		SwingUtilities.invokeLater(() -> new NewApplicationFileAction("New Database")
 			.actionPerformed(new ActionEvent(MysticCryptApplicationFrame.getInstance(), 0, "")));
 		Pause.pause(new Condition("the refusal is on screen")
 		{

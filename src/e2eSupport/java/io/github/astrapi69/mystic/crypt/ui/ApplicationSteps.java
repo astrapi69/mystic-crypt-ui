@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.ui;
 
 import java.awt.Dialog;
+import java.awt.Frame;
 import java.awt.Rectangle;
 import java.io.File;
 import java.util.Arrays;
@@ -54,6 +55,7 @@ import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.DatabaseViewText;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.swing.base.BaseMenuId;
 import io.github.astrapi69.swing.enumeration.FrameMode;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
@@ -456,13 +458,19 @@ final class ApplicationSteps
 	/**
 	 * Makes the main application frame visible and returns a fixture for it. Needed for use cases
 	 * that require real mouse interaction with components inside the frame (e.g. the database
-	 * tree's context menu) - pure menu-action use cases work without ever showing the frame
+	 * tree's context menu) - pure menu-action use cases work without ever showing the frame.
+	 * <p>
+	 * The application opens its window maximized; here it is a normal one of 1200 by 800 pixels in
+	 * the corner of its screen, so that every test finds the same window
 	 */
 	org.assertj.swing.fixture.FrameFixture showMainFrame()
 	{
 		MysticCryptApplicationFrame applicationFrame = MysticCryptApplicationFrame.getInstance();
 		GuiActionRunner.execute(() -> {
-			applicationFrame.setSize(1200, 800);
+			Rectangle usableBounds = ScreenPlacement
+				.usableBoundsOf(applicationFrame.getGraphicsConfiguration());
+			applicationFrame.setExtendedState(Frame.NORMAL);
+			applicationFrame.setBounds(usableBounds.x, usableBounds.y, 1200, 800);
 			applicationFrame.setVisible(true);
 			applicationFrame.toFront();
 		});

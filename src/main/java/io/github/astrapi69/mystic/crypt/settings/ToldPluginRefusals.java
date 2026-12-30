@@ -102,7 +102,7 @@ final class ToldPluginRefusals
 	 */
 	PluginStartReport notYetToldIn(final PluginStartReport report)
 	{
-		List<ZipStatus> zips = report.notLoaded().stream()
+		List<ZipStatus> zips = report.refusedZips().stream()
 			.filter(status -> isNew(status.zip(), contentOf(status))).toList();
 		List<Path> folders = report.refusedDirectories().stream()
 			.filter(folder -> isNew(folder, A_FOLDER)).toList();
@@ -159,7 +159,8 @@ final class ToldPluginRefusals
 	private static Map<String, String> contentsIn(final PluginStartReport report)
 	{
 		Map<String, String> contents = new TreeMap<>();
-		report.notLoaded().forEach(status -> contents.put(nameOf(status.zip()), contentOf(status)));
+		report.refusedZips()
+			.forEach(status -> contents.put(nameOf(status.zip()), contentOf(status)));
 		report.refusedDirectories().forEach(folder -> contents.put(nameOf(folder), A_FOLDER));
 		return contents;
 	}

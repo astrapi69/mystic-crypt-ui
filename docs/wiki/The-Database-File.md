@@ -28,7 +28,8 @@ A save is built so that it cannot leave you with half a database:
 - Before the move, the previous database is copied to `<name>.mcrdb.bak`. It stays there until the
   new file has been read back once: the next successful sign-in to the database removes it. Until
   then it is your way back to the state before the last save. It is encrypted just like the
-  database, with the credentials the database had then.
+  database, with the credentials the database had then. If a newer version saved the database and
+  yours opens it read-only, the `.bak` stays.
 
 To go back to the backup when the database no longer opens with the right credentials: close the
 application, give the damaged `<name>.mcrdb` another name and keep it, copy `<name>.mcrdb.bak` to

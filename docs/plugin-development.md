@@ -88,7 +88,9 @@ plugins {
 }
 
 group = 'io.github.astrapi69'
-version = '1.0.0'
+// plugin.version of its plugin.properties, the one place the version stands (#1614)
+apply from: '../../gradle/plugin-version.gradle'
+version = pluginVersionOf(projectDir)
 
 java {
     toolchain {
@@ -216,7 +218,7 @@ Nothing fails, nothing is printed, the feature is simply absent. If a freshly bu
 contributes nothing, check `META-INF/extensions.idx` inside the zip first:
 
 ```bash
-unzip -p plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-1.0.0.zip \
+unzip -p plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-*.zip \
   classes/META-INF/extensions.idx
 ```
 
@@ -257,8 +259,9 @@ Read by `org.pf4j.PropertiesPluginDescriptorFinder`, which also understands `plu
   `getPluginId()`, and it is what the Plugins settings tab shows and enables/disables.
 - `plugin.class` must be the fully qualified name of your `Plugin` subclass. A typo here produces a
   plugin that fails to start rather than one that starts without extensions.
-- `plugin.version` is the version pf4j reports, and by convention here it is the same `1.0.0` string
-  as `version` in `build.gradle` and the version in the zip file name.
+- `plugin.version` is the version of the plugin, `MAJOR.MINOR.PATCH`, and this is the only place it is
+  written: `build.gradle`, the name of the zip and the installer take it from here
+  ([section 16](#the-version-of-a-plugin)).
 
 ---
 
@@ -783,6 +786,10 @@ The same directory is used by:
 pf4j itself persists the enabled/disabled state as a `disabled.txt` in the plugins directory, so the
 Plugins settings tab's Enable/Disable survives a restart.
 
+A new version of a plugin has a zip of another name, so after an update both versions lie in the directory. Of the zips
+that pass the check of their signature and name the same `plugin.id`, only the one with the highest `plugin.version` is
+loaded, compared by SemVer (`1.10.0` is higher than `1.9.0`); a version that is none by SemVer gives way to one that is.
+
 For settings, `PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY` (`mystic.crypt.ui.config.dir`)
 redirects the configuration directory, which is what the settings tests use to keep out of the real
 one.
@@ -838,12 +845,17 @@ publish-local:
 ### The izpack installer
 
 `src/main/izpack/install.xml` ships the plugin zips in the `plugins` pack. Add one `singlefile`
-entry and extend the pack description:
+entry for the zip and one for its signature, and extend the pack description:
 
 ```xml
-<singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-1.0.0.zip"
-            target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-1.0.0.zip" />
+<singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip"
+            target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
+<singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc"
+            target="${USER_HOME}/.config/mystic-crypt-ui/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
 ```
+
+`@{<plugin>.version}` is the version the plugin's `plugin.properties` declares: `gradle/izpack.gradle` hands
+it to IzPack for every plugin build under `plugins/`, so nothing is added there.
 
 The `../` in `src` is relative to the izpack base directory, which is the build directory
 (`baseDir = file("$buildDirectory")` in `gradle/izpack.gradle`), so it points back at the repository
@@ -861,8 +873,7 @@ list, so these two are edited together.
 zip, used by the end-to-end tests:
 
 ```java
-protected static final Path SECRET_SHARING_ZIP = Path
-	.of("plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-1.0.0.zip");
+protected static final Path SECRET_SHARING_ZIP = BuiltPluginZip.of("secret-sharing-plugin");
 ```
 
 Add yours there, then write at least one `*UiTest` that uses it (section 15).
@@ -1251,13 +1262,35 @@ spotlessApply`. A new plugin build takes both lines from an existing one:
 `alias(libs.plugins.spotless.plugin.gradle)` in `plugins { }` and
 `apply from: '../../gradle/plugin-formatting.gradle'`.
 
-### One version string in five places
+### The version of a plugin
 
-`version` in `build.gradle`, `plugin.version` in `plugin.properties`, the `archiveFileName` of
-`pluginZip`, the `singlefile` entries in `install.xml`, and the `*_ZIP` constant in `AbstractUiTest`
-all spell out the same version. Changing a plugin's version means changing all of them, and the two
-that fail quietly are the installer (a build failure only when izpack runs) and the e2e test (which
-skips itself when the zip path does not exist, so the suite still reads green).
+The version stands in one place, `plugin.version` in the plugin's `plugin.properties` (#1614). A new
+version is a change of that line and of nothing else:
+
+| Who needs the version | How it gets it |
+|---|---|
+| `build.gradle`, and with it the name of the zip | `pluginVersionOf` of `gradle/plugin-version.gradle` |
+| `install.xml` | `@{<plugin>.version}`, filled in by `gradle/izpack.gradle` |
+| signing, the SBOM and `verify-installer` | `scripts/shipped-plugin-zips.py` |
+| the end-to-end tests | `BuiltPluginZip` |
+
+`PluginVersionStandsInOnePlaceTest` fails when a build or `install.xml` writes a version out, and
+`BuiltPluginZipsCarryTheirVersionTest` when a built zip and its descriptor disagree. A build of a new version
+deletes the zip of the version before from `build/plugin-dist`, with its signature.
+
+A plugin that changes gets a new version, by [Semantic Versioning](https://semver.org/spec/v2.0.0.html). What
+counts as its public API is what a person uses it through: its menu items, its commands, its settings, and the
+files it reads and writes.
+
+| Change in the plugin | New version |
+|---|---|
+| a command, an option, a setting or a file that worked before no longer does | major: 2.0.0 |
+| something new, or a file it writes that the version before cannot read | minor: 1.1.0 |
+| everything else that changes the zip: a fix, a text, a newer library inside it | patch: 1.0.1 |
+
+The version goes up in the pull request that changes the plugin, and once for each release: a second change
+before the same release raises it again only if it needs a higher step. A plugin whose zip is the same as in the
+last release keeps its version. The versions of the plugins are independent of the version of the application.
 
 ---
 

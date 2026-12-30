@@ -10,7 +10,9 @@ plugins {
 }
 
 group = 'io.github.astrapi69'
-version = '1.0.0'
+// plugin.version of its plugin.properties, the one place the version stands (#1614)
+apply from: '../../gradle/plugin-version.gradle'
+version = pluginVersionOf(projectDir)
 
 java {
     toolchain {

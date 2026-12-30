@@ -107,7 +107,8 @@ class PluginZipTrustUiTest extends AbstractUiTest
 			"the signed plugin has its menu: " + entries);
 		assertTrue(entries.stream().noneMatch(path -> path.toLowerCase().contains("checksum")),
 			"the unsigned plugin has no menu: " + entries);
-		assertTrue(Files.notExists(pluginsDirectory.resolve("checksum-plugin-1.0.0")),
+		assertTrue(
+			Files.notExists(pluginsDirectory.resolve(BuiltPluginZip.unpackedNameOf(CHECKSUM_ZIP))),
 			"a zip nobody vouched for is not even unpacked");
 	}
 

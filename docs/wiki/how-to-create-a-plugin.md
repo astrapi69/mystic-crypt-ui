@@ -56,7 +56,8 @@ plugin.description=Internal plugin providing the file and text checksum verifier
 ```
 
 `plugin.id` is the plugin's identity everywhere else too: its settings file is named after it,
-and a settings contribution returns the same id.
+and a settings contribution returns the same id. `plugin.version` is the only place the version is
+written: the build takes the name of the zip from it, and the installer too.
 
 # The plugin class
 
@@ -302,7 +303,9 @@ plugins {
 }
 
 group = 'io.github.astrapi69'
-version = '1.0.0'
+// plugin.version of plugin.properties, the one place the version stands
+apply from: '../../gradle/plugin-version.gradle'
+version = pluginVersionOf(projectDir)
 
 java {
     toolchain {

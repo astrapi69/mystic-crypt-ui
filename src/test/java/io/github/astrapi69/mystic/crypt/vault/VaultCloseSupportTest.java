@@ -78,6 +78,8 @@ class VaultCloseSupportTest
 			"and the format the closed vault was in: the frame keeps this model object, and a vault "
 				+ "created next in it would otherwise inherit a newer format and open read-only "
 				+ "(#402)");
+		assertNull(applicationModelBean.getContainerVersion(),
+			"and so is the version of the container it was read from (#866)");
 		assertFalse(applicationModelBean.isSignedIn(),
 			"closing must not leave the application pretending to be signed in - that is the "
 				+ "improvised state move #270 was");

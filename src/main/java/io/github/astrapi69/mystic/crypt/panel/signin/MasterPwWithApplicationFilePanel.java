@@ -122,7 +122,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 	// ===
 	// ===
 	// ===
-	private JFileChooser fileChooser;
+	private JFileChooser keyFileChooser;
 	BtnOkStateMachine btnOkStateMachine;
 
 	/** Says why a key file is not taken for a database with a master password (#943) */
@@ -271,7 +271,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 			? new HashMap<>(modelObject.getChoicesByDatabase())
 			: new HashMap<>();
 		File configDir = MysticCryptApplicationFrame.getInstance().getConfigurationDirectory();
-		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
+		keyFileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
 		String selectedKeyFilePath = modelObject.getSelectedKeyFilePath();
 
 		AtomicReference<String> keyFileSelection;
@@ -350,6 +350,8 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 
 	protected void onApplicationFileChooser(ActionEvent actionEvent)
 	{
+		JFileChooser fileChooser = DatabaseFileChoice
+			.beside((String)cmbApplicationFile.getSelectedItem());
 		final int returnVal = fileChooser.showSaveDialog(MasterPwWithApplicationFilePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
@@ -366,7 +368,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 
 	protected void onNewApplicationFile(ActionEvent actionEvent)
 	{
-		DatabaseFileChoice.ofANewDatabase(fileChooser);
+		JFileChooser fileChooser = DatabaseFileChoice.ofANewDatabase();
 		final int returnVal = fileChooser.showSaveDialog(MasterPwWithApplicationFilePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
@@ -376,7 +378,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 				DataClass.IRREPLACEABLE))
 			{
 				// OK in "Create your master key" writes an empty database to this file, so one that
-				// is already there is asked about first, as the toolbar's New application does
+				// is already there is asked about first, as the toolbar's New Database does
 				// (#300, #878)
 				return;
 			}
@@ -785,10 +787,10 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 
 	protected void onKeyFileChooser(ActionEvent actionEvent)
 	{
-		final int returnVal = fileChooser.showSaveDialog(MasterPwWithApplicationFilePanel.this);
+		final int returnVal = keyFileChooser.showSaveDialog(MasterPwWithApplicationFilePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			final File selectedKeyFile = fileChooser.getSelectedFile();
+			final File selectedKeyFile = keyFileChooser.getSelectedFile();
 			String absolutePath = selectedKeyFile.getAbsolutePath();
 			cmbKeyFileModel.addElement(absolutePath);
 			cmbKeyFileModel.setSelectedItem(absolutePath);

@@ -54,7 +54,27 @@ final class PluginZipFixtures
 	static Path zipOf(final Path directory, final String id, final String content)
 		throws IOException
 	{
-		return zipNamed(directory, id + "-1.0.0.zip", id, content);
+		return zipOfVersion(directory, id, "1.0.0", content);
+	}
+
+	/**
+	 * As {@link #zipOf(Path, String, String)}, of the given version, which is part of the file name
+	 * as the build of the internal plugins names their zips
+	 *
+	 * @param directory
+	 *            where to write the zip
+	 * @param id
+	 *            the plugin id
+	 * @param version
+	 *            the plugin's version
+	 * @param content
+	 *            what the file {@code classes/payload.txt} holds
+	 * @return the zip
+	 */
+	static Path zipOfVersion(final Path directory, final String id, final String version,
+		final String content) throws IOException
+	{
+		return write(directory.resolve(id + "-" + version + ".zip"), id, version, content);
 	}
 
 	/**
@@ -73,12 +93,17 @@ final class PluginZipFixtures
 	static Path zipNamed(final Path directory, final String fileName, final String id,
 		final String content) throws IOException
 	{
-		Path zip = directory.resolve(fileName);
+		return write(directory.resolve(fileName), id, "1.0.0", content);
+	}
+
+	private static Path write(final Path zip, final String id, final String version,
+		final String content) throws IOException
+	{
 		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip)))
 		{
 			out.putNextEntry(new ZipEntry("plugin.properties"));
-			out.write(
-				("plugin.id=" + id + "\nplugin.version=1.0.0\n").getBytes(StandardCharsets.UTF_8));
+			out.write(("plugin.id=" + id + "\nplugin.version=" + version + "\n")
+				.getBytes(StandardCharsets.UTF_8));
 			out.closeEntry();
 			out.putNextEntry(new ZipEntry("classes/payload.txt"));
 			out.write(content.getBytes(StandardCharsets.UTF_8));

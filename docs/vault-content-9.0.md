@@ -1,6 +1,6 @@
 # The 9.0 vault content document: the fields
 
-Status: **decided by the maintainer on 2026-12-15; the model, the reader, the writer, the mapper and the container's reader and writer are built, not yet wired into the application** (#865, "9.0 format: the model, the mapper and the container"). This
+Status: **decided by the maintainer on 2026-12-15; the model, the reader, the writer, the mapper and the container's reader and writer are built; the application opens a 9.0 vault read-only (#866) and writes none yet** (#865, "9.0 format: the model, the mapper and the container"). This
 document specifies the JSON document that sits inside [the 9.0 container](vault-container-9.0.md), field by field, so
 that #865 can start once the model is specified. It specifies and builds nothing itself; the status line says what has been built from it. Where [the decision record](decisions/vault-content-format-9.0-2026-11-10.md)
 decides, this document follows it and says so; where the record is silent, the maintainer's decisions of 2026-12-15 are in
@@ -398,7 +398,8 @@ The format part of #775 is solved here: no silly-bean type is in the 9.0 documen
 
 ### 4.5 Not persisted today, so not mapped (`transient`)
 
-`ApplicationModelBean.identifiersAwaitASave` (82); `MasterPwFileModelBean.privateKeyInfo` (95), `masterPw` (124), `repeatPw`
+`ApplicationModelBean.identifiersAwaitASave` (82) and `containerVersion` (added with #866: the version of the container
+the vault was read from); `MasterPwFileModelBean.privateKeyInfo` (95), `masterPw` (124), `repeatPw`
 (129), `lockVerifier` (187), `keyFileLockVerifier` (197), `choicesByDatabase` (206). They stay out of 9.0 for the reason
 the field comments give: a vault does not carry the credentials that open it.
 

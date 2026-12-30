@@ -578,6 +578,12 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | M
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/container/ContainerReader$Hooks::blob
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | copyBlobs | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | countMismatch | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::countMismatch
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | isContainer | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::isContainer
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | isContainer | ConditionalsBoundaryMutator | changed conditional boundary
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | isContainer | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | isContainer | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | majorOf | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::majorOf
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | minorOf | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::minorOf
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | prefixAt | ConditionalsBoundaryMutator | changed conditional boundary
@@ -612,6 +618,7 @@ io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | 
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | readHeader | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::readHeader
+io.github.astrapi69.mystic.crypt.vault.container.ContainerReader | versionOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/vault/container/ContainerReader::versionOf
 # io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | assemble | MathMutator | Replaced long addition with subtraction
 io.github.astrapi69.mystic.crypt.vault.container.ContainerWriter | assemble | MathMutator | Replaced long addition with subtraction

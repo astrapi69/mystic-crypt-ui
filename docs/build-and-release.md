@@ -182,9 +182,12 @@ tasks.register('pluginZip', Zip) {
 }
 ```
 
-Note that each plugin carries its own `version = '1.0.0'`, independent of
-`projectVersion`, and that `install.xml` refers to the zips by their exact file names. A
-plugin version bump therefore has to be mirrored in `install.xml`.
+Each plugin has a version of its own, independent of `projectVersion`. It stands in one place,
+`plugin.version` in the plugin's `plugin.properties`: the plugin build reads it with
+`gradle/plugin-version.gradle`, `install.xml` names the zips with `@{<plugin>.version}`, and
+`scripts/shipped-plugin-zips.py` prints the resulting paths for the targets that sign and check
+them. When it goes up is described in [The version of a
+plugin](plugin-development.md#the-version-of-a-plugin).
 
 ### Packaging and installer
 
@@ -359,7 +362,8 @@ directory**, not to the source tree. That is why the installer definition refers
 
 `appProperties` are the `@{...}` placeholders in `install.xml`: `app.group`, `app.name`,
 `app.title`, `app.version`, `app.java.version`, `app.author`, `app.author.email`,
-`app.url` and `app.subpath`, all derived from `gradle.properties`.
+`app.url` and `app.subpath`, all derived from `gradle.properties`, and `<plugin>.version` for every
+plugin build, from the plugin's `plugin.properties`.
 
 IzPack records for every packed file where it came from, by its absolute path, and the installer lays
 the build directory down on the user's machine too, in `.installationinformation`. So `izPackCreateInstaller`
@@ -439,9 +443,9 @@ The windows and `-console` still ask.
    `executables`.
 
 **The plugin set in `install.xml` must match the Makefile `plugins:` list.** The release
-gate in `.claude/rules/release-workflow.md` calls this out explicitly, and the entries are
-literal file names including the plugin version, so a rename or a version bump breaks the
-installer build with a missing-file error.
+gate in `.claude/rules/release-workflow.md` calls this out explicitly. The entries name the zips by
+plugin and version, so a renamed plugin breaks the installer build with a missing-file error; a new
+version does not, since the entries take it from the plugin's `plugin.properties`.
 
 ### What the installer needs in place
 
