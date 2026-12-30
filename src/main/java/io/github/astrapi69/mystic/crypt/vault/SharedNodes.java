@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -77,8 +78,8 @@ final class SharedNodes
 	}
 
 	/**
-	 * Gives every node of the tree an element, entries and children of its own. A tree without
-	 * shared nodes is left as it is
+	 * Gives every node of the tree an element, entries and children of its own, and a place in the
+	 * tree. A tree in which every node has them is left as it is
 	 *
 	 * @param applicationModelBean
 	 *            the freshly read model
@@ -164,23 +165,40 @@ final class SharedNodes
 
 	/**
 	 * A node that no node lists is shown nowhere, and the next save would drop it. The releases up
-	 * to 8 wrote such nodes: they gave the first node added after an open the number of the last
-	 * one again, and of two nodes with one number the file kept one. The children of the other one
-	 * name the node that took its number, not the one they stood below, so they do not go there
+	 * to 8 wrote such nodes: they could give a new node the number of another one, the first node
+	 * added after an open for example, and of two nodes with one number the file kept one. The
+	 * children of the other one name the node that took its number, not the one they stood below,
+	 * so they do not go there
 	 */
 	private void hangBelowTheRootWhatNoNodeLists()
 	{
 		Set<Long> listed = nodes.values().stream().flatMap(node -> node.getChildrenIds().stream())
 			.collect(Collectors.toSet());
-		List<TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> unlisted = numbersFromTheLowest()
-			.stream().filter(number -> !listed.contains(number)).map(nodes::get).toList();
-		unlisted.stream().filter(node -> node.getParentId() == null).findFirst()
-			.ifPresent(root -> unlisted.stream().filter(node -> node != root).forEach(node -> {
-				Set<Long> children = new LinkedHashSet<>(root.getChildrenIds());
-				children.add(node.getId());
-				root.setChildrenIds(children);
-				node.setParentId(root.getId());
-			}));
+		rootAmongTheNodesNotIn(listed).ifPresent(root -> numbersFromTheLowest().stream()
+			.filter(number -> !listed.contains(number) && !number.equals(root.getId()))
+			.forEach(number -> hangBelow(root, number)));
+	}
+
+	/**
+	 * Several nodes can name no parent. The root is the last one in the file, since every release
+	 * writes the children of a node before the node
+	 */
+	private Optional<TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> rootAmongTheNodesNotIn(
+		final Set<Long> listed)
+	{
+		return nodes.values().stream()
+			.filter(node -> node.getParentId() == null && !listed.contains(node.getId()))
+			.reduce((earlier, later) -> later);
+	}
+
+	private void hangBelow(
+		final TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> parent,
+		final Long number)
+	{
+		Set<Long> children = new LinkedHashSet<>(parent.getChildrenIds());
+		children.add(number);
+		parent.setChildrenIds(children);
+		nodes.get(number).setParentId(parent.getId());
 	}
 
 	private void copyChildrenOfAnotherNode()

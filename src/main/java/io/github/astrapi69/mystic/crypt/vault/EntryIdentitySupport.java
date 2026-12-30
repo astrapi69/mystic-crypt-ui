@@ -56,9 +56,9 @@ public final class EntryIdentitySupport
 
 	/**
 	 * The whole of what opening a vault does to identity: the nodes an old "Duplicate node" left
-	 * entangled are separated, their copied entries being entries of their own
-	 * ({@link SharedNodes}), and every entry without an identifier gets one (#272). Nothing else
-	 * happens.
+	 * entangled are separated, their copied entries being entries of their own, a node without a
+	 * place in the tree gets one ({@link SharedNodes}), and every entry without an identifier gets
+	 * one (#272). Nothing else happens.
 	 * <p>
 	 * In particular the model is NOT marked as changed. Opening a file is not an edit the person
 	 * made, and marking it would put an unsaved-changes question in front of somebody who only
