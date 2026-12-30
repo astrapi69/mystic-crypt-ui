@@ -56,7 +56,8 @@ public final class GuardedSave
 	 * Writes the vault and reports a failure to the user, naming the file and the reason. The
 	 * reason is for the user to act on: a full disk, a directory somebody else owns and a share
 	 * that went away are three different problems, and "Saving failed" tells them apart for none of
-	 * them
+	 * them. Too little memory is such a failure as well, although Java reports it as an error: what
+	 * the save had taken is free again, and the vault is as it was
 	 *
 	 * @param applicationModelBean
 	 *            the open vault
@@ -67,7 +68,7 @@ public final class GuardedSave
 	public static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
 		final FailedWriteReport report)
 	{
-		return writeOrTell(applicationModelBean, report, exception -> {
+		return writeOrTell(applicationModelBean, report, failure -> {
 		});
 	}
 
@@ -91,26 +92,26 @@ public final class GuardedSave
 		MasterPwFileModelBean signedInWith = applicationModelBean.getMasterPwFileModelBean();
 		FileInfo fileBefore = signedInWith.getApplicationFileInfo();
 		signedInWith.setApplicationFileInfo(FileInfo.toFileInfo(chosenFile));
-		return writeOrTell(applicationModelBean, report, exception -> {
-			GuardedCreate.removeWhenEmpty(signedInWith, exception);
+		return writeOrTell(applicationModelBean, report, failure -> {
+			GuardedCreate.removeWhenEmpty(signedInWith, failure);
 			signedInWith.setApplicationFileInfo(fileBefore);
 		});
 	}
 
 	private static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
-		final FailedWriteReport report, final Consumer<RuntimeException> beforeTheUserIsTold)
+		final FailedWriteReport report, final Consumer<Throwable> beforeTheUserIsTold)
 	{
 		try
 		{
 			ApplicationXmlFileStoreWorker.storeApplicationFile(applicationModelBean);
 			return true;
 		}
-		catch (RuntimeException exception)
+		catch (RuntimeException | OutOfMemoryError failure)
 		{
-			log.log(Level.SEVERE, "the vault could not be written", exception);
+			log.log(Level.SEVERE, "the vault could not be written", failure);
 			String notWritten = whereItWouldHaveGone(applicationModelBean);
-			beforeTheUserIsTold.accept(exception);
-			report.databaseNotSaved(notWritten, reasonOf(exception));
+			beforeTheUserIsTold.accept(failure);
+			report.databaseNotSaved(notWritten, reasonOf(failure));
 			return false;
 		}
 	}
@@ -144,12 +145,19 @@ public final class GuardedSave
 	 * The innermost message, because the decorated ones on top of it say what wrapped the failure
 	 * rather than what it was. Shared with the report of a failed creation (#944)
 	 */
-	static String reasonOf(final RuntimeException exception)
+	static String reasonOf(final Throwable failure)
 	{
-		Throwable cause = exception;
+		Throwable cause = failure;
 		while (cause.getCause() != null)
 		{
 			cause = cause.getCause();
+		}
+		if (cause instanceof OutOfMemoryError)
+		{
+			return Messages.getString("dialog.save.failed.no.memory",
+				"there is not enough memory to write the database. Remove a large attachment and "
+					+ "save again, or start the application with more memory, for example with the "
+					+ "Java option -Xmx4g");
 		}
 		String message = cause.getMessage();
 		return message == null || message.isBlank()
