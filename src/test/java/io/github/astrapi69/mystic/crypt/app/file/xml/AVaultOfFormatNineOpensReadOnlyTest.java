@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -152,6 +153,24 @@ class AVaultOfFormatNineOpensReadOnlyTest
 			new ModelVaultState(vault.open()).readOnlyReason());
 	}
 
+	@ParameterizedTest(name = "{0}: opening a database of format {2} keeps the backup beside it")
+	@MethodSource("readableVersions")
+	void theBackupBesideIt_stays(final Protection protection, final int minor, final String version)
+		throws Exception
+	{
+		Vault vault = saved(protection, FormatNineVaults.ofVersion(sampleContainer(), 9, minor));
+		File backup = new File(directory, vault.file().getName() + ".bak");
+		byte[] theDatabaseBeforeIt = "the database as 8.x wrote it"
+			.getBytes(StandardCharsets.UTF_8);
+		Files.write(backup.toPath(), theDatabaseBeforeIt);
+
+		vault.open();
+
+		assertTrue(backup.exists(),
+			"the backup is the last state of the database this version can still write");
+		assertArrayEquals(theDatabaseBeforeIt, Files.readAllBytes(backup.toPath()));
+	}
+
 	static Stream<Arguments> everyWayOfWriting()
 	{
 		return Stream.of(Arguments.of("the save of the application", Protection.PASSWORD,
@@ -266,8 +285,8 @@ class AVaultOfFormatNineOpensReadOnlyTest
 	}
 
 	@Test
-	@DisplayName("the container in the layer of a key file that 8 wrote is no database: no version ever wrote it")
-	void theContainerInTheLayerOfEight_isNoDatabase() throws Exception
+	@DisplayName("a container in the layer of a key file that 8 wrote is in no format this version reads: no version wrote one there")
+	void theContainerInTheLayerOfEight_isInNoFormatThisVersionReads() throws Exception
 	{
 		KeyPair key = rsa();
 		File keyFile = pem("key.pem", key);
@@ -275,8 +294,11 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		Files.write(file.toPath(),
 			UnauthenticatedVaults.keyFileLayerAsEightWroteIt(key.getPublic(), sampleContainer()));
 
-		assertThrows(SignInRefusedException.class,
+		SignInRefusedException refused = assertThrows(SignInRefusedException.class,
 			() -> ApplicationXmlFileReader.read(credentials(file, keyFile, false)));
+		assertTrue(refused.getHtml().startsWith(html("Database not opened",
+			"The key file opened the key of this database, but its content is in no format this version reads (")),
+			refused.getHtml());
 	}
 
 	@Test
