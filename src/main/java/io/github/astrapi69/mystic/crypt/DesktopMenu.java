@@ -81,6 +81,7 @@ import io.github.astrapi69.mystic.crypt.lock.PublicAccess;
 import io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder;
 import io.github.astrapi69.mystic.crypt.panel.info.ApplicationInfo;
 import io.github.astrapi69.mystic.crypt.panel.info.ApplicationInfoPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.LookAndFeelChoice;
@@ -724,10 +725,13 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	 *
 	 * @param contributions
 	 *            the {@link PluginMenuContribution} extensions found by the plugin manager
+	 * @param hostWindow
+	 *            where the plugins open their windows
 	 * @return the created "Plugins" {@link JMenu}, not attached to the menu bar if no items were
 	 *         contributed
 	 */
-	public JMenu addPluginsMenu(@NonNull List<PluginMenuContribution> contributions)
+	public JMenu addPluginsMenu(@NonNull List<PluginMenuContribution> contributions,
+		@NonNull HostWindow hostWindow)
 	{
 		JMenuBar menubar = getMenubar();
 		// a refresh rebuilds every item, so what was collected for the previous set of plugins
@@ -765,6 +769,7 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		{
 			try
 			{
+				contribution.connect(hostWindow);
 				List<JMenuItem> items = contribution.getMenuItems();
 				if (items == null || items.isEmpty())
 				{

@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.plugin.obfuscation.character;
 
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
-import java.io.File;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -35,13 +34,13 @@ import javax.swing.table.TableColumn;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationOperationRule;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationKeyAvailability;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableFiles;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
+import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -236,11 +235,8 @@ public class ObfuscationOperationRuleTablePanel extends BasePanel<ObfuscationOpe
 		btnImport.addActionListener(this::onImport);
 		btnExport.addActionListener(this::onExport);
 
-		// without a running application, as in a panel test, the chooser starts in the user home
-		MysticCryptApplicationFrame application = MysticCryptApplicationFrame.getInstance();
-		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(application != null
-			? application.getConfigurationDirectory()
-			: new File(System.getProperty("user.home"))));
+		fileChooser = TextAsWritten
+			.inTheNamesOf(new JFileChooser(PluginSettings.configurationDirectory()));
 
 		fileNameExtensionFilter = new FileNameExtensionFilter(ObfuscationMessages.getString(
 			"obfuscation.rule.table.file.filter", "Mystic crypt obfuscation files (*.obf)"), "obf");

@@ -93,7 +93,7 @@ class PluginMenuOrderTest
 		final List<PluginMenuContribution> contributions)
 	{
 		DesktopMenu menu = new DesktopMenu(new JFrame());
-		JMenu pluginsMenu = menu.addPluginsMenu(contributions);
+		JMenu pluginsMenu = menu.addPluginsMenu(contributions, new NoPluginWindow());
 		return java.util.Arrays.stream(pluginsMenu.getMenuComponents())
 			.filter(JMenu.class::isInstance).map(component -> ((JMenu)component).getText())
 			.toList();

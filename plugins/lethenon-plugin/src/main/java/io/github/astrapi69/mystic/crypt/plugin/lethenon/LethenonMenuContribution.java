@@ -35,6 +35,7 @@ import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 
 /**
@@ -69,6 +70,12 @@ public class LethenonMenuContribution implements PluginMenuContribution
 	private final Icon icon = new ImageIcon(new BaseMultiResolutionImage(
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		ToolWindows.connect(hostWindow);
+	}
 
 	@Override
 	public List<JMenuItem> getMenuItems()

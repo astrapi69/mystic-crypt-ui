@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin.certificate;
 
 import java.awt.BorderLayout;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.image.BaseMultiResolutionImage;
@@ -49,8 +50,9 @@ import io.github.astrapi69.crypt.data.factory.KeyPairGeneratorFactory;
 import io.github.astrapi69.crypt.data.key.KeyInfoExtensions;
 import io.github.astrapi69.crypt.data.key.writer.CertificateWriter;
 import io.github.astrapi69.model.BaseModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
+import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardContentPanel;
@@ -84,6 +86,15 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
@@ -107,7 +118,6 @@ public class CertificateMenuContribution implements PluginMenuContribution
 
 	private void openWizard()
 	{
-		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
 		final CertificateInfoModel model;
 		try
 		{
@@ -115,7 +125,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 		}
 		catch (Exception exception)
 		{
-			OwnedDialogs.tell(frame,
+			OwnedDialogs.tell(hostWindow.getDialogOwner(),
 				String.format(CertificateMessages.getString("certificate.wizard.failed.message",
 					"Could not initialize the certificate wizard: %s"), exception.getMessage()),
 				CertificateMessages.getString("certificate.wizard.failed.title",
@@ -124,8 +134,9 @@ public class CertificateMenuContribution implements PluginMenuContribution
 			return;
 		}
 
-		final JDialog dialog = new JDialog(frame,
-			CertificateMessages.getString("certificate.wizard.title", "Create Certificate"), true);
+		final JDialog dialog = new JDialog(hostWindow.getDialogOwner(),
+			CertificateMessages.getString("certificate.wizard.title", "Create Certificate"),
+			Dialog.DEFAULT_MODALITY_TYPE);
 		dialog.setName("dlgCertificateWizard");
 		CertificateWizardPanel wizardPanel = new CertificateWizardPanel(BaseModel.of(model))
 		{
@@ -135,7 +146,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 				super.onNext();
 				if (getStateMachine().getCurrentState() == CertificateWizardState.REVIEW)
 				{
-					refreshReview(this, model, frame);
+					refreshReview(this, model);
 				}
 			}
 
@@ -143,7 +154,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 			protected void onFinish()
 			{
 				super.onFinish();
-				saveReviewedCertificate(dialog, frame, reviewPanelOf(this), model);
+				saveReviewedCertificate(dialog, reviewPanelOf(this), model);
 			}
 
 			@Override
@@ -179,7 +190,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 			WizardWindowSize.on(dialog.getSize(), Toolkit.getDefaultToolkit().getScreenSize()));
 		dialog.setMinimumSize(
 			new Dimension(WizardWindowSize.MINIMUM_WIDTH / 2, WizardWindowSize.MINIMUM_HEIGHT / 2));
-		dialog.setLocationRelativeTo(frame);
+		dialog.setLocationRelativeTo(dialog.getOwner());
 		dialog.setVisible(true);
 	}
 
@@ -199,11 +210,9 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	 *            the wizard, to reach its review step through
 	 * @param model
 	 *            what the wizard has collected so far
-	 * @param frame
-	 *            the application frame, for the default save directory
 	 */
 	private static void refreshReview(CertificateWizardPanel wizardPanel,
-		CertificateInfoModel model, MysticCryptApplicationFrame frame)
+		CertificateInfoModel model)
 	{
 		String preview;
 		try
@@ -217,7 +226,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 				"Could not generate the certificate: %s"), exception.getMessage());
 		}
 		reviewPanelOf(wizardPanel).refresh(preview, defaultFileName(model),
-			frame.getConfigurationDirectory());
+			PluginSettings.configurationDirectory());
 	}
 
 	/**
@@ -228,19 +237,17 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	 * @param dialog
 	 *            the wizard dialog, to close on success and to show an error dialog on top of
 	 *            otherwise
-	 * @param frame
-	 *            the application frame, for the default save directory
 	 * @param reviewPanel
 	 *            the review step, for what the user entered there
 	 * @param model
 	 *            what the wizard has collected
 	 */
-	private static void saveReviewedCertificate(JDialog dialog, MysticCryptApplicationFrame frame,
-		ReviewPanel reviewPanel, CertificateInfoModel model)
+	private static void saveReviewedCertificate(JDialog dialog, ReviewPanel reviewPanel,
+		CertificateInfoModel model)
 	{
 		ReviewPanelModel reviewFormModel = reviewPanel.getReviewFormModel();
 		File file = resolveSaveTarget(reviewFormModel.getFileName(),
-			reviewFormModel.getSaveDirectory(), model, frame.getConfigurationDirectory());
+			reviewFormModel.getSaveDirectory(), model, PluginSettings.configurationDirectory());
 		try
 		{
 			requireFreeFile(file);

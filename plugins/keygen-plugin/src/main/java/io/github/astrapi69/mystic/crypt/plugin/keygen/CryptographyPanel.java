@@ -36,7 +36,6 @@ import io.github.astrapi69.crypt.api.key.KeySize;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateInfoPanel;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
@@ -411,8 +410,7 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 
 		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION);
-		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane,
+		JDialog dialog = JDialogFactory.newJDialog(this, optionPane,
 			KeygenMessages.getString("keygen.certificate.dialog.title", "Create certificate"));
 		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtIssuer()));
 		dialog.pack();

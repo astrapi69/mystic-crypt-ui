@@ -41,6 +41,19 @@ public interface PluginMenuContribution extends ExtensionPoint
 {
 
 	/**
+	 * Hands the plugin the window its tools and dialogs are shown at. The host calls it before
+	 * {@link #getMenuItems()}, on the same object, each time it builds the "Plugins" menu.
+	 * <p>
+	 * The default takes nothing, for a plugin that opens no window
+	 *
+	 * @param hostWindow
+	 *            the application's window
+	 */
+	default void connect(final HostWindow hostWindow)
+	{
+	}
+
+	/**
 	 * Gets the menu items this plugin wants to add to the "Plugins" menu
 	 *
 	 * @return the menu items to add, never {@code null}, empty if this plugin contributes nothing

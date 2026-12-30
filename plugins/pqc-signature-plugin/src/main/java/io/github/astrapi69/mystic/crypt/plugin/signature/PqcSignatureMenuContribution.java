@@ -24,22 +24,17 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.signature;
 
-import java.awt.Component;
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the "Sign and Verify" tool to the host's "Plugins" menu.
@@ -56,6 +51,15 @@ public class PqcSignatureMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
@@ -63,7 +67,7 @@ public class PqcSignatureMenuContribution implements PluginMenuContribution
 			"Sign and Verify");
 		JMenuItem signAndVerify = new JMenuItem(signAndVerifyText);
 		signAndVerify.addActionListener(
-			event -> openInternalFrame(signAndVerifyText, new PqcSignaturePanel()));
+			event -> hostWindow.openTool(signAndVerifyText, new PqcSignaturePanel()));
 		return List.of(signAndVerify);
 	}
 
@@ -79,15 +83,4 @@ public class PqcSignatureMenuContribution implements PluginMenuContribution
 		return SignatureMessages.getString("signature.menu.name", "Signatures");
 	}
 
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
-	}
 }

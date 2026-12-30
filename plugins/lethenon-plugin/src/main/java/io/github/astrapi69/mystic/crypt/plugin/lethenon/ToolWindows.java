@@ -28,13 +28,9 @@ import java.awt.Component;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 
 /**
  * Opens the windows of the plugin's tools inside the application's main frame, from the menu and
@@ -43,8 +39,22 @@ import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 final class ToolWindows
 {
 
+	/** The application's window, which the wallet window asks for as well as the menu */
+	private static volatile HostWindow hostWindow;
+
 	private ToolWindows()
 	{
+	}
+
+	/**
+	 * Takes the window the tools are shown at
+	 *
+	 * @param window
+	 *            the application's window
+	 */
+	static void connect(final HostWindow window)
+	{
+		hostWindow = window;
 	}
 
 	/**
@@ -55,17 +65,10 @@ final class ToolWindows
 	 */
 	static void open(final LethenonTool tool)
 	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory
-			.newInternalFrame(tool.title(Locale.getDefault()), true, true, true, true);
 		Component content = tool.withBadge()
 			? NetworkHeader.around(tool.newContent(), LethenonVault.current(), Locale.getDefault())
 			: tool.newContent();
-		JInternalFrameExtensions.addInternalFrameToMainFrame(content, internalFrame, instance);
+		hostWindow.openTool(tool.title(Locale.getDefault()), content);
 	}
 
 	/**

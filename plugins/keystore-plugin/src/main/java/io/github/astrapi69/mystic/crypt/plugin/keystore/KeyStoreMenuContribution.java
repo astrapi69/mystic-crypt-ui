@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.keystore;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.image.BaseMultiResolutionImage;
@@ -35,7 +36,6 @@ import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JDialog;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
@@ -43,7 +43,7 @@ import javax.swing.JScrollPane;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.model.BaseModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreReviewPanel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardContentPanel;
@@ -52,9 +52,6 @@ import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWiz
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardState;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.KeyStoreCreation;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the key store tools to the host's "Plugins" menu: the existing dense "Manage Key
@@ -75,12 +72,21 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem manageKeyStore = new JMenuItem(
 			KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"));
-		manageKeyStore.addActionListener(event -> openInternalFrame(
+		manageKeyStore.addActionListener(event -> hostWindow.openTool(
 			KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"),
 			new KeyStorePanel()));
 		JMenuItem createKeyStore = new JMenuItem(
@@ -101,28 +107,16 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		return KeyStoreMessages.getString("keystore.menu.name", "Key Stores");
 	}
 
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
-	}
-
 	private void openCreateWizard()
 	{
-		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
 		CreateKeyStoreWizardModel model = new CreateKeyStoreWizardModel();
 
-		final JDialog dialog = new JDialog(frame,
-			KeyStoreMessages.getString("keystore.wizard.title", "Create Key Store"), true);
+		final JDialog dialog = new JDialog(hostWindow.getDialogOwner(),
+			KeyStoreMessages.getString("keystore.wizard.title", "Create Key Store"),
+			Dialog.DEFAULT_MODALITY_TYPE);
 		dialog.setName("dlgCreateKeyStoreWizard");
 		CreateKeyStoreWizardPanel wizardPanel = newWizardPanel(dialog, model);
-		sizeAndShow(dialog, wizardPanel, frame);
+		sizeAndShow(dialog, wizardPanel);
 	}
 
 	/**
@@ -130,7 +124,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	 * {@link CreateKeyStoreWizardPanel} does not have on its own: refreshing the Review step as it
 	 * is reached, creating the store on Finish and closing the dialog on Cancel. Defined as an
 	 * instance method (not static, unlike the conversion wizard's otherwise identical helper) since
-	 * a successful Finish hands off to {@link #openInternalFrame(String, Component)}.
+	 * a successful Finish hands off to {@link HostWindow#openTool(String, Component)}.
 	 *
 	 * @param dialog
 	 *            the wizard dialog, closed by Cancel and by a successful Finish
@@ -180,11 +174,8 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 	 *            the wizard dialog
 	 * @param wizardPanel
 	 *            the wizard panel the dialog shows
-	 * @param frame
-	 *            the application frame, to center the dialog over
 	 */
-	private static void sizeAndShow(JDialog dialog, CreateKeyStoreWizardPanel wizardPanel,
-		MysticCryptApplicationFrame frame)
+	private static void sizeAndShow(JDialog dialog, CreateKeyStoreWizardPanel wizardPanel)
 	{
 		// the wizard scrolls rather than losing its lower half on a screen that cannot hold it
 		JScrollPane scrollPane = new JScrollPane(wizardPanel);
@@ -200,7 +191,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 			WizardWindowSize.on(dialog.getSize(), Toolkit.getDefaultToolkit().getScreenSize()));
 		dialog.setMinimumSize(
 			new Dimension(WizardWindowSize.MINIMUM_WIDTH / 2, WizardWindowSize.MINIMUM_HEIGHT / 2));
-		dialog.setLocationRelativeTo(frame);
+		dialog.setLocationRelativeTo(dialog.getOwner());
 		dialog.setVisible(true);
 	}
 
@@ -275,7 +266,7 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		{
 			KeyStoreCreation.create(model);
 			dialog.dispose();
-			openInternalFrame(
+			hostWindow.openTool(
 				KeyStoreMessages.getString("keystore.menu.manage", "Manage Key Store"),
 				new KeyStorePanel());
 		}
