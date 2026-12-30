@@ -1,3 +1,10 @@
+// pluginVersionOf, which reads the one place the version of a plugin stands (#1614)
+apply from: 'gradle/plugin-version.gradle'
+
+// install.xml names every plugin zip with the version of its plugin, @{<plugin>.version}: one property for each plugin
+Map<String, String> pluginVersions = file('plugins').listFiles()
+    .findAll { new File(it, 'build.gradle').isFile() }
+    .collectEntries { ["${it.name}.version".toString(), pluginVersionOf(it)] }
 
 izpack {
     DirectoryProperty buildDirectoryProperty = layout.buildDirectory
@@ -15,7 +22,7 @@ izpack {
                      "app.author": "$projectLeaderName",
                      "app.author.email": "$projectOrganizationEmailName" + "$ad" + "$projectOrganizationEmailDomain",
                      "app.url": "$projectScmProviderUrl" + "$projectHolderUsername" + "$slash" + "$rootProject.name",
-                     "app.subpath": "$rootProject.name-${projectVersion}"]
+                     "app.subpath": "$rootProject.name-${projectVersion}"] + pluginVersions
 }
 
 interface InstallerExecOperations {

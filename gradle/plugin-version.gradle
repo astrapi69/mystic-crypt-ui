@@ -1,0 +1,37 @@
+// The version of a plugin stands in one place (#1614): plugin.version in its
+// src/main/resources/plugin.properties, the descriptor pf4j reads. Every plugin build takes its own from
+// there, and with it the name of its zip; the installer build takes the version of each plugin
+// (gradle/izpack.gradle), and scripts/shipped-plugin-zips.py the names of the zips the installer ships.
+//
+// MAJOR.MINOR.PATCH of Semantic Versioning 2.0.0, without a pre-release: a plugin ships with a release of the
+// application, and the application compares the versions to load the highest one.
+ext.pluginVersionOf = { File pluginDirectory ->
+    File descriptor = new File(pluginDirectory, 'src/main/resources/plugin.properties')
+    if (!descriptor.isFile()) {
+        throw new GradleException("${pluginDirectory.name}: no descriptor at ${descriptor}")
+    }
+    Properties properties = new Properties()
+    descriptor.withInputStream { properties.load(it) }
+    String declared = properties.getProperty('plugin.version')
+    if (!(declared ==~ /(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)/)) {
+        throw new GradleException("${descriptor}: plugin.version is '${declared}', not MAJOR.MINOR.PATCH")
+    }
+    return declared
+}
+
+// The name of the zip carries the version, so a zip of an earlier version would stay beside the new one, and
+// everything that takes the zips of build/plugin-dist (plugins-install, the double build, the stand-in
+// signatures) would take both. It goes together with its signature before the new one is written.
+tasks.withType(Zip).matching { it.name == 'pluginZip' }.configureEach { Zip zip ->
+    Provider<RegularFile> written = zip.archiveFile
+    zip.doFirst {
+        File current = written.get().asFile
+        current.parentFile.listFiles({ File directory, String name ->
+            name ==~ /.+\.zip(\.asc)?/ && !name.startsWith(current.name)
+        } as FilenameFilter)?.each { File earlier ->
+            if (!earlier.delete()) {
+                throw new GradleException("the zip of an earlier version cannot be deleted: ${earlier}")
+            }
+        }
+    }
+}
