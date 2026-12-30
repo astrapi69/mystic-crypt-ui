@@ -55,11 +55,11 @@ import io.github.astrapi69.design.pattern.observer.event.EventSource;
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.gen.tree.convert.BaseTreeNodeTransformer;
-import io.github.astrapi69.gen.tree.visitor.MaxIndexFinderTreeNodeVisitor;
 import io.github.astrapi69.id.generate.LongIdGenerator;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
@@ -71,6 +71,7 @@ import io.github.astrapi69.mystic.crypt.plugin.vault.EntryActions;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
+import io.github.astrapi69.mystic.crypt.vault.NodeNumbers;
 import io.github.astrapi69.swing.dialog.DialogExtensions;
 import io.github.astrapi69.swing.listener.mouse.MouseDoubleClickListener;
 import io.github.astrapi69.swing.menu.factory.JMenuItemFactory;
@@ -578,20 +579,6 @@ public class SecretKeyTreeWithContentPanel
 		// get the selected tree node from the DefaultMutableTreeNode
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> selectedTreeNode = treeNodeOf(
 			selectedDefaultMutableTreeNode);
-		// declare a visitor for find the maximum index
-		MaxIndexFinderTreeNodeVisitor<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long, BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> maxIndexFinderTreeNodeVisitor;
-
-		Long maxIndex;
-		long nextId;
-		// implement the visitor for find the max index
-		maxIndexFinderTreeNodeVisitor = new MaxIndexFinderTreeNodeVisitor<>()
-		{
-			@Override
-			public boolean isGreater(Long id)
-			{
-				return getMaxIndex() < id;
-			}
-		};
 		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> clonedTreeNode = NodeDuplication
 			.copyOf(selectedTreeNode, null);
 		NodePanel panel = new NodePanel()
@@ -624,11 +611,6 @@ public class SecretKeyTreeWithContentPanel
 			clonedTreeNode.getValue().setName(newName);
 			clonedTreeNode.setDisplayValue(newName);
 
-			selectedTreeNode.getRoot().accept(maxIndexFinderTreeNodeVisitor);
-			maxIndex = maxIndexFinderTreeNodeVisitor.getMaxIndex();
-
-			nextId = maxIndex + 1;
-			MysticCryptApplicationFrame.getInstance().setIdGenerator(LongIdGenerator.of(nextId));
 			LongIdGenerator idGenerator = MysticCryptApplicationFrame.getInstance()
 				.getIdGenerator();
 			NodeDuplication.attach(clonedTreeNode, parentTreeNode, idGenerator);
@@ -640,8 +622,10 @@ public class SecretKeyTreeWithContentPanel
 			Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> longTreeIdNodeMap = BaseTreeNodeTransformer
 				.toKeyMap(rootTreeNode);
 			longTreeIdNodeMap.putAll(clonedKeyMap);
-			MysticCryptApplicationFrame.getInstance().getModelObject()
-				.setRootTreeAsMap(longTreeIdNodeMap);
+			ApplicationModelBean applicationModelBean = MysticCryptApplicationFrame.getInstance()
+				.getModelObject();
+			applicationModelBean.setRootTreeAsMap(longTreeIdNodeMap);
+			applicationModelBean.setLastId(NodeNumbers.highestOf(applicationModelBean));
 
 			DefaultMutableTreeNode parent = (DefaultMutableTreeNode)selectedDefaultMutableTreeNode
 				.getParent();
