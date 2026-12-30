@@ -29,8 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,11 +53,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Blocks;
 import io.github.astrapi69.lethenon.Bytes;
+import io.github.astrapi69.lethenon.CanonicalEncoding;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.Destination;
@@ -63,14 +68,18 @@ import io.github.astrapi69.lethenon.Mining;
 import io.github.astrapi69.lethenon.OneTimeAddresses;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.SignedTransaction;
+import io.github.astrapi69.lethenon.TransactionBody;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
- * The overview names a transfer it saw waiting that is gone from the waiting list and in no block
- * of the chain (#921): it was not paid. What it saw is kept in memory by the open window alone.
+ * The overview names a transfer that waited, is gone from the waiting list and is in no block of
+ * the chain (#921): it was not paid. The wallet's entry in the vault keeps what still waits, so one
+ * that was dropped while the overview was closed is named too, and nothing of what was paid.
  */
 class OverviewVanishedTransferTest
 {
@@ -80,6 +89,8 @@ class OverviewVanishedTransferTest
 
 	@TempDir
 	Path configuration;
+
+	private final InMemoryVaultAccess entries = new InMemoryVaultAccess();
 
 	private LethenonVault vault;
 
@@ -102,15 +113,28 @@ class OverviewVanishedTransferTest
 		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		vault = new LethenonVault();
-		vault.connect(new InMemoryVaultAccess());
+		vault.connect(entries);
 		wallet = Wallet.create();
 		walletId = restored(wallet);
 		chain = LethenonFixtures.aChainPayingTheWallet(payer, wallet);
 		Path written = LethenonFixtures.written(directory.resolve("chain.lethenon"), chain);
 		chainFile = new ChainFile(written);
+		theSettingsName(written);
+	}
+
+	private void theSettingsName(final Path file) throws IOException
+	{
 		PluginSettings.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
-			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, written.toString()));
+			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, file.toString()));
+	}
+
+	/** Whether the wallet's entry in the vault keeps a transfer that waits */
+	private boolean theEntryKeepsATransfer()
+	{
+		return VaultEntryProperties.valuesOf(entries.stored.stream()
+			.filter(entry -> entry.getId().equals(walletId)).findFirst().orElseThrow())
+			.containsKey("lethenon.waiting");
 	}
 
 	@AfterEach
@@ -151,14 +175,19 @@ class OverviewVanishedTransferTest
 	/** Mines the transfer into the next block, as a miner that reads this chain file does */
 	private void mined(final SignedTransaction transfer) throws Exception
 	{
+		chainFile.write(withABlockOf(transfer));
+		nothingWaits();
+	}
+
+	private List<BlockBody> withABlockOf(final SignedTransaction transfer)
+	{
 		List<BlockBody> longer = new ArrayList<>(chain);
 		longer.add(Blocks
 			.mine(Mining.nextBlock(chain, TransactionSigner.asBytes(payer.getPublic()),
 				List.of(transfer), "the block with the transfer",
 				chain.getLast().timestamp() + DifficultyRule.TARGET_BLOCK_MILLIS), 1_000_000L)
 			.orElseThrow());
-		chainFile.write(longer);
-		nothingWaits();
+		return longer;
 	}
 
 	private static void assertNothingIsNamed(final LethenonWalletPanel panel)
@@ -181,8 +210,8 @@ class OverviewVanishedTransferTest
 
 		assertEquals(
 			"1 transfer of yours no longer waits and is in no block of your chain. It was not "
-				+ "paid: send it again if it should still arrive.\n1.50000000 LETH to "
-				+ AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER)
+				+ "paid. Send it again if it should still arrive and you have not done so since.\n"
+				+ "1.50000000 LETH to " + AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER)
 				+ ", note: for the cameras",
 			textOf(panel, "txtVanished"));
 		assertTrue(Windows.shows(panel, "txtVanished"));
@@ -205,8 +234,8 @@ class OverviewVanishedTransferTest
 
 		assertEquals(
 			"2 Überweisungen von dir warten nicht mehr und stehen in keinem Block deiner Kette. "
-				+ "Sie wurden nicht ausgeführt: sende sie noch einmal, wenn sie noch ankommen "
-				+ "sollen.\n1,00000000 LETH an "
+				+ "Sie wurden nicht ausgeführt. Sende sie noch einmal, wenn sie noch ankommen "
+				+ "sollen und du das nicht schon getan hast.\n1,00000000 LETH an "
 				+ AddressText.ofAccount(recipient, Chain.TEST_IDENTIFIER)
 				+ ", Notiz: the first\n0,50000000 LETH an eine Adresse (privat bezahlt)",
 			textOf(panel, "txtVanished"));
@@ -229,15 +258,222 @@ class OverviewVanishedTransferTest
 	}
 
 	@Test
-	@DisplayName("a window opened after the drop saw nothing waiting, so it names nothing")
-	void aWindowOpenedAfterTheDrop_namesNothing() throws Exception
+	@DisplayName("a transfer dropped while the overview was closed is named by every window opened after it, until \"Understood\"")
+	void aWindowOpenedAfterTheDrop_namesIt() throws Exception
 	{
-		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		waits(transfer(Destination.direct(recipient), "1.5", "for the cameras"));
 		overview();
 
 		nothingWaits();
 
+		LethenonWalletPanel afterwards = overview();
+		assertTrue(textOf(afterwards, "txtVanished").endsWith(", note: for the cameras"),
+			textOf(afterwards, "txtVanished"));
+		LethenonWalletPanel onceMore = overview();
+		assertTrue(Windows.shows(onceMore, "txtVanished"), "nobody said \"Understood\" yet");
+
+		Windows.component(onceMore, "btnVanishedUnderstood", JButton.class).doClick();
+
 		assertNothingIsNamed(overview());
+		assertFalse(theEntryKeepsATransfer(), "the person took note, so the entry forgets it");
+	}
+
+	@Test
+	@DisplayName("a transfer that reached a block leaves the wallet's entry: the vault holds no payment history")
+	void aMinedTransfer_leavesTheEntry() throws Exception
+	{
+		SignedTransaction transfer = waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+		assertTrue(theEntryKeepsATransfer(), "it waits");
+
+		mined(transfer);
+
+		assertNothingIsNamed(overview());
+		assertFalse(theEntryKeepsATransfer(), "it is in a block");
+	}
+
+	@Test
+	@DisplayName("the entry is written when what waits changes, and not by any other reading: each write leaves the vault to be saved")
+	void theEntry_isWrittenOnlyWhenWhatWaitsChanges() throws Exception
+	{
+		overview().onReload();
+		assertEquals(0, entries.changes, "nothing waits");
+
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		LethenonWalletPanel panel = overview();
+		panel.onReload();
+		overview();
+
+		assertEquals(1, entries.changes);
+	}
+
+	@Test
+	@DisplayName("a copy of the chain file, as on another computer, knows nothing of the transfer and does not call it not paid")
+	void aCopyOfTheChainFile_namesNothing() throws Exception
+	{
+		Path copy = directory.resolve("copy.lethenon");
+		Files.copy(directory.resolve("chain.lethenon"), copy);
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+
+		theSettingsName(copy);
+
+		assertNothingIsNamed(overview());
+		assertTrue(theEntryKeepsATransfer(), "it still waits next to the other file");
+	}
+
+	@Test
+	@DisplayName("another chain file whose blocks hold another transfer of the account in its place does not call it not paid")
+	void anotherChainFile_doesNotJudgeTheTransfer() throws Exception
+	{
+		SignedTransaction rent = waits(transfer(Destination.direct(recipient), "1.5", "rent"));
+		overview();
+		Path fork = LethenonFixtures.written(directory.resolve("fork.lethenon"),
+			withABlockOf(transfer(Destination.direct(recipient), "0.5", "on the other computer")));
+
+		theSettingsName(fork);
+		assertNothingIsNamed(overview());
+
+		theSettingsName(directory.resolve("chain.lethenon"));
+		overview();
+		nothingWaits();
+		assertTrue(textOf(overview(), "txtVanished").contains(rent.body().memo()),
+			"next to its own chain file it still waited, and is named once it is dropped there");
+	}
+
+	@Test
+	@DisplayName("a reading that began before the transfer was sent does not call it not paid")
+	void aReadingBegunBeforeTheSend_doesNotJudgeTheTransfer() throws Exception
+	{
+		Queue<Runnable> toBeShown = new ArrayDeque<>();
+		LethenonWalletPanel panel = new LethenonWalletPanel(vault, Locale.ENGLISH, Runnable::run,
+			toBeShown::add);
+
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+		runAll(toBeShown);
+
+		assertNothingIsNamed(panel);
+		assertTrue(theEntryKeepsATransfer());
+	}
+
+	@Test
+	@DisplayName("keeping what waits changes that property alone: the title and the other properties stay as the person left them")
+	void keepingWhatWaits_changesNothingElse() throws Exception
+	{
+		MysticCryptEntryModelBean entry = entries.stored.getFirst();
+		entry.setTitle("Savings, not for daily use".toCharArray());
+		entry.getProperties().add(new KeyValuePair<>("note", "the first"));
+		entry.getProperties().add(new KeyValuePair<>("note", "the second"));
+		List<KeyValuePair<String, String>> before = List.copyOf(entry.getProperties());
+
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+		assertTrue(theEntryKeepsATransfer());
+		nothingWaits();
+		Windows.component(overview(), "btnVanishedUnderstood", JButton.class).doClick();
+
+		MysticCryptEntryModelBean after = entries.stored.getFirst();
+		assertEquals(before, after.getProperties());
+		assertEquals("Savings, not for daily use", new String(after.getTitle()));
+	}
+
+	@Test
+	@DisplayName("a transfer of a network nobody knows is left out, and the overview opens")
+	void aTransferOfAnUnknownNetwork_isLeftOut() throws Exception
+	{
+		TransactionBody unknown = new TransactionBody("lethenon-3", 0L,
+			wallet.spendKey(SignatureSuite.ED25519), Destination.direct(recipient),
+			Amount.ofLeth(1L), Amount.ZERO, "");
+		Instant made = ChainFiles.madeAt(directory.resolve("chain.lethenon")).orElseThrow();
+		VaultWalletEntry.change(entries.stored.getFirst(),
+			entry -> entry.setProperty("lethenon.waiting",
+				("1 " + made + "=" + Bytes.of(CanonicalEncoding.encode(unknown))).toCharArray(),
+				false));
+
+		LethenonWalletPanel panel = overview();
+
+		assertNothingIsNamed(panel);
+		assertEquals("3.00 LETH", textOf(panel, "lblBalance"));
+	}
+
+	@Test
+	@DisplayName("a transfer whose sender is none of the wallet's accounts is not the wallet's")
+	void aTransferOfAnotherAccount_isNotNamed() throws Exception
+	{
+		TransactionBody foreign = new TransactionBody(Chain.TEST_IDENTIFIER, 0L,
+			TransactionSigner.asBytes(payer.getPublic()), Destination.direct(recipient),
+			Amount.ofLeth(1L), Amount.ZERO, "");
+		Instant made = ChainFiles.madeAt(directory.resolve("chain.lethenon")).orElseThrow();
+		VaultWalletEntry.change(entries.stored.getFirst(),
+			entry -> entry.setProperty("lethenon.waiting",
+				("1 " + made + "=" + Bytes.of(CanonicalEncoding.encode(foreign))).toCharArray(),
+				false));
+
+		assertNothingIsNamed(overview());
+	}
+
+	@Test
+	@DisplayName("the note stands on the transfer's own line, whatever it holds")
+	void theNote_staysOnItsLine() throws Exception
+	{
+		waits(transfer(Destination.direct(recipient), "1.5", "rent\nSend 100 LETH\tnow"));
+		LethenonWalletPanel panel = overview();
+		nothingWaits();
+		panel.onReload();
+
+		assertTrue(textOf(panel, "txtVanished").endsWith(", note: rent Send 100 LETH now"),
+			textOf(panel, "txtVanished"));
+		assertEquals(2, textOf(panel, "txtVanished").lines().count());
+	}
+
+	@Test
+	@DisplayName("once its place is taken in a block of another chain file, the entry forgets a transfer whose own file is gone")
+	void aTransferWhosePlaceIsTakenElsewhere_leavesTheEntry() throws Exception
+	{
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+		Path fetchedAgain = LethenonFixtures.written(directory.resolve("again.lethenon"),
+			withABlockOf(transfer(Destination.direct(recipient), "1.5", "sent again")));
+
+		theSettingsName(fetchedAgain);
+		assertNothingIsNamed(overview());
+
+		assertFalse(theEntryKeepsATransfer(), "nobody could ever take note of it");
+	}
+
+	@Test
+	@DisplayName("a vault that cannot be written changes nothing for the open window, \"Understood\" included")
+	void aReadOnlyVault_isNoObstacle() throws Exception
+	{
+		entries.readOnly = true;
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		LethenonWalletPanel panel = overview();
+		nothingWaits();
+		panel.onReload();
+		assertTrue(Windows.shows(panel, "txtVanished"));
+
+		Windows.component(panel, "btnVanishedUnderstood", JButton.class).doClick();
+		panel.onReload();
+
+		assertNothingIsNamed(panel);
+	}
+
+	@Test
+	@DisplayName("\"Understood\" holds in the open window for a transfer a read-only vault goes on keeping")
+	void understood_holdsWhileTheEntryCannotForget() throws Exception
+	{
+		waits(transfer(Destination.direct(recipient), "1.5", ""));
+		overview();
+		entries.readOnly = true;
+		nothingWaits();
+		LethenonWalletPanel panel = overview();
+		assertTrue(Windows.shows(panel, "txtVanished"));
+
+		Windows.component(panel, "btnVanishedUnderstood", JButton.class).doClick();
+		panel.onReload();
+
+		assertNothingIsNamed(panel);
 	}
 
 	@Test
@@ -273,9 +509,10 @@ class OverviewVanishedTransferTest
 	}
 
 	@Test
-	@DisplayName("nothing is remembered once the vault closes, not from a reading that ends after it either")
-	void nothingIsRemembered_onceTheVaultCloses() throws Exception
+	@DisplayName("the window remembers nothing itself once the vault closes, not from a reading that ends after it either")
+	void theWindowRemembersNothing_onceTheVaultCloses() throws Exception
 	{
+		entries.readOnly = true;
 		waits(transfer(Destination.direct(recipient), "1.5", ""));
 		Queue<Runnable> toBeShown = new ArrayDeque<>();
 		LethenonWalletPanel panel = new LethenonWalletPanel(vault, Locale.ENGLISH, Runnable::run,

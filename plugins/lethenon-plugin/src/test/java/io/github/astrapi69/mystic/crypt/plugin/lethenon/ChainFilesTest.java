@@ -34,8 +34,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -43,6 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.lethenon.BlockBody;
@@ -258,5 +262,20 @@ class ChainFilesTest
 		new ChainFile(database).write(chain);
 
 		assertEquals(chain, ChainFiles.read(database));
+	}
+
+	@ParameterizedTest(name = "made {0}, changed {1}: {2}")
+	@CsvSource(nullValues = "not recorded", value = {
+			"2026-12-29T10:00:00.5Z, 2026-12-29T11:00:00Z, 2026-12-29T10:00:00.5Z",
+			"2026-12-29T10:00:00Z, 2026-12-29T10:00:00Z, not recorded",
+			"1970-01-01T00:00:00Z, 2026-12-29T11:00:00Z, not recorded",
+			"1601-01-01T00:00:00Z, 2026-12-29T11:00:00Z, not recorded",
+			"1970-01-01T00:00:01Z, 2026-12-29T11:00:00Z, 1970-01-01T00:00:01Z" })
+	@DisplayName("when a chain file was made is not known where the file system answers with the last change or the beginning of its count (#921)")
+	void whenAFileWasMade_isOnlyWhatTheFileSystemRecorded(final Instant created,
+		final Instant changed, final Instant made)
+	{
+		assertEquals(Optional.ofNullable(made),
+			ChainFiles.madeAt(FileTime.from(created), FileTime.from(changed)));
 	}
 }

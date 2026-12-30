@@ -32,6 +32,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -88,6 +90,8 @@ public class LethenonSendPanel extends JPanel
 {
 
 	private static final long serialVersionUID = 1L;
+
+	private static final Logger LOGGER = Logger.getLogger(LethenonSendPanel.class.getName());
 
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
@@ -320,6 +324,7 @@ public class LethenonSendPanel extends JPanel
 					"the transfer was signed and waits next to the chain file")
 				: text("lethenon.send.result.handed",
 					"the transfer was signed and handed to the node"));
+			keepWhatWaits(order.chainFile());
 		}
 		catch (ChainRejected | IllegalArgumentException | IllegalStateException refused)
 		{
@@ -328,6 +333,28 @@ public class LethenonSendPanel extends JPanel
 		catch (IOException unwritable)
 		{
 			showFailure(failure + ": " + unwritable.getMessage(), unwritable);
+		}
+	}
+
+	/**
+	 * Lets the wallet's entry keep the transfer at once, since the overview, which does it at every
+	 * reading, may be closed (#921). The transfer waits whatever becomes of this, so a failure is
+	 * logged and is not the answer to the click, which would invite a second send
+	 */
+	private void keepWhatWaits(final Path chainFile)
+	{
+		try
+		{
+			Optional<VaultWallet> sender = vault.chosen();
+			if (sender.isPresent())
+			{
+				vault.keepWhatWaits(sender.get().id(), chainFile);
+			}
+		}
+		catch (final IOException | RuntimeException notKept)
+		{
+			LOGGER.log(Level.WARNING, "the vault does not know yet that the transfer waits",
+				notKept);
 		}
 	}
 

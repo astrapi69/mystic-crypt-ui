@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
@@ -168,6 +169,27 @@ final class VaultWalletEntry
 		if (WalletVault.isWallet(wallet))
 		{
 			entry.setTitle(titleOf(wallet).toCharArray());
+		}
+	}
+
+	/**
+	 * Sets one property that holds no secret, and leaves the title and every other property as the
+	 * person left them, two of one name included
+	 *
+	 * @param entry
+	 *            the vault's entry, changed in place
+	 * @param name
+	 *            the property's name
+	 * @param value
+	 *            its value; empty removes the property
+	 */
+	static void setPlainProperty(final MysticCryptEntryModelBean entry, final String name,
+		final String value)
+	{
+		entry.getProperties().removeIf(property -> name.equals(property.getKey()));
+		if (!value.isEmpty())
+		{
+			entry.getProperties().add(new KeyValuePair<>(name, value));
 		}
 	}
 

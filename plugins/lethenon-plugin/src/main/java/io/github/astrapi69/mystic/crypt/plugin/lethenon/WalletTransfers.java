@@ -34,20 +34,29 @@ import java.util.stream.Stream;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Bytes;
 import io.github.astrapi69.lethenon.SignedTransaction;
+import io.github.astrapi69.lethenon.TransactionBody;
+import io.github.astrapi69.lethenon.TransactionSigner;
 
 /**
  * The transfers of a wallet that one reading of a chain file found (#921): the ones that wait for a
- * block and the ones the blocks of the chain carry, each in the order the file holds them
+ * block and the ones the blocks of the chain carry, each in the order the file holds them. They are
+ * compared without their signatures: the account, its place in the account's sequence, the
+ * recipient and the amount make the payment, whoever signed it when
  *
+ * @param accounts
+ *            the accounts whose transfers were looked for
  * @param waiting
  *            the wallet's transfers that wait for a block
  * @param inBlocks
  *            the wallet's transfers in the blocks of the chain
  */
-record WalletTransfers(Set<SignedTransaction> waiting, Set<SignedTransaction> inBlocks) {
+record WalletTransfers(Set<Bytes> accounts, Set<TransactionBody> waiting,
+	Set<TransactionBody> inBlocks) {
 
 	/**
-	 * Takes the transfers sent from the given accounts out of what a chain file holds
+	 * Takes the transfers sent from the given accounts out of what a chain file holds. A waiting
+	 * transfer counts only when the account signed it: whoever can write the file can put any
+	 * transfer into its list, while the blocks were checked with the chain
 	 *
 	 * @param waiting
 	 *            every transfer waiting for the next block
@@ -60,26 +69,29 @@ record WalletTransfers(Set<SignedTransaction> waiting, Set<SignedTransaction> in
 	static WalletTransfers of(final Collection<SignedTransaction> waiting,
 		final List<BlockBody> chain, final Collection<Bytes> accounts)
 	{
-		return new WalletTransfers(sentFrom(accounts, waiting.stream()),
+		return new WalletTransfers(Set.copyOf(accounts),
+			sentFrom(accounts, waiting.stream().distinct().filter(TransactionSigner::verify)),
 			sentFrom(accounts, chain.stream().flatMap(block -> block.transactions().stream())));
 	}
 
-	private static Set<SignedTransaction> sentFrom(final Collection<Bytes> accounts,
+	private static Set<TransactionBody> sentFrom(final Collection<Bytes> accounts,
 		final Stream<SignedTransaction> transfers)
 	{
 		return transfers.filter(transfer -> accounts.contains(transfer.body().sender()))
-			.collect(Collectors.toCollection(LinkedHashSet::new));
+			.map(SignedTransaction::body).collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	/**
-	 * Whether this reading found a transfer
+	 * Whether this reading looked for a transfer and found it nowhere
 	 *
 	 * @param transfer
 	 *            the transfer
-	 * @return true when it waits or is in a block
+	 * @return true when it neither waits nor is in a block; false for a transfer of an account that
+	 *         was not looked for
 	 */
-	boolean holds(final SignedTransaction transfer)
+	boolean misses(final TransactionBody transfer)
 	{
-		return waiting.contains(transfer) || inBlocks.contains(transfer);
+		return accounts.contains(transfer.sender()) && !waiting.contains(transfer)
+			&& !inBlocks.contains(transfer);
 	}
 }

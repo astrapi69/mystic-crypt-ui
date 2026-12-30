@@ -91,7 +91,7 @@ the rule of 2.6. Two values are equal when their texts are equal, since the form
 | `leaf` | boolean | req. | the user's "Is leaf" choice: a leaf group has no child group (cross-field rule 5 of 2.5; decision 17) | - |
 | `iconIndex` | integer | opt. | 0 to 68 (`KeePassIcons.HIGHEST_INDEX`, `KeePassIcons.java:54`); the table only ever grows by appending (`KeePassIcons.java` comment on `FILE_NAMES`) | decision 5 |
 | `lastModificationTime` | string | req. | time | record 3, 8 |
-| `lastMoveTime` | string | req. | time; equals the creation or migration time until the group is moved | record 3, 8 |
+| `lastMoveTime` | string | req. | time; equals the creation or migration time until the group gets another parent; another place among its siblings is no move | record 3, 8 |
 | `creationTime` | string | opt. | time; KDBX import only today | decision 12 |
 | `lastAccessTime` | string | opt. | time; KDBX import only today | decision 12 |
 | `expires` | boolean | opt. | KDBX import only today | decision 12 |
@@ -117,7 +117,7 @@ the rule of 2.6. Two values are equal when their texts are equal, since the form
 | `creationTime` | string | opt. | time | - |
 | `lastAccessTime` | string | opt. | time | - |
 | `lastModificationTime` | string | req. | time; the value a migration gives an entry that has none is 2.6's rule | record 3, 8 |
-| `lastMoveTime` | string | req. | time; equals the creation or migration time until the entry is moved | record 3, 8 |
+| `lastMoveTime` | string | req. | time; equals the creation or migration time until the entry is put into another group; another place in the list of its group is no move | record 3, 8 |
 | `customFields` | array of CustomField | opt. | omitted when empty; order and duplicate names are kept (decision 6) | - |
 | `attachmentIds` | array of string | opt. | each the `id` of an element of the root `attachments`, and each attachment is named exactly once in the whole document (cross-field rule 2 of 2.5); order kept | record 9 |
 | `history` | array of Version | opt. | omitted when empty; oldest first (decision 8) | record 8 |
@@ -183,7 +183,7 @@ the old file and the message names the object; the split is decision 21, which t
 | `dataOfNodes` not empty (a map node id -> entry list, `ApplicationModelBean.java:67`) | repair: each list is appended to the entries of the group whose node id is the key, counted in the report; refuse when a key names no node | `EntryIdentitySupport.java:185-200` and `KeePassEntryMerge.java:103-107` still read it; `VaultFormatIsUnchangedTest` holds a vault "captured from that build's output" (the build before #294) whose entries live only there, so the application did write such a vault once |
 | a node's `leaf` true while it has child nodes | repair: `leaf` false (the node's copy wins, 4.3) | `SecretKeyTreeWithContentPanel.java:1035-1060` |
 | an element's `leaf` differing from its node's | the node's copy | same |
-| a group property key other than the nine of 4.3 | refuse (its value is a typed Java object with no JSON form: `KeePassTreeConverter.java:166-183` puts a `UUID`, an `Integer` and a `Boolean` there) | none written on this commit (4.3) |
+| a group property key other than the ten of 4.3 | refuse (its value is a typed Java object with no JSON form: `KeePassTreeConverter.java:166-183` puts a `UUID`, an `Integer` and a `Boolean` there) | none written on this commit (4.3) |
 | entry `icon` not a shipped path, or `keePassIconIndex` / group icon index outside 0 to 68 | repair: no icon, counted in the report | `EntryIcons.java:128-134` accepts only shipped paths today, but an older vault can hold any string and `KeePassIcons.indexOfPath` gives null; `KeePassEntryConverter.java:94` stores the KDBX index unchecked |
 | `dateTimesOfModification` not empty | refuse | 4.4 |
 | a time outside year 0001 to 9999 | refuse | the conventions of section 2 |
@@ -348,6 +348,7 @@ writer defect is being fixed separately (the writer is to fail closed on `UNDEFI
 | property `keepass.lastAccessTime` | `:310` | group `lastAccessTime` | mapped | |
 | property `keepass.expiryTime` | `:311` | group `expiryTime` | mapped | |
 | property `keepass.expires` | `:312` | group `expires` | mapped | |
+| property `vault.groupId` | `VaultSidecar.GROUP_ID_PROPERTY`, set when a 9.0 document is read and before a vault's first 9.0 save; no release writes it yet | group `id` | mapped | by it the open vault finds a group again in what it keeps beside the model (record 8); "Duplicate node" leaves it behind, since the copy is another group |
 | any other property key | none written on this commit (grep `getProperties().put` over `src/main` and the plugins: `KeePassTreeConverter`, and the copy in `NodeDuplication.java:84`) | nothing: the migration refuses (2.6) | dropped | the value of a property is a typed Java object (a `UUID`, an `Integer`, a `Boolean`, text: `KeePassTreeConverter.java:166-183`) with no JSON form in this schema, so a key met here cannot be carried without inventing one; no key is expected, and decision 21 covers the refusal. |
 
 ### 4.4 `MysticCryptEntryModelBean` (`MysticCryptEntryModelBean.java`)
@@ -447,8 +448,9 @@ Plugins keep their data in an entry, found by a **marker custom property in the 
 (`plugin-vault-access-2026-10-31.md`, decision 1 and 2; `MarkedEntryAccess.isMarked`, line 119-122, reads
 `VaultEntryProperties.valuesOf(entry).containsKey(marker)`). The lethenon plugin writes `lethenon.wallet`
 (`WalletVault.java:53`), `lethenon.network` (`WalletEntry.java:39`), `lethenon.address` (`:44`),
-`lethenon.account.ml-dsa-65` (`:50`), `lethenon.backupVerified` (`BackupReminder.java:39`) and, only when the user
-chooses, the protected `lethenon.mnemonic` (`WalletInVault.java:37`, line 59), plus the attachment `wallet.lethwf`
+`lethenon.account.ml-dsa-65` (`:50`), `lethenon.backupVerified` (`BackupReminder.java:39`), while a transfer waits
+`lethenon.waiting` (`WalletEntry.WAITING`, added after this measurement with #921) and, only when the user chooses, the
+protected `lethenon.mnemonic` (`WalletInVault.java:37`, line 59), plus the attachment `wallet.lethwf`
 (`WalletVault.java:59`). All of them are today's `properties` and `resources`, so they map as 4.4a and 4.4b; decision
 13 is whether they stay there. No plugin stores data at vault level today (the plugin interface reaches entries only:
 `VaultState.entryLists()` and `rootEntries()`, `ModelVaultState.java:100-129`).

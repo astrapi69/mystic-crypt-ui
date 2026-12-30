@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Toolkit;
@@ -442,14 +443,51 @@ class LethenonWalletUiTest extends AbstractUiTest
 		Pause.pause(containing(tool, "txtVanished", "not paid"), 20000);
 		assertEquals(
 			"1 transfer of yours no longer waits and is in no block of your chain. It was not "
-				+ "paid: send it again if it should still arrive.\n1.25000000 LETH to " + recipient
-				+ ", note: watching is not protecting",
+				+ "paid. Send it again if it should still arrive and you have not done so since.\n"
+				+ "1.25000000 LETH to " + recipient + ", note: watching is not protecting",
 			shownTextOf(tool, "txtVanished"));
 		click(tool, "btnVanishedUnderstood");
 		assertFalse(
 			GuiActionRunner.execute(() -> robot.finder()
 				.findByName(tool.target(), "txtVanished", JTextComponent.class, false).isShowing()),
 			"\"Understood\" takes the notice away");
+	}
+
+	/**
+	 * What still waits is kept in the wallet's entry of the vault, through the file: the vault is
+	 * saved and closed while the transfer waits, and the transfer is dropped before it is opened
+	 * again. "Understood" is saved the same way, so the entry then keeps nothing any more
+	 */
+	@Test
+	@DisplayName("a transfer that was dropped while the vault was closed is named when it is opened again, and not once more after \"Understood\" was saved (#921)")
+	void aTransferDroppedWhileTheVaultWasClosed_isNamedAfterwards() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		String database = "lethenon-wallet-kept.mcrdb";
+		JInternalFrameFixture tool = openTheWalletWindow(database);
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		sendFromTheOverview(tool, walletPassword, "1.25");
+		application.saveDatabase();
+		shutdownApplication();
+		new ChainFile(chainFile.toPath()).writePending(List.of());
+
+		JInternalFrameFixture afterwards = reopenTheWalletWindow(database);
+		Pause.pause(containing(afterwards, "txtVanished", "not paid"), 20000);
+		assertTrue(shownTextOf(afterwards, "txtVanished").contains("\n1.25000000 LETH to "),
+			shownTextOf(afterwards, "txtVanished"));
+		assertFalse(onTheEntry("lethenon.waiting").isEmpty(),
+			"the entry goes on keeping it until the person took note");
+		click(afterwards, "btnVanishedUnderstood");
+		application.saveDatabase();
+		shutdownApplication();
+
+		JInternalFrameFixture onceMore = reopenTheWalletWindow(database);
+		Pause.pause(containing(onceMore, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		assertEquals("", textOf(onceMore, "txtVanished"));
+		assertNull(onTheEntry("lethenon.waiting"), "the entry keeps nothing any more");
 	}
 
 	/**
@@ -976,7 +1014,13 @@ class LethenonWalletUiTest extends AbstractUiTest
 		installPluginRequiringItBuilt(LETHENON_ZIP);
 		File databaseFile = new File(tempHome, databaseName);
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
-		application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		return reopenTheWalletWindow(databaseName);
+	}
+
+	/** Signs in to a database that is there and opens the overview, the plugin being installed */
+	private JInternalFrameFixture reopenTheWalletWindow(final String databaseName) throws Exception
+	{
+		application = signInWithExistingDatabase(new File(tempHome, databaseName), MASTER_PASSWORD);
 		application.showMainFrame();
 		application.openLethenonWallet();
 		return new JInternalFrameFixture(robot, application.lethenonWallet());

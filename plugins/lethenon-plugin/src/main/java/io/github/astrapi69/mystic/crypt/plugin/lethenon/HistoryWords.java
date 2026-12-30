@@ -222,7 +222,19 @@ final class HistoryWords
 	 */
 	static String note(final Movement movement)
 	{
-		return PrintableText.neutralize(movement.memo().replaceAll("\\R|\\t", " "));
+		return note(movement.memo());
+	}
+
+	/**
+	 * A transfer's note on one line, without what a text component would act on
+	 *
+	 * @param memo
+	 *            the note as it was signed
+	 * @return the note to show
+	 */
+	static String note(final String memo)
+	{
+		return PrintableText.neutralize(memo.replaceAll("\\R|\\t", " "));
 	}
 
 	/**

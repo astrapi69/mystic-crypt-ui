@@ -29,7 +29,6 @@ import static io.github.astrapi69.mystic.crypt.vault.content.LegacyModels.rootAn
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -227,36 +226,33 @@ class VaultContentMapperReviewTest
 		return CustomField.builder().name(name).value(value).protectedValue(protectedValue).build();
 	}
 
-	@Test
-	@DisplayName("two custom fields of one name with different protection are reported, since the model protects by name")
-	void toModel_sameNameDifferentProtection_isNamedInNotCarried()
+	static Stream<Arguments> fieldsOfOneName()
 	{
-		EntryContent content = ContentFixtures.content("fields").toBuilder().customFields(
-			List.of(field("otp", "a", true), field("otp", "b", false), field("plain", "c", false)))
+		return Stream.of(
+			Arguments.of("different protection",
+				List.of(field("otp", "a", true), field("otp", "b", false),
+					field("plain", "c", false))),
+			Arguments.of("one protection",
+				List.of(field("otp", "a", true), field("otp", "b", true))));
+	}
+
+	@ParameterizedTest(name = "two custom fields of one name with {0}")
+	@DisplayName("the model protects every field of a protected name, and the next save writes each field's own protection")
+	@MethodSource("fieldsOfOneName")
+	void toModel_fieldsOfOneName_keepTheirOwnProtection(final String protection,
+		final List<CustomField> fields)
+	{
+		EntryContent content = ContentFixtures.content("fields").toBuilder().customFields(fields)
 			.build();
 
 		MappedModel mapped = VaultContentMapper.toModel(ContentFixtures.withEntry(content),
 			Map.of(), password());
 
-		assertTrue(
-			mapped.notCarried().stream()
-				.anyMatch(fact -> fact.contains("same name") && fact.contains("protection")),
-			mapped.notCarried().toString());
 		assertEquals(Set.of("otp"), firstEntryOf(mapped.model(), 1).getProtectedPropertyKeys());
-	}
-
-	@Test
-	@DisplayName("custom fields whose protection agrees are not reported")
-	void toModel_sameNameSameProtection_isNotReported()
-	{
-		EntryContent content = ContentFixtures.content("fields").toBuilder()
-			.customFields(List.of(field("otp", "a", true), field("otp", "b", true))).build();
-
-		MappedModel mapped = VaultContentMapper.toModel(ContentFixtures.withEntry(content),
-			Map.of(), password());
-
-		assertFalse(mapped.notCarried().stream().anyMatch(fact -> fact.contains("same name")),
-			mapped.notCarried().toString());
+		assertEquals(fields,
+			mapped.sidecar()
+				.toDocument(mapped.model(), contextAt(Instant.parse("2026-12-29T10:00:00Z"), 1L))
+				.document().entries().getFirst().content().customFields());
 	}
 
 	static Stream<Arguments> brokenContents()
