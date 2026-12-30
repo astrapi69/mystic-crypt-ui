@@ -121,6 +121,7 @@ cloud sessions" there), and the list has to be at the path the variable names in
 | build one plugin with its tests | `make plugin-<name>`, for example `make plugin-keygen` |
 | build every plugin with its tests | `make plugins` |
 | run everything CI runs, and Spotless | `make build-full` |
+| check what the plugins use of the host outside the plugin API, after `make plugins` | `make check-plugin-boundary` |
 | check that no declared dependency is unused, in the host and every plugin build | `make dependency-analysis` |
 | format the Java sources before a commit | `make spotless-java` |
 | measure one vault against the limits of decision 19 (the maintainer, on his own vault) | `GRADLE_SLOT_RUNNER=<slot script> make measure-vault-limits VAULT=<file> [KEYFILE=<file>]` |
