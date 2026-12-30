@@ -319,7 +319,8 @@ Every change described on this page - adding, renaming, duplicating, deleting or
 adding, editing, duplicating or deleting an entry - happens in memory first and marks the database
 as modified. Use **File > Save** (`Ctrl+S`) or the toolbar's Save button to write it to disk;
 **File > Save As...** (`Ctrl+Shift+S`) writes it to another file, asking before it replaces one,
-and continues with that file. How a save writes the file is in [[The-Database-File]].
+and continues with that file. If it cannot be written, a message says why, and the database stays
+the file it was. How a save writes the file is in [[The-Database-File]].
 
 **File > Close Database** (`Ctrl+W`) and **File > Exit** ask before unsaved changes are lost, and
 so does the window's close button.

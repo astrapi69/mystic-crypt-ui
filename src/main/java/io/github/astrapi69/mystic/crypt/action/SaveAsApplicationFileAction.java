@@ -32,7 +32,6 @@ import javax.swing.*;
 
 import io.github.astrapi69.component.model.enumeration.visibility.RenderMode;
 import io.github.astrapi69.design.pattern.observer.event.EventObject;
-import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
@@ -47,7 +46,8 @@ import io.github.astrapi69.swing.filechooser.JFileChooserExtensions;
 /**
  * Saves the currently open database to a newly chosen {@code .mcrdb} file. The chosen file becomes
  * the model's application file, so it is what the plain "Save" action targets afterwards, and the
- * database is written there with the current master credentials.
+ * database is written there with the current master credentials. When it cannot be written there,
+ * the model keeps the file it had
  */
 public class SaveAsApplicationFileAction extends AbstractAction
 {
@@ -91,9 +91,8 @@ public class SaveAsApplicationFileAction extends AbstractAction
 			// chooser used to destroy it without a word (#300)
 			return;
 		}
-		// retarget the open model to the chosen file, then store there with the current credentials
-		masterPwFileModelBean.setApplicationFileInfo(FileInfo.toFileInfo(selectedFile));
-		if (!GuardedSave.writeOrTell(frame.getModelObject(), new FailedWriteDialog(frame)))
+		if (!GuardedSave.writeToOrTell(frame.getModelObject(), selectedFile,
+			new FailedWriteDialog(frame)))
 		{
 			return;
 		}

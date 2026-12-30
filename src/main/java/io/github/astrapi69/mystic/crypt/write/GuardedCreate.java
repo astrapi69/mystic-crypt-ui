@@ -99,7 +99,7 @@ public final class GuardedCreate
 	 * Removes the file the database was to be written to when it is there and empty. A file that
 	 * cannot be removed stays, and the reason travels with the failure rather than being lost
 	 */
-	private static void removeWhenEmpty(final MasterPwFileModelBean masterPwFileModelBean,
+	static void removeWhenEmpty(final MasterPwFileModelBean masterPwFileModelBean,
 		final RuntimeException failure)
 	{
 		if (masterPwFileModelBean.getApplicationFileInfo() == null)

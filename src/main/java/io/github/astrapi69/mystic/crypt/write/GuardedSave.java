@@ -24,8 +24,11 @@
  */
 package io.github.astrapi69.mystic.crypt.write;
 
+import java.io.File;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
+import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileStoreWorker;
@@ -64,6 +67,39 @@ public final class GuardedSave
 	public static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
 		final FailedWriteReport report)
 	{
+		return writeOrTell(applicationModelBean, report, exception -> {
+		});
+	}
+
+	/**
+	 * Writes the vault to another file, which is the file of the vault from then on. When that
+	 * fails, the vault keeps the file it had and the user is told: the next save, and the lock that
+	 * may come while the user reads the message, go to a database that is there. An empty file the
+	 * failed write left behind is removed, as {@link GuardedCreate} does it
+	 *
+	 * @param applicationModelBean
+	 *            the open vault
+	 * @param chosenFile
+	 *            the file to write to
+	 * @param report
+	 *            tells the user when the write failed
+	 * @return true when the vault was written, false when it was not and the user has been told
+	 */
+	public static boolean writeToOrTell(final ApplicationModelBean applicationModelBean,
+		final File chosenFile, final FailedWriteReport report)
+	{
+		MasterPwFileModelBean signedInWith = applicationModelBean.getMasterPwFileModelBean();
+		FileInfo fileBefore = signedInWith.getApplicationFileInfo();
+		signedInWith.setApplicationFileInfo(FileInfo.toFileInfo(chosenFile));
+		return writeOrTell(applicationModelBean, report, exception -> {
+			GuardedCreate.removeWhenEmpty(signedInWith, exception);
+			signedInWith.setApplicationFileInfo(fileBefore);
+		});
+	}
+
+	private static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
+		final FailedWriteReport report, final Consumer<RuntimeException> beforeTheUserIsTold)
+	{
 		try
 		{
 			ApplicationXmlFileStoreWorker.storeApplicationFile(applicationModelBean);
@@ -72,8 +108,9 @@ public final class GuardedSave
 		catch (RuntimeException exception)
 		{
 			log.log(Level.SEVERE, "the vault could not be written", exception);
-			report.databaseNotSaved(whereItWouldHaveGone(applicationModelBean),
-				reasonOf(exception));
+			String notWritten = whereItWouldHaveGone(applicationModelBean);
+			beforeTheUserIsTold.accept(exception);
+			report.databaseNotSaved(notWritten, reasonOf(exception));
 			return false;
 		}
 	}
