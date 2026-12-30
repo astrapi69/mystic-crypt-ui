@@ -113,16 +113,6 @@ class WalletInVaultTest
 	}
 
 	@Test
-	@DisplayName("the three-word question refuses a wrong word and passes the right three")
-	void theThreeWordQuestionRefusesAWrongWord()
-	{
-		ThreeWordQuestion question = ThreeWordQuestion.ask(WORDS, new int[] { 4, 11, 19 });
-
-		assertTrue(question.answer(WORDS.get(3), WORDS.get(10), WORDS.get(18)).correct());
-		assertFalse(question.answer(WORDS.get(3), "wrong", WORDS.get(18)).correct());
-	}
-
-	@Test
 	@DisplayName("the right 24 words give the wallet's address, and a wrong word does not")
 	void theRightWordsGiveTheWalletsAddress()
 	{

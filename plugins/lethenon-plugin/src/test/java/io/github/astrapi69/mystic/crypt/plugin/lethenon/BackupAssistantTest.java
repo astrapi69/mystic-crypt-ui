@@ -35,6 +35,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -169,11 +170,11 @@ class BackupAssistantTest
 	{
 		int[] drawn = new QuestionPositions(new SecureRandom()::nextInt).next();
 
-		ThreeWordQuestion question = ThreeWordQuestion.ask(WORDS, drawn);
-
 		String[] right = IntStream.of(drawn).mapToObj(position -> WORDS.get(position - 1))
 			.toArray(String[]::new);
-		assertTrue(question.answer(right).correct());
+
+		assertEquals(Optional.empty(),
+			WalletInput.answers(String.join(" ", WORDS).toCharArray(), drawn, right));
 	}
 
 	@ParameterizedTest(name = "{0}")
