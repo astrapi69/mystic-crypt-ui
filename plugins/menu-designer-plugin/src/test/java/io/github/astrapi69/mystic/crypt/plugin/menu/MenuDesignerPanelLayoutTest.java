@@ -45,7 +45,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Guards the xml editor of {@link MenuDesignerPanel} against a window that is narrower than the
@@ -89,9 +89,9 @@ class MenuDesignerPanelLayoutTest
 		// the panel exports the live menu into the editor on open unless that is switched off; the
 		// measurement runs without a running application frame, so it is switched off through the
 		// plugin's own settings rather than worked around in the panel
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
-		PluginSettings.save(configurationDirectory, MenuDesignerSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, MenuDesignerSettingsContribution.PLUGIN_ID,
 			new MenuDesignerSettingsContribution().getDefaults(),
 			Map.of(MenuDesignerSettingsContribution.KEY_EXPORT_ON_OPEN, "false"));
 	}
@@ -99,7 +99,7 @@ class MenuDesignerPanelLayoutTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test

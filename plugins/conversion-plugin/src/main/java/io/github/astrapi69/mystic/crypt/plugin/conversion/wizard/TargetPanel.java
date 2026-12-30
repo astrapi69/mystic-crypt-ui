@@ -37,10 +37,10 @@ import javax.swing.JTextField;
 
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionMessages;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.ConversionSupport;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextField;
 import net.miginfocom.swing.MigLayout;

@@ -67,9 +67,9 @@ import io.github.astrapi69.mystic.crypt.lock.OpenEditors;
 import io.github.astrapi69.mystic.crypt.panel.keepass.ExportSelectedEntriesToKeePass;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryModel;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.vault.EntryActions;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
 import io.github.astrapi69.mystic.crypt.vault.NodeNumbers;
 import io.github.astrapi69.swing.dialog.DialogExtensions;
@@ -793,7 +793,7 @@ public class SecretKeyTreeWithContentPanel
 				JPanel panel = new JPanel();
 				panel.add(new JLabel(DatabaseViewText.MOVE_UNDER.text()));
 				panel.add(targetChooser);
-				int option = OwnedDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
+				int option = HostDialogs.selectedOption(SecretKeyTreeWithContentPanel.this, panel,
 					JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION,
 					Messages.getString("dialog.move.node.title", "Move node"), targetChooser);
 				if (option != JOptionPane.OK_OPTION)
@@ -1080,7 +1080,7 @@ public class SecretKeyTreeWithContentPanel
 		OpenEditors.opened();
 		try
 		{
-			return OwnedDialogs.selectedOption(this, panel, messageType,
+			return HostDialogs.selectedOption(this, panel, messageType,
 				JOptionPane.OK_CANCEL_OPTION, title, focusedComponent);
 		}
 		finally
@@ -1405,7 +1405,7 @@ public class SecretKeyTreeWithContentPanel
 	/** Asks before a node or an entry is deleted, which nothing brings back */
 	private boolean confirmsTheDeletion()
 	{
-		return OwnedDialogs.confirm(SecretKeyTreeWithContentPanel.this,
+		return HostDialogs.confirm(SecretKeyTreeWithContentPanel.this,
 			DatabaseViewText.DELETE_TITLE.text(),
 			"<div width='450'>" + DatabaseViewText.DELETE_SURE.text() + "<br></div><div>"
 				+ DatabaseViewText.DELETE_FINAL.text() + "</div>",

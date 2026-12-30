@@ -86,7 +86,7 @@ dependencies {
     // test classpath as well
     testImplementation libs.swing.model.components
     testImplementation libs.model.data
-    // the panels lay themselves out with the host's ToolForm, which returns a MigLayout
+    // the panels lay themselves out with the plugin API's ToolForm, which returns a MigLayout
     // the panels under test resolve their tooltip text through KeygenMessages at construction
     // time, so the resource bundle loader has to be on the test classpath too
 

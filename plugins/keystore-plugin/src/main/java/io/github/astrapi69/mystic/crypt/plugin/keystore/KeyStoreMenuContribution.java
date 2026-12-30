@@ -44,6 +44,7 @@ import org.pf4j.Extension;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreReviewPanel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardContentPanel;
@@ -51,7 +52,6 @@ import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWiz
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardPanel;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.CreateKeyStoreWizardState;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.wizard.KeyStoreCreation;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Contributes the key store tools to the host's "Plugins" menu: the existing dense "Manage Key

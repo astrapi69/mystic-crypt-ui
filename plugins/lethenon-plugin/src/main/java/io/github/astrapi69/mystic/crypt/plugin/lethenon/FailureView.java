@@ -34,7 +34,7 @@ import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import net.miginfocom.swing.MigLayout;
 
 /**

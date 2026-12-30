@@ -39,9 +39,9 @@ import io.github.astrapi69.mystic.crypt.lock.WorkspaceLockDecision;
 import io.github.astrapi69.mystic.crypt.panel.signin.DatabaseFileChoice;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.NewMasterPwFileDialog;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import io.github.astrapi69.swing.filechooser.JFileChooserExtensions;
 
 public class NewApplicationFileAction extends AbstractAction

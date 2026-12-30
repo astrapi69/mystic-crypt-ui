@@ -29,7 +29,7 @@ import java.nio.file.Path;
 
 import javax.swing.JOptionPane;
 
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 
 /**
  * The question before a chain file of lethenon 0.5.0 or earlier is converted (#581): what happens

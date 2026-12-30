@@ -31,10 +31,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Locale;
+import java.util.ResourceBundle;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -89,6 +93,20 @@ class AFailedSaveIsNamedWithoutTouchingTheDiskTest
 		assertNull(noFile.getMasterPwFileModelBean().getApplicationFileInfo());
 		assertEquals("no file is set for this database", GuardedSave.whereItWouldHaveGone(noFile));
 		assertTrue(GuardedSave.whereItWouldHaveGone(null).startsWith("no file"));
+	}
+
+	@ParameterizedTest(name = "[{0}]")
+	@CsvSource({ "'', no file is set for this database",
+			"de, für diese Datenbank ist keine Datei festgelegt" })
+	@DisplayName("the words for a vault without a file are in the English and in the German file (#150)")
+	void theWordsForAVaultWithoutAFile_areInBothBundles(final Locale language, final String words)
+	{
+		assertEquals(words,
+			ResourceBundle
+				.getBundle("ui.messages", language,
+					ResourceBundle.Control
+						.getNoFallbackControl(ResourceBundle.Control.FORMAT_DEFAULT))
+				.getString("dialog.save.failed.no.file"));
 	}
 
 	private static ApplicationModelBean aVaultSavedTo(final File vault)

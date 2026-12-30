@@ -32,7 +32,7 @@ import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.KeyFileOnDisk;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 
 /**
  * Tells the user that a database with a master password and a key file does not take the chosen key

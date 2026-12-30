@@ -78,6 +78,7 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
@@ -90,7 +91,7 @@ import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.screen.SwingUserActivity;
 import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
@@ -534,7 +535,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			return;
 		}
 		SwingUtilities.invokeLater(() -> PluginStartNotice.tell(pluginStartReport,
-			getConfigurationDirectory(), text -> OwnedDialogs.tellAndAwaitTheUser(this, text,
+			getConfigurationDirectory(), text -> HostDialogs.tellAndAwaitTheUser(this, text,
 				PluginStartNotice.title(), JOptionPane.WARNING_MESSAGE)));
 	}
 

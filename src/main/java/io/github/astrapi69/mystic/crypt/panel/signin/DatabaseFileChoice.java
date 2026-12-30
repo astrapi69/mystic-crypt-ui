@@ -32,7 +32,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import org.apache.commons.lang3.StringUtils;
 
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import lombok.experimental.UtilityClass;
 
 /**

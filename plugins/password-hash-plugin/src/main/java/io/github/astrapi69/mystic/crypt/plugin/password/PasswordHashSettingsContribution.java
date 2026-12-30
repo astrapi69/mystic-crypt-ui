@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the password hash plugin: which of the two algorithms the tool starts with.
@@ -80,7 +80,7 @@ public class PasswordHashSettingsContribution implements PluginSettingsContribut
 	 */
 	public static String algorithm()
 	{
-		String configured = PluginSettings
+		String configured = PluginSettingsStore
 			.load(PLUGIN_ID, new PasswordHashSettingsContribution().getDefaults())
 			.get(KEY_ALGORITHM);
 		return PasswordHashSupport.algorithms().contains(configured)

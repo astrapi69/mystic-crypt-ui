@@ -48,7 +48,7 @@ import io.github.astrapi69.lethenon.ChainFile;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Taking incoming payments over from the overview (A5 of #804, draft 01, #831): the one-time
@@ -76,7 +76,7 @@ class TakeOverIncomingTest
 	@BeforeEach
 	void aVaultWithAWalletAndAChainPayingIt() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		vault = new LethenonVault();
 		vault.connect(new InMemoryVaultAccess());
@@ -91,7 +91,7 @@ class TakeOverIncomingTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private LethenonWalletPanel checked()

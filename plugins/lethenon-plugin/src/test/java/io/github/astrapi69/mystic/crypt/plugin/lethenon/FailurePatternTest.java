@@ -51,7 +51,7 @@ import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The error pattern of draft 07 (#710, README defects G4 to G6): the cause in one sentence, what to
@@ -75,7 +75,7 @@ class FailurePatternTest
 	@BeforeEach
 	void aChainAndAWalletFile() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.getAbsolutePath());
 		Wallet wallet = Wallet.create();
 		walletFile = new File(directory,
@@ -89,7 +89,7 @@ class FailurePatternTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	static Stream<Arguments> kinds()

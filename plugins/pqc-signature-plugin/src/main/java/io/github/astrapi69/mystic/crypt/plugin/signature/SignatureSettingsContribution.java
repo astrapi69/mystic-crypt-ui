@@ -31,7 +31,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the signature plugin: which algorithm the tool starts with and what it puts
@@ -90,7 +90,8 @@ public class SignatureSettingsContribution implements PluginSettingsContribution
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new SignatureSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new SignatureSettingsContribution().getDefaults());
 	}
 
 	/**

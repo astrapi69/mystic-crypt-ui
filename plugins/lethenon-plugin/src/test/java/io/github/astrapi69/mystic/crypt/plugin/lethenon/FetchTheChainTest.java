@@ -53,7 +53,7 @@ import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.transport.Node;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The overview without a chain (A6 of #804, draft 06, #827): what it shows in the place of the
@@ -77,7 +77,7 @@ class FetchTheChainTest
 	@BeforeEach
 	void aVaultWithAWallet()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		vault = new LethenonVault();
 		vault.connect(new InMemoryVaultAccess());
@@ -88,7 +88,7 @@ class FetchTheChainTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test

@@ -36,7 +36,7 @@ import java.util.function.Supplier;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 
 /**
  * What the person answers when an entry's address is not the address of its wallet (#716, T6 and

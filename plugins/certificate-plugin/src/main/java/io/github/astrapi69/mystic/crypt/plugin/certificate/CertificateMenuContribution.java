@@ -51,9 +51,9 @@ import io.github.astrapi69.crypt.data.key.KeyInfoExtensions;
 import io.github.astrapi69.crypt.data.key.writer.CertificateWriter;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardContentPanel;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardPanel;
@@ -226,7 +226,7 @@ public class CertificateMenuContribution implements PluginMenuContribution
 				"Could not generate the certificate: %s"), exception.getMessage());
 		}
 		reviewPanelOf(wizardPanel).refresh(preview, defaultFileName(model),
-			PluginSettings.configurationDirectory());
+			PluginSettingsStore.configurationDirectory());
 	}
 
 	/**
@@ -247,7 +247,8 @@ public class CertificateMenuContribution implements PluginMenuContribution
 	{
 		ReviewPanelModel reviewFormModel = reviewPanel.getReviewFormModel();
 		File file = resolveSaveTarget(reviewFormModel.getFileName(),
-			reviewFormModel.getSaveDirectory(), model, PluginSettings.configurationDirectory());
+			reviewFormModel.getSaveDirectory(), model,
+			PluginSettingsStore.configurationDirectory());
 		try
 		{
 			requireFreeFile(file);

@@ -51,11 +51,11 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteDecision;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
-import io.github.astrapi69.mystic.crypt.write.OverwriteDecision;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;

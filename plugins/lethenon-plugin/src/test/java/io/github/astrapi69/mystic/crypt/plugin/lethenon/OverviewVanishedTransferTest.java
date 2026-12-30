@@ -73,7 +73,7 @@ import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The overview names a transfer that waited, is gone from the waiting list and is in no block of
@@ -109,7 +109,7 @@ class OverviewVanishedTransferTest
 	@BeforeEach
 	void aWalletWithThreeLethAndItsChain() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		vault = new LethenonVault();
 		vault.connect(entries);
@@ -123,7 +123,7 @@ class OverviewVanishedTransferTest
 
 	private void theSettingsName(final Path file) throws IOException
 	{
-		PluginSettings.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, file.toString()));
 	}
@@ -138,7 +138,7 @@ class OverviewVanishedTransferTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private UUID restored(final Wallet restored)

@@ -47,9 +47,10 @@ import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.SecretKeyTreeWithContentPanel;
 import io.github.astrapi69.mystic.crypt.panel.keepass.ExportKeePassPanel;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
@@ -81,7 +82,7 @@ public class ExportKeePassDatabaseAction extends AbstractAction
 			.load(instance.getConfigurationDirectory());
 		ExportKeePassPanel panel = new ExportKeePassPanel(memoized.getLastExportFilePath(),
 			memoized.getLastExportKeyFilePath(), databaseExportNoticesOf(instance));
-		int option = OwnedDialogs.selectedOption(instance, panel, JOptionPane.PLAIN_MESSAGE,
+		int option = HostDialogs.selectedOption(instance, panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION, KeePassDialogTexts.exportTitle(), panel.getTxtFile());
 		if (option != JOptionPane.OK_OPTION)
 		{

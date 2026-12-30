@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.settings;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,7 +48,7 @@ import java.util.Properties;
  * Deliberately free of Swing and of the application frame: the plugin panels use it, the settings
  * dialog uses it, and the command line uses it - and it stays testable without a display.
  */
-public final class PluginSettings
+public final class PluginSettingsStore
 {
 
 	/** The directory, inside the configuration directory, that holds one file per plugin */
@@ -60,7 +60,7 @@ public final class PluginSettings
 	/** The application name, which is also the name of the configuration directory */
 	private static final String APPLICATION_NAME = "mystic-crypt-ui";
 
-	private PluginSettings()
+	private PluginSettingsStore()
 	{
 	}
 

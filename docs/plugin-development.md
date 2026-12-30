@@ -229,7 +229,7 @@ inherit from. Add exactly what the tests touch:
 
 - `junit-jupiter` and `junit-platform-launcher` always,
 - `mystic-crypt-ui` when a test constructs a contribution class (it implements a host interface) or
-  uses `PluginSettings`,
+  uses `PluginSettingsStore`,
 - `pf4j` for the `@Extension` annotation on those classes,
 - `picocli` when there is a command test,
 - `bcprov-jdk18on` because the host registers BouncyCastle at startup and the test JVM does not, so
@@ -501,7 +501,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new SecretSharingSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID, new SecretSharingSettingsContribution().getDefaults());
 	}
 
 	/**
@@ -511,7 +511,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	 */
 	public static int threshold()
 	{
-		return Math.max(2, PluginSettings.asInt(current(), KEY_THRESHOLD, 3));
+		return Math.max(2, PluginSettingsStore.asInt(current(), KEY_THRESHOLD, 3));
 	}
 
 	/**
@@ -521,7 +521,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	 */
 	public static int totalShares()
 	{
-		return Math.max(threshold(), PluginSettings.asInt(current(), KEY_TOTAL_SHARES, 5));
+		return Math.max(threshold(), PluginSettingsStore.asInt(current(), KEY_TOTAL_SHARES, 5));
 	}
 }
 ```
@@ -529,10 +529,10 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 Points worth copying exactly:
 
 - Use a `LinkedHashMap`: it decides the order the keys are shown in.
-- Read the values through `io.github.astrapi69.mystic.crypt.settings.PluginSettings`. The
+- Read the values through `io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore`. The
   `load(pluginId, defaults)` overload resolves the configuration directory itself, which is what a
   plugin needs: it runs in its own class loader and has no access to the application frame.
-  `PluginSettings.asInt(values, key, fallback)` handles a value that is not a number.
+  `PluginSettingsStore.asInt(values, key, fallback)` handles a value that is not a number.
 - Clamp on read (`Math.max(2, ...)`), because a user can type anything into the settings table.
 - Static accessors on the contribution class keep the key strings in one place; the panel calls
   `SecretSharingSettingsContribution.threshold()` in its constructor to start with what the user
@@ -776,7 +776,7 @@ Resolved, that is:
 │       ├── plugin.properties
 │       └── classes/...
 └── plugin-settings/
-    └── secret-sharing-plugin.properties       one file per plugin, written by PluginSettings
+    └── secret-sharing-plugin.properties       one file per plugin, written by PluginSettingsStore
 ```
 
 That is the directory of the plugins a user installs. The ones the application ships lie in the
@@ -803,7 +803,7 @@ loaded, compared by SemVer (`1.10.0` is higher than `1.9.0`); a version that is 
 "Install from Zip..." compares in the same way: a newer version of a loaded plugin is put beside its zip and runs from the
 next start, any other version under a name of its own is refused (`PluginZipInstallation`).
 
-For settings, `PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY` (`mystic.crypt.ui.config.dir`)
+For settings, `PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY` (`mystic.crypt.ui.config.dir`)
 redirects the configuration directory, which is what the settings tests use to keep out of the real
 one.
 
@@ -1107,19 +1107,19 @@ From `FileCryptSettingsContributionTest`:
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private void store(String key, String value) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(key, value));
 	}
 ```
@@ -1213,7 +1213,7 @@ loader. Consequences:
   cannot reach into it". E2e tests therefore assert through component names, through what the panel
   displays, and through the files it writes.
 - The plugin cannot reach the application's settings object either. Read configuration through
-  `PluginSettings.load(pluginId, defaults)`, which finds the configuration directory on its own.
+  `PluginSettingsStore.load(pluginId, defaults)`, which finds the configuration directory on its own.
 - Static state is per plugin, not shared with the host.
 
 ### mixinStandardHelpOptions on every command
@@ -1303,6 +1303,18 @@ plugin API becomes an artifact of its own once no plugin needs more than it (#10
 - **A line whose use is gone fails as well**, so the list only gets shorter: take the line out in the same change.
 - **A copy of a host class in the zip fails.**
 
+What the API has beside the extension points:
+
+| from `io.github.astrapi69.mystic.crypt.plugin.api` | for |
+|---|---|
+| `HostWindow` | opening a tool window, and the owner of a dialog (section 7) |
+| `ToolForm` | the layout every tool window shares |
+| `PluginSettingsStore` | the plugin's settings (section 8) |
+| `OwnedDialogs` | a message or a question in front of the window that asks |
+| `TextAsWritten` | a name from outside in a label, a table or a file dialog, shown as it is written |
+| `OverwriteConfirmation`, `OverwriteDecision`, `DataClass` | the question before a file is replaced |
+| `OwnersFile` | a file only its owner may read |
+
 The menu designer is exempt, with its reason in the list. A class that is only named in a string, for reflection, is not
 seen.
 
@@ -1377,7 +1389,7 @@ step a change needs is not checked.
 | Extension points | `src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginMenuContribution.java`, `PluginSettingsContribution.java`, `PluginCommandContribution.java` |
 | Plugin manager creation, menu refresh | `src/main/java/io/github/astrapi69/mystic/crypt/MysticCryptApplicationFrame.java` |
 | The "Plugins" menu | `src/main/java/io/github/astrapi69/mystic/crypt/DesktopMenu.java` |
-| Settings storage and the settings tabs | `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettings.java`, `PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
+| Settings storage and the settings tabs | `src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore.java`, `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
 | The command line | `src/main/java/io/github/astrapi69/mystic/crypt/ui/cli/MysticCryptUiCli.java` |
 | Example plugin, full set of contributions | `plugins/secret-sharing-plugin/` |
 | Example plugin with a panel test and a mixin command | `plugins/file-crypt-plugin/` |

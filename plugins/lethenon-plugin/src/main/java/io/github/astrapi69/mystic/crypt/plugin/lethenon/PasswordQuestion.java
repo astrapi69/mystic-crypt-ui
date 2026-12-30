@@ -32,7 +32,7 @@ import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 
 /**
  * Asks for the password of the wallet at the click on an action, for that action only (A2.2 of

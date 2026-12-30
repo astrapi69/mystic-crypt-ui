@@ -61,7 +61,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
 import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 
@@ -115,10 +115,10 @@ class SignFilePanelTest
 	@BeforeEach
 	void configureTheThrowawayHome() throws IOException
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 		ReleaseKeySettingsContribution contribution = new ReleaseKeySettingsContribution();
-		PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, contribution.getPluginId(),
 			contribution.getDefaults(),
 			Map.of(ReleaseKeySettingsContribution.KEY_GNUPG_HOME, home.directory().toString()));
 		file = Files.writeString(directory.resolve("notes.txt"), "what is signed\n");
@@ -127,7 +127,7 @@ class SignFilePanelTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	/** Answers what the window asks and writes down that it asked */

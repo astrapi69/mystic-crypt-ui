@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
 
 /**
@@ -114,7 +114,8 @@ public class CertificateSettingsContribution implements PluginSettingsContributi
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new CertificateSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new CertificateSettingsContribution().getDefaults());
 	}
 
 	/**
@@ -167,7 +168,8 @@ public class CertificateSettingsContribution implements PluginSettingsContributi
 	 */
 	public static int validityYears()
 	{
-		int years = PluginSettings.asInt(current(), KEY_VALIDITY_YEARS, DEFAULT_VALIDITY_YEARS);
+		int years = PluginSettingsStore.asInt(current(), KEY_VALIDITY_YEARS,
+			DEFAULT_VALIDITY_YEARS);
 		return years < 1 ? DEFAULT_VALIDITY_YEARS : years;
 	}
 }

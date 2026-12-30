@@ -41,6 +41,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
+
 /**
  * Nothing writes over an existing file without going through the question, and what still does is
  * named here rather than remembered (#300).
@@ -94,7 +96,7 @@ class SilentOverwriteInventoryTest
 		Map.entry("KeePassExportFile.java",
 			"derived from the vault: both exports that call it ask"),
 		Map.entry("VaultFileWriter.java", "the vault itself, writing to its OWN file"),
-		Map.entry("PluginSettings.java", "internal state: plugin settings"),
+		Map.entry("PluginSettingsStore.java", "internal state: plugin settings"),
 		Map.entry("JsonFileStore.java",
 			"internal state: settings and memos, one that cannot be read is kept aside first (#1082)"),
 		Map.entry("PluginZipAdmission.java",

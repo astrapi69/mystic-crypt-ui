@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the menu designer: whether the current menu is exported into the editor as
@@ -82,8 +82,8 @@ public class MenuDesignerSettingsContribution implements PluginSettingsContribut
 	 */
 	public static boolean exportOnOpen()
 	{
-		return !"false".equalsIgnoreCase(
-			PluginSettings.load(PLUGIN_ID, new MenuDesignerSettingsContribution().getDefaults())
-				.get(KEY_EXPORT_ON_OPEN));
+		return !"false".equalsIgnoreCase(PluginSettingsStore
+			.load(PLUGIN_ID, new MenuDesignerSettingsContribution().getDefaults())
+			.get(KEY_EXPORT_ON_OPEN));
 	}
 }

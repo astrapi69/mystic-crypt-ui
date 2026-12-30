@@ -1,0 +1,62 @@
+/**
+ * The MIT License
+ *
+ * Copyright (C) 2015 Asterios Raptis
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package io.github.astrapi69.mystic.crypt.plugin.api;
+
+import java.util.MissingResourceException;
+import java.util.ResourceBundle;
+
+import io.github.astrapi69.resourcebundle.locale.ResourceBundleExtensions;
+
+/**
+ * The plugin API's own text, kept in {@code pluginapi/messages.properties}: what the API asks the
+ * user belongs to it, as a plugin's text belongs to the plugin. Every lookup takes a default, so a
+ * missing key shows that default instead of throwing {@link MissingResourceException}
+ */
+final class PluginApiMessages
+{
+
+	/** The name of the bundle */
+	static final String BUNDLE_NAME = "pluginapi.messages";
+
+	private static final ResourceBundle RESOURCE_BUNDLE = ResourceBundle.getBundle(BUNDLE_NAME);
+
+	private PluginApiMessages()
+	{
+	}
+
+	/**
+	 * Gets the text of the given key, or the given default when the bundle has no such key
+	 *
+	 * @param key
+	 *            the key
+	 * @param defaultValue
+	 *            the text shown when the bundle has no such key
+	 * @return the text
+	 */
+	static String getString(final String key, final String defaultValue)
+	{
+		return ResourceBundleExtensions.getStringQuietly(RESOURCE_BUNDLE, key, defaultValue);
+	}
+}

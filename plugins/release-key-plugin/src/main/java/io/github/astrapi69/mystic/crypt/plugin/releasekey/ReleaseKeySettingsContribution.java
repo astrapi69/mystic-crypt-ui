@@ -32,7 +32,7 @@ import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of this plugin: which GnuPG home the status view reads, and which certificate
@@ -98,7 +98,8 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 	 */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new ReleaseKeySettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new ReleaseKeySettingsContribution().getDefaults());
 	}
 
 	/**

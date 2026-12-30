@@ -30,7 +30,8 @@ Built, in this order, each step a change of its own:
 |---|---|
 | the API names no host class: the entry as a value type | built |
 | the plugins open their windows through `HostWindow` instead of the main window (1.2, #678) | built, all but the menu designer |
-| the host's helpers the plugins call (1.2) go into the API | not built |
+| the host's helpers more than one plugin calls (1.2) go into the API | built: `PluginSettingsStore`, `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation` with `OverwriteDecision`, and `DataClass` |
+| the classes one or two plugins call: `EnDecryptPanel` and its texts, `ScreenPlacement`, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
 | the certificate wizard in a subproject of its own | not built |
 | the subproject `plugin-api`, `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
 | a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
@@ -46,6 +47,11 @@ and `getDialogOwner` for the owner of a plugin's dialogs (the wizards). The host
 `PluginMenuContribution.connect` right before `getMenuItems()`, on the same object, because pf4j makes a new object of an
 extension each time it is asked. The default of `connect` takes nothing, so a plugin built against 8.20 loads as before. The
 menu designer keeps the main window: it edits the application's own menu bar and is not shipped.
+
+**The helpers moved as they are, with two changes.** `OwnedDialogs` knew whether the lock of the workspace covers a window. The
+API cannot know that, so the dialogs that ask it stay in the host, in `HostDialogs`; no plugin used them. The question before a
+file is replaced has its texts in a bundle of the API, `pluginapi/messages.properties`. Beside the JDK the helpers need
+MigLayout, swing-base-components, menu-action, resourcebundle-core and mystic-crypt, which the subproject will declare.
 
 **The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
 

@@ -56,7 +56,7 @@ dependencies {
     compileOnly libs.swing.base.components
     // the model backed components the ChecksumAndMacPanel binds to its model
     compileOnly libs.swing.model.components
-    // the layout every tool window shares, through the host's ToolForm; the host
+    // the layout every tool window shares, through the plugin API's ToolForm; the host
     // brings it at runtime
     compileOnly libs.miglayout.swing
     // EnableButtonBehavior lives here

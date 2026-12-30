@@ -58,7 +58,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
 
 /**
  * Tests that the components of {@link KeyExchangePanel} are bound to {@link KeyExchangePanelModel}

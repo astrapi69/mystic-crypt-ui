@@ -37,7 +37,7 @@ import javax.swing.text.JTextComponent;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import lombok.Getter;
 

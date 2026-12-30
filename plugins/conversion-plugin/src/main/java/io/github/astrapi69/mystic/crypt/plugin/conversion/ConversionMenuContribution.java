@@ -44,6 +44,7 @@ import org.pf4j.Extension;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionOperation;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionReviewPanel;
@@ -52,7 +53,6 @@ import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizar
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizardPanel;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionWizardState;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.TargetPanel;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Contributes the conversion wizard to the host's "Plugins" menu, replacing the two former menu

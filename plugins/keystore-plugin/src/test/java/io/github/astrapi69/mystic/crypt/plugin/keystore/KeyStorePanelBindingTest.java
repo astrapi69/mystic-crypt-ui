@@ -54,7 +54,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.type.KeystoreType;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
 
 /**
  * Tests that the components of {@link KeyStorePanel} are bound to {@link KeyStorePanelModel}: what

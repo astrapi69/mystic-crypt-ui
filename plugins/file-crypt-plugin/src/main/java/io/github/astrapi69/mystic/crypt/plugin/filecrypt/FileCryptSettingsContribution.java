@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the file encryption plugin: whether the file that was just encrypted is
@@ -90,7 +90,8 @@ public class FileCryptSettingsContribution implements PluginSettingsContribution
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new FileCryptSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new FileCryptSettingsContribution().getDefaults());
 	}
 
 	/**

@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests of the key encapsulation demo's own configuration.
@@ -57,19 +57,19 @@ class KemSettingsContributionTest
 	{
 		// the contribution reads through the installed configuration directory; pointing it at a
 		// temporary one keeps the test off the real settings of this machine
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private void store(String key, String value) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(key, value));
 	}
 

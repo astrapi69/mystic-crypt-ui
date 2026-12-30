@@ -37,7 +37,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**

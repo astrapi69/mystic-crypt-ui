@@ -39,7 +39,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests of the file encryption plugin's own configuration.
@@ -55,19 +55,19 @@ class FileCryptSettingsContributionTest
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private void store(String key, String value) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(key, value));
 	}
 

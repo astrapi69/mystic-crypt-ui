@@ -34,15 +34,15 @@ import javax.swing.table.TableColumn;
 import io.github.astrapi69.crypt.data.obfuscation.rule.ObfuscationRule;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationKeyAvailability;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationMessages;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationRuleTableXml;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.ObfuscationVaultKey;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableFiles;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.RuleTableRow;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import io.github.astrapi69.swing.table.editor.DeleteRowButtonEditor;
@@ -240,7 +240,7 @@ public class ObfuscationRuleTablePanel extends BasePanel<ObfuscationModelBean>
 		btnExport.addActionListener(this::onExport);
 
 		fileChooser = TextAsWritten
-			.inTheNamesOf(new JFileChooser(PluginSettings.configurationDirectory()));
+			.inTheNamesOf(new JFileChooser(PluginSettingsStore.configurationDirectory()));
 		fileNameExtensionFilter = new FileNameExtensionFilter(ObfuscationMessages.getString(
 			"obfuscation.rule.table.file.filter", "Mystic crypt obfuscation files (*.obf)"), "obf");
 	}

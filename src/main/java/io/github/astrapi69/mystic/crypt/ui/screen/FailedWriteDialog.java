@@ -29,7 +29,7 @@ import java.awt.Component;
 import javax.swing.JOptionPane;
 
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.write.FailedWriteReport;
 
 /**

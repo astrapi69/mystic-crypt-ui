@@ -55,7 +55,7 @@ import io.github.astrapi69.lethenon.SignedTransaction;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The sweep window keeps its state in its model, sweeps through {@link SweepSupport}, says what
@@ -82,7 +82,7 @@ class LethenonSweepPanelBindingTest
 	@BeforeEach
 	void writeAChainAndAWallet() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 		wallet = Wallet.create();
 		walletFile = new File(directory, "wallet.lethenon-wallet").toPath();
@@ -95,14 +95,14 @@ class LethenonSweepPanelBindingTest
 	@AfterEach
 	void releaseTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
 	@DisplayName("the sweep window starts with the configured chain file, no fee and the command line's memo")
 	void thePanel_startsWithTheConfiguredChainFile() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/configured.lethenon"));
 

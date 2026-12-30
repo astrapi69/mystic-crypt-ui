@@ -36,7 +36,7 @@ import java.util.logging.Logger;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The plugin's settings: the chain file, the wallet file, the node and the SOCKS proxy that worked
@@ -127,7 +127,8 @@ public class LethenonSettingsContribution implements PluginSettingsContribution
 	 */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new LethenonSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new LethenonSettingsContribution().getDefaults());
 	}
 
 	/**
@@ -220,13 +221,13 @@ public class LethenonSettingsContribution implements PluginSettingsContribution
 		values.putAll(worked);
 		try
 		{
-			PluginSettings.save(PluginSettings.configurationDirectory(), PLUGIN_ID,
+			PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(), PLUGIN_ID,
 				new LethenonSettingsContribution().getDefaults(), values);
 		}
 		catch (IOException unwritable)
 		{
 			LOGGER.log(Level.WARNING, "the Lethenon plugin could not remember " + worked.keySet()
-				+ " in " + PluginSettings.configurationDirectory(), unwritable);
+				+ " in " + PluginSettingsStore.configurationDirectory(), unwritable);
 		}
 	}
 }

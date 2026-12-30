@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.settings;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,10 +43,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Headless tests of {@link PluginSettings}: every declared key always has a value, what the user
- * stored wins over the default, and a key a plugin no longer declares does not survive a save.
+ * Headless tests of {@link PluginSettingsStore}: every declared key always has a value, what the
+ * user stored wins over the default, and a key a plugin no longer declares does not survive a save.
  */
-class PluginSettingsTest
+class PluginSettingsStoreTest
 {
 
 	private static final String PLUGIN_ID = "test-plugin";
@@ -62,7 +62,7 @@ class PluginSettingsTest
 	@Test
 	void withoutAStoredFileEveryDeclaredKeyHasItsDefault(@TempDir File configurationDirectory)
 	{
-		Map<String, String> loaded = PluginSettings.load(configurationDirectory, PLUGIN_ID,
+		Map<String, String> loaded = PluginSettingsStore.load(configurationDirectory, PLUGIN_ID,
 			defaults());
 
 		assertEquals(defaults(), loaded, "a fresh installation must see the declared defaults");
@@ -76,11 +76,11 @@ class PluginSettingsTest
 		Map<String, String> values = new LinkedHashMap<>(defaults());
 		values.put("second", "changed");
 
-		PluginSettings.save(configurationDirectory, PLUGIN_ID, defaults(), values);
+		PluginSettingsStore.save(configurationDirectory, PLUGIN_ID, defaults(), values);
 
 		assertEquals("changed",
-			PluginSettings.load(configurationDirectory, PLUGIN_ID, defaults()).get("second"));
-		assertTrue(Files.exists(PluginSettings.file(configurationDirectory, PLUGIN_ID)),
+			PluginSettingsStore.load(configurationDirectory, PLUGIN_ID, defaults()).get("second"));
+		assertTrue(Files.exists(PluginSettingsStore.file(configurationDirectory, PLUGIN_ID)),
 			"saving must write the file of this plugin");
 	}
 
@@ -88,12 +88,12 @@ class PluginSettingsTest
 	void aKeyTheStoredFileDoesNotHaveFallsBackToItsDefault(@TempDir File configurationDirectory)
 		throws Exception
 	{
-		Path file = PluginSettings.file(configurationDirectory, PLUGIN_ID);
+		Path file = PluginSettingsStore.file(configurationDirectory, PLUGIN_ID);
 		Files.createDirectories(file.getParent());
 		// a file written by an older version of the plugin, which knew only one of the keys
 		Files.writeString(file, "first=stored", StandardCharsets.UTF_8);
 
-		Map<String, String> loaded = PluginSettings.load(configurationDirectory, PLUGIN_ID,
+		Map<String, String> loaded = PluginSettingsStore.load(configurationDirectory, PLUGIN_ID,
 			defaults());
 
 		assertEquals("stored", loaded.get("first"));
@@ -107,9 +107,9 @@ class PluginSettingsTest
 		Map<String, String> values = new LinkedHashMap<>(defaults());
 		values.put("gone", "left over from an older version");
 
-		PluginSettings.save(configurationDirectory, PLUGIN_ID, defaults(), values);
+		PluginSettingsStore.save(configurationDirectory, PLUGIN_ID, defaults(), values);
 
-		assertFalse(Files.readString(PluginSettings.file(configurationDirectory, PLUGIN_ID))
+		assertFalse(Files.readString(PluginSettingsStore.file(configurationDirectory, PLUGIN_ID))
 			.contains("gone"), "only the declared keys belong in the file");
 	}
 
@@ -117,72 +117,77 @@ class PluginSettingsTest
 	void aValueThatIsMissingIsSavedAsItsDefault(@TempDir File configurationDirectory)
 		throws Exception
 	{
-		PluginSettings.save(configurationDirectory, PLUGIN_ID, defaults(), Map.of("first", "1"));
+		PluginSettingsStore.save(configurationDirectory, PLUGIN_ID, defaults(),
+			Map.of("first", "1"));
 
 		assertEquals("two",
-			PluginSettings.load(configurationDirectory, PLUGIN_ID, defaults()).get("second"));
+			PluginSettingsStore.load(configurationDirectory, PLUGIN_ID, defaults()).get("second"));
 	}
 
 	@Test
 	void anUnreadableFileFallsBackToTheDefaults(@TempDir File configurationDirectory)
 		throws Exception
 	{
-		Path file = PluginSettings.file(configurationDirectory, PLUGIN_ID);
+		Path file = PluginSettingsStore.file(configurationDirectory, PLUGIN_ID);
 		Files.createDirectories(file.getParent());
 		// a directory where the properties file is expected: it exists, but cannot be read
 		Files.createDirectories(file);
 
-		assertEquals(defaults(), PluginSettings.load(configurationDirectory, PLUGIN_ID, defaults()),
+		assertEquals(defaults(),
+			PluginSettingsStore.load(configurationDirectory, PLUGIN_ID, defaults()),
 			"an unusable file must never keep a plugin from starting");
 	}
 
 	@Test
 	void resettingRemovesTheStoredValues(@TempDir File configurationDirectory) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, PLUGIN_ID, defaults(),
+		PluginSettingsStore.save(configurationDirectory, PLUGIN_ID, defaults(),
 			Map.of("first", "changed", "second", "changed"));
 
-		assertTrue(PluginSettings.reset(configurationDirectory, PLUGIN_ID),
+		assertTrue(PluginSettingsStore.reset(configurationDirectory, PLUGIN_ID),
 			"the stored file must be removed");
-		assertEquals(defaults(), PluginSettings.load(configurationDirectory, PLUGIN_ID, defaults()),
+		assertEquals(defaults(),
+			PluginSettingsStore.load(configurationDirectory, PLUGIN_ID, defaults()),
 			"after a reset the defaults apply again");
-		assertFalse(PluginSettings.reset(configurationDirectory, PLUGIN_ID),
+		assertFalse(PluginSettingsStore.reset(configurationDirectory, PLUGIN_ID),
 			"resetting twice is not an error, but nothing is removed the second time");
 	}
 
 	@Test
 	void everyPluginHasItsOwnFile(@TempDir File configurationDirectory) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, "one", defaults(), Map.of("first", "for one"));
-		PluginSettings.save(configurationDirectory, "two", defaults(), Map.of("first", "for two"));
+		PluginSettingsStore.save(configurationDirectory, "one", defaults(),
+			Map.of("first", "for one"));
+		PluginSettingsStore.save(configurationDirectory, "two", defaults(),
+			Map.of("first", "for two"));
 
 		assertEquals("for one",
-			PluginSettings.load(configurationDirectory, "one", defaults()).get("first"));
+			PluginSettingsStore.load(configurationDirectory, "one", defaults()).get("first"));
 		assertEquals("for two",
-			PluginSettings.load(configurationDirectory, "two", defaults()).get("first"));
+			PluginSettingsStore.load(configurationDirectory, "two", defaults()).get("first"));
 	}
 
 	@ParameterizedTest
 	@CsvSource({ "42,42", " 42 ,42", "not a number,7", "'',7" })
 	void readsANumberAndFallsBackWhenTheValueIsNotOne(String stored, int expected)
 	{
-		assertEquals(expected, PluginSettings.asInt(Map.of("key", stored), "key", 7));
+		assertEquals(expected, PluginSettingsStore.asInt(Map.of("key", stored), "key", 7));
 	}
 
 	@Test
 	void aMissingKeyReadAsANumberFallsBack()
 	{
-		assertEquals(7, PluginSettings.asInt(Map.of(), "key", 7));
+		assertEquals(7, PluginSettingsStore.asInt(Map.of(), "key", 7));
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "keystore-plugin", "menu-designer-plugin" })
 	void theFileIsNamedAfterThePlugin(String pluginId, @TempDir File configurationDirectory)
 	{
-		Path file = PluginSettings.file(configurationDirectory, pluginId);
+		Path file = PluginSettingsStore.file(configurationDirectory, pluginId);
 
 		assertEquals(pluginId + ".properties", file.getFileName().toString());
-		assertEquals(PluginSettings.DIRECTORY_NAME, file.getParent().getFileName().toString());
+		assertEquals(PluginSettingsStore.DIRECTORY_NAME, file.getParent().getFileName().toString());
 	}
 
 	@Test
@@ -191,15 +196,15 @@ class PluginSettingsTest
 	{
 		// this is the overload a plugin uses: it runs in its own class loader and has no access to
 		// the application frame, so it resolves the directory itself
-		String original = System.getProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		String original = System.getProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 		try
 		{
-			System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+			System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 				configurationDirectory.getAbsolutePath());
-			PluginSettings.save(configurationDirectory, PLUGIN_ID, defaults(),
+			PluginSettingsStore.save(configurationDirectory, PLUGIN_ID, defaults(),
 				Map.of("first", "from the file"));
 
-			Map<String, String> loaded = PluginSettings.load(PLUGIN_ID, defaults());
+			Map<String, String> loaded = PluginSettingsStore.load(PLUGIN_ID, defaults());
 
 			assertEquals("from the file", loaded.get("first"));
 			assertEquals("two", loaded.get("second"), "a missing key still gets its default");
@@ -208,11 +213,11 @@ class PluginSettingsTest
 		{
 			if (original != null)
 			{
-				System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, original);
+				System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY, original);
 			}
 			else
 			{
-				System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+				System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 			}
 		}
 	}
@@ -220,28 +225,30 @@ class PluginSettingsTest
 	@Test
 	void theConfigurationDirectoryCanBePointedSomewhereElse()
 	{
-		String original = System.getProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		String original = System.getProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 		try
 		{
-			System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, "/tmp/some-config");
-			assertEquals(new File("/tmp/some-config"), PluginSettings.configurationDirectory());
+			System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
+				"/tmp/some-config");
+			assertEquals(new File("/tmp/some-config"),
+				PluginSettingsStore.configurationDirectory());
 
-			System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+			System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 			assertTrue(
-				PluginSettings.configurationDirectory().toPath()
+				PluginSettingsStore.configurationDirectory().toPath()
 					.endsWith(Path.of(".config", "mystic-crypt-ui")),
 				"without the property the installed configuration directory is used, was: "
-					+ PluginSettings.configurationDirectory());
+					+ PluginSettingsStore.configurationDirectory());
 		}
 		finally
 		{
 			if (original != null)
 			{
-				System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, original);
+				System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY, original);
 			}
 			else
 			{
-				System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+				System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 			}
 		}
 	}

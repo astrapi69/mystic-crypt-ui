@@ -48,7 +48,7 @@ behaviour lives, and it is the layer that carries the test weight.
 
 **What may not appear here:** Swing types in the signatures. The layer has to be testable
 without a display, which is also what makes it usable from the command line side. The
-`PluginSettings` Javadoc states the intent for the whole layer:
+`PluginSettingsStore` Javadoc states the intent for the whole layer:
 
 > Deliberately free of Swing and of the application frame: the plugin panels use it, the
 > settings dialog uses it, and the command line uses it, and it stays testable without a
@@ -238,8 +238,8 @@ Every plugin setting is either editable in the plugin's settings UI or marked IN
 and so are dead settings: when adding a key, verify the code reads it; when removing a
 feature, remove its settings with it.
 
-`PluginSettings` stores one properties file per plugin in a `plugin-settings` directory next
-to the application settings. Reading always returns every declared key, so a plugin never
+`PluginSettingsStore` stores one properties file per plugin in a `plugin-settings` directory
+next to the application settings. Reading always returns every declared key, so a plugin never
 deals with a missing value; writing keeps only the declared keys, so a key dropped in a new
 version does not linger. Plugin enable/disable state is not stored there at all, pf4j
 persists that itself in the plugins directory.
@@ -365,8 +365,8 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `panel.pw` | The password generator: dialog, panel, model bean and the generation helper. |
 | `panel.signin` | Sign-in: master password with and without a key file, the new-vault dialogs, `PasswordType`, `SignInType` and the OK-button state machine under `button.state.ok`. |
 | `panel.table` | The generic new-table-entry panel and its model. |
-| `plugin.api` | The three pf4j extension points a plugin implements: `PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`. |
-| `settings` | `MysticCryptSettings` (application settings as JSON), `PluginSettings` (one properties file per plugin, Swing-free) and the settings dialog tabs: Plugins, Plugin settings, General. |
+| `plugin.api` | Everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile` and `OverwriteConfirmation`. |
+| `settings` | `MysticCryptSettings` (application settings as JSON) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | The certificate wizard: the wizard panels, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
 
 A note on that table: `panel.certificate.wizard` and `wizard` both contain a

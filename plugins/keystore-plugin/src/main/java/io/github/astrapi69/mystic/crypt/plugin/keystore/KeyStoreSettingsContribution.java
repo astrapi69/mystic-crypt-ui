@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of this plugin: which store type, key algorithm and certificate details the
@@ -118,6 +118,7 @@ public class KeyStoreSettingsContribution implements PluginSettingsContribution
 	 */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new KeyStoreSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID,
+			new KeyStoreSettingsContribution().getDefaults());
 	}
 }

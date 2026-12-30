@@ -275,6 +275,22 @@ io.github.astrapi69.mystic.crypt.menu.MenuLayoutSupport | validate | EmptyObject
 # io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder
 io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder | lambda$orderedNames$0 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/menu/PluginMenuOrder::lambda$orderedNames$0
 io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder | orderedNames | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/menu/PluginMenuOrder::orderedNames
+# io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | asInt | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::asInt
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | asInt | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::asInt
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | configurationDirectory | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | configurationDirectory | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | configurationDirectory | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::configurationDirectory
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | configurationDirectory | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::configurationDirectory
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | file | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::file
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | load | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::load
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | load | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::load
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | load | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | load | VoidMethodCallMutator | removed call to java/util/Properties::load
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | reset | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::reset
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | reset | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore::reset
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | save | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore | save | VoidMethodCallMutator | removed call to java/util/Properties::store
 # io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getInterfaceLanguage | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | getInterfaceLanguage | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/MysticCryptSettings::getInterfaceLanguage
@@ -293,22 +309,6 @@ io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | rememberKeyFiles
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | rememberKeyFilesForWriting | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | rememberKeyFilesForWriting | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/app/file/UnreadableFileNotices::publish
 io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings | save | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/app/file/JsonFileStore::write
-# io.github.astrapi69.mystic.crypt.settings.PluginSettings
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | asInt | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/settings/PluginSettings::asInt
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | asInt | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/settings/PluginSettings::asInt
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | configurationDirectory | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | configurationDirectory | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | configurationDirectory | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/PluginSettings::configurationDirectory
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | configurationDirectory | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/PluginSettings::configurationDirectory
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | file | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/settings/PluginSettings::file
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | load | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/settings/PluginSettings::load
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | load | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/settings/PluginSettings::load
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | load | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | load | VoidMethodCallMutator | removed call to java/util/Properties::load
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | reset | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/settings/PluginSettings::reset
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | reset | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/settings/PluginSettings::reset
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | save | NegateConditionalsMutator | negated conditional
-io.github.astrapi69.mystic.crypt.settings.PluginSettings | save | VoidMethodCallMutator | removed call to java/util/Properties::store
 # io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand
 io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | childEnvironment | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::childEnvironment
 io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand | forSigning | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedChildCommand::forSigning

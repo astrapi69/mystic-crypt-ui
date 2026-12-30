@@ -65,7 +65,7 @@ import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * "Show the History" (lethenon#266): one sentence, one line per movement, the chosen line's other
@@ -99,7 +99,7 @@ class LethenonHistoryPanelBindingTest
 	@BeforeEach
 	void aChainWithAHistoryAndItsWallet() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		payer = TransactionSigner.newKeyPair(SignatureSuite.ED25519);
 		wallet = Wallet.create();
@@ -114,7 +114,7 @@ class LethenonHistoryPanelBindingTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private LethenonHistoryPanel panel(final Locale locale)

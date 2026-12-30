@@ -39,11 +39,11 @@ import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.type.KeystoreType;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
@@ -493,10 +493,10 @@ public class KeyStorePanel extends JPanel
 				long started = System.currentTimeMillis();
 				KeyStoreSupport.addKeyPair(modelObject.getKeyStore(), file(), password(), alias,
 					modelObject.getDistinguishedName(), algorithm,
-					PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_KEY_SIZE,
+					PluginSettingsStore.asInt(settings, KeyStoreSettingsContribution.KEY_KEY_SIZE,
 						KeyStoreSupport.DEFAULT_KEY_SIZE),
 					KeyStoreSupport.signatureAlgorithmFor(algorithm),
-					PluginSettings.asInt(settings, KeyStoreSettingsContribution.KEY_DAYS_VALID,
+					PluginSettingsStore.asInt(settings, KeyStoreSettingsContribution.KEY_DAYS_VALID,
 						KeyStoreSupport.DEFAULT_DAYS_VALID));
 				return KeyStoreMessages.format("keystore.added.key.pair",
 					"added ''{0}'' ({1}) in {2} ms", alias, algorithm.toString(),

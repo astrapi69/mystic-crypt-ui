@@ -39,7 +39,8 @@ import javax.swing.table.DefaultTableModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.swing.model.component.JMList;
 
 /**
@@ -228,7 +229,7 @@ public class PluginSettingsPanel extends JPanel
 			return;
 		}
 		Map<String, String> defaults = contribution.getDefaults();
-		Map<String, String> stored = PluginSettings.load(configurationDirectory,
+		Map<String, String> stored = PluginSettingsStore.load(configurationDirectory,
 			contribution.getPluginId(), defaults);
 		for (Map.Entry<String, String> entry : stored.entrySet())
 		{
@@ -249,7 +250,7 @@ public class PluginSettingsPanel extends JPanel
 		stopEditing();
 		try
 		{
-			PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+			PluginSettingsStore.save(configurationDirectory, contribution.getPluginId(),
 				contribution.getDefaults(), getShownValues());
 			showResult(String.format(
 				Messages.getString("settings.plugin.result.saved", "saved the settings of %s"),
@@ -273,7 +274,7 @@ public class PluginSettingsPanel extends JPanel
 		stopEditing();
 		try
 		{
-			PluginSettings.reset(configurationDirectory, contribution.getPluginId());
+			PluginSettingsStore.reset(configurationDirectory, contribution.getPluginId());
 			showSelectedSettings();
 			showResult(String.format(Messages.getString("settings.plugin.result.reset",
 				"the defaults of %s apply again"), contribution.getDisplayName()));

@@ -38,7 +38,7 @@ import io.github.astrapi69.crypt.api.key.PemType;
 import io.github.astrapi69.crypt.data.key.reader.AnyKeyFileReader;
 import io.github.astrapi69.crypt.data.key.reader.PemObjectReader;
 import io.github.astrapi69.crypt.data.key.reader.PrivateKeyReader;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 
 /**
  * Converting a key or certificate file between the shapes it can have, without any user interface.

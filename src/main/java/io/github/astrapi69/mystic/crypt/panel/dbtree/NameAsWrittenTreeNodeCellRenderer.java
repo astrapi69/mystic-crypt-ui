@@ -28,7 +28,7 @@ import javax.swing.JLabel;
 import javax.swing.JTree;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 import io.github.astrapi69.swing.renderer.tree.renderer.state.NewGenericBaseTreeNodeCellRenderer;
 

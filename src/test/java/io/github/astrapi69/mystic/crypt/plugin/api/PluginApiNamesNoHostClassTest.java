@@ -79,7 +79,8 @@ class PluginApiNamesNoHostClassTest
 					Matcher host = HOST_CLASS.matcher(text.stringValue());
 					while (host.find())
 					{
-						if (!host.group().startsWith(HOST + "plugin/api/"))
+						if (!host.group().startsWith(HOST + "plugin/api/")
+							&& isAClassOfTheHost(host.group(), api))
 						{
 							named.add(type.getFileName() + " names " + host.group());
 						}
@@ -89,5 +90,12 @@ class PluginApiNamesNoHostClassTest
 		}
 
 		assertEquals(Set.of(), named);
+	}
+
+	/** The mystic-crypt library has classes under the same name, and those are no host's */
+	private static boolean isAClassOfTheHost(final String name, final Path api)
+	{
+		Path host = api.getParent().getParent();
+		return Files.exists(host.resolve(name.substring(HOST.length()) + ".class"));
 	}
 }

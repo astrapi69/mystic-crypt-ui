@@ -25,8 +25,8 @@
 package io.github.astrapi69.mystic.crypt;
 
 import io.github.astrapi69.awt.screen.ScreenSizeExtensions;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 import io.github.astrapi69.mystic.crypt.ui.cli.MysticCryptUiCli;
 
 /**
@@ -51,8 +51,8 @@ public class StartMysticCryptApplication
 		{
 			System.exit(MysticCryptUiCli.execute(MysticCryptUiCli.stripCliArgument(args)));
 		}
-		MysticCryptSettings.load(PluginSettings.configurationDirectory()).getInterfaceLanguage()
-			.speak();
+		MysticCryptSettings.load(PluginSettingsStore.configurationDirectory())
+			.getInterfaceLanguage().speak();
 		MysticCryptApplicationFrame frame = new MysticCryptApplicationFrame();
 		while (!frame.isVisible())
 		{
