@@ -183,16 +183,14 @@ typing on that screen (#504). Only `make test-e2e-demo` uses the current display
 `E2E_USE_CURRENT_DISPLAY=1`. CI runs its Gradle builds and `make plugins` without `xvfb-run`; the
 runner has no display at all, so a green run is evidence that the build brought its own.
 
-The test sources still carry the evidence of what running on a shared display costs, from before
-the harness brought its own (#505). `AbstractUiTest` and `UiTestSpeed` both describe their environment as
-"this shared, live desktop display (no isolated Xvfb in this environment)", which is no longer
-so. The waits they contain stay, because the harness's own window manager moves windows and hands
-over the focus too (#962):
+The waits of the test sources date from before the harness brought its own display (#505), when the
+suites ran on the desktop's. They stay, because the harness's own window manager moves windows and
+hands over the focus too (#962):
 
 ```java
 /**
- * Raises and focuses the given dialog. On this shared, live desktop display (no isolated Xvfb
- * in this environment) a window manager focus race can otherwise leave it without OS focus
+ * Raises and focuses the given dialog. The window manager of the tests' display hands over the
+ * focus in its own time, and without this the dialog can be left without it (#962)
  */
 private void raiseAndFocus(DialogFixture dialogFixture)
 {
