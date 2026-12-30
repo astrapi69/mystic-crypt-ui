@@ -160,14 +160,18 @@ plugins anywhere, including in this document. A new plugin is added in ONE chang
 
 ### How the host loads them
 
-pf4j. The frame builds its plugin manager over a `plugins` directory nested inside the
-application's configuration directory, then loads, starts and asks for extensions:
+pf4j. The plugins the application ships lie as signed zips in the folder `plugins` beside its
+jar, which the application only reads; it unpacks them into `~/.cache/mystic-crypt-ui/plugins`
+(`ShippedPlugins`, #1612). The plugins a user installs lie in a `plugins` directory nested inside the
+application's configuration directory, the one root of the plugin manager, where pf4j also keeps
+`disabled.txt`. The frame checks both folders, then loads, starts and asks for extensions:
 
 ```java
 // src/main/java/io/github/astrapi69/mystic/crypt/MysticCryptApplicationFrame.java
 File pluginsDirectory = DirectoryFactory.newDirectory(getConfigurationDirectory(), "plugins");
-pluginManager = new DefaultPluginManager(pluginsDirectory.toPath());
+pluginManager = VerifiedPluginManager.ofThisApplication(pluginsDirectory.toPath());
 // ... later, in onAfterInitialize():
+pluginManager.checkBeforeLoading();
 pluginManager.loadPlugins();
 pluginManager.startPlugins();
 List<PluginMenuContribution> pluginMenus = pluginManager
@@ -179,9 +183,13 @@ List<PluginMenuContribution> pluginMenus = pluginManager
 A plugin's `start()` runs on the start thread, `getMenuItems()` on the event dispatch thread, where
 the application builds every component of its window.
 
-`make plugins-install` puts the built plugin zips, the menu designer's left out, where the
-running application looks for them, which is `~/.config/mystic-crypt-ui/plugins` for a default
-installation.
+A shipped zip needs a signature the application trusts, never the user's consent. A zip in the
+user's directory that holds a plugin the application ships and loads gives way to it, whatever
+its version is: up to 8.20 the installer put the shipped zips there, and those copies stay after an
+update.
+
+`make plugins-install` puts the built plugin zips, the menu designer's left out, into the user's
+plugins directory, which is `~/.config/mystic-crypt-ui/plugins`.
 `MysticCryptApplicationFrame.APPLICATION_NAME` is `"mystic-crypt-ui"`.
 
 ### The three extension points
@@ -284,7 +292,8 @@ does not turn a successful run into a failed one.
 
 | System property | Effect |
 |---|---|
-| `mystic.crypt.ui.plugins.dir` | points at the plugins directory; without it the installed one under the user's home directory is used |
+| `mystic.crypt.ui.plugins.dir` | points at the user's plugins directory; without it the one under the user's home directory is used |
+| `mystic.crypt.ui.shipped.plugins.dir` | points at the folder of the shipped plugin zips; without it the folder `plugins` beside the application's jar is used. The window reads it too, and `make run` sets it |
 | `mystic.crypt.ui.cli.verbose` | set to `true` to leave the plugin system's logging as it is instead of turning it down to warnings |
 
 ---

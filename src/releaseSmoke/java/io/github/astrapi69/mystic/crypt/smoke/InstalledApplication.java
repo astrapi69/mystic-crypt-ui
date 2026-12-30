@@ -30,12 +30,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.lang.module.ModuleDescriptor.Version;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.smoke.agent.SmokePlan;
 
@@ -55,6 +57,12 @@ final class InstalledApplication
 	static final String END_LINE = "END File > Exit";
 
 	private static final String DESKTOP_ENTRY = ".local/share/applications/mystic-crypt-ui.desktop";
+	private static final String SHIPPED_PLUGINS = "app/mystic-crypt-ui/plugins";
+	private static final String UNPACKED_PLUGINS = ".cache/mystic-crypt-ui/plugins";
+
+	/** The last release whose installer put the plugins into the profile of the user who ran it */
+	private static final Version LAST_WITH_THE_PLUGINS_IN_THE_PROFILE = Version.parse("8.20");
+
 	private static final long INSTALL_MINUTES = 5;
 	private static final long RUN_MINUTES = 8;
 
@@ -142,6 +150,58 @@ final class InstalledApplication
 				? Files.readAllLines(results, StandardCharsets.UTF_8)
 				: List.of();
 			return new Run(ended, ended ? application.exitValue() : -1, lines, contentOf(log));
+		}
+	}
+
+	/**
+	 * The plugins a release ships in its installation directory (#1612): none up to 8.20, and some
+	 * in every later release, so a folder that is missing there fails and is not read as empty
+	 *
+	 * @param home
+	 *            the home the release was installed into
+	 * @param version
+	 *            the version of the release
+	 * @return the names of the plugin zips without {@code .zip}, in name order
+	 * @throws IOException
+	 *             when the folder cannot be listed
+	 */
+	static List<String> pluginsShippedIn(final Path home, final String version) throws IOException
+	{
+		List<String> names = namesIn(home.resolve(SHIPPED_PLUGINS)).stream()
+			.filter(name -> name.endsWith(".zip"))
+			.map(name -> name.substring(0, name.length() - ".zip".length())).toList();
+		assertEquals(Version.parse(version).compareTo(LAST_WITH_THE_PLUGINS_IN_THE_PROFILE) > 0,
+			!names.isEmpty(),
+			"whether release " + version + " ships plugins in " + SHIPPED_PLUGINS + ": " + names);
+		return names;
+	}
+
+	/**
+	 * The shipped plugins a start has checked and unpacked for a user: a zip whose signature the
+	 * application does not trust is not unpacked
+	 *
+	 * @param userHome
+	 *            the home of the application's JVM
+	 * @return the names of the plugin directories, in name order
+	 * @throws IOException
+	 *             when the folder cannot be listed
+	 */
+	static List<String> pluginsUnpackedFor(final Path userHome) throws IOException
+	{
+		Path cache = userHome.resolve(UNPACKED_PLUGINS);
+		return namesIn(cache).stream().filter(name -> Files.isDirectory(cache.resolve(name)))
+			.toList();
+	}
+
+	private static List<String> namesIn(final Path folder) throws IOException
+	{
+		if (!Files.isDirectory(folder))
+		{
+			return List.of();
+		}
+		try (Stream<Path> entries = Files.list(folder))
+		{
+			return entries.map(entry -> entry.getFileName().toString()).sorted().toList();
 		}
 	}
 

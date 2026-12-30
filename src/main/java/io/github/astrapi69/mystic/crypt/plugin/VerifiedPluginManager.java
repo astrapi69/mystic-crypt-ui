@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.pf4j.DefaultPluginManager;
 import org.pf4j.PluginRepository;
@@ -51,6 +52,8 @@ public class VerifiedPluginManager extends DefaultPluginManager
 
 	private final PluginZipConsent consent;
 
+	private final Optional<ShippedPlugins> shipped;
+
 	private volatile PluginStartReport report = PluginStartReport.NOT_CHECKED;
 
 	/**
@@ -66,9 +69,45 @@ public class VerifiedPluginManager extends DefaultPluginManager
 	public VerifiedPluginManager(final Path pluginsDirectory, final PluginTrustSet trust,
 		final PluginZipConsent consent)
 	{
+		this(pluginsDirectory, trust, consent, Optional.empty());
+	}
+
+	/**
+	 * Instantiates a new {@link VerifiedPluginManager} that also loads the plugins the application
+	 * ships. The user's plugins directory stays its only root: an install writes there, and pf4j
+	 * keeps the list of disabled plugins there, for the shipped ones too
+	 *
+	 * @param pluginsDirectory
+	 *            the user's plugins directory
+	 * @param trust
+	 *            the keys trusted to sign plugin zips
+	 * @param consent
+	 *            the zips the user accepted although no trusted key signed them
+	 * @param shipped
+	 *            the plugins that come with the application, empty for none
+	 */
+	public VerifiedPluginManager(final Path pluginsDirectory, final PluginTrustSet trust,
+		final PluginZipConsent consent, final Optional<ShippedPlugins> shipped)
+	{
 		super(pluginsDirectory);
 		this.trust = Objects.requireNonNull(trust, "trust");
 		this.consent = Objects.requireNonNull(consent, "consent");
+		this.shipped = Objects.requireNonNull(shipped, "shipped");
+	}
+
+	/**
+	 * The plugin manager of the running application, for its window and its command line alike: the
+	 * keys this host trusts, the user's consent record and the plugins the application ships
+	 *
+	 * @param pluginsDirectory
+	 *            the user's plugins directory
+	 * @return the manager, whose check has not run yet
+	 */
+	public static VerifiedPluginManager ofThisApplication(final Path pluginsDirectory)
+	{
+		return new VerifiedPluginManager(pluginsDirectory, PluginTrust.forHost(pluginsDirectory),
+			PluginZipConsent.in(PluginTrust.configurationDirectoryOf(pluginsDirectory)),
+			ShippedPlugins.ofThisApplication());
 	}
 
 	/**
@@ -82,16 +121,16 @@ public class VerifiedPluginManager extends DefaultPluginManager
 	}
 
 	/**
-	 * Checks the zips of the plugins directory and unpacks the ones that pass, before the plugins
-	 * are loaded; to be called once at the start
+	 * Checks the shipped zips and those of the plugins directory and unpacks the ones that pass,
+	 * before the plugins are loaded; to be called once at the start
 	 *
 	 * @return what became of each zip
 	 * @throws IOException
-	 *             if the plugins directory cannot be listed
+	 *             if one of the two directories cannot be listed
 	 */
 	public PluginStartReport checkBeforeLoading() throws IOException
 	{
-		report = PluginStartCheck.run(getPluginsRoots().getFirst(), trust, consent);
+		report = PluginStartCheck.run(getPluginsRoots().getFirst(), shipped, trust, consent);
 		return report;
 	}
 
@@ -110,6 +149,22 @@ public class VerifiedPluginManager extends DefaultPluginManager
 		PluginStartReport.ZipStatus status = PluginStartCheck.checkInPlace(zip, trust, consent);
 		report = report.with(status);
 		return status;
+	}
+
+	/**
+	 * Whether a plugin comes with the application, so that it is updated with it and not by an
+	 * install of a zip
+	 *
+	 * @param plugin
+	 *            a plugin of this manager
+	 * @return true when it is loaded from the folder the shipped zips are unpacked into
+	 */
+	public boolean isShipped(final PluginWrapper plugin)
+	{
+		return shipped.map(ShippedPlugins::unpacked)
+			.filter(unpacked -> unpacked.toAbsolutePath().normalize()
+				.equals(plugin.getPluginPath().toAbsolutePath().normalize().getParent()))
+			.isPresent();
 	}
 
 	/**

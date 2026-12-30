@@ -35,8 +35,7 @@ import java.util.logging.Logger;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
-import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
-import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
+import io.github.astrapi69.mystic.crypt.plugin.ShippedPlugins;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
@@ -98,9 +97,10 @@ public final class MysticCryptUiCli
 	}
 
 	/**
-	 * The plugins directory the command line reads its commands from: the one named by
-	 * {@value #PLUGINS_DIRECTORY_PROPERTY}, or the installed one under the user's home directory,
-	 * which is exactly where the installer and the user interface put the plugin zips
+	 * The user's plugins directory, which the command line reads commands from in addition to the
+	 * plugins the application ships ({@link ShippedPlugins}): the one named by
+	 * {@value #PLUGINS_DIRECTORY_PROPERTY}, or the one under the user's home directory, where the
+	 * user interface puts the plugins the user installs
 	 *
 	 * @return the plugins directory
 	 */
@@ -133,9 +133,9 @@ public final class MysticCryptUiCli
 			return HardenedCli.execute(args);
 		}
 		Path pluginsDirectory = pluginsDirectory();
-		if (!Files.exists(pluginsDirectory))
+		if (!Files.exists(pluginsDirectory) && ShippedPlugins.ofThisApplication().isEmpty())
 		{
-			LOGGER.info(() -> "no plugins directory at " + pluginsDirectory
+			LOGGER.info(() -> "no shipped plugins and no plugins directory at " + pluginsDirectory
 				+ ", the command line has the library's commands only");
 			return newCommandLine(List.of()).execute(args);
 		}
@@ -165,14 +165,13 @@ public final class MysticCryptUiCli
 	}
 
 	/**
-	 * Runs a command with the plugins of the given directory loaded and started, and stops them
-	 * again afterwards
+	 * Runs a command with the shipped plugins and those of the given directory loaded and started,
+	 * and stops them again afterwards
 	 */
 	private static int executeWithThePlugins(final Path pluginsDirectory, final String... args)
 	{
-		VerifiedPluginManager pluginManager = new VerifiedPluginManager(pluginsDirectory,
-			PluginTrust.forHost(pluginsDirectory),
-			PluginZipConsent.in(PluginTrust.configurationDirectoryOf(pluginsDirectory)));
+		VerifiedPluginManager pluginManager = VerifiedPluginManager
+			.ofThisApplication(pluginsDirectory);
 		try
 		{
 			checkAndUnpackPluginArchives(pluginManager, pluginsDirectory);

@@ -30,15 +30,17 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
- * What the check at the start made of the plugins directory (#1093): per plugin zip whether it is
- * loaded and why not, which directories pf4j may load, and which directories were refused because
- * no verified zip stands beside them. The window shows it in Settings > Plugins, and the command
- * line prints what is refused.
+ * What the check at the start made of the plugins (#1093), of those the application ships and of
+ * those in the user's plugins directory (#1612): per plugin zip whether it is loaded and why not,
+ * which directories pf4j may load, and which directories were refused because no verified zip
+ * stands beside them. The window shows it in Settings > Plugins, and the command line prints what
+ * is refused.
  *
  * @param zips
- *            the plugin zips of the directory, in name order
+ *            the plugin zips, folder by folder and in name order
  * @param loadableDirectories
  *            the directories unpacked from a zip that is loaded, and verified to hold what that zip
  *            holds: the only ones the plugin manager loads from
@@ -98,7 +100,13 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		 * version, or in the same one under a name that comes first, and that one is loaded. This
 		 * is what an update leaves behind, not a refusal
 		 */
-		OTHER_VERSION_LOADED
+		OTHER_VERSION_LOADED,
+		/**
+		 * it passed the check, but the application ships the plugin itself, and the shipped one is
+		 * loaded whatever its version is (#1612). A release before 8.21 put the shipped zips into
+		 * the user's plugins directory, where they stay after an update
+		 */
+		SHIPPED_PLUGIN_LOADED
 	}
 
 	/**
@@ -106,6 +114,8 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	 *
 	 * @param zip
 	 *            the zip
+	 * @param directory
+	 *            the directory it is unpacked into
 	 * @param standing
 	 *            whether it is loaded
 	 * @param reason
@@ -118,11 +128,40 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	 * @param signingKeyFingerprint
 	 *            the full fingerprint of the key that signed it, empty when no trusted key did
 	 */
-	public record ZipStatus(Path zip, Standing standing, Reason reason, String detail,
-		String sha256, String signingKeyFingerprint) {
+	public record ZipStatus(Path zip, Path directory, Standing standing, Reason reason,
+		String detail, String sha256, String signingKeyFingerprint) {
 
 		/**
 		 * Instantiates a new {@link ZipStatus}
+		 *
+		 * @param zip
+		 *            the zip
+		 * @param directory
+		 *            the directory it is unpacked into
+		 * @param standing
+		 *            whether it is loaded
+		 * @param reason
+		 *            why it is not
+		 * @param detail
+		 *            the library's words for the reason
+		 * @param sha256
+		 *            the zip's SHA-256
+		 * @param signingKeyFingerprint
+		 *            the signing key's fingerprint, or empty
+		 */
+		public ZipStatus {
+			Objects.requireNonNull(zip, "zip");
+			Objects.requireNonNull(directory, "directory");
+			Objects.requireNonNull(standing, "standing");
+			Objects.requireNonNull(reason, "reason");
+			Objects.requireNonNull(detail, "detail");
+			Objects.requireNonNull(sha256, "sha256");
+			Objects.requireNonNull(signingKeyFingerprint, "signingKeyFingerprint");
+		}
+
+		/**
+		 * Instantiates a new {@link ZipStatus} of a zip that is unpacked into the directory beside
+		 * it, as every zip of the user's plugins directory is
 		 *
 		 * @param zip
 		 *            the zip
@@ -137,13 +176,26 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		 * @param signingKeyFingerprint
 		 *            the signing key's fingerprint, or empty
 		 */
-		public ZipStatus {
-			Objects.requireNonNull(zip, "zip");
-			Objects.requireNonNull(standing, "standing");
-			Objects.requireNonNull(reason, "reason");
-			Objects.requireNonNull(detail, "detail");
-			Objects.requireNonNull(sha256, "sha256");
-			Objects.requireNonNull(signingKeyFingerprint, "signingKeyFingerprint");
+		public ZipStatus(final Path zip, final Standing standing, final Reason reason,
+			final String detail, final String sha256, final String signingKeyFingerprint)
+		{
+			this(zip, PluginArchives.directoryOf(zip), standing, reason, detail, sha256,
+				signingKeyFingerprint);
+		}
+
+		/**
+		 * The status of the same zip when it is not loaded after all
+		 *
+		 * @param why
+		 *            the reason
+		 * @param words
+		 *            the detail of the reason
+		 * @return the new status
+		 */
+		ZipStatus notLoadedBecause(final Reason why, final String words)
+		{
+			return new ZipStatus(zip, directory, Standing.NOT_LOADED, why, words, sha256,
+				signingKeyFingerprint);
 		}
 
 		/**
@@ -158,13 +210,40 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 
 		/**
 		 * Whether the check refused the zip, so that its plugin is missing: a zip that only gives
-		 * way to another version of its plugin is not loaded either, and is not refused
+		 * way to another one of its plugin is not loaded either, and is not refused
 		 *
-		 * @return false for a loaded zip and for {@link Reason#OTHER_VERSION_LOADED}
+		 * @return false for a loaded zip, for {@link Reason#OTHER_VERSION_LOADED} and for
+		 *         {@link Reason#SHIPPED_PLUGIN_LOADED}
 		 */
 		public boolean refused()
 		{
-			return !loaded() && reason != Reason.OTHER_VERSION_LOADED;
+			return !loaded() && reason != Reason.OTHER_VERSION_LOADED
+				&& reason != Reason.SHIPPED_PLUGIN_LOADED;
+		}
+
+		/**
+		 * Whether an update of the application left the zip behind: in the user's plugins
+		 * directory, where a release before 8.21 installed the zips it shipped, or in the
+		 * installation, beside a higher version of the same plugin. There is nothing to say about
+		 * such a zip, while one the user accepted without a trusted signature is somebody's own
+		 * work and is named
+		 *
+		 * @return true for a signed zip that gives way to a plugin the application ships
+		 */
+		public boolean leftByAnUpdate()
+		{
+			return switch (reason)
+			{
+				case SHIPPED_PLUGIN_LOADED -> !signingKeyFingerprint.isEmpty();
+				case OTHER_VERSION_LOADED -> isShipped();
+				default -> false;
+			};
+		}
+
+		/** A shipped zip is unpacked into the cache, and every other one beside itself */
+		private boolean isShipped()
+		{
+			return !directory.equals(PluginArchives.directoryOf(zip));
 		}
 	}
 
@@ -194,18 +273,22 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	public Optional<ZipStatus> statusOfDirectory(final Path directory)
 	{
 		Path wanted = directory.toAbsolutePath().normalize();
-		return zips.stream().filter(status -> PluginArchives.directoryOf(status.zip())
-			.toAbsolutePath().normalize().equals(wanted)).findFirst();
+		return zips.stream()
+			.filter(status -> status.directory().toAbsolutePath().normalize().equals(wanted))
+			.findFirst();
 	}
 
 	/**
-	 * The zips that are not loaded
+	 * The zips that are not loaded, as Settings > Plugins names them: without those an update of
+	 * the application left behind
 	 *
-	 * @return the statuses of {@link Standing#NOT_LOADED}, in name order
+	 * @return the statuses of {@link Standing#NOT_LOADED} but those of
+	 *         {@link ZipStatus#leftByAnUpdate()}, in name order
 	 */
 	public List<ZipStatus> notLoaded()
 	{
-		return zips.stream().filter(status -> !status.loaded()).toList();
+		return zips.stream().filter(status -> !status.loaded() && !status.leftByAnUpdate())
+			.toList();
 	}
 
 	/**
@@ -233,6 +316,25 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	}
 
 	/**
+	 * This report followed by the report of another folder
+	 *
+	 * @param other
+	 *            the report of the other folder
+	 * @return the report of both
+	 */
+	PluginStartReport and(final PluginStartReport other)
+	{
+		return new PluginStartReport(joined(zips, other.zips()),
+			joined(loadableDirectories, other.loadableDirectories()),
+			joined(refusedDirectories, other.refusedDirectories()));
+	}
+
+	private static <T> List<T> joined(final List<T> first, final List<T> second)
+	{
+		return Stream.concat(first.stream(), second.stream()).toList();
+	}
+
+	/**
 	 * This report with the status of one zip put in the place of the status of the same zip, or
 	 * added: what an install made of the zip it was handed
 	 *
@@ -243,7 +345,7 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 	public PluginStartReport with(final ZipStatus status)
 	{
 		Path zip = status.zip().toAbsolutePath().normalize();
-		Path directory = PluginArchives.directoryOf(zip);
+		Path directory = status.directory().toAbsolutePath().normalize();
 		List<ZipStatus> statuses = new ArrayList<>(zips.stream()
 			.filter(other -> !other.zip().toAbsolutePath().normalize().equals(zip)).toList());
 		statuses.add(status);
@@ -252,7 +354,7 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 			.filter(other -> !other.toAbsolutePath().normalize().equals(directory)).toList());
 		if (status.loaded())
 		{
-			loadable.add(PluginArchives.directoryOf(status.zip()));
+			loadable.add(status.directory());
 		}
 		List<Path> refused = refusedDirectories.stream()
 			.filter(other -> !other.toAbsolutePath().normalize().equals(directory)).toList();

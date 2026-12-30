@@ -75,8 +75,6 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
-import io.github.astrapi69.mystic.crypt.plugin.PluginTrust;
-import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
@@ -324,9 +322,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		super.onBeforeInitialize();
 		File pluginsDirectory = DirectoryFactory.newDirectory(getConfigurationDirectory(),
 			"plugins");
-		pluginManager = new VerifiedPluginManager(pluginsDirectory.toPath(),
-			PluginTrust.forHost(pluginsDirectory.toPath()),
-			PluginZipConsent.in(PluginTrust.configurationDirectoryOf(pluginsDirectory.toPath())));
+		pluginManager = VerifiedPluginManager.ofThisApplication(pluginsDirectory.toPath());
 	}
 
 	/**

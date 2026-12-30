@@ -327,7 +327,7 @@ class ReleaseSmokeTest
 	@Test
 	@DisplayName("TC-0180: a first start in a profile that does not exist comes up with the sign-in dialog in the "
 		+ "default look (FlatLaf Light), no error window and no stack trace in the output; a database made "
-		+ "through New... signs in and the main window opens in the same look")
+		+ "through New... signs in, the main window opens in the same look, and the plugins are there")
 	void aFirstStartInAProfileThatDoesNotExistComesUpInTheDefaultLook()
 		throws IOException, InterruptedException
 	{
@@ -342,6 +342,11 @@ class ReleaseSmokeTest
 		List<String> seen = run.seen("S8");
 		assertAll(() -> assertFalse(profileBefore, "the profile did not exist before the start"),
 			() -> assertTrue(Files.isDirectory(profile), "the start made its profile"),
+			() -> assertEquals(
+				InstalledApplication.pluginsShippedIn(home,
+					required("mystic.crypt.ui.release.smoke.version")),
+				InstalledApplication.pluginsUnpackedFor(user),
+				"every plugin of the installation is unpacked for the new user\n" + run.evidence()),
 			() -> assertEquals(6, seen.size(),
 				"the sign-in dialog, the main window, each as painted, with the windows showing\n"
 					+ run.evidence()),

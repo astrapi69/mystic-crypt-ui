@@ -218,17 +218,19 @@ Post the table it prints, as it is, on #1394. The values are set from it in the 
 ## Where the development build runs
 
 `make run` and `make start` start the build with `user.home` pointed at `ISOLATED_HOME`, by default
-`~/mystic-crypt-ui-dev`: its settings, the sign-in memory and the plugins live under
-`~/mystic-crypt-ui-dev/.config/mystic-crypt-ui/`, never in the profile of an installed release. The
-plugin zips of the checkout are copied there on every start, replacing what an earlier start left. A
-database is opened where it lies; the profile only remembers where.
+`~/mystic-crypt-ui-dev`: its settings, the sign-in memory and the plugins you install by hand live
+under `~/mystic-crypt-ui-dev/.config/mystic-crypt-ui/`, never in the profile of an installed release.
+The plugin zips of the checkout are copied into `~/mystic-crypt-ui-dev/shipped-plugins` on every start,
+replacing what an earlier start left, and the system property `mystic.crypt.ui.shipped.plugins.dir` names
+that folder, so the build finds them as an installation finds its own (#1612). A database is opened
+where it lies; the profile only remembers where.
 
 ```bash
 make run ISOLATED_HOME=/tmp/mcu-profile
 ```
 
 From the check of plugin zips on (#1093), `make run` also signs the copied zips with a key it makes for that start and
-writes its public part to `development-plugin-trust.txt` beside the plugins folder. Only a development build, whose jar
+writes its public part to `development-plugin-trust.txt` in the profile's settings folder. Only a development build, whose jar
 holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
 
 `make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
@@ -236,7 +238,8 @@ holds the `development` source set (a version ending in `SNAPSHOT`), reads that 
 
 `make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,
 which an installed release reads too - deliberate only when installing for real use (#918 removed
-the broken bootRun target, which did it as a side effect).
+the broken bootRun target, which did it as a side effect). An installed release from 8.21 on loads the plugins of its own
+installation in place of these copies (#1612).
 
 ## With or without tests
 

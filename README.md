@@ -113,10 +113,10 @@ The runnable jar (with all dependencies bundled) is generated at
 
 ## Plugins
 
-The application loads plugins via [pf4j](https://github.com/pf4j/pf4j). A plugin is a `.zip` file
-dropped into the app's `plugins` directory (created automatically on first launch, under the
-application's own configuration directory) — no separate install step, it's picked up on next
-launch.
+The application loads plugins via [pf4j](https://github.com/pf4j/pf4j). The ones it ships come with
+the installation. A plugin of your own is a `.zip` file dropped into the app's `plugins` directory
+(created automatically on first launch, under the application's own configuration directory) — no
+separate install step, it's picked up on next launch.
 
 A plugin author implements the `PluginMenuContribution` extension point to add items to the
 app's "Plugins" menu:

@@ -98,7 +98,7 @@ panels `HelloPanel`, `HTMLInfoPanel` (with `src/main/izpack/installation.html`),
 |---|---|---|
 | `executables` | yes | The signed jar as `mystic-crypt-ui.jar`, `start.sh` and `start.bat`, `CHANGELOG.md`, `LICENSE`, `installation.html`, the icon, and a desktop entry in `~/.local/share/applications`. |
 | `commandline` | no, preselected | The `mystic-crypt` and `mystic-crypt.bat` starters of the command line, which run the `--cli` path with the plugins; on Linux and macOS the installer links `mystic-crypt` as `~/.local/bin/mystic-crypt`, see [[The-Command-Line]]. |
-| `plugins` | no, preselected | The zip of every internal plugin into `~/.config/mystic-crypt-ui/plugins`, and the licences of the libraries the Lethenon plugin bundles. |
+| `plugins` | no, preselected | The zip of every internal plugin and its signature into the folder `plugins` of the installation directory, and the licences of the libraries the Lethenon plugin bundles. |
 
 The plugin set of the `plugins` pack is the Makefile's `plugins:` list without the Menu Designer,
 which is development tooling and is not shipped (see [[Plugin-Menu-Designer]]). A plugin added to

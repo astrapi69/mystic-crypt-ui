@@ -4,14 +4,19 @@ mystic-crypt-ui can be extended with plugins - `.zip` files that get picked up a
 startup. No installer, no restart-and-configure step beyond copying the file.
 
 The tools that come with the application are plugins of this kind. The installer puts them into
-the plugins directory, unless you deselect its plugins pack, and they show up in the **Plugins**
-menu.
+the folder `plugins` of the installation directory, unless you deselect its plugins pack, and they
+show up in the **Plugins** menu. They are updated with the application, there is nothing to install.
 
 ## Where plugins go
 
 The plugins directory is created automatically the first time the app runs, nested under the
 application's own configuration directory: `.config/mystic-crypt-ui/plugins` in your home
-directory, on every operating system (`~/.config/mystic-crypt-ui/plugins` on Linux and macOS).
+directory, on every operating system (`~/.config/mystic-crypt-ui/plugins` on Linux and macOS). It is
+for the plugins you install yourself.
+
+Up to version 8.20 the installer put the application's own plugins there too. After an update their
+zips stay there and do nothing: the application loads the plugins of its installation in their
+place, whatever version the copy has. You may delete them.
 
 ## Installing a plugin
 

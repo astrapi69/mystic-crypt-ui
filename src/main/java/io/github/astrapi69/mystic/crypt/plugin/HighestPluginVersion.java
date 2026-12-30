@@ -37,7 +37,6 @@ import org.pf4j.PluginDescriptor;
 import org.pf4j.VersionManager;
 
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Reason;
-import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Standing;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.ZipStatus;
 
 /**
@@ -97,20 +96,19 @@ final class HighestPluginVersion
 	private static ZipStatus givingWayTo(final ZipStatus status, final ZipStatus chosen,
 		final String version)
 	{
-		return new ZipStatus(status.zip(), Standing.NOT_LOADED, Reason.OTHER_VERSION_LOADED,
-			version + ": " + chosen.zip().getFileName(), status.sha256(),
-			status.signingKeyFingerprint());
+		return status.notLoadedBecause(Reason.OTHER_VERSION_LOADED,
+			version + ": " + chosen.zip().getFileName());
 	}
 
 	/**
 	 * What the directory the zip was unpacked into says about the plugin, since that is what pf4j
 	 * loads; null when it says nothing, and pf4j then reports that itself
 	 */
-	private static PluginDescriptor descriptorOf(final ZipStatus status)
+	static PluginDescriptor descriptorOf(final ZipStatus status)
 	{
 		try
 		{
-			return PluginArchives.descriptorOfDirectory(PluginArchives.directoryOf(status.zip()));
+			return PluginArchives.descriptorOfDirectory(status.directory());
 		}
 		catch (IOException noDescriptor)
 		{

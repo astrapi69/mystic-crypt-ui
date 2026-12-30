@@ -42,6 +42,7 @@ import java.security.KeyPairGenerator;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,6 +67,7 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.cli.MysticCryptCli;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginCommandContribution;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
+import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentTrustFile;
 import io.github.astrapi69.mystic.crypt.ui.cli.CommandLineProcess.Run;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.ArgSpec;
@@ -76,22 +78,25 @@ import picocli.CommandLine.Model.OptionSpec;
  * command line, once without any plugin and once with the plugins the installer ships, each run a
  * JVM of its own started the way a user starts the application.
  * <p>
- * The plugins are the zips {@code src/main/izpack/install.xml} installs into
- * {@code ~/.config/mystic-crypt-ui/plugins}, taken from their builds; the suite declares them as
- * inputs (#836). Every command is called with input it succeeds on and that it answers on standard
- * output, so whatever arrives on standard error comes from the application around it. Nothing does,
- * unless the verbose switch asks for it; a warning or an error about the call, and what a command
- * reports on standard error itself, still show.
+ * The plugins are the zips {@code src/main/izpack/install.xml} installs into the folder
+ * {@code plugins} of the installation, taken from their builds; the suite declares them as inputs
+ * (#836). Every command is called with input it succeeds on and that it answers on standard output,
+ * so whatever arrives on standard error comes from the application around it. Nothing does, unless
+ * the verbose switch asks for it; a warning or an error about the call, and what a command reports
+ * on standard error itself, still show.
  */
 class CommandLineStandardErrorTest
 {
 
-	/** The installer's target directory for a plugin zip, relative to the user's home */
-	private static final String PLUGINS_UNDER_HOME = ".config/mystic-crypt-ui/plugins";
+	/** The user's settings folder, relative to the home */
+	private static final String SETTINGS_UNDER_HOME = ".config/mystic-crypt-ui";
+
+	/** Where the user's own plugins lie, relative to the home */
+	private static final String PLUGINS_UNDER_HOME = SETTINGS_UNDER_HOME + "/plugins";
 
 	/** A plugin target in the installer: the zip's source and where it is installed */
 	private static final Pattern SHIPPED_PLUGIN = Pattern.compile(
-		"<singlefile src=\"([^\"]+\\.zip)\"\\s+target=\"\\$\\{USER_HOME}/\\.config/mystic-crypt-ui/plugins/[^\"]+\"");
+		"<singlefile src=\"([^\"]+\\.zip)\"\\s+target=\"\\$\\{INSTALL_PATH}/plugins/[^\"]+\"");
 
 	@TempDir
 	static Path inputs;
@@ -102,6 +107,8 @@ class CommandLineStandardErrorTest
 	private static Path withoutPlugins;
 
 	private static Path withShippedPlugins;
+
+	private static Path installedPlugins;
 
 	private static List<Path> shippedPlugins;
 
@@ -116,9 +123,9 @@ class CommandLineStandardErrorTest
 	/** How the plugins are installed for a run */
 	enum Plugins
 	{
-		/** No plugins directory at all, as after an installation without the plugins pack */
+		/** No plugins at all, as after an installation without the plugins pack */
 		NONE,
-		/** The installer's plugins in the directory the installer puts them in */
+		/** The installer's plugins in the installation, and none of the user's own */
 		SHIPPED
 	}
 
@@ -141,13 +148,15 @@ class CommandLineStandardErrorTest
 		shippedPlugins = shippedPluginZips();
 		withoutPlugins = Files.createDirectories(homes.resolve("without-plugins"));
 		withShippedPlugins = Files.createDirectories(homes.resolve("with-shipped-plugins"));
-		Path pluginsDirectory = Files
-			.createDirectories(withShippedPlugins.resolve(PLUGINS_UNDER_HOME));
+		installedPlugins = Files
+			.createDirectories(homes.resolve("installation").resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
 		for (Path zip : shippedPlugins)
 		{
-			Files.copy(zip, pluginsDirectory.resolve(zip.getFileName()));
+			signer.sign(Files.copy(zip, installedPlugins.resolve(zip.getFileName())));
 		}
-		DevelopmentPluginSigner.signAndTrustAllIn(pluginsDirectory);
+		DevelopmentTrustFile.write(withShippedPlugins.resolve(SETTINGS_UNDER_HOME),
+			List.of(signer.trustedKey()));
 		Files.writeString(inputs.resolve("plain.txt"), "a file to work on\n");
 		writeRsaPrivateKeyAsDer();
 		Path gnupgHome = Files.createDirectories(inputs.resolve("gnupg"));
@@ -442,7 +451,9 @@ class CommandLineStandardErrorTest
 		List<String> arguments = command.args().stream()
 			.map(arg -> arg.replace("{in}", inputs.toString()).replace("{out}", out.toString()))
 			.toList();
-		return CommandLineProcess.run(home, out, verbose, command.standardInput(), arguments);
+		return CommandLineProcess.run(home,
+			home.equals(withShippedPlugins) ? Optional.of(installedPlugins) : Optional.empty(), out,
+			verbose, command.standardInput(), arguments);
 	}
 
 	/**
