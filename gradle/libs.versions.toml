@@ -72,6 +72,7 @@ test-object-version = "9.1"
 throwable-version = "3"
 tika-core-version = "4.2.0"
 tree-api-version = "2.2.1"
+visitor-pattern-version = "7"
 xstream-extensions-version = "2.0"
 xstream-version = "1.4.21"
 
@@ -137,6 +138,7 @@ test-object = { module = "io.github.astrapi69:test-object", version.ref = "test-
 throwable = { module = "io.github.astrapi69:throwable", version.ref = "throwable-version" }
 tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika-core-version" }
 tree-api = { module = "io.github.astrapi69:tree-api", version.ref = "tree-api-version" }
+visitor-pattern = { module = "io.github.astrapi69:visitor-pattern", version.ref = "visitor-pattern-version" }
 xstream = { module = "com.thoughtworks.xstream:xstream", version.ref = "xstream-version" }
 xstream-extensions = { module = "io.github.astrapi69:xstream-extensions", version.ref = "xstream-extensions-version" }
 
