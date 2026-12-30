@@ -657,6 +657,9 @@ public class PluginsSettingsPanel extends JPanel
 					"its folder is or holds a link, so it was changed after it was unpacked");
 				case NAME_CLASH -> Messages.getString("settings.plugins.refused.name.clash",
 					"its name collides with that of another plugin zip");
+				case OTHER_VERSION_LOADED -> Messages.getString(
+					"settings.plugins.other.version.loaded",
+					"another version of this plugin is loaded");
 				case NONE -> "";
 			};
 		}

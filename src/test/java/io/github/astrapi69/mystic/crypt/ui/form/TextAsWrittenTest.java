@@ -70,7 +70,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.action.OpenPrivateKeyAction;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.LookAwareTreeNodeCellRenderer;
+import io.github.astrapi69.mystic.crypt.panel.dbtree.NameAsWrittenTreeNodeCellRenderer;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
@@ -149,7 +149,7 @@ class TextAsWrittenTest
 			.value(GenericTreeElement.<List<String>> builder().name(NAME).build())
 			.displayValue(NAME).build();
 
-		Component shown = new LookAwareTreeNodeCellRenderer<List<String>, Long>()
+		Component shown = new NameAsWrittenTreeNodeCellRenderer<List<String>, Long>()
 			.getTreeCellRendererComponent(new JTree(), new DefaultMutableTreeNode(node), selected,
 				false, true, 0, false);
 
@@ -167,7 +167,7 @@ class TextAsWrittenTest
 				.iconPath("io/github/astrapi69/silk/icons/book.png").withText(false).build())
 			.displayValue(NAME).build();
 
-		Component shown = new LookAwareTreeNodeCellRenderer<List<String>, Long>()
+		Component shown = new NameAsWrittenTreeNodeCellRenderer<List<String>, Long>()
 			.getTreeCellRendererComponent(new JTree(), node, false, false, true, 0, false);
 
 		assertEquals("", ((JLabel)shown).getText());

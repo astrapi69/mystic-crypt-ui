@@ -52,8 +52,8 @@ import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
  * <p>
  * Screenshots of the running application (run 50328400233, 2026-12-18) show the selected node in
  * blue and the others in black whatever the look: unreadable on the dark backgrounds of FlatLaf
- * Dark and Darcula. The renderer of the swing-renderer library returns {@code Color.blue} and
- * {@code Color.black} from two methods that know nothing of the look.
+ * Dark and Darcula. The renderer of the swing-renderer library returned {@code Color.blue} and
+ * {@code Color.black} up to 3.3; since 3.4 it takes the colours of the look (#1429).
  * <p>
  * The property: the text of a selected and of an unselected node has a contrast ratio of at least
  * 4.5:1 against the background it is painted on (WCAG 2.1, success criterion 1.4.3, relative

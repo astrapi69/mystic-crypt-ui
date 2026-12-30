@@ -73,7 +73,7 @@ pages of the two dialogs on this page.
 5. You are back in the sign-in dialog, with the new file selected in **Application File**. Its
    **OK** is now enabled, click it to sign in to the database you just created.
 
-Once the main window is open, the toolbar's first button, **New application**, does the same two
+Once the main window is open, the toolbar's first button, **New Database**, does the same two
 steps and opens the new database directly. [[create-new-mystic-crypt-database]] covers both
 dialogs field by field.
 
@@ -172,7 +172,7 @@ the input and try again.
 
 **Cancel** closes the sign-in dialog without opening anything. The main window then comes up with
 no database: only what does not need one is enabled - **File > Open Database...**,
-**Settings...** and **Exit**, the **View** and **Help** menus, the toolbar's **New application**,
+**Settings...** and **Exit**, the **View** and **Help** menus, the toolbar's **New Database**,
 and the tools that declare that they work without a database (Checksum and Password Hashing).
 **File > Open Database...** brings the sign-in dialog back.
 
@@ -189,7 +189,7 @@ and the tools that declare that they work without a database (Checksum and Passw
 - The clipboard is cleared, so a password copied before the lock cannot be pasted afterwards.
 - The menus and toolbar buttons that belong to a signed-in session are disabled, the
   application behaves as if nobody were signed in: what stays enabled is the same short list as
-  after a cancelled sign-in (section 6), without the toolbar's **New application**, and with
+  after a cancelled sign-in (section 6), without the toolbar's **New Database**, and with
   **File > Unlock workspace...** in the place of **Lock workspace**. **File > Open
   Database...** refuses while the workspace is locked and says why: the locked database would
   have to be closed first, and that needs it unlocked.

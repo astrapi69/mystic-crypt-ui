@@ -786,6 +786,10 @@ The same directory is used by:
 pf4j itself persists the enabled/disabled state as a `disabled.txt` in the plugins directory, so the
 Plugins settings tab's Enable/Disable survives a restart.
 
+A new version of a plugin has a zip of another name, so after an update both versions lie in the directory. Of the zips
+that pass the check of their signature and name the same `plugin.id`, only the one with the highest `plugin.version` is
+loaded, compared by SemVer (`1.10.0` is higher than `1.9.0`); a version that is none by SemVer gives way to one that is.
+
 For settings, `PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY` (`mystic.crypt.ui.config.dir`)
 redirects the configuration directory, which is what the settings tests use to keep out of the real
 one.

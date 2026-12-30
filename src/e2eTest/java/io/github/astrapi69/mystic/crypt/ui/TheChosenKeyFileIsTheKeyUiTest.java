@@ -36,6 +36,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -105,7 +106,7 @@ class TheChosenKeyFileIsTheKeyUiTest extends AbstractUiTest
 		}
 		else
 		{
-			question.optionPane().buttonWithText(Pattern.compile("No|Cancel")).click();
+			answer(question, Pattern.compile("No|Cancel"));
 		}
 		awaitTheEndOfTheSave();
 
@@ -145,8 +146,7 @@ class TheChosenKeyFileIsTheKeyUiTest extends AbstractUiTest
 		CreateMasterKeySteps masterKey = signIn.startNewDatabase(databaseFile).checkKeyFile();
 
 		DialogFixture keyDialog = masterKey.generateAKeyNamed(KEY_FILE_NAME);
-		saveAndAwaitTheQuestion(keyDialog).optionPane().buttonWithText(Pattern.compile("Yes|OK"))
-			.click();
+		answer(saveAndAwaitTheQuestion(keyDialog), Pattern.compile("Yes|OK"));
 		awaitTheEndOfTheSave();
 
 		assertFalse(Arrays.equals(before, Files.readAllBytes(keyFile.toPath())),
@@ -203,6 +203,16 @@ class TheChosenKeyFileIsTheKeyUiTest extends AbstractUiTest
 						.anyMatch(JOptionPane.class::isInstance);
 			}
 		}).withTimeout(10, TimeUnit.SECONDS).using(robot);
+	}
+
+	/**
+	 * Answers the question through its button and not with the mouse: the window manager may still
+	 * be placing the dialog, and a mouse click that lands beside it leaves the question open
+	 */
+	private static void answer(final DialogFixture question, final Pattern buttonText)
+	{
+		JButton button = question.optionPane().buttonWithText(buttonText).target();
+		SwingUtilities.invokeLater(button::doClick);
 	}
 
 	/** Waits until the click on Save has returned, which the question holds up until its answer */

@@ -376,7 +376,7 @@ public class MasterPwWithApplicationFilePanel extends BasePanel<MasterPwFileMode
 				DataClass.IRREPLACEABLE))
 			{
 				// OK in "Create your master key" writes an empty database to this file, so one that
-				// is already there is asked about first, as the toolbar's New application does
+				// is already there is asked about first, as the toolbar's New Database does
 				// (#300, #878)
 				return;
 			}

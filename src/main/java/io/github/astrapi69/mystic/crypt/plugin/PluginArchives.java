@@ -256,6 +256,41 @@ public final class PluginArchives
 		return descriptorOf(zip).getVersion();
 	}
 
+	/**
+	 * Reads the descriptor of the plugin a directory holds, the way the plugin manager reads it
+	 *
+	 * @param directory
+	 *            a directory a plugin zip was unpacked into
+	 * @return the descriptor, with an id and a version
+	 * @throws IOException
+	 *             if the directory holds no plugin descriptor with an id and a version
+	 */
+	static PluginDescriptor descriptorOfDirectory(final Path directory) throws IOException
+	{
+		PluginDescriptor descriptor;
+		try
+		{
+			descriptor = descriptorFinder().find(directory);
+		}
+		catch (RuntimeException unreadable)
+		{
+			throw new IOException(directory + " holds no plugin descriptor that can be read",
+				unreadable);
+		}
+		if (isBlank(descriptor.getPluginId()) || isBlank(descriptor.getVersion()))
+		{
+			throw new IOException("the descriptor in " + directory + " names no id or no version");
+		}
+		return descriptor;
+	}
+
+	/** The finders of pf4j's own plugin manager, in its order */
+	private static CompoundPluginDescriptorFinder descriptorFinder()
+	{
+		return new CompoundPluginDescriptorFinder().add(new PropertiesPluginDescriptorFinder())
+			.add(new ManifestPluginDescriptorFinder());
+	}
+
 	private static PluginDescriptor descriptorOf(final Path zip) throws IOException
 	{
 		String fileName = zip.getFileName().toString();
@@ -265,9 +300,7 @@ public final class PluginArchives
 		}
 		try (java.util.zip.ZipFile ignored = new java.util.zip.ZipFile(zip.toFile()))
 		{
-			PluginDescriptor descriptor = new CompoundPluginDescriptorFinder()
-				.add(new PropertiesPluginDescriptorFinder())
-				.add(new ManifestPluginDescriptorFinder()).find(zip);
+			PluginDescriptor descriptor = descriptorFinder().find(zip);
 			if (isBlank(descriptor.getPluginId()))
 			{
 				throw new InvalidPluginZipException(fileName, "its descriptor names no plugin id",
