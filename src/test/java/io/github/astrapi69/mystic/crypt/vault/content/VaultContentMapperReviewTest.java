@@ -29,6 +29,7 @@ import static io.github.astrapi69.mystic.crypt.vault.content.LegacyModels.rootAn
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -37,6 +38,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -368,6 +370,40 @@ class VaultContentMapperReviewTest
 		List<byte[]> cloned = builder.cloned();
 		assertEquals(1, cloned.size());
 		assertArrayEquals(new byte[3], cloned.get(0));
+	}
+
+	@Test
+	@DisplayName("a toModel that runs out of memory zero-fills what it cloned until then")
+	void modelBuilder_outOfMemory_wipesWhatItCloned()
+	{
+		AttachmentInfo first = ContentFixtures.attachment(5, 3, 0);
+		AttachmentInfo second = ContentFixtures.attachment(6, 2, 11);
+		EntryContent content = ContentFixtures.content("two files").toBuilder()
+			.attachmentIds(List.of(first.id(), second.id())).build();
+		VaultDocument document = ContentFixtures.withEntry(content).toBuilder()
+			.attachments(List.of(first, second)).build();
+		ModelBuilder builder = new ModelBuilder(document, new HashMap<>()
+		{
+			@Override
+			public byte[] get(final Object id)
+			{
+				if (first.id().equals(id))
+				{
+					return new byte[] { 7, 7, 7 };
+				}
+				throw new OutOfMemoryError("no room for " + id);
+			}
+		});
+
+		assertThrows(OutOfMemoryError.class, () -> builder.build(password()));
+
+		assertEquals(1, builder.cloned().size());
+		assertArrayEquals(new byte[3], builder.cloned().get(0));
+		assertFalse(builder.clonedCharacters().isEmpty());
+		for (char[] clone : builder.clonedCharacters())
+		{
+			assertArrayEquals(new char[clone.length], clone);
+		}
 	}
 
 	@Test
