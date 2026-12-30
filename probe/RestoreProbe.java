@@ -26,12 +26,16 @@ public class RestoreProbe
 	public static void main(String[] args) throws Exception
 	{
 		String opened = args[0];
-		String restored = args[1];
-		int screenNumber = Integer.parseInt(args[2]);
-		System.out.println("== opened " + opened + ", restored by " + restored + ", screen " + screenNumber);
+		String menuCode = args[1];
+		String[] steps = args[2].split(",");
+		int screenNumber = Integer.parseInt(args[3]);
+		System.out.println("== opened " + opened + ", menu code " + menuCode + ", clicks " + args[2]
+			+ ", screen " + screenNumber);
 		on(() -> {
 			frame = new JFrame("RestoreProbe");
-			menu = WindowStateMenu.createFor(frame);
+			menu = menuCode.equals("old")
+				? io.github.astrapi69.mystic.crypt.ui.screen.OldWindowStateMenu.createFor(frame)
+				: WindowStateMenu.createFor(frame);
 			JMenuBar bar = new JMenuBar();
 			bar.add(menu);
 			frame.setJMenuBar(bar);
@@ -68,27 +72,29 @@ public class RestoreProbe
 		});
 		Thread.sleep(3000);
 		tell("after the start");
-		on(() -> {
-			switch (restored)
-			{
-				case "menu" -> menu.getItem(2).doClick();
-				case "state" -> frame.setExtendedState(Frame.NORMAL);
-				case "old" -> {
-					Rectangle bounds = WindowStateSupport.restoredBounds(null,
-						ScreenPlacement.usableBoundsOf(frame.getGraphicsConfiguration()));
-					frame.setExtendedState(Frame.NORMAL);
-					frame.setBounds(bounds);
-				}
-				default -> throw new IllegalArgumentException(restored);
-			}
-			return null;
-		});
-		for (int wait : new int[] { 200, 2000 })
+		for (String step : steps)
 		{
-			Thread.sleep(wait);
-			tell("restored, " + wait + " ms later");
+			click(step.equals("maximize") ? 0 : 2, step);
+			for (int wait : new int[] { 200, 2000 })
+			{
+				Thread.sleep(wait);
+				tell(step + ", " + wait + " ms later");
+			}
 		}
 		System.exit(0);
+	}
+
+	/** Opens the menu, as a user does, so that its items are enabled by the state, and clicks one */
+	static void click(int item, String name) throws Exception
+	{
+		on(() -> {
+			menu.setSelected(true);
+			boolean enabled = menu.getItem(item).isEnabled();
+			System.out.println("click " + name + " (" + menu.getItem(item).getText() + "), enabled " + enabled);
+			menu.getItem(item).doClick();
+			menu.setSelected(false);
+			return null;
+		});
 	}
 
 	static long ms(long start)

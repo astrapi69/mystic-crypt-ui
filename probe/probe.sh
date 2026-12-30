@@ -7,10 +7,10 @@ sleep 3
 xprop -root _NET_SUPPORTING_WM_CHECK _NET_WORKAREA
 xwininfo -name panel | grep -E 'Absolute|Width|Height|Map State'
 for screen in 0 1; do
-  for variant in "filled old" "early menu" "early state" "late menu" "late state"; do
+  for variant in "filled old restore" "filled old maximize,restore" "early old restore" "early new restore" "early new restore,maximize,restore"; do
     for round in 1 2; do
       echo "-- round $round"
-      # the variant is two words, one argument each
+      # the variant is three words, one argument each
       # shellcheck disable=SC2086
       timeout 60 java -cp "$PROBE_CP" probe/RestoreProbe.java $variant "$screen" 2>&1
     done
