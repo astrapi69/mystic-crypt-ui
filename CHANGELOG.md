@@ -1,6 +1,90 @@
 ## Change log
 ----------------------
 
+Version 8.20
+-------------
+
+The release that saves every node the tree shows: **from 8.1.1 to 8.19 a node added after "Duplicate node" could be lost
+without a word**, and a database whose duplicated nodes 7.2, 7.3 or 8 left entangled is put in order when it is opened.
+The Lethenon plugin uses lethenon 0.10.0, lists the history of a wallet and names a transfer that was dropped (#921);
+CHANGED says what to know about the chain file before the update. Built with Temurin 25.0.5.1+2 (`.sdkmanrc`).
+
+ADDED:
+- The wallet window of the Lethenon plugin names a transfer of yours that was dropped, one that no longer waits and is
+  in no block of your chain: it was not paid, and you can send it again if it should still arrive and you have not done
+  so since. Until now it just disappeared from "waits for a block". The wallet's entry in your database keeps the
+  transfers that still wait, so one that was dropped while the database was closed is named too, provided you saved the
+  database after Send. A transfer in a block leaves the entry, and a dropped one does so with "Understood": your
+  database holds no list of your payments. The window also reads the chain file again when you come back to it, so
+  after Send or Mine it shows what became of the transfer (#921).
+- The wallet window of the Lethenon plugin shows the history of a wallet: "More ... > Show the History" lists what came
+  in and what went out, the newest first, with the block, the amount, the fee, the other side and the note, and says
+  how many blocks lie on top of it. What waits for a block stands above the blocks. Nothing of it is stored (#921).
+
+CHANGED:
+- **The Lethenon plugin uses lethenon 0.10.0, and a chain file it has written to opens in no earlier version.** The
+  first transfer, sweep, mined block, sync or start of a node gives the chain file the format of 0.10.0;
+  mystic-crypt-ui 8.19 and earlier and lethenon 0.9.0 and earlier then refuse it. Copy the chain file first if you may
+  want to go back.
+- "Synchronise with a Node" with an empty field "Node (optional)" and no Tor proxy asks for the host and port of a node
+  you trust, since the test network has no seed node that is reached without Tor at present. "Fetch the chain" in the
+  wallet window says the same.
+- The Lethenon wallet shows, copies and encodes its address as lethenon 0.10.0 writes it, `tleth1:...` on the test
+  network and `leth1:...` on the main network, with a checksum; the balance, sweep and mine windows and the chain view
+  write accounts the same way. **mystic-crypt-ui 8.19 and earlier do not take this form, so whoever pays you has to
+  update too**, or you give them the older one, which the wallet's entry in the database keeps. Sending to a recipient
+  without a checksum says that a typing mistake in it would not have been noticed.
+- Send LETH no longer asks whether the recipient is an account or an address: it reads that from what you paste, and a
+  line under the field says which of the two it is, or that it is neither so far. It takes both as lethenon 0.10.0
+  writes them and refuses a mistyped one and one of the other network before anything is signed; the older form without
+  `tleth1:` or `leth1:` is taken on the test network only.
+- **The installer no longer names the directory it was built in** (#920): IzPack records the absolute path of every
+  packed file, and the installer left the path of the build directory on the user's machine, in
+  `.installationinformation`. The paths are relative to the project now, and `make verify-installer` fails on an
+  installer that has an absolute one.
+- The notice "Plugins not loaded" names each refused plugin once, and again when its archive changed. It came at every
+  start before. Settings > Plugins still lists every refused plugin with its reason, and the check itself is unchanged.
+
+FIXED:
+- **A node you add after duplicating a node, saving and opening the database again is now saved.** From 8.1.1 to 8.19
+  it got the number of the duplicate, so neither it nor any later change of the tree reached the database, and nothing
+  said so. A database in which this happened numbers its next node right in this version; what was shown and never
+  saved is not in it.
+- **A database with nodes that "Duplicate node" of 7.2, 7.3 or 8 made is put in order when it is opened.** Such a node
+  shared its entries, its child nodes and its stored name, the one the edit dialog and an export to KeePass use, with
+  the original, and a database in which an original with nodes below it was deleted since could not be opened; the two
+  are separate now, and it opens again. The releases up to 8 could also give two nodes one number. The file kept one of
+  the two, and the nodes below the other had no place in the tree: such a database could not be opened, or it opened
+  without these nodes, and a later save dropped them. It opens with them now, below the root; the node whose number was
+  taken, and the entries in it, are not in the file and do not come back.
+- An entry that a plugin changes keeps its earlier versions. An entry imported from KeePass brings them along, and an
+  export to KeePass writes them back; until now the first change by a plugin, such as storing or checking the words of
+  a wallet, removed them from the database.
+- A wallet in the database keeps the title you gave its entry. Storing, removing or checking the words in the Lethenon
+  plugin set it back to "lethenon wallet (testnet)", and two wallets of one network had the same name again.
+- Locking also finishes when a window or a plugin fails while it is closed: the failure is written to the log and the
+  lock goes on, so the entries leave the screen, the clipboard is emptied and the unlock prompt appears; before, the
+  lock ended at the failure.
+- Synchronise with a Node takes over a node's fork with more work also when it has no more blocks than your chain file,
+  and says how many of your blocks were replaced by how many. Until now the chain file kept its own blocks in that
+  case, and with as many blocks the window said "already up to date".
+- "Show a Chain" in the Lethenon plugin scrolls to every block of a chain that is longer than the window. It had no
+  scroll bar until you changed the size of the window.
+- The Lethenon plugin no longer puts the 24 words into one text when it creates, restores, checks or shows a wallet,
+  but handles them as characters it overwrites, and it closes a wallet as soon as the action it was opened for is done
+  (astrapi69/lethenon#311). Words you let the database keep and a phrase you paste are still one text in memory.
+
+DEPENDENCIES:
+- jettison 1.5.7 -> 1.5.8 (#1577)
+- xstream-extensions 1.1 -> 2.0 (#1585)
+- flatlaf 3.8 -> 3.8.1 (#1606)
+
+KNOWN ISSUES:
+- The order chosen with **Move up** and **Move down** is lost when the database is saved. Opened again, the nodes stand
+  in an order that follows their internal numbers: in a small tree the one they were made in, in a tree of more than
+  about 15 nodes not always that. No node and no entry is lost. The cause is in the library that holds the tree and is
+  corrected there; the correction comes with its next release (#1597).
+
 Version 8.19
 -------------
 
