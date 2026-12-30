@@ -24,8 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.vault.content;
 
-import java.util.List;
-
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 
 /**
@@ -33,9 +31,9 @@ import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
  *
  * @param model
  *            the application model
- * @param notCarried
- *            what the document holds that today's objects have no place for, one fact per line, so
- *            that a caller can refuse to save a document it would lose data of
+ * @param sidecar
+ *            what the document holds that today's objects have no place for; the next save of this
+ *            model goes through it
  */
-public record MappedModel(ApplicationModelBean model, List<String> notCarried) {
+public record MappedModel(ApplicationModelBean model, VaultSidecar sidecar) {
 }

@@ -239,8 +239,8 @@ class VaultContentMapperToModelTest
 	}
 
 	@Test
-	@DisplayName("what today's objects have no place for is named, one fact per line")
-	void toModel_whatTheModelCannotCarry_isNamed()
+	@DisplayName("what today's objects have no place for comes beside the model, and every group carries its id")
+	void toModel_whatTheModelCannotHold_isInTheSidecar()
 	{
 		VaultDocument document = ContentFixtures.minimal().toBuilder()
 			.tombstones(List.of(Tombstone.builder().objectType("entry")
@@ -251,14 +251,11 @@ class VaultContentMapperToModelTest
 				new io.github.astrapi69.mystic.crypt.vault.json.JsonValue.JsonObject(Map.of()))
 			.build();
 
-		List<String> notCarried = VaultContentMapper.toModel(document, Map.of(), password())
-			.notCarried();
+		MappedModel mapped = VaultContentMapper.toModel(document, Map.of(), password());
 
-		assertTrue(notCarried.stream().anyMatch(fact -> fact.contains("vault id")),
-			notCarried.toString());
-		assertTrue(notCarried.contains("tombstones: 1"), notCarried.toString());
-		assertTrue(notCarried.contains("approved plugins: 1"), notCarried.toString());
-		assertTrue(notCarried.contains("extensions and unknown members: 1"), notCarried.toString());
+		assertEquals(document, mapped.sidecar().known());
+		assertEquals(ContentFixtures.uuid(1), mapped.model().getRootTreeAsMap().get(1L).getValue()
+			.getProperties().get(VaultSidecar.GROUP_ID_PROPERTY));
 	}
 
 	@Test
@@ -278,7 +275,7 @@ class VaultContentMapperToModelTest
 		assertEquals(1, banking.getDefaultContent().size());
 		assertEquals(1, banking.getDefaultContent().get(0).getHistory().size());
 		assertEquals(1, banking.getDefaultContent().get(0).getResources().size());
-		assertTrue(mapped.notCarried().contains("tombstones: 1"), mapped.notCarried().toString());
+		assertEquals(document.tombstones(), mapped.sidecar().known().tombstones());
 	}
 
 	@Test

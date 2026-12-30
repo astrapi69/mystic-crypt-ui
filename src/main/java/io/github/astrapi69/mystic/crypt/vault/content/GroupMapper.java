@@ -44,7 +44,7 @@ final class GroupMapper
 {
 
 	private static final Set<String> KNOWN_KEYS = Set.of(GenericTreeElement.DEFAULT_CONTENT_KEY,
-		KeePassTreeConverter.KEEPASS_UUID_PROPERTY,
+		VaultSidecar.GROUP_ID_PROPERTY, KeePassTreeConverter.KEEPASS_UUID_PROPERTY,
 		KeePassTreeConverter.KEEPASS_ICON_INDEX_PROPERTY,
 		KeePassTreeConverter.KEEPASS_RECYCLE_BIN_PROPERTY,
 		KeePassTreeConverter.KEEPASS_CREATION_TIME_PROPERTY,

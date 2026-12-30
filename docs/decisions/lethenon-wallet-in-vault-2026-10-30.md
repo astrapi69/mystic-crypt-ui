@@ -50,6 +50,14 @@ recommended the first. The code this describes is built after the tests for it a
      the wallet and compares it with the property. When they differ, a dialog says that the overview
      counts an account the wallet does not have, with "Close" as the default, which changes nothing;
      only "Use the wallet's key" writes the wallet's own key on the entry.
+   - `lethenon.waiting` = the transfers sent from the wallet's two accounts that still wait for a block,
+     **not protected** (decided by the maintainer on 29 December 2026, #921; see "A transfer that was
+     dropped" below). There only while a transfer waits, or was dropped and the person has not taken
+     note. One line: `1`, the version of the value, then for each transfer a space, when the chain file
+     it waits next to was made (`Instant.toString()`), `=` and the transfer in hex, as lethenon's
+     `CanonicalEncoding` encodes it, without its signature. A value that starts with another version is
+     neither read nor written over. A transfer in it that cannot be read is left out, and is gone with
+     the next write.
    The title reads `lethenon wallet (testnet)` or `lethenon wallet (mainnet)` for people; the plugin
    reads the property, not the title.
 
@@ -86,24 +94,62 @@ session was rejected: it would keep a part of the unsealed wallet in memory, aga
 ## A transfer that was dropped (added 29 December 2026, #921)
 
 A transfer can leave the waiting list without getting into a block, and nothing told the person. The
-overview now remembers, in memory, the transfers of the wallet it saw waiting, and names one that no
-longer waits and is in no block of the chain. Decided by the maintainer on 10 December 2026: this
-now, and nothing stored. The entry in the vault is unchanged, so a transfer dropped while the window
-was closed, or before its first reading, is not seen. Whether the entry records what was sent is
-decided with the window for the history of a wallet (next section), since that changes what the plugin
-stores.
+overview remembers the transfers of the wallet it saw waiting, and names one that no longer waits and
+is in no block of the chain. The first step, decided by the maintainer on 10 December 2026, kept them
+in memory alone, so a transfer dropped while the window was closed was not seen.
+
+Decided by the maintainer on 29 December 2026: the wallet's entry keeps the transfers that still wait,
+in the property `lethenon.waiting`, and only those. One that is in a block leaves the entry. What was
+paid is read from the chain, as the history window does, so the vault holds no payment history. A
+change by the plugin writes no version into the entry's history. An import of an earlier KDBX export of
+the vault can bring an old list into it.
+
+- A transfer that was dropped stays in the entry until "Understood", or it would be named only once,
+  in a window that may close before anybody read it.
+- The entry is kept at a click on "Send" and at every reading of the overview, and it is written only
+  when what waits changed, since every write leaves the vault to be saved. This write changes the one
+  property and nothing else in the entry. A vault that cannot be written keeps what it has; the open
+  window then remembers alone, as in the first step.
+- Only the chain file a transfer waits next to can call it not paid. A vault that is synchronised to
+  another computer meets a chain file that knows nothing of the transfer, and a second chain file may
+  have grown apart from the first and hold another transfer of the account in its place, while the first
+  still takes the one that waits. Such a file is asked only whether the transfer is in one of its
+  blocks. When another transfer has its place there, the entry forgets it without a word, since its own
+  chain file may be gone and nothing else would ever remove it; if it does still wait next to its own,
+  the next reading of that file puts it back.
+- A chain file is recognised by when it was made, which names neither the computer nor a folder. That
+  stays when the file is written or renamed, and a copy made with `cp` has another one (measured on ext4
+  with JDK 25). A file that was copied by a program that sets the time of the original, or restored in
+  place from a backup, counts as the same file. Where the file system does not record when a file was
+  made, the entry keeps nothing.
+- A reading judges only what the entry kept when it began. A transfer sent while the chain file was
+  being read is not in what was read, and still waits.
+- Whoever can write the chain file can write any transfer into its waiting list, so one counts as the
+  wallet's only when the wallet's account signed it. The entry keeps no signature: whoever can write the
+  vault can replace the recorded account as well, and a signature of ML-DSA-65 takes 3309 bytes for each
+  transfer. A transfer in the entry whose sender is not one of the wallet's accounts, or whose network
+  this plugin does not know, is not named.
+- The entry's own dialog shows the property like any other. When it was opened before a transfer was
+  sent, its "OK" writes the older list back; the next reading of the overview puts right what still
+  waits.
+- A transfer whose block a longer chain leaves out is named only by a window that was open meanwhile:
+  the entry forgot it with the block.
+- A payment from a one-time address, as "Sweep" sends it, does not come from one of the two accounts
+  and is not kept.
 
 A false "not paid" would invite paying twice, so the overview takes a transfer for dropped only when
 it was in the waiting list neither before nor after the chain was read and is in none of its blocks.
+The notice can now come in a later session, so it asks to send again only "if you have not done so
+since".
 
 ## The history of a wallet (added 29 December 2026, #921, astrapi69/lethenon#266)
 
 "Show the History" lists what the replayed chain says about a wallet, and how deep each movement lies
 in it. It opens the wallet with its password for one reading, since payments to the address are found
 only with the private view key, and stores nothing: no history, no view key, no list of what was sent.
-So it does not show a transfer that was dropped before it got into a block. Whether the entry in the
-vault records what was sent, which would show it, is still the maintainer's decision, asked for with
-this window; until it is taken the entry is unchanged.
+So it does not show a transfer that was dropped before it got into a block; the overview names that one
+(previous section). The maintainer decided on 29 December 2026 that the vault keeps no list of what was
+sent, only what still waits.
 
 ## The windows and the wallet file (added 31 October 2026, #718)
 

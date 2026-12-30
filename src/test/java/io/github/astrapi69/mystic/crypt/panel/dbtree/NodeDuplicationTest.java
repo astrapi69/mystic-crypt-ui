@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
+import io.github.astrapi69.mystic.crypt.vault.content.VaultSidecar;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
@@ -155,6 +157,27 @@ class NodeDuplicationTest
 				+ "neither: originals " + originalIdentifiers + ", copies " + copiedIdentifiers);
 		assertEquals(originalIdentifiers, identifiersOf(List.of(first, second, third)),
 			"and the originals keep theirs");
+	}
+
+	@Test
+	@DisplayName("the id a 9.0 vault gives a group stays with the original, in the sub-nodes too")
+	void copyOf_leavesTheIdOfTheGroupBehind()
+	{
+		buildTree();
+		group.getValue().getProperties().put(VaultSidecar.GROUP_ID_PROPERTY, "group id");
+		group.getValue().getProperties().put("another property", "kept");
+		group.getChildren().forEach(child -> child.getValue().getProperties()
+			.put(VaultSidecar.GROUP_ID_PROPERTY, "sub-group id"));
+
+		BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> copy = duplicateGroup();
+
+		assertFalse(copy.getValue().getProperties().containsKey(VaultSidecar.GROUP_ID_PROPERTY));
+		assertEquals("kept", copy.getValue().getProperties().get("another property"));
+		assertEquals(1, copy.getChildren().size());
+		copy.getChildren().forEach(child -> assertFalse(
+			child.getValue().getProperties().containsKey(VaultSidecar.GROUP_ID_PROPERTY)));
+		assertEquals("group id",
+			group.getValue().getProperties().get(VaultSidecar.GROUP_ID_PROPERTY));
 	}
 
 	@Test

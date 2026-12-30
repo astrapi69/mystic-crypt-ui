@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.vault.content;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,6 +36,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.Security;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
@@ -171,6 +173,34 @@ class VaultContentMapperCompatVaultsTest
 		assertFalse(mapped.document().entries().isEmpty(), fixture.file());
 		assertDoesNotThrow(() -> VaultContentWriter.toCanonicalUtf8(mapped.document(),
 			VaultContentLimits.STARTING_VALUES), fixture.file());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("a vault of every release that stays open after its first save as 9.0 writes the same document again")
+	@MethodSource("compatVaults")
+	void sidecar_everyCompatVault_writesOneIdentity(final Fixture fixture,
+		@TempDir final File directory) throws IOException
+	{
+		ApplicationModelBean model = open(fixture, directory);
+		emptyDateTimesOfModification(model);
+		VaultDocument migrated = VaultContentMapper.toDocument(model, LegacyModels.context())
+			.document();
+		VaultSidecar sidecar = VaultSidecar.forMigration(LegacyModels.context());
+
+		VaultDocument first = sidecar.toDocument(model, LegacyModels.context()).document();
+		VaultDocument second = sidecar
+			.toDocument(model, new MappingContext(SidecarVault.SAVE, UUID::randomUUID)).document();
+
+		assertEquals(migrated.groups().stream().map(group -> withoutIds(group)).toList(),
+			first.groups().stream().map(group -> withoutIds(group)).toList());
+		assertEquals(migrated.entries().stream().map(VaultEntry::id).toList(),
+			first.entries().stream().map(VaultEntry::id).toList());
+		assertEquals(first, second);
+	}
+
+	private static VaultGroup withoutIds(final VaultGroup group)
+	{
+		return group.toBuilder().id(null).parentId(null).build();
 	}
 
 	@Test

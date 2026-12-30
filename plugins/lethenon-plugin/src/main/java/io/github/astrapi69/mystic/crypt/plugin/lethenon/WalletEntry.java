@@ -50,6 +50,13 @@ final class WalletEntry implements AutoCloseable
 	 */
 	static final String ACCOUNT_ML_DSA = "lethenon.account.ml-dsa-65";
 
+	/**
+	 * The transfers of the wallet that wait for a block, a plain property, see
+	 * {@link KeptTransfers}; there while one waits, or was dropped and the notice of it was not
+	 * read yet (#921)
+	 */
+	static final String WAITING = "lethenon.waiting";
+
 	private final Map<String, Property> properties = new LinkedHashMap<>();
 
 	private byte[] sealed;

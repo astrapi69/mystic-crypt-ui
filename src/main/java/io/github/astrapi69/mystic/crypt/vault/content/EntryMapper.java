@@ -29,7 +29,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -140,13 +140,29 @@ final class EntryMapper
 			.creationTime(creation)
 			.lastAccessTime(
 				MappingTimes.checked(bean.getLastAccessTime(), where + " lastAccessTime"))
-			.lastModificationTime(modificationOf(bean, creation, history, where))
+			.lastModificationTime(requiredModificationOf(bean,
+				history.stream().map(EntryContent::lastModificationTime).toList(), migrationTime,
+				where))
 			.customFields(customFieldsOf(bean, where)).attachmentIds(attachmentIdsOf(bean, where))
 			.build();
 	}
 
-	private Instant modificationOf(final MysticCryptEntryModelBean bean, final Instant creation,
-		final List<EntryContent> history, final String where)
+	/**
+	 * The modification time the document requires of an entry or a version (2.6): its own, else the
+	 * newest of its versions, else its creation time, else the clock of the run.
+	 *
+	 * @param bean
+	 *            the entry or the version
+	 * @param versions
+	 *            the modification times of the versions of an entry, empty for a version
+	 * @param migrationTime
+	 *            the clock of the run
+	 * @param where
+	 *            names the entry in a refusal
+	 * @return the time, never null
+	 */
+	static Instant requiredModificationOf(final MysticCryptEntryModelBean bean,
+		final List<Instant> versions, final Instant migrationTime, final String where)
 	{
 		Instant own = MappingTimes.checked(bean.getLastModificationTime(),
 			where + " lastModificationTime");
@@ -154,12 +170,11 @@ final class EntryMapper
 		{
 			return own;
 		}
-		Instant newestOfHistory = history.stream().map(EntryContent::lastModificationTime)
-			.max(Comparator.naturalOrder()).orElse(null);
-		if (newestOfHistory != null)
+		if (!versions.isEmpty())
 		{
-			return newestOfHistory;
+			return Collections.max(versions);
 		}
+		Instant creation = MappingTimes.checked(bean.getCreationTime(), where + " creationTime");
 		return creation != null ? creation : migrationTime;
 	}
 

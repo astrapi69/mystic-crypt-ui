@@ -29,8 +29,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.CanonicalEncoding;
@@ -111,6 +115,35 @@ final class ChainFiles
 	static List<SignedTransaction> waiting(final Path chainFile) throws IOException
 	{
 		return isDatabase(chainFile) ? new ChainFile(chainFile).readPending() : List.of();
+	}
+
+	/**
+	 * When the file was made, which tells it from other chain files without naming it: it stays
+	 * when the file is written or renamed, and a copy has another one unless the program that
+	 * copied it set the time of the original
+	 *
+	 * @param chainFile
+	 *            the file
+	 * @return when it was made, or empty where the file system does not record it
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	static Optional<Instant> madeAt(final Path chainFile) throws IOException
+	{
+		BasicFileAttributes attributes = Files.readAttributes(chainFile, BasicFileAttributes.class);
+		return madeAt(attributes.creationTime(), attributes.lastModifiedTime());
+	}
+
+	/**
+	 * When a file was made, given what the file system says. Where it records no creation Java
+	 * answers with the last change, which is another one after every write; some answer with the
+	 * beginning of their count, which every file would share
+	 */
+	static Optional<Instant> madeAt(final FileTime created, final FileTime changed)
+	{
+		return created.equals(changed) || !created.toInstant().isAfter(Instant.EPOCH)
+			? Optional.empty()
+			: Optional.of(created.toInstant());
 	}
 
 	/**
