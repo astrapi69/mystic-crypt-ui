@@ -543,7 +543,8 @@ the version per SemVer, run the dependency currency check in GitHub Actions
 (`gh workflow run gradle.yml --ref develop -f dependency-updates=true`) and merge its bump pull
 requests, assemble the changelog from `changelog.d/` and the `build(deps)` commits of the release, bump `projectVersion`, merge the release pull
 request, run the gate in GitHub Actions on the merged state
-(`gh workflow run gradle.yml --ref develop -f force=true` and the same for `e2e.yml`, and the
+(`gh workflow run gradle.yml --ref develop -f force=true`, which also fails when a plugin changed since the
+release before and kept its version, and the same for `e2e.yml`, and the
 double build with `gh workflow run reproducible-build.yml --ref develop`, and the unit suite on
 Windows and macOS with `gh workflow run host-platforms.yml --ref develop`), build the
 installer on the gated commit with `make without-slot TARGET=sign-plugin-zips PLUGIN_TESTS= PLUGIN_ZIP_TESTS= SCRIPT_TESTS=no`

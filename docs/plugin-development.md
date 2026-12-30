@@ -1292,6 +1292,11 @@ The version goes up in the pull request that changes the plugin, and once for ea
 before the same release raises it again only if it needs a higher step. A plugin whose zip is the same as in the
 last release keeps its version. The versions of the plugins are independent of the version of the application.
 
+The release gate checks it: a forced run of `gradle.yml` compares every shipped zip, entry by entry, with the one in the
+published installer of the release before (`make check-plugin-versions RELEASE=8.20`, `scripts/check-plugin-versions.py`).
+A plugin that changed and has no higher version turns the gate red and is named with the entries that changed. Which
+step a change needs is not checked.
+
 ---
 
 ## 17. Checklist for the pull request
