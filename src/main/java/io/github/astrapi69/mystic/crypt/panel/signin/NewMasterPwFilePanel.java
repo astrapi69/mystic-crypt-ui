@@ -94,7 +94,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 	// ===
 	// ===
 	// ===
-	JFileChooser fileChooser;
+	JFileChooser keyFileChooser;
 	GenericMutableComboBoxModel<String> cmbKeyFileModel;
 	BtnOkStateMachine btnOkStateMachine;
 
@@ -260,7 +260,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 		btnKeyFileChooser.addActionListener(this::onKeyFileChooser);
 
 		File configDir = MysticCryptApplicationFrame.getInstance().getConfigurationDirectory();
-		fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
+		keyFileChooser = TextAsWritten.inTheNamesOf(new JFileChooser(configDir));
 
 		cmbKeyFileModel = new GenericMutableComboBoxModel<>(modelObject.getKeyFilePaths(),
 			modelObject.getSelectedKeyFilePath());
@@ -749,6 +749,8 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 
 	protected void onApplicationFileChooser(ActionEvent actionEvent)
 	{
+		JFileChooser fileChooser = DatabaseFileChoice
+			.beside(getModelObject().getSelectedApplicationFilePath());
 		final int returnVal = fileChooser.showSaveDialog(NewMasterPwFilePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
@@ -774,10 +776,10 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 
 	protected void onKeyFileChooser(ActionEvent actionEvent)
 	{
-		final int returnVal = fileChooser.showSaveDialog(NewMasterPwFilePanel.this);
+		final int returnVal = keyFileChooser.showSaveDialog(NewMasterPwFilePanel.this);
 		if (returnVal == JFileChooser.APPROVE_OPTION)
 		{
-			final File selectedKeyFile = fileChooser.getSelectedFile();
+			final File selectedKeyFile = keyFileChooser.getSelectedFile();
 			String absolutePath = selectedKeyFile.getAbsolutePath();
 			cmbKeyFileModel.addElement(absolutePath);
 			cmbKeyFileModel.setSelectedItem(absolutePath);

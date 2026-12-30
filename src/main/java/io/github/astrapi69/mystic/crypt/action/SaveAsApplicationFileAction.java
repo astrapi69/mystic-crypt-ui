@@ -38,7 +38,6 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.mystic.crypt.panel.signin.DatabaseFileChoice;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
@@ -73,8 +72,10 @@ public class SaveAsApplicationFileAction extends AbstractAction
 		{
 			return;
 		}
-		JFileChooser fileChooser = TextAsWritten
-			.inTheNamesOf(new JFileChooser(frame.getConfigurationDirectory()));
+		MasterPwFileModelBean masterPwFileModelBean = frame.getModelObject()
+			.getMasterPwFileModelBean();
+		JFileChooser fileChooser = DatabaseFileChoice
+			.beside(masterPwFileModelBean.getApplicationFileInfo().toFile().getAbsolutePath());
 		fileChooser
 			.setDialogTitle(Messages.getString("dialog.save.as.title", "Save the database as"));
 		fileChooser.setFileFilter(DatabaseFileChoice.databaseFiles());
@@ -91,8 +92,6 @@ public class SaveAsApplicationFileAction extends AbstractAction
 			return;
 		}
 		// retarget the open model to the chosen file, then store there with the current credentials
-		MasterPwFileModelBean masterPwFileModelBean = frame.getModelObject()
-			.getMasterPwFileModelBean();
 		masterPwFileModelBean.setApplicationFileInfo(FileInfo.toFileInfo(selectedFile));
 		if (!GuardedSave.writeOrTell(frame.getModelObject(), new FailedWriteDialog(frame)))
 		{
