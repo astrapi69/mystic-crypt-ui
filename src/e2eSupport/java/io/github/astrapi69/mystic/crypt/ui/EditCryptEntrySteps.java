@@ -90,6 +90,18 @@ final class EditCryptEntrySteps
 		return new ExpirySteps(robot, dialog);
 	}
 
+	/**
+	 * What a text field on the "Main" tab shows
+	 *
+	 * @param fieldName
+	 *            the name of the component
+	 * @return its text
+	 */
+	String shownIn(String fieldName)
+	{
+		return GuiActionRunner.execute(() -> dialog.textBox(fieldName).target().getText());
+	}
+
 	/** Types the password into "Password" and "Repeat" */
 	EditCryptEntrySteps typePassword(String password)
 	{

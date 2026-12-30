@@ -25,14 +25,16 @@
 package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 import lombok.experimental.UtilityClass;
 
 /**
  * Renders the {@link OffsetDateTime} timestamps captured on a {@link MysticCryptEntryModelBean}
- * (creation/access/modification time, precise expiry) for read-only display, keeping the original
- * offset visible since that is part of what a lossless KeePass import preserves
+ * (creation/access/modification time, precise expiry) for read-only display, as the clock of this
+ * computer shows them and with the offset of its time zone. The offset a time is stored with, UTC
+ * for an entry of a KeePass import, is not shown and not changed
  */
 @UtilityClass
 public class EntryTimestampFormatter
@@ -42,7 +44,8 @@ public class EntryTimestampFormatter
 		.ofPattern("yyyy-MM-dd HH:mm xxx");
 
 	/**
-	 * Formats the given timestamp for display, or returns an empty string if it is not set
+	 * Formats the given timestamp in the time zone of this computer, or returns an empty string if
+	 * it is not set
 	 *
 	 * @param timestamp
 	 *            the timestamp to format, may be {@code null}
@@ -50,6 +53,8 @@ public class EntryTimestampFormatter
 	 */
 	public static String format(final OffsetDateTime timestamp)
 	{
-		return timestamp == null ? "" : timestamp.format(DISPLAY_FORMAT);
+		return timestamp == null
+			? ""
+			: timestamp.atZoneSameInstant(ZoneId.systemDefault()).format(DISPLAY_FORMAT);
 	}
 }
