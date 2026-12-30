@@ -92,11 +92,11 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 	@DisplayName("the main window opens as a normal window that is as big as its screen")
 	void theMainWindow_fillsItsScreenAfterTheStart() throws Exception
 	{
-		signedInMainFrame("window-menu-start.mcrdb");
+		MysticCryptApplicationFrame applicationFrame = mainWindowAsItOpens(
+			"window-menu-start.mcrdb");
 
 		awaitExtendedState(Frame.NORMAL);
-		awaitCondition("the window fills its screen",
-			() -> fillsItsScreen(MysticCryptApplicationFrame.getInstance()));
+		assertTrue(fillsItsScreen(applicationFrame), "the main window after the start");
 	}
 
 	/**
@@ -108,8 +108,8 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 	@DisplayName("restored without the menu, the window is as big as its screen")
 	void aRestoreByTheWindowManager_goesBackToTheNormalBounds() throws Exception
 	{
-		signedInMainFrame("window-manager-restores.mcrdb");
-		MysticCryptApplicationFrame applicationFrame = MysticCryptApplicationFrame.getInstance();
+		MysticCryptApplicationFrame applicationFrame = mainWindowAsItOpens(
+			"window-manager-restores.mcrdb");
 		GuiActionRunner.execute(() -> applicationFrame.setExtendedState(Frame.MAXIMIZED_BOTH));
 		awaitExtendedState(Frame.MAXIMIZED_BOTH);
 		UiTestSpeed.awaitSettled(applicationFrame);
@@ -123,9 +123,28 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 
 	private FrameFixture signedInMainFrame(final String databaseName) throws Exception
 	{
+		return signedIn(databaseName).showMainFrame();
+	}
+
+	/**
+	 * Signs in and shows the main window with the size and the state the application gave it, which
+	 * {@link ApplicationSteps#showMainFrame()} replaces by a size of its own
+	 */
+	private MysticCryptApplicationFrame mainWindowAsItOpens(final String databaseName)
+		throws Exception
+	{
+		signedIn(databaseName);
+		MysticCryptApplicationFrame applicationFrame = MysticCryptApplicationFrame.getInstance();
+		GuiActionRunner.execute(() -> applicationFrame.setVisible(true));
+		UiTestSpeed.awaitSettled(applicationFrame);
+		return applicationFrame;
+	}
+
+	private ApplicationSteps signedIn(final String databaseName) throws Exception
+	{
 		File databaseFile = new File(tempHome, databaseName);
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
-		return signInWithExistingDatabase(databaseFile, MASTER_PASSWORD).showMainFrame();
+		return signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 	}
 
 	private static void clickWindowItem(final FrameFixture frame, final String itemText)
