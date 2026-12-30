@@ -25,6 +25,8 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.GeneralSecurityException;
@@ -100,6 +102,23 @@ public final class PasswordVaultFormat
 	public static boolean isCurrentFormat(final byte[] fileContent)
 	{
 		return PassphraseEnvelope.hasMagic(fileContent, MAGIC);
+	}
+
+	/**
+	 * Whether the given file is in the current format, which its first bytes say
+	 *
+	 * @param applicationFile
+	 *            the database file
+	 * @return true if the marker is there
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	static boolean isInCurrentFormat(final File applicationFile) throws IOException
+	{
+		try (InputStream content = Files.newInputStream(applicationFile.toPath()))
+		{
+			return isCurrentFormat(content.readNBytes(MAGIC.length));
+		}
 	}
 
 	/**
@@ -200,12 +219,11 @@ public final class PasswordVaultFormat
 	 */
 	public static char[] decrypt(final File applicationFile, final char[] password) throws Exception
 	{
-		byte[] fileContent = Files.readAllBytes(applicationFile.toPath());
-		if (!isCurrentFormat(fileContent))
+		if (!isInCurrentFormat(applicationFile))
 		{
 			return decryptLegacy(applicationFile, password);
 		}
-		byte[] plaintext = decryptContent(fileContent, password);
+		byte[] plaintext = decryptContent(applicationFile, password);
 		try
 		{
 			return SecretBuffers.fromUtf8(plaintext);
@@ -220,18 +238,21 @@ public final class PasswordVaultFormat
 	 * Decrypts a file in the current format to the bytes it holds: the xml of the database, or the
 	 * container of format 9.0 (#866)
 	 *
-	 * @param fileContent
-	 *            the bytes of the file, which start with the marker
+	 * @param applicationFile
+	 *            the database file, which starts with the marker
 	 * @param password
 	 *            the master password; read, not modified
 	 * @return the content, in an array the caller owns and is expected to overwrite
+	 * @throws IOException
+	 *             if the file cannot be read
 	 * @throws GeneralSecurityException
 	 *             if the password is wrong or the file was tampered with
 	 */
-	static byte[] decryptContent(final byte[] fileContent, final char[] password)
-		throws GeneralSecurityException
+	static byte[] decryptContent(final File applicationFile, final char[] password)
+		throws IOException, GeneralSecurityException
 	{
-		return PassphraseEnvelope.decrypt(MAGIC, fileContent, password);
+		return PassphraseEnvelope.decrypt(MAGIC, Files.readAllBytes(applicationFile.toPath()),
+			password);
 	}
 
 	/**

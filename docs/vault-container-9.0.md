@@ -105,8 +105,9 @@ container is read-only in the application, whatever its minor (`ReadOnlyVault`).
 
 `ApplicationXmlFileReader` looks at what an authenticated envelope held, and takes it for a container when it starts
 with the magic (`ContainerReader.isContainer`). The content of an earlier version is xml in the `MCRDB2` envelope and an
-object stream in the key-file envelope, and neither starts with it. In the formats without a tag, the one before
-`MCRDB2` and the key-file layer of 8.x, a container is never looked for: no version wrote one there.
+object stream in the key-file envelope, and neither starts with it. In the format before `MCRDB2`, and behind a key file
+in the layers written before 8.19, which do not start with `MCKE`, a container is never looked for: no version wrote one
+there.
 
 | sign-in variant | where the container is |
 |---|---|
@@ -117,6 +118,10 @@ object stream in the key-file envelope, and neither starts with it. In the forma
 The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
 every save with it. A container of a newer major is refused by the version its header names, any other refusal by the
 name of its verdict; both leave the file as it is.
+
+A successful sign-in removes the `.bak` of the last save, except for a vault that is read-only for the version that
+opens it: a newer version wrote that file, and the `.bak` beside it can be the last state this one can still write: it is after the first save of the newer version. The same
+holds for an xml of a newer format.
 
 ## The test vectors
 

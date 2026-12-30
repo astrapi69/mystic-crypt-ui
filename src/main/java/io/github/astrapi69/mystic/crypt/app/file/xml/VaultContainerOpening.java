@@ -64,12 +64,31 @@ final class VaultContainerOpening
 	 */
 	static ApplicationModelBean toModel(final byte[] container, final MasterPwFileModelBean signIn)
 	{
-		ReadContainer read = read(container);
+		return toModel(read(container), ContainerReader.versionOf(container), signIn);
+	}
+
+	/**
+	 * The model of what was read out of a container, which holds copies of its own: what was read
+	 * is overwritten
+	 *
+	 * @param read
+	 *            what was read out of the container; overwritten
+	 * @param version
+	 *            the version the container names
+	 * @param signIn
+	 *            the sign-in data of the variant the vault was opened with
+	 * @return the model
+	 * @throws VaultContentUnreadableException
+	 *             when the content has no model
+	 */
+	static ApplicationModelBean toModel(final ReadContainer read, final String version,
+		final MasterPwFileModelBean signIn)
+	{
 		try
 		{
 			ApplicationModelBean applicationModelBean = VaultContentMapper
 				.toModel(read.document(), read.blobs(), signIn).model();
-			applicationModelBean.setContainerVersion(ContainerReader.versionOf(container));
+			applicationModelBean.setContainerVersion(version);
 			return applicationModelBean;
 		}
 		catch (VaultMappingException noModel)

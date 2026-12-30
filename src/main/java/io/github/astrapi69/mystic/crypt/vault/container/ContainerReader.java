@@ -95,8 +95,8 @@ public final class ContainerReader
 
 	/**
 	 * Whether the content of an envelope is a container, which its first six bytes say. The content
-	 * of a database saved before 9.0 is an xml document or an object stream that holds one as text,
-	 * and neither starts with them.
+	 * of a database saved before 9.0 is an xml document, or an object stream that holds one or a
+	 * password layer as text, and neither starts with them.
 	 *
 	 * @param content
 	 *            what the envelope held

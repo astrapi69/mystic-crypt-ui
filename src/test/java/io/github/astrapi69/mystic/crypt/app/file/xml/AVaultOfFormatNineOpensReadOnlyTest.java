@@ -167,7 +167,7 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		vault.open();
 
 		assertTrue(backup.exists(),
-			"the backup is the last state of the database this version can still write");
+			"the backup can be the last state of the database this version can still write");
 		assertArrayEquals(theDatabaseBeforeIt, Files.readAllBytes(backup.toPath()));
 	}
 

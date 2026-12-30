@@ -34,7 +34,6 @@ import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.List;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.stream.Stream;
@@ -54,15 +53,12 @@ import io.github.astrapi69.file.read.ReadFileExtensions;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.algorithm.MysticSymmetricAlgorithm;
-import io.github.astrapi69.mystic.crypt.io.FilteredDeserialization;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyGenericDecryptor;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.PasswordType;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import io.github.astrapi69.mystic.crypt.pw.PasswordStringDecryptor;
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
-import io.github.astrapi69.mystic.crypt.vault.container.ContainerReader;
 import lombok.NonNull;
 import lombok.extern.java.Log;
 
@@ -99,15 +95,20 @@ public class ApplicationXmlFileReader
 		{
 			applicationModelBean = readApplicationFileWithPrivateKey(modelObject);
 		}
-		discardTheBackup(modelObject);
+		if (ReadOnlyVault.reasonOf(applicationModelBean).isEmpty())
+		{
+			discardTheBackup(modelObject);
+		}
 		return applicationModelBean;
 	}
 
 	/**
 	 * Removes the backup a save kept, now that the file it guards was read back successfully: the
 	 * read is the proof the new file is good (#847). A failed open never reaches this, so its
-	 * backup stays as the way back. A backup that cannot be removed is logged and does not fail the
-	 * open
+	 * backup stays as the way back. Neither does a vault that is read-only for this version: a
+	 * newer one wrote the file, this one skips what it does not know in it and vouches for nothing,
+	 * and the backup can be the last state it can still write (#866). A backup that cannot be
+	 * removed is logged and does not fail the open
 	 *
 	 * @param modelObject
 	 *            the credentials the file was opened with
@@ -549,36 +550,10 @@ public class ApplicationXmlFileReader
 	{
 		// the marker in the file decides which of the two formats this is, and with it what a
 		// failure means: the format it names authenticates, the one before it does not (#1188)
-		byte[] fileContent = Files.readAllBytes(applicationFile.toPath());
-		return PasswordVaultFormat.isCurrentFormat(fileContent)
-			? ofTheCurrentFormat(fileContent, password)
+		return PasswordVaultFormat.isInCurrentFormat(applicationFile)
+			? DecryptedVaultContent
+				.behindThePassword(PasswordVaultFormat.decryptContent(applicationFile, password))
 			: writtenBeforeTheMarker(applicationFile, password);
-	}
-
-	/**
-	 * The model of a database of the password alone in the current format, whose content is the xml
-	 * of the vault, or the container of format 9.0 (#866)
-	 */
-	private static ApplicationModelBean ofTheCurrentFormat(final byte[] fileContent,
-		final char[] password) throws GeneralSecurityException
-	{
-		byte[] content = PasswordVaultFormat.decryptContent(fileContent, password);
-		char[] xml = null;
-		try
-		{
-			if (ContainerReader.isContainer(content))
-			{
-				return VaultContainerOpening.toModel(content,
-					MasterPwFileModelBean.builder().withMasterPw(true).build());
-			}
-			xml = SecretBuffers.fromUtf8(content);
-			return VaultXmlCodec.toModel(xml);
-		}
-		finally
-		{
-			SecretBuffers.wipe(content);
-			SecretBuffers.wipe(xml);
-		}
 	}
 
 	/**
@@ -588,11 +563,10 @@ public class ApplicationXmlFileReader
 	private static ApplicationModelBean writtenBeforeTheMarker(final File applicationFile,
 		final char[] password) throws Exception
 	{
-		char[] xml = null;
 		try
 		{
-			xml = PasswordVaultFormat.decryptLegacy(applicationFile, password);
-			return VaultXmlCodec.toModel(xml);
+			return DecryptedVaultContent
+				.ofTheXml(PasswordVaultFormat.decryptLegacy(applicationFile, password));
 		}
 		catch (BadPaddingException | VaultContentUnreadableException
 			| VaultHoldsAForeignTypeException failure)
@@ -608,10 +582,6 @@ public class ApplicationXmlFileReader
 			// key file
 			refuseAKeyFileEnvelope(applicationFile);
 			throw failure;
-		}
-		finally
-		{
-			SecretBuffers.wipe(xml);
 		}
 		// a key file's envelope whose length is a multiple of the block size ends at the padding
 		// check, and is no wrong password either
@@ -715,7 +685,7 @@ public class ApplicationXmlFileReader
 		}
 		try
 		{
-			return Optional.of(throughTheCodec(xml));
+			return Optional.of(DecryptedVaultContent.ofTheXml(xml.toCharArray()));
 		}
 		catch (VaultContentUnreadableException | VaultHoldsAForeignTypeException failure)
 		{
@@ -806,8 +776,10 @@ public class ApplicationXmlFileReader
 	{
 		byte[] encryptedBytes = ReadFileExtensions.readFileToBytearray(applicationFile);
 		ApplicationModelBean applicationModelBean = startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC)
-			? behindTheKeyEnvelope(privateKey, encryptedBytes)
-			: throughTheCodec(decryptedWithKeyFile(privateKey, encryptedBytes));
+			? DecryptedVaultContent
+				.behindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes))
+			: DecryptedVaultContent
+				.ofTheXml(decryptedWithKeyFile(privateKey, encryptedBytes).toCharArray());
 		signInDataOf(applicationModelBean)
 			.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
 		return applicationModelBean;
@@ -871,8 +843,9 @@ public class ApplicationXmlFileReader
 	{
 		try
 		{
-			return Optional.of(throughTheCodec(PasswordVaultFormat
-				.decryptLegacy(Base64.getDecoder().decode(encryptedXml), passwordText)));
+			return Optional.of(DecryptedVaultContent.ofTheXml(PasswordVaultFormat
+				.decryptLegacy(Base64.getDecoder().decode(encryptedXml), passwordText)
+				.toCharArray()));
 		}
 		catch (GeneralSecurityException | VaultContentUnreadableException
 			| VaultHoldsAForeignTypeException notTheFormatOfEightEither)
@@ -905,7 +878,8 @@ public class ApplicationXmlFileReader
 	{
 		if (startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC))
 		{
-			return textOfTheKeyEnvelope(privateKey, encryptedBytes);
+			return DecryptedVaultContent
+				.textBehindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes));
 		}
 		try
 		{
@@ -925,60 +899,6 @@ public class ApplicationXmlFileReader
 				throw new VaultFormatUnknownException(notTheFormatOfEight);
 			}
 		}
-	}
-
-	/**
-	 * The model of a database of the key file alone whose key envelope holds the vault: its xml as
-	 * a serialized text, or the bytes of the container of format 9.0 as they are (#866)
-	 */
-	private static ApplicationModelBean behindTheKeyEnvelope(final PrivateKey privateKey,
-		final byte[] envelope) throws Exception
-	{
-		byte[] content = contentOfTheKeyEnvelope(privateKey, envelope);
-		try
-		{
-			return ContainerReader.isContainer(content)
-				? VaultContainerOpening.toModel(content,
-					MasterPwFileModelBean.builder().withKeyFile(true).build())
-				: throughTheCodec(serializedText(content));
-		}
-		finally
-		{
-			SecretBuffers.wipe(content);
-		}
-	}
-
-	/**
-	 * The text in a key envelope. The container of format 9.0 is none: only a database of the key
-	 * file alone holds it right behind the key envelope, and says so where a password layer was
-	 * expected
-	 */
-	private static String textOfTheKeyEnvelope(final PrivateKey privateKey, final byte[] envelope)
-		throws Exception
-	{
-		byte[] content = contentOfTheKeyEnvelope(privateKey, envelope);
-		try
-		{
-			if (ContainerReader.isContainer(content))
-			{
-				throw new VaultOpensWithTheKeyFileAloneException();
-			}
-			return serializedText(content);
-		}
-		finally
-		{
-			SecretBuffers.wipe(content);
-		}
-	}
-
-	/**
-	 * The text the releases before 9.0 serialized into an envelope, and no object of another type
-	 */
-	private static String serializedText(final byte[] content)
-		throws IOException, ClassNotFoundException
-	{
-		return FilteredDeserialization.deserialize(content, String.class,
-			FilteredDeserialization.allowing(List.of(String.class)));
 	}
 
 	/**
@@ -1035,27 +955,5 @@ public class ApplicationXmlFileReader
 		CryptModel<Cipher, PrivateKey, byte[]> decryptModel = CryptModel
 			.<Cipher, PrivateKey, byte[]> builder().key(privateKey).build();
 		return new PrivateKeyDecryptor(decryptModel, symmetricAlgorithm);
-	}
-
-	/**
-	 * Reads the model the way the password path does: through the codec, which skips an element it
-	 * does not know instead of failing into "Password is not valid" (#402). The characters handed
-	 * to it are overwritten; the String is the one copy these paths already kept (#294)
-	 *
-	 * @param xml
-	 *            the decrypted xml
-	 * @return the model
-	 */
-	private static ApplicationModelBean throughTheCodec(final String xml)
-	{
-		char[] characters = xml.toCharArray();
-		try
-		{
-			return VaultXmlCodec.toModel(characters);
-		}
-		finally
-		{
-			SecretBuffers.wipe(characters);
-		}
 	}
 }

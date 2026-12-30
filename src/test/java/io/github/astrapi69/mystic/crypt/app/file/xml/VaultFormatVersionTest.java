@@ -143,7 +143,7 @@ class VaultFormatVersionTest
 	/**
 	 * A vault this build can write proves with the read that the file is good, and the backup of
 	 * its last save has served. One of a newer format it can only show: what it skipped it cannot
-	 * vouch for, and the backup is the last state it could still write
+	 * vouch for, and the backup can be the last state it could still write
 	 */
 	@ParameterizedTest(name = "format version {0} above the one of this build: the backup beside the vault stays: {1}")
 	@CsvSource({ "0, false", "1, true" })
