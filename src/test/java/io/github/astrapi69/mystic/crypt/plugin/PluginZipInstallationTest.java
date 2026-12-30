@@ -134,8 +134,9 @@ class PluginZipInstallationTest
 
 	@ParameterizedTest(name = "version {0}")
 	@ValueSource(strings = { "1.0.1", "1.10.0", "2.0.0" })
-	@DisplayName("a newer version of the loaded plugin 1.0.0 under the file name of its version is refused")
-	void aNewerVersionUnderItsOwnFileName_isRefused(final String version) throws Exception
+	@DisplayName("a newer version of the loaded plugin 1.0.0 under the file name of its version is an update of it, and no downgrade")
+	void aNewerVersionUnderItsOwnFileName_isAnUpdateOfTheLoadedOne(final String version)
+		throws Exception
 	{
 		String fileName = "demo-plugin-" + version + ".zip";
 		Path zip = writeZip(chosen.resolve(fileName), "demo-plugin", version);
@@ -143,8 +144,9 @@ class PluginZipInstallationTest
 		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager, zip,
 			pluginsRoot.resolve(fileName));
 
-		assertEquals(PluginZipInstallation.Kind.REFUSED_OTHER_FILE, decision.kind());
-		assertEquals("demo-plugin", decision.pluginId());
+		assertEquals(PluginZipInstallation.Kind.UPDATE_OF_LOADED, decision.kind());
+		assertEquals(pluginManager.getPlugin("demo-plugin"), decision.loaded());
+		assertFalse(PluginZipInstallation.isDowngrade(pluginManager, decision, zip));
 	}
 
 	@ParameterizedTest(name = "the file name {0} is refused")
