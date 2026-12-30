@@ -25,9 +25,10 @@ public class RestoreProbe
 
 	public static void main(String[] args) throws Exception
 	{
-		boolean openMaximized = args[0].equals("maximized");
-		boolean byTheMenu = args[1].equals("menu");
-		System.out.println("== opened " + args[0] + ", restored by " + args[1]);
+		String opened = args[0];
+		String restored = args[1];
+		int screenNumber = Integer.parseInt(args[2]);
+		System.out.println("== opened " + opened + ", restored by " + restored + ", screen " + screenNumber);
 		on(() -> {
 			frame = new JFrame("RestoreProbe");
 			menu = WindowStateMenu.createFor(frame);
@@ -35,18 +36,29 @@ public class RestoreProbe
 			bar.add(menu);
 			frame.setJMenuBar(bar);
 			GraphicsConfiguration screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
-				.getDefaultScreenDevice().getDefaultConfiguration();
+				.getScreenDevices()[screenNumber].getDefaultConfiguration();
 			Rectangle usable = ScreenPlacement.usableBoundsOf(screen);
 			System.out.println("usable " + usable + ", MAXIMIZED_BOTH supported "
 				+ Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH));
-			if (openMaximized)
+			switch (opened)
 			{
-				frame.setBounds(WindowStateSupport.restoredBounds(null, usable));
-				frame.setExtendedState(Frame.MAXIMIZED_BOTH);
-			}
-			else
-			{
-				ScreenPlacement.fillScreen(frame, screen);
+				case "filled" -> ScreenPlacement.fillScreen(frame, screen);
+				case "early" -> {
+					frame.setBounds(WindowStateSupport.restoredBounds(null, usable));
+					frame.setExtendedState(Frame.MAXIMIZED_BOTH);
+				}
+				case "late" -> {
+					frame.setBounds(WindowStateSupport.restoredBounds(null, usable));
+					frame.addWindowListener(new java.awt.event.WindowAdapter()
+					{
+						@Override
+						public void windowOpened(java.awt.event.WindowEvent event)
+						{
+							frame.setExtendedState(Frame.MAXIMIZED_BOTH);
+						}
+					});
+				}
+				default -> throw new IllegalArgumentException(opened);
 			}
 			long start = System.nanoTime();
 			frame.addWindowStateListener(event -> System.out.println("  event " + ms(start) + " state "
@@ -54,20 +66,24 @@ public class RestoreProbe
 			frame.setVisible(true);
 			return null;
 		});
-		Thread.sleep(4000);
+		Thread.sleep(3000);
 		tell("after the start");
 		on(() -> {
-			if (byTheMenu)
+			switch (restored)
 			{
-				menu.getItem(2).doClick();
-			}
-			else
-			{
-				frame.setExtendedState(Frame.NORMAL);
+				case "menu" -> menu.getItem(2).doClick();
+				case "state" -> frame.setExtendedState(Frame.NORMAL);
+				case "old" -> {
+					Rectangle bounds = WindowStateSupport.restoredBounds(null,
+						ScreenPlacement.usableBoundsOf(frame.getGraphicsConfiguration()));
+					frame.setExtendedState(Frame.NORMAL);
+					frame.setBounds(bounds);
+				}
+				default -> throw new IllegalArgumentException(restored);
 			}
 			return null;
 		});
-		for (int wait : new int[] { 50, 200, 750, 3000 })
+		for (int wait : new int[] { 200, 2000 })
 		{
 			Thread.sleep(wait);
 			tell("restored, " + wait + " ms later");

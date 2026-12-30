@@ -50,8 +50,9 @@ import io.github.astrapi69.mystic.crypt.Messages;
  * own screen. Restoring gives a window that fills its screen a smaller size, centred on that same
  * screen (see {@link WindowStateSupport#restoredBounds}).
  * <p>
- * The window manager restores a maximized window asynchronously and may put back the bounds it
- * remembers, so the restored bounds are set once at once and again when the state change arrives.
+ * The window manager restores a maximized window asynchronously, so the restored bounds are set
+ * once its state change arrives and never together with the request: bounds that follow the request
+ * at once make GNOME's window manager keep the window maximized (#1610).
  */
 public final class WindowStateMenu
 {
@@ -209,12 +210,12 @@ public final class WindowStateMenu
 		int state = frame.getExtendedState();
 		Rectangle known = state == Frame.NORMAL ? frame.getBounds() : rememberedNormalBounds;
 		pendingRestoredBounds = WindowStateSupport.restoredBounds(known, usableBounds());
-		frame.setExtendedState(WindowStateSupport.restoredState());
-		applyPendingRestoredBounds();
 		if (state == Frame.NORMAL)
 		{
-			pendingRestoredBounds = null;
+			applyPendingRestoredBounds();
+			return;
 		}
+		frame.setExtendedState(WindowStateSupport.restoredState());
 	}
 
 	private void applyPendingRestoredBounds()
@@ -222,6 +223,7 @@ public final class WindowStateMenu
 		if (pendingRestoredBounds != null && frame.getExtendedState() == Frame.NORMAL)
 		{
 			frame.setBounds(pendingRestoredBounds);
+			pendingRestoredBounds = null;
 		}
 	}
 

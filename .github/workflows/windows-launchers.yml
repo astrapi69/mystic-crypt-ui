@@ -22,7 +22,7 @@ jobs:
       - name: Install Mutter and the X11 tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q mutter xwayland dbus x11-utils libglib2.0-bin gsettings-desktop-schemas libgl1-mesa-dri libxtst6 libxi6 libxrender1
+          sudo apt-get install -y -q mutter xwayland dbus python3-xlib x11-utils libglib2.0-bin gsettings-desktop-schemas libgl1-mesa-dri libxtst6 libxi6 libxrender1
           mutter --version
       - name: Compile the application
         run: |
@@ -35,5 +35,5 @@ jobs:
           export PROBE_CP="$(cat probe/classpath.txt)"
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
           export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 900 dbus-run-session -- mutter --headless --wayland --virtual-monitor 1920x1080 -- probe/probe.sh 2>&1 | tee probe/output.txt
+          timeout 900 dbus-run-session -- mutter --headless --wayland --virtual-monitor 1920x1080 --virtual-monitor 1680x1050 -- probe/probe.sh 2>&1 | tee probe/output.txt
           grep -q '^probe finished' probe/output.txt
