@@ -61,7 +61,9 @@ import io.github.astrapi69.mystic.crypt.MenuId;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.action.SaveAsApplicationFileAction;
+import io.github.astrapi69.mystic.crypt.app.file.xml.FormatNineVaults;
 import io.github.astrapi69.mystic.crypt.app.file.xml.PasswordVaultFormat;
+import io.github.astrapi69.mystic.crypt.app.file.xml.SampleVaults;
 import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.xstream.ObjectToXmlExtensions;
@@ -73,7 +75,9 @@ import io.github.astrapi69.xstream.ObjectToXmlExtensions;
  * would drop that from the file without anybody noticing.
  * <p>
  * The newer vault is made the way a newer version would leave it: a vault this build wrote, with
- * the version attribute raised by one and an element added that no field here reads.
+ * the version attribute raised by one and an element added that no field here reads. A vault in
+ * format 9.0 holds a container instead of the xml, which this build reads and does not write
+ * (#866).
  */
 class ANewerFormatOpensReadOnlyUiTest extends AbstractUiTest
 {
@@ -137,6 +141,35 @@ class ANewerFormatOpensReadOnlyUiTest extends AbstractUiTest
 
 		assertArrayEquals(asTheNewerVersionLeftIt, Files.readAllBytes(vault.toPath()),
 			"and the file is as the newer version left it");
+	}
+
+	@Test
+	@DisplayName("a database of format 9.0 opens readable, names its format, and refuses a change")
+	void aVaultOfFormatNine_opensReadable_andRefusesAChange() throws Exception
+	{
+		File vault = FormatNineVaults.withThePassword(new File(tempHome, "format-nine.mcrdb"),
+			FormatNineVaults.containerOf(SampleVaults.aVaultWith(entry -> {
+			})), MASTER_PASSWORD.toCharArray());
+		byte[] asItWas = Files.readAllBytes(vault.toPath());
+
+		ApplicationSteps application = signInWithExistingDatabase(vault, MASTER_PASSWORD);
+		String message = messageOfTheDialogTitled(READ_ONLY_TITLE);
+		application.dismissMessageDialog(READ_ONLY_TITLE);
+
+		assertTrue(message.contains("format version 9.0"),
+			"the opening names the format the vault is in: " + message);
+		FrameFixture frame = application.showMainFrame();
+		application.selectTreeRowByName(frame, ENTRY_NODE).selectEntryRowByTitle(frame, "the mail");
+		assertSavingIsDisabled("right after opening");
+
+		String modelBefore = modelAsXml();
+		fire(frame.table().target(), "deleteSelectedEntries");
+		String refusal = messageOfTheDialogTitled(READ_ONLY_TITLE);
+		application.dismissMessageDialog(READ_ONLY_TITLE);
+		assertTrue(refusal.contains("format version 9.0"),
+			"a change is refused with the same reason: " + refusal);
+		assertEquals(modelBefore, modelAsXml(), "and the model is as it was");
+		assertArrayEquals(asItWas, Files.readAllBytes(vault.toPath()), "and so is the file");
 	}
 
 	/**

@@ -32,7 +32,7 @@ import java.util.function.Supplier;
 import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.gen.tree.convert.BaseTreeNodeTransformer;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
-import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
+import io.github.astrapi69.mystic.crypt.app.file.xml.ReadOnlyVault;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
@@ -90,10 +90,7 @@ public final class ModelVaultState implements VaultState
 	@Override
 	public String readOnlyReason()
 	{
-		ApplicationModelBean current = model.get();
-		return VaultXmlCodec.isNewerThanThisBuild(current)
-			? VaultXmlCodec.whyItIsReadOnly(current)
-			: null;
+		return ReadOnlyVault.reasonOf(model.get()).orElse(null);
 	}
 
 	@Override

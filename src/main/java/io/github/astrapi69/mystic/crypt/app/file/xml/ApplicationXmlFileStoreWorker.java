@@ -62,11 +62,10 @@ public final class ApplicationXmlFileStoreWorker
 	 */
 	public static void storeApplicationFile(ApplicationModelBean applicationModelBean)
 	{
-		// a vault in a newer format is not written at all (#402)
-		if (VaultXmlCodec.isNewerThanThisBuild(applicationModelBean))
-		{
-			throw new IllegalStateException(VaultXmlCodec.whyItIsReadOnly(applicationModelBean));
-		}
+		// a read-only vault is not written at all (#402, #866)
+		ReadOnlyVault.reasonOf(applicationModelBean).ifPresent(reason -> {
+			throw new IllegalStateException(reason);
+		});
 		MasterPwFileModelBean modelObject = applicationModelBean.getMasterPwFileModelBean();
 		SignInType signInType = SignInType.toSignInType(modelObject);
 		if (SignInType.UNDEFINED.equals(signInType))

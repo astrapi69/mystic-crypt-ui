@@ -45,7 +45,8 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * The one hand-written mapper between today's application objects and the 9.0 vault content
  * document (docs/decisions/vault-content-format-9.0-2026-11-10.md, section 3;
  * docs/vault-content-9.0.md, section 4): the only code that knows both sides. Nothing in it is
- * reflective, and nothing is wired into the saving or the loading of a vault yet.
+ * reflective. The application opens a 9.0 vault through {@link #toModel}, read-only; no save writes
+ * one yet.
  *
  * <p>
  * {@link #toDocument} is the MIGRATION path, for a legacy model that has no 9.0 identity yet: it

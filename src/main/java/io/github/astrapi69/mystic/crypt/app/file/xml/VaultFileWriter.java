@@ -129,9 +129,10 @@ public final class VaultFileWriter
 	 * Keeps the previous database as the sibling backup before the move replaces it (#847): when
 	 * the new file turns out unreadable later, the previous state is still there. A copy rather
 	 * than a move, so the database itself stays in place until the one atomic replacement; the
-	 * backup stays until the new file was read back successfully once, which is when
-	 * {@link #discardBackup(File)} removes it. An empty file is no previous database: creating one
-	 * makes its file first, and an emptied one must not take the place of a backup that is there
+	 * backup stays until the new file was read back successfully once by a version that can write
+	 * it, which is when {@link #discardBackup(File)} removes it. An empty file is no previous
+	 * database: creating one makes its file first, and an emptied one must not take the place of a
+	 * backup that is there
 	 */
 	private static void keepThePrevious(final Path target) throws IOException
 	{

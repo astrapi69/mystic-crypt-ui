@@ -94,6 +94,46 @@ public final class ContainerReader
 	};
 
 	/**
+	 * Whether the content of an envelope is a container, which its first six bytes say. The content
+	 * of a database saved before 9.0 is an xml document, or an object stream that holds one or a
+	 * password layer as text, and neither starts with them.
+	 *
+	 * @param content
+	 *            what the envelope held
+	 * @return true if it starts with the magic of the container
+	 */
+	public static boolean isContainer(final byte[] content)
+	{
+		return content.length >= ContainerLayout.MAGIC.length
+			&& Arrays.equals(ContainerLayout.MAGIC, 0, ContainerLayout.MAGIC.length, content, 0,
+				ContainerLayout.MAGIC.length);
+	}
+
+	/**
+	 * The version the header of a container names, as in {@code 9.0}. Nothing else of the container
+	 * is looked at, so it also names the version of a container that {@link #read} refuses.
+	 *
+	 * @param container
+	 *            the bytes of the container, with its whole header
+	 * @return the major and the minor version with a dot between them
+	 */
+	public static String versionOf(final byte[] container)
+	{
+		ByteBuffer header = ByteBuffer.wrap(container);
+		return majorOf(header) + "." + minorOf(header);
+	}
+
+	private static int majorOf(final ByteBuffer header)
+	{
+		return Short.toUnsignedInt(header.getShort(ContainerLayout.MAJOR_OFFSET));
+	}
+
+	private static int minorOf(final ByteBuffer header)
+	{
+		return Short.toUnsignedInt(header.getShort(ContainerLayout.MINOR_OFFSET));
+	}
+
+	/**
 	 * Reads a container.
 	 *
 	 * @param container
@@ -113,7 +153,7 @@ public final class ContainerReader
 		final Hooks hooks)
 	{
 		ByteBuffer header = readHeader(container);
-		int minor = Short.toUnsignedInt(header.getShort(8));
+		int minor = minorOf(header);
 		int jsonLength = checkJsonLength(header.getLong(10), container.length, limits);
 		checkJsonBytes(container, jsonLength, hooks);
 		int areaStart = ContainerLayout.HEADER_LENGTH + jsonLength;
@@ -144,19 +184,17 @@ public final class ContainerReader
 				"the container holds " + container.length + " bytes and its header needs "
 					+ ContainerLayout.HEADER_LENGTH);
 		}
-		if (!Arrays.equals(ContainerLayout.MAGIC, 0, ContainerLayout.MAGIC.length, container, 0,
-			ContainerLayout.MAGIC.length))
+		if (!isContainer(container))
 		{
 			throw new ContainerFormatException(ContainerVerdict.WRONG_MAGIC,
 				"the first 6 bytes are not the container magic MCVLT1");
 		}
 		ByteBuffer header = ByteBuffer.wrap(container, 0, ContainerLayout.HEADER_LENGTH);
-		int major = Short.toUnsignedInt(header.getShort(6));
-		int minor = Short.toUnsignedInt(header.getShort(8));
+		int major = majorOf(header);
 		if (major > ContainerLayout.MAJOR)
 		{
 			throw new ContainerFormatException(ContainerVerdict.NEWER_MAJOR,
-				"the container is version " + major + "." + minor
+				"the container is version " + versionOf(container)
 					+ " and needs a reader for version " + major + " or newer; this reader reads "
 					+ ContainerLayout.MAJOR + "." + ContainerLayout.MINOR);
 		}

@@ -27,6 +27,8 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 import com.thoughtworks.xstream.io.StreamException;
 import com.thoughtworks.xstream.mapper.CannotResolveClassException;
 
+import io.github.astrapi69.mystic.crypt.vault.container.ContainerFormatException;
+
 /**
  * A vault decrypted, and its content could not be read: the password or key file was right, and the
  * file holds something this version cannot build. The sign-in says so and names the reason, instead
@@ -102,6 +104,22 @@ public class VaultContentUnreadableException extends IllegalArgumentException
 	public static VaultContentUnreadableException withoutItsSignInData()
 	{
 		return new VaultContentUnreadableException("it holds no sign-in data", null, false, false);
+	}
+
+	/**
+	 * A vault whose container was refused (#866). The envelope around it authenticates, so the
+	 * container was written the way it is; the reason names the reader's verdict, which says
+	 * nothing of the content
+	 *
+	 * @param refusal
+	 *            what the container reader refused it with
+	 * @return the failure
+	 */
+	static VaultContentUnreadableException ofAContainer(final ContainerFormatException refusal)
+	{
+		return new VaultContentUnreadableException(
+			"the container was refused as " + refusal.verdict(), ReaderFailureTrace.of(refusal),
+			false, false);
 	}
 
 	/**

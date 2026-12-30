@@ -59,7 +59,6 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.PasswordType;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import io.github.astrapi69.mystic.crypt.pw.PasswordStringDecryptor;
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import lombok.NonNull;
 import lombok.extern.java.Log;
 
@@ -96,15 +95,20 @@ public class ApplicationXmlFileReader
 		{
 			applicationModelBean = readApplicationFileWithPrivateKey(modelObject);
 		}
-		discardTheBackup(modelObject);
+		if (ReadOnlyVault.reasonOf(applicationModelBean).isEmpty())
+		{
+			discardTheBackup(modelObject);
+		}
 		return applicationModelBean;
 	}
 
 	/**
 	 * Removes the backup a save kept, now that the file it guards was read back successfully: the
 	 * read is the proof the new file is good (#847). A failed open never reaches this, so its
-	 * backup stays as the way back. A backup that cannot be removed is logged and does not fail the
-	 * open
+	 * backup stays as the way back. Neither does a vault that is read-only for this version: a
+	 * newer one wrote the file, this one skips what it does not know in it and vouches for nothing,
+	 * and the backup can be the last state it can still write (#866). A backup that cannot be
+	 * removed is logged and does not fail the open
 	 *
 	 * @param modelObject
 	 *            the credentials the file was opened with
@@ -334,10 +338,11 @@ public class ApplicationXmlFileReader
 	 * magic of the key envelope, opened with the password alone, says that it is protected with a
 	 * key file ({@link VaultNeedsItsKeyFileException}). A key envelope that is damaged, cut off or
 	 * of a newer version says so, and names the backup of a damaged one
-	 * ({@link VaultKeyEnvelopeRefusedException}, #849). The text of the exception is never shown,
-	 * and the log names the failure by the types along its chain ({@link ReaderFailureTrace}). Only
-	 * a failure that carries a message written for the user, such as a missing key file, keeps
-	 * showing it.
+	 * ({@link VaultKeyEnvelopeRefusedException}, #849). A database whose container is of a newer
+	 * major version says so and names the version ({@link VaultOfANewerVersionException}, #866).
+	 * The text of the exception is never shown, and the log names the failure by the types along
+	 * its chain ({@link ReaderFailureTrace}). Only a failure that carries a message written for the
+	 * user, such as a missing key file, keeps showing it.
 	 *
 	 * @param factors
 	 *            what the sign-in asked for
@@ -389,6 +394,16 @@ public class ApplicationXmlFileReader
 					"This database is damaged or incomplete. It was not opened, and the file is "
 						+ "unchanged.",
 					"", refusedEnvelope, exception, backupBeside(applicationFile));
+		}
+		VaultOfANewerVersionException ofANewerVersion = causeOf(exception,
+			VaultOfANewerVersionException.class);
+		if (ofANewerVersion != null)
+		{
+			return databaseNotOpened("dialog.vault.container.newer",
+				"This database was saved in format version %1$s, which this version of the "
+					+ "application does not read. Open it with a newer version. It was not opened, "
+					+ "and the file is unchanged.",
+				ofANewerVersion.getVersion(), ofANewerVersion, exception);
 		}
 		VaultHoldsAForeignTypeException foreign = causeOf(exception,
 			VaultHoldsAForeignTypeException.class);
@@ -533,21 +548,30 @@ public class ApplicationXmlFileReader
 	public static ApplicationModelBean getApplicationModelBean(File applicationFile,
 		char[] password) throws Exception
 	{
-		// PasswordVaultFormat decides by the marker in the file which of the two formats this is,
-		// and reads a database written before the marker existed just as well
-		char[] xml = null;
+		// the marker in the file decides which of the two formats this is, and with it what a
+		// failure means: the format it names authenticates, the one before it does not (#1188)
+		return PasswordVaultFormat.isInCurrentFormat(applicationFile)
+			? DecryptedVaultContent
+				.behindThePassword(PasswordVaultFormat.decryptContent(applicationFile, password))
+			: writtenBeforeTheMarker(applicationFile, password);
+	}
+
+	/**
+	 * The model of a database of the password alone in the format before the marker, whose
+	 * decryption authenticates nothing: content a wrong key could leave is a wrong password (#1188)
+	 */
+	private static ApplicationModelBean writtenBeforeTheMarker(final File applicationFile,
+		final char[] password) throws Exception
+	{
 		try
 		{
-			xml = PasswordVaultFormat.decrypt(applicationFile, password);
-			return VaultXmlCodec.toModel(xml);
+			return DecryptedVaultContent
+				.ofTheXml(PasswordVaultFormat.decryptLegacy(applicationFile, password));
 		}
 		catch (BadPaddingException | VaultContentUnreadableException
 			| VaultHoldsAForeignTypeException failure)
 		{
-			// the marker is read again only here, where it decides what the failure means: the
-			// format it names authenticates, the one before it does not (#1188)
-			if (PasswordVaultFormat.isCurrentFormat(Files.readAllBytes(applicationFile.toPath()))
-				|| !isWhatAWrongKeyLeaves(failure))
+			if (!isWhatAWrongKeyLeaves(failure))
 			{
 				throw failure;
 			}
@@ -558,13 +582,6 @@ public class ApplicationXmlFileReader
 			// key file
 			refuseAKeyFileEnvelope(applicationFile);
 			throw failure;
-		}
-		finally
-		{
-			if (xml != null)
-			{
-				SecretBuffers.wipe(xml);
-			}
 		}
 		// a key file's envelope whose length is a multiple of the block size ends at the padding
 		// check, and is no wrong password either
@@ -668,7 +685,7 @@ public class ApplicationXmlFileReader
 		}
 		try
 		{
-			return Optional.of(throughTheCodec(xml));
+			return Optional.of(DecryptedVaultContent.ofTheXml(xml.toCharArray()));
 		}
 		catch (VaultContentUnreadableException | VaultHoldsAForeignTypeException failure)
 		{
@@ -758,8 +775,11 @@ public class ApplicationXmlFileReader
 		PrivateKey privateKey) throws Exception
 	{
 		byte[] encryptedBytes = ReadFileExtensions.readFileToBytearray(applicationFile);
-		String xml = decryptedWithKeyFile(privateKey, encryptedBytes);
-		ApplicationModelBean applicationModelBean = throughTheCodec(xml);
+		ApplicationModelBean applicationModelBean = startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC)
+			? DecryptedVaultContent
+				.behindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes))
+			: DecryptedVaultContent
+				.ofTheXml(decryptedWithKeyFile(privateKey, encryptedBytes).toCharArray());
 		signInDataOf(applicationModelBean)
 			.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
 		return applicationModelBean;
@@ -823,8 +843,9 @@ public class ApplicationXmlFileReader
 	{
 		try
 		{
-			return Optional.of(throughTheCodec(PasswordVaultFormat
-				.decryptLegacy(Base64.getDecoder().decode(encryptedXml), passwordText)));
+			return Optional.of(DecryptedVaultContent.ofTheXml(PasswordVaultFormat
+				.decryptLegacy(Base64.getDecoder().decode(encryptedXml), passwordText)
+				.toCharArray()));
 		}
 		catch (GeneralSecurityException | VaultContentUnreadableException
 			| VaultHoldsAForeignTypeException notTheFormatOfEightEither)
@@ -842,7 +863,7 @@ public class ApplicationXmlFileReader
 	 * older, so the content is read the way 8 wrote it, and the next save writes the current format
 	 * (#650). Content that neither reads is reported as an unknown format, never as a wrong key
 	 * file. The key envelope of mystic-crypt 14.0 names its format, so it is read in that one alone
-	 * ({@link #decryptedFromTheKeyEnvelope}).
+	 * ({@link #contentOfTheKeyEnvelope}).
 	 *
 	 * @param privateKey
 	 *            the key from the key file
@@ -857,7 +878,8 @@ public class ApplicationXmlFileReader
 	{
 		if (startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC))
 		{
-			return decryptedFromTheKeyEnvelope(privateKey, encryptedBytes);
+			return DecryptedVaultContent
+				.textBehindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes));
 		}
 		try
 		{
@@ -890,18 +912,19 @@ public class ApplicationXmlFileReader
 	 *            the key from the key file
 	 * @param envelope
 	 *            the file's bytes, which start with the magic of the envelope
-	 * @return the content
+	 * @return the content, in an array the caller is expected to overwrite
 	 * @throws VaultKeyEnvelopeRefusedException
 	 *             when the envelope is damaged, cut off or of a newer version
 	 * @throws Exception
-	 *             when the key file does not open the key, or the content is no text
+	 *             when the key file does not open the key
 	 */
-	private static String decryptedFromTheKeyEnvelope(final PrivateKey privateKey,
+	private static byte[] contentOfTheKeyEnvelope(final PrivateKey privateKey,
 		final byte[] envelope) throws Exception
 	{
 		try
 		{
-			return decryptedWith(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING, envelope);
+			return decryptorOf(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING)
+				.decrypt(envelope);
 		}
 		catch (AEADBadTagException | IllegalArgumentException refused)
 		{
@@ -921,32 +944,16 @@ public class ApplicationXmlFileReader
 	private static String decryptedWith(final PrivateKey privateKey,
 		final Algorithm symmetricAlgorithm, final byte[] encryptedBytes) throws Exception
 	{
-		CryptModel<Cipher, PrivateKey, byte[]> decryptModel = CryptModel
-			.<Cipher, PrivateKey, byte[]> builder().key(privateKey).build();
 		PrivateKeyGenericDecryptor<String> genericDecryptor = new PrivateKeyGenericDecryptor<>(
-			new PrivateKeyDecryptor(decryptModel, symmetricAlgorithm));
+			decryptorOf(privateKey, symmetricAlgorithm));
 		return genericDecryptor.decrypt(encryptedBytes);
 	}
 
-	/**
-	 * Reads the model the way the password path does: through the codec, which skips an element it
-	 * does not know instead of failing into "Password is not valid" (#402). The characters handed
-	 * to it are overwritten; the String is the one copy these paths already kept (#294)
-	 *
-	 * @param xml
-	 *            the decrypted xml
-	 * @return the model
-	 */
-	private static ApplicationModelBean throughTheCodec(final String xml)
+	private static PrivateKeyDecryptor decryptorOf(final PrivateKey privateKey,
+		final Algorithm symmetricAlgorithm) throws GeneralSecurityException, IOException
 	{
-		char[] characters = xml.toCharArray();
-		try
-		{
-			return VaultXmlCodec.toModel(characters);
-		}
-		finally
-		{
-			SecretBuffers.wipe(characters);
-		}
+		CryptModel<Cipher, PrivateKey, byte[]> decryptModel = CryptModel
+			.<Cipher, PrivateKey, byte[]> builder().key(privateKey).build();
+		return new PrivateKeyDecryptor(decryptModel, symmetricAlgorithm);
 	}
 }
