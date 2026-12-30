@@ -27,12 +27,15 @@ package io.github.astrapi69.mystic.crypt.plugin;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.pf4j.DefaultPluginManager;
+import org.pf4j.ExtensionWrapper;
 import org.pf4j.PluginRepository;
 import org.pf4j.PluginRuntimeException;
 import org.pf4j.PluginWrapper;
@@ -235,6 +238,30 @@ public class VerifiedPluginManager extends DefaultPluginManager
 				"{} is not loaded: no check of the plugins directory passed it", pluginPath);
 		}
 		return super.loadPluginFromPath(directory);
+	}
+
+	/**
+	 * Makes the extensions. pf4j leaves out one whose constructor throws an exception; one that
+	 * needs a class or a method the application no longer has fails with a {@link LinkageError},
+	 * which pf4j lets through to whoever asked for the extensions, so it is left out here as well
+	 */
+	@Override
+	protected <T> List<T> getExtensions(final List<ExtensionWrapper<T>> wrappers)
+	{
+		List<T> extensions = new ArrayList<>(wrappers.size());
+		for (ExtensionWrapper<T> wrapper : wrappers)
+		{
+			try
+			{
+				extensions.add(wrapper.getExtension());
+			}
+			catch (PluginRuntimeException | LinkageError failed)
+			{
+				LOGGER.log(Level.SEVERE, failed, () -> "the extension "
+					+ wrapper.getDescriptor().extensionClass.getName() + " cannot be used");
+			}
+		}
+		return extensions;
 	}
 
 	/**

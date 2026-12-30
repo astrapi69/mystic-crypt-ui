@@ -84,15 +84,32 @@ public final class EntryActions
 		List<JMenuItem> items = new ArrayList<>();
 		for (Offered action : offered)
 		{
+			itemOf(action).ifPresent(item -> {
+				item.setEnabled(selected.isPresent());
+				selected.ifPresent(
+					entry -> item.addActionListener(event -> perform(action, entry, parent)));
+				items.add(item);
+			});
+		}
+		return items;
+	}
+
+	/** The item of an action, empty when the plugin fails to give its name or its icon */
+	private static Optional<JMenuItem> itemOf(final Offered action)
+	{
+		try
+		{
 			JMenuItem item = new JMenuItem(action.contribution().getActionName());
 			item.setName("mnuEntryAction-" + action.pluginId());
 			item.setIcon(action.contribution().getIcon());
-			item.setEnabled(selected.isPresent());
-			selected.ifPresent(
-				entry -> item.addActionListener(event -> perform(action, entry, parent)));
-			items.add(item);
+			return Optional.of(item);
 		}
-		return items;
+		catch (RuntimeException | LinkageError failed)
+		{
+			log.log(Level.WARNING, "The entry action of " + action.pluginId() + " is left out",
+				failed);
+			return Optional.empty();
+		}
 	}
 
 	/**
@@ -142,6 +159,15 @@ public final class EntryActions
 				Messages.getString("entry.action.failed",
 					"The action of the plugin {0} failed: {1}"),
 				action.pluginId(), String.valueOf(failure.getMessage())));
+		}
+		catch (final LinkageError unfit)
+		{
+			log.log(Level.WARNING, "The entry action of " + action.pluginId() + " does not fit",
+				unfit);
+			failureTold.accept(MessageFormat.format(Messages.getString(
+				"entry.action.plugin.does.not.fit",
+				"The plugin {0} does not fit this version of the application. Install its current version."),
+				action.pluginId()));
 		}
 	}
 }

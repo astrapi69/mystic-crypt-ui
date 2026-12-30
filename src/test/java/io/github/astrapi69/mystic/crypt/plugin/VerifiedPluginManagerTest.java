@@ -34,13 +34,18 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
+import javax.swing.JMenuItem;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.pf4j.PluginRuntimeException;
 import org.pf4j.PluginState;
 import org.pf4j.PluginWrapper;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
 
 /**
@@ -278,5 +283,58 @@ class VerifiedPluginManagerTest
 		next.checkBeforeLoading();
 		next.loadPlugins();
 		assertEquals(PluginState.DISABLED, next.getPlugin("shipped-plugin").getPluginState());
+	}
+
+	/** The menu of a plugin that fits */
+	public static class FittingMenu implements PluginMenuContribution
+	{
+		@Override
+		public List<JMenuItem> getMenuItems()
+		{
+			return List.of();
+		}
+	}
+
+	/** The menu of a plugin that needs a class the application no longer has to be made at all */
+	public static class MenuMissingAClass extends FittingMenu
+	{
+		/** Fails as the JVM does when the class is gone */
+		public MenuMissingAClass()
+		{
+			throw new NoClassDefFoundError("a/class/the/host/no/longer/has");
+		}
+	}
+
+	/** The menu of a plugin whose constructor fails */
+	public static class MenuThatFails extends FittingMenu
+	{
+		/** Fails */
+		public MenuThatFails()
+		{
+			throw new IllegalStateException("the plugin is broken");
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(classes = { MenuMissingAClass.class, MenuThatFails.class })
+	@DisplayName("a plugin whose extension cannot be made is left out, and the extensions of the others are there")
+	void getExtensions_leavesOutWhatCannotBeMade(final Class<?> failing) throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipWithExtensions(plugins, "a-failing-plugin", failing));
+		signer.sign(
+			PluginZipFixtures.zipWithExtensions(plugins, "fitting-plugin", FittingMenu.class));
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+		manager.startPlugins();
+
+		assertEquals(List.of(FittingMenu.class.getName()),
+			manager.getExtensions(PluginMenuContribution.class).stream()
+				.map(extension -> extension.getClass().getName()).toList());
+		assertEquals(List.of(),
+			manager.getExtensions(PluginMenuContribution.class, "a-failing-plugin"));
 	}
 }

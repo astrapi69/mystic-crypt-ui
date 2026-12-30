@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
@@ -37,6 +38,8 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
 import lombok.extern.java.Log;
 
 /**
@@ -66,15 +69,58 @@ public final class PluginVaultConnections
 	}
 
 	/**
-	 * Connects a plugin, when its marker lies in its own namespace
+	 * Connects a plugin, when its marker lies in its own namespace. A plugin that fails here is
+	 * logged and stops neither the start nor the others; one that fails after it was handed the
+	 * access still hears that the vault is closing, since it may hold on to it
 	 *
 	 * @param pluginId
 	 *            the plugin's id, as its descriptor gives it
 	 * @param contribution
 	 *            the plugin's declaration
-	 * @return true when the plugin is connected, false when its marker is refused
+	 * @return true when the plugin is connected, false when its marker is refused or it fails
 	 */
 	public boolean connect(final String pluginId, final VaultAccessContribution contribution)
+	{
+		return connects(pluginId, () -> connectWithItsMarker(pluginId, contribution));
+	}
+
+	/**
+	 * Hands a plugin the encryption by the signed-in vault's key file (#678). A plugin that fails
+	 * here is logged and stops neither the start nor the others
+	 *
+	 * @param pluginId
+	 *            the plugin's id, as its descriptor gives it
+	 * @param contribution
+	 *            the plugin's declaration
+	 * @param keyCrypt
+	 *            the encryption, which never hands out the key
+	 * @return true when the plugin is connected, false when it fails
+	 */
+	public static boolean connect(final String pluginId,
+		final VaultKeyCryptContribution contribution, final VaultKeyCrypt keyCrypt)
+	{
+		return connects(pluginId, () -> {
+			contribution.connect(keyCrypt);
+			return true;
+		});
+	}
+
+	private static boolean connects(final String pluginId, final BooleanSupplier connection)
+	{
+		try
+		{
+			return connection.getAsBoolean();
+		}
+		catch (RuntimeException | LinkageError failed)
+		{
+			log.log(Level.SEVERE, "the plugin " + pluginId + " failed while it was connected",
+				failed);
+			return false;
+		}
+	}
+
+	private boolean connectWithItsMarker(final String pluginId,
+		final VaultAccessContribution contribution)
 	{
 		String marker = contribution.getEntryMarker();
 		if (!isInNamespace(pluginId, marker))
@@ -195,7 +241,7 @@ public final class PluginVaultConnections
 				: contribution.exportNotice(export, entries);
 			return notice == null ? Optional.empty() : notice.filter(line -> !line.isBlank());
 		}
-		catch (RuntimeException failed)
+		catch (RuntimeException | LinkageError failed)
 		{
 			log.log(Level.SEVERE, "a plugin failed to give its line for the export of " + export,
 				failed);
