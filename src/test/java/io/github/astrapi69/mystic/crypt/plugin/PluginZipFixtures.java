@@ -96,6 +96,38 @@ final class PluginZipFixtures
 		return write(directory.resolve(fileName), id, "1.0.0", content);
 	}
 
+	/**
+	 * As {@link #zipOf(Path, String, String)}, of a plugin that brings the given extensions. The
+	 * classes stay outside the zip: the plugin finds them on the class path of the tests
+	 *
+	 * @param directory
+	 *            where to write the zip
+	 * @param id
+	 *            the plugin id
+	 * @param extensions
+	 *            the extensions, in the order the plugin names them
+	 * @return the zip
+	 */
+	static Path zipWithExtensions(final Path directory, final String id,
+		final Class<?>... extensions) throws IOException
+	{
+		Path zip = directory.resolve(id + "-1.0.0.zip");
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip)))
+		{
+			out.putNextEntry(new ZipEntry("plugin.properties"));
+			out.write(
+				("plugin.id=" + id + "\nplugin.version=1.0.0\n").getBytes(StandardCharsets.UTF_8));
+			out.closeEntry();
+			out.putNextEntry(new ZipEntry("classes/META-INF/extensions.idx"));
+			for (Class<?> extension : extensions)
+			{
+				out.write((extension.getName() + "\n").getBytes(StandardCharsets.UTF_8));
+			}
+			out.closeEntry();
+		}
+		return zip;
+	}
+
 	private static Path write(final Path zip, final String id, final String version,
 		final String content) throws IOException
 	{

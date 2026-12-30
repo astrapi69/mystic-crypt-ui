@@ -295,6 +295,24 @@ class PluginSettingsPanelTest
 	}
 
 	@Test
+	@DisplayName("a plugin whose settings need a class that is gone is left out instead of breaking the settings")
+	void usable_leavesOutAPluginThatMissesAClass()
+	{
+		PluginSettingsContribution unfit = new TestContribution()
+		{
+			@Override
+			public Map<String, String> getDefaults()
+			{
+				throw new NoClassDefFoundError("a/class/the/host/no/longer/has");
+			}
+		};
+
+		assertEquals(List.of("test-plugin"),
+			PluginSettingsPanel.usable(List.of(unfit, new TestContribution())).stream()
+				.map(PluginSettingsContribution::getPluginId).toList());
+	}
+
+	@Test
 	void noContributionsAtAllIsNotAnError()
 	{
 		assertTrue(PluginSettingsPanel.usable(null).isEmpty());
