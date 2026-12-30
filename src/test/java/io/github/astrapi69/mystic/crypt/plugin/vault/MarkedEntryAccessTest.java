@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.vault;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,6 +48,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.file.create.model.FileContentInfo;
+import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
@@ -169,6 +173,42 @@ class MarkedEntryAccessTest
 		access.change(changed);
 
 		assertEquals(List.of(first, second), marked.getHistory());
+	}
+
+	@Test
+	@DisplayName("a change leaves alone what the plugin does not see, also when the user changed it after the plugin read the entry (#1092)")
+	void aChange_leavesAloneWhatThePluginDoesNotSee()
+	{
+		var changed = access.entries().get(0);
+		char[] password = TestPasswords.throwawayChars();
+		marked.setPassword(password);
+		marked.setUserName("someone".toCharArray());
+		marked.setNotes("typed by the user".toCharArray());
+		changed.setTitle("lethenon wallet (testnet)".toCharArray());
+
+		access.change(changed);
+
+		assertEquals("lethenon wallet (testnet)", new String(marked.getTitle()));
+		assertArrayEquals(password, marked.getPassword(), "the new password was overwritten");
+		assertEquals("someone", new String(marked.getUserName()));
+		assertEquals("typed by the user", new String(marked.getNotes()));
+	}
+
+	@Test
+	@DisplayName("a change keeps what the vault knows about an attachment the plugin did not touch, its checksum and path among it (#1092)")
+	void aChange_keepsTheChecksumOfAnAttachment()
+	{
+		FileContentInfo receipt = FileContentInfo.builder().name("receipt.pdf")
+			.path("/home/someone").checksum("made up").content(new byte[] { 1, 2, 3 }).build();
+		marked.setResources(new ArrayList<>(List.of(receipt)));
+
+		access.change(access.entries().get(0));
+
+		assertEquals(1, marked.getResources().size());
+		FileContentInfo kept = marked.getResources().get(0);
+		assertEquals("made up", kept.getChecksum());
+		assertEquals("/home/someone", kept.getPath());
+		assertArrayEquals(new byte[] { 1, 2, 3 }, kept.getContent());
 	}
 
 	@Test
