@@ -231,6 +231,25 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 			"the older zip was not installed although the user said Yes");
 	}
 
+	@Test
+	@DisplayName("a newer version of a loaded plugin under the file name of its version is refused and nothing is installed")
+	void aNewerVersionUnderItsOwnFileName_isRefused() throws Exception
+	{
+		ApplicationSteps application = signedInWithTheObfuscationPlugin("newer-name");
+		Path newer = zipOfTheObfuscationPluginWithVersion("99.0.0",
+			"obfuscation-plugin-99.0.0.zip");
+		byte[] installedZip = Files.readAllBytes(installedZipFile());
+
+		String[] outcome = installFromZipInTheSettings(application, newer, false);
+
+		assertEquals("Install failed", outcome[0], "title: " + outcome[1]);
+		assertTrue(outcome[1].contains("loaded from another file"), "message: " + outcome[1]);
+		assertFalse(Files.exists(installedZipFile().resolveSibling(newer.getFileName())),
+			"the refused zip was installed");
+		assertArrayEquals(installedZip, Files.readAllBytes(installedZipFile()),
+			"the zip of the loaded version changed");
+	}
+
 	private String versionOfTheUnpackedPlugin() throws Exception
 	{
 		return Files.readAllLines(unpackedPlugin().resolve("plugin.properties")).stream()
@@ -275,10 +294,17 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 	/** A signed copy of the obfuscation plugin's zip whose descriptor names the given version */
 	private Path zipOfTheObfuscationPluginWithVersion(final String version) throws Exception
 	{
-		Path older = Files.createDirectories(tempHome.toPath().resolve("older-zip"))
-			.resolve(OBFUSCATION_ZIP.getFileName());
+		return zipOfTheObfuscationPluginWithVersion(version,
+			OBFUSCATION_ZIP.getFileName().toString());
+	}
+
+	private Path zipOfTheObfuscationPluginWithVersion(final String version, final String fileName)
+		throws Exception
+	{
+		Path versioned = Files.createDirectories(tempHome.toPath().resolve("versioned-zip"))
+			.resolve(fileName);
 		try (ZipFile source = new ZipFile(OBFUSCATION_ZIP.toFile());
-			OutputStream out = Files.newOutputStream(older);
+			OutputStream out = Files.newOutputStream(versioned);
 			ZipOutputStream target = new ZipOutputStream(out))
 		{
 			for (var entries = source.entries(); entries.hasMoreElements();)
@@ -296,8 +322,8 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 				target.closeEntry();
 			}
 		}
-		signWithTheThrowawayKey(older);
-		return older;
+		signWithTheThrowawayKey(versioned);
+		return versioned;
 	}
 
 	private ApplicationSteps signedInWithTheObfuscationPlugin(final String name) throws Exception
