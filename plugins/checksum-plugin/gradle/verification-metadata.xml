@@ -37,7 +37,7 @@
          <trusted-key id="4797B4F5DCC46CEA61059071A1AE06236CA2BA62" group="com.diffplug.durian" name="durian-swt.os" version="4.3.0"/>
          <trusted-key id="47FF105DF431FF5416B821FEAECDB81D38EA9C89" group="org.commonmark"/>
          <trusted-key id="48B086A7D843CFA258E83286928FBF39003C0425" group="org.springframework" name="spring-framework-bom" version="5.3.39"/>
-         <trusted-key id="4AC55A85D30C3499A3219500B7E2662A7640A051" group="com.formdev" name="flatlaf" version="3.8"/>
+         <trusted-key id="4AC55A85D30C3499A3219500B7E2662A7640A051" group="com.formdev" name="flatlaf" version="3.8.1"/>
          <trusted-key id="5430AEDA652EDE7AF3516309A084F51340C95980" group="org.pf4j"/>
          <trusted-key id="5B2FA6B11E298BC09287F423D8C403518C49CA75" group="io.github.astrapi69"/>
          <trusted-key id="60200AC4AE761F1614D6C46766D68DAA073BE985" group="org.slf4j"/>

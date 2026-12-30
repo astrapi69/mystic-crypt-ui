@@ -50,7 +50,7 @@
          <trusted-key id="47C8B0DFB7706337074352471F9C7C121A603A5A" group="com.github.insubstantial"/>
          <trusted-key id="47FF105DF431FF5416B821FEAECDB81D38EA9C89" group="org.commonmark"/>
          <trusted-key id="48B086A7D843CFA258E83286928FBF39003C0425" group="org.springframework" name="spring-framework-bom" version="5.3.39"/>
-         <trusted-key id="4AC55A85D30C3499A3219500B7E2662A7640A051" group="com.formdev" name="flatlaf" version="3.8"/>
+         <trusted-key id="4AC55A85D30C3499A3219500B7E2662A7640A051" group="com.formdev" name="flatlaf" version="3.8.1"/>
          <trusted-key id="517B94F8D0A46317A28D8AB30DA8A5EC02D11EAD" group="net.sf.jopt-simple" name="jopt-simple" version="4.9"/>
          <trusted-key id="5430AEDA652EDE7AF3516309A084F51340C95980" group="org.pf4j"/>
          <trusted-key id="5B2FA6B11E298BC09287F423D8C403518C49CA75" group="io.github.astrapi69"/>
