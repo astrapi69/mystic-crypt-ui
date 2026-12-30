@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -36,6 +37,7 @@ import java.nio.file.Files;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -47,11 +49,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.file.create.model.FileInfo;
+import io.github.astrapi69.gen.tree.TreeIdNode;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
+import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
  * The round trip {@code quality-checks.md} requires for #272, against a vault file that really was
@@ -184,6 +188,56 @@ class EntryIdentitySurvivesALegacyVaultTest
 				+ "unsaved-changes question in front of somebody who only looked at their vault, "
 				+ "which is what #304 decided against for the lock and what the decision on #272 "
 				+ "decided against here");
+	}
+
+	@Test
+	@DisplayName("the nodes an old \"Duplicate node\" left with one element are still one in the file, two on open, and two in the file after the save")
+	void nodesSharingAnElement_areSeparatedOnOpenAndSaved(@TempDir File tempDir) throws Exception
+	{
+		File vaultFile = writeVault(tempDir, "duplicated-by-release-8.mcrdb", List.of());
+		ApplicationModelBean old = read(vaultFile);
+		old.setRootTreeAsMap(treeWithADuplicateOfRelease8());
+		save(old);
+		ApplicationModelBean asWritten = read(vaultFile);
+		assertSame(asWritten.getRootTreeAsMap().get(1L).getValue(),
+			asWritten.getRootTreeAsMap().get(2L).getValue(),
+			"the fixture has to BE a vault in which the two nodes share their element");
+
+		EntryIdentitySupport.migrateOnLoad(asWritten);
+		save(asWritten);
+
+		Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> saved = read(
+			vaultFile).getRootTreeAsMap();
+		assertEquals("Bank", saved.get(1L).getValue().getName());
+		assertEquals("Bank-Copy", saved.get(2L).getValue().getName());
+		MysticCryptEntryModelBean ofTheOriginal = saved.get(1L).getValue().getDefaultContent()
+			.getFirst();
+		MysticCryptEntryModelBean ofTheDuplicate = saved.get(2L).getValue().getDefaultContent()
+			.getFirst();
+		assertEquals("giro", String.valueOf(ofTheOriginal.getTitle()));
+		assertEquals("giro", String.valueOf(ofTheDuplicate.getTitle()));
+		assertNotEquals(ofTheOriginal.getId(), ofTheDuplicate.getId());
+	}
+
+	private static Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> treeWithADuplicateOfRelease8()
+	{
+		GenericTreeElement<List<MysticCryptEntryModelBean>> shared = GenericTreeElement
+			.<List<MysticCryptEntryModelBean>> builder().name("Bank-Copy").build();
+		shared.setDefaultContent(new ArrayList<>(List.of(MysticCryptEntryModelBean.builder()
+			.id(UUID.randomUUID()).title("giro".toCharArray()).build())));
+		Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> tree = new LinkedHashMap<>();
+		tree.put(0L,
+			TreeIdNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(0L)
+				.displayValue("root").value(GenericTreeElement
+					.<List<MysticCryptEntryModelBean>> builder().name("root").build())
+				.childrenIds(new LinkedHashSet<>(List.of(1L, 2L))).build());
+		tree.put(1L,
+			TreeIdNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(1L)
+				.parentId(0L).displayValue("Bank").value(shared).build());
+		tree.put(2L,
+			TreeIdNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder().id(2L)
+				.parentId(0L).displayValue("Bank-Copy").value(shared).build());
+		return tree;
 	}
 
 	private File writeLegacyVault(File tempDir, String name) throws Exception
