@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -184,7 +185,10 @@ public final class VaultFileWriter
 
 	/**
 	 * Writes the bytes and waits until the disk has them. Without this the move can complete while
-	 * the content is still in a cache, which a power cut then loses
+	 * the content is still in a cache, which a power cut then loses.
+	 * <p>
+	 * One write may take less than it is given: a disk that has room for a part takes that part and
+	 * reports no error, only the next write is refused. So it is asked until nothing is left
 	 */
 	private static void toDisk(final Path workInProgress, final byte[] content) throws IOException
 	{
@@ -192,7 +196,11 @@ public final class VaultFileWriter
 		OwnersFile.replace(workInProgress);
 		try (FileChannel channel = FileChannel.open(workInProgress, StandardOpenOption.WRITE))
 		{
-			channel.write(java.nio.ByteBuffer.wrap(content));
+			ByteBuffer left = ByteBuffer.wrap(content);
+			while (left.hasRemaining())
+			{
+				channel.write(left);
+			}
 			channel.force(true);
 		}
 	}
