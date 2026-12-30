@@ -104,7 +104,8 @@ def plugins(installer):
         print(plugin)
 
 
-def plugin_zips(installer, directory):
+def plugin_zips_of(installer):
+    """The content of every plugin zip the installer packs, by plugin.id"""
     found = {}
     for chunk in archives(installer, "pack-plugins"):
         with open_zip(io.BytesIO(chunk), "a zip in pack-plugins") as candidate:
@@ -121,6 +122,11 @@ def plugin_zips(installer, directory):
         found[ids[0]] = chunk
     if not found:
         sys.exit("no plugin zip (a zip holding plugin.properties) in resources/packs/pack-plugins")
+    return found
+
+
+def plugin_zips(installer, directory):
+    found = plugin_zips_of(installer)
     os.makedirs(directory, exist_ok=True)
     for plugin, chunk in found.items():
         target = os.path.join(directory, plugin + ".zip")

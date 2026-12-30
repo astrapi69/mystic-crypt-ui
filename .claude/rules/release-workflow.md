@@ -39,7 +39,9 @@ Prompt triggers: "release new version", "new release".
    the artifact `dependency-updates-report` lists them. Patch and minor bumps go into the release,
    and so do major bumps of test and build dependencies, which reach no consumer and no published
    POM; a major bump of a runtime dependency gets its own session, never bundled in (#749). A change
-   to the build or the release path itself is NOT bundled into a security release. The bump pull
+   to the build or the release path itself is NOT bundled into a security release. A plugin whose zip
+   changed since the last release, by a bump of a library it carries too, gets a higher
+   `plugin.version` (`docs/plugin-development.md`, "The version of a plugin", #1614). The bump pull
    requests, and the fragments those that need one bring, land before the release pull request, so a release
    needs one gate (the maintainer's decision of 2026-11-24).
    Since the squash pilot (2026-11-11) the entries live as fragments in
@@ -90,7 +92,9 @@ Prompt triggers: "release new version", "new release".
      that test left no result (#1112). Forced, gradle.yml also builds the SBOM once (`make sbom`, the
      artifact `sbom`, #1110) and checks it against the runnable jar and the plugin zips (`make check-sbom`),
      so an SBOM that does not name exactly what is shipped fails the gate (8.19's first one passed it and
-     failed in verify-installer, below, which checks it against the installer). The plugins are in the gate
+     failed in verify-installer, below, which checks it against the installer), and fails when a
+     plugin's zip changed since the release before and its version did not go up (`make check-plugin-versions`,
+     #1614; the summary says how many were compared). The plugins are in the gate
      since #333: `./gradlew build` never built them, so the 54 end-to-end tests that
      install one skipped while the gate read green. Since #319 the four suites are DISJOINT source
      sets, each with its own cache key. Of the tasks the plain `./gradlew build` of the former local

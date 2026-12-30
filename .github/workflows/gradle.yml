@@ -14,7 +14,8 @@ on:
     branches: [ master, develop, 'hotfix/**' ]
   # With force=true this is the release gate in Actions (the maintainer's decision of 2026-11-25): the unit test task
   # runs with --rerun, the runnable jar is packaged unsigned, and the result files are checked to be from the forced
-  # run. Start it with: gh workflow run gradle.yml --ref <ref> -f force=true
+  # run. It also builds and checks the SBOM and compares the plugin versions with the last release's.
+  # Start it with: gh workflow run gradle.yml --ref <ref> -f force=true
   #
   # With dependency-updates=true it is the dependency currency check of the release workflow, in GitHub Actions
   # (AG-021): the job runs what make dependency-updates runs instead of the build, uploads the report and prints how
@@ -240,6 +241,19 @@ jobs:
       - name: Check that the SBOM names what the runnable jar and the plugin zips carry (release gate only)
         if: ${{ inputs.force && !inputs.dependency-updates }}
         run: make check-sbom
+      - name: Check that a changed plugin has a higher version (release gate only)
+        # Every shipped plugin zip make plugins built above is compared, entry by entry, with the one in the installer
+        # users downloaded of the release before the version this commit names. A plugin that changed and kept its
+        # version fails, and so does a comparison of nothing (#1614)
+        if: ${{ inputs.force && !inputs.dependency-updates }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          version="$(sed -n 's/^projectVersion=//p' gradle.properties)"
+          published="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')"
+          release="$(printf '%s\n' "$published" | python3 -I scripts/check-plugin-versions.py release-before "$version")"
+          make --no-print-directory check-plugin-versions RELEASE="$release" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check for unused dependencies
         # Fails on a declared dependency nothing uses, in the host and in every plugin build
         # (gradle/dependency-analysis.gradle, gradle/plugin-dependency-analysis.gradle). It reads the classes the
