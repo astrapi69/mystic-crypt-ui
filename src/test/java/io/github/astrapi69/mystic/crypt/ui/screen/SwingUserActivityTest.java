@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.ui.screen;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
@@ -33,12 +32,14 @@ import java.awt.AWTEvent;
 import java.awt.KeyboardFocusManager;
 import java.awt.Toolkit;
 import java.awt.event.AWTEventListener;
+import java.awt.event.AWTEventListenerProxy;
 import java.awt.event.ComponentEvent;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -49,6 +50,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -65,17 +67,25 @@ class SwingUserActivityTest
 
 	private static final JPanel PANEL = new JPanel();
 
-	private final AWTEventListener[] listenersBefore = Toolkit.getDefaultToolkit()
-		.getAWTEventListeners();
+	/** Another part of the application listens as well, and goes on listening */
+	private final AWTEventListener anotherListener = event -> {
+	};
 
 	private final AtomicInteger done = new AtomicInteger();
 
 	private final SwingUserActivity activity = new SwingUserActivity();
 
+	@BeforeEach
+	void anotherPartListens()
+	{
+		Toolkit.getDefaultToolkit().addAWTEventListener(anotherListener, AWTEvent.KEY_EVENT_MASK);
+	}
+
 	@AfterEach
 	void stopWatching()
 	{
 		activity.stop();
+		Toolkit.getDefaultToolkit().removeAWTEventListener(anotherListener);
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -146,6 +156,7 @@ class SwingUserActivityTest
 	@DisplayName("after the stop nothing is told and nothing stays behind at the toolkit")
 	void nothingStaysBehind_afterTheStop() throws Exception
 	{
+		List<AWTEventListener> listenersBefore = listenersOfTheToolkit();
 		AtomicInteger checks = new AtomicInteger();
 		activity.watch(done::incrementAndGet, Duration.ofMillis(5), checks::incrementAndGet);
 
@@ -158,7 +169,7 @@ class SwingUserActivityTest
 
 		assertEquals(0, done.get());
 		assertEquals(checksAtTheStop, checks.get());
-		assertArrayEquals(listenersBefore, Toolkit.getDefaultToolkit().getAWTEventListeners());
+		assertEquals(listenersBefore, listenersOfTheToolkit());
 	}
 
 	@Test
@@ -173,6 +184,16 @@ class SwingUserActivityTest
 
 		assertEquals(0, before.get());
 		assertEquals(1, done.get());
+	}
+
+	/** The toolkit wraps each listener anew at every call, so the wrappers are taken off */
+	private static List<AWTEventListener> listenersOfTheToolkit()
+	{
+		return Stream.of(Toolkit.getDefaultToolkit().getAWTEventListeners())
+			.map(listener -> listener instanceof AWTEventListenerProxy proxy
+				? proxy.getListener()
+				: listener)
+			.toList();
 	}
 
 	private void noCheck()
