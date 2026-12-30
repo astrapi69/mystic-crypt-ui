@@ -24,19 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.write;
 
-import java.awt.Component;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
-import javax.swing.JOptionPane;
-
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileFactory;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import lombok.extern.java.Log;
 
 /**
@@ -58,17 +53,18 @@ public final class GuardedCreate
 	/**
 	 * Writes the new database and reports a failure to the user, naming the file and the reason
 	 *
-	 * @param parent
-	 *            the component the message belongs to
 	 * @param masterPwFileModelBean
 	 *            the new database's file and master key
+	 * @param report
+	 *            tells the user when the write failed
 	 * @return true when the database was written, false when it was not and the user has been told
 	 */
-	public static boolean createOrTell(final Component parent,
-		final MasterPwFileModelBean masterPwFileModelBean)
+	public static boolean createOrTell(final MasterPwFileModelBean masterPwFileModelBean,
+		final FailedWriteReport report)
 	{
 		return createOrHandOver(masterPwFileModelBean,
-			failure -> tellThatTheCreationFailed(parent, masterPwFileModelBean, failure));
+			failure -> report.databaseNotCreated(GuardedSave.pathOf(masterPwFileModelBean),
+				GuardedSave.reasonOf(failure)));
 	}
 
 	/**
@@ -123,21 +119,5 @@ public final class GuardedCreate
 		{
 			failure.addSuppressed(couldNotRemove);
 		}
-	}
-
-	private static void tellThatTheCreationFailed(final Component parent,
-		final MasterPwFileModelBean masterPwFileModelBean, final RuntimeException failure)
-	{
-		String message = String.format(
-			Messages.getString("dialog.create.failed.message",
-				"<html><body><div>The database could not be created.</div>"
-					+ "<div>File: %1$s</div><div>Reason: %2$s</div>"
-					+ "<div>Nothing was written. Correct the input and press OK again, or cancel."
-					+ "</div></body></html>"),
-			TextAsWritten.inMarkup(GuardedSave.pathOf(masterPwFileModelBean)),
-			TextAsWritten.inMarkup(GuardedSave.reasonOf(failure)));
-		JOptionPane.showMessageDialog(parent, message,
-			Messages.getString("dialog.create.failed.title", "The database could not be created"),
-			JOptionPane.ERROR_MESSAGE);
 	}
 }
