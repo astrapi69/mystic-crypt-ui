@@ -794,6 +794,8 @@ shipped plugins too, so the Plugins settings tab's Enable/Disable survives a res
 A new version of a plugin has a zip of another name, so after an update both versions lie in the directory. Of the zips
 that pass the check of their signature and name the same `plugin.id`, only the one with the highest `plugin.version` is
 loaded, compared by SemVer (`1.10.0` is higher than `1.9.0`); a version that is none by SemVer gives way to one that is.
+"Install from Zip..." compares in the same way: a newer version of a loaded plugin is put beside its zip and runs from the
+next start, any other version under a name of its own is refused (`PluginZipInstallation`).
 
 For settings, `PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY` (`mystic.crypt.ui.config.dir`)
 redirects the configuration directory, which is what the settings tests use to keep out of the real

@@ -56,13 +56,15 @@ import org.pf4j.PluginState;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 
 /**
  * Settings > Plugins > Install from Zip... with a zip named like the zip of a plugin that is loaded
  * (#1045). The zip is checked before anything of the installed plugin is touched: a zip of the
  * plugin itself, changed, is an update for the next start, the same one changes nothing, and a file
  * that is no plugin zip, holds no plugin descriptor or holds another plugin leaves the installed
- * plugin as it is and is refused
+ * plugin as it is and is refused. A newer version comes under the file name of its version and is
+ * an update as well (#1614)
  */
 class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 {
@@ -232,8 +234,8 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("a newer version of a loaded plugin under the file name of its version is refused and nothing is installed")
-	void aNewerVersionUnderItsOwnFileName_isRefused() throws Exception
+	@DisplayName("a newer version of a loaded plugin under the file name of its version is put beside the loaded one and runs from the next start")
+	void aNewerVersionUnderItsOwnFileName_waitsForTheNextStart() throws Exception
 	{
 		ApplicationSteps application = signedInWithTheObfuscationPlugin("newer-name");
 		Path newer = zipOfTheObfuscationPluginWithVersion("99.0.0",
@@ -242,12 +244,49 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 
 		String[] outcome = installFromZipInTheSettings(application, newer, false);
 
-		assertEquals("Install failed", outcome[0], "title: " + outcome[1]);
-		assertTrue(outcome[1].contains("loaded from another file"), "message: " + outcome[1]);
-		assertFalse(Files.exists(installedZipFile().resolveSibling(newer.getFileName())),
-			"the refused zip was installed");
+		assertEquals(UPDATED_TITLE, outcome[0], "title: " + outcome[1]);
+		assertTrue(outcome[1].contains("next start"), "message: " + outcome[1]);
+		assertArrayEquals(Files.readAllBytes(newer),
+			Files.readAllBytes(installedZipFile().resolveSibling(newer.getFileName())),
+			"the newer zip is not the installed one");
 		assertArrayEquals(installedZip, Files.readAllBytes(installedZipFile()),
 			"the zip of the loaded version changed");
+		application.showMainFrame();
+		application.openPluginTool("Operated Obfuscation", "Operated Obfuscation");
+		assertTrue(application.isInternalFrameShowing("Operated Obfuscation"),
+			"the loaded version no longer runs");
+
+		assertEquals("99.0.0", versionTheNextStartLoads("obfuscation-plugin"));
+	}
+
+	@Test
+	@DisplayName("an older version of a loaded plugin under the file name of its version is refused, since the next start would load the newer one")
+	void anOlderVersionUnderItsOwnFileName_isRefused() throws Exception
+	{
+		ApplicationSteps application = signedInWithTheObfuscationPlugin("older-name");
+		Path older = zipOfTheObfuscationPluginWithVersion("0.0.1", "obfuscation-plugin-0.0.1.zip");
+
+		String[] outcome = installFromZipInTheSettings(application, older, false);
+
+		assertEquals("Install failed", outcome[0], "title: " + outcome[1]);
+		assertTrue(
+			outcome[1].contains("obfuscation-plugin-0.0.1.zip")
+				&& outcome[1].contains("no newer version"),
+			"the message names the zip and the reason: " + outcome[1]);
+		assertFalse(Files.exists(installedZipFile().resolveSibling(older.getFileName())),
+			"the refused zip was installed");
+	}
+
+	/** The version of a plugin manager that checks and loads the plugins directory anew */
+	private String versionTheNextStartLoads(final String pluginId) throws Exception
+	{
+		VerifiedPluginManager running = (VerifiedPluginManager)MysticCryptApplicationFrame
+			.getInstance().getPluginManager();
+		VerifiedPluginManager nextStart = new VerifiedPluginManager(installedZipFile().getParent(),
+			running.trust(), running.consent());
+		nextStart.checkBeforeLoading();
+		nextStart.loadPlugins();
+		return nextStart.getPlugin(pluginId).getDescriptor().getVersion();
 	}
 
 	private String versionOfTheUnpackedPlugin() throws Exception

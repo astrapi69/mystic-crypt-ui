@@ -214,9 +214,9 @@ public class PluginsSettingsPanel extends JPanel
 						"%s holds the plugin %s, but the plugin installed under this name is %s"),
 					admission.fileName(), decision.pluginId(), decision.otherPluginId()));
 			case REFUSED_OTHER_FILE :
-				throw new IOException(String.format(
-					Messages.getString("settings.plugins.install.other.name",
-						"The plugin %s is loaded from another file than %s"),
+				throw new IOException(String.format(Messages.getString(
+					"settings.plugins.install.other.name",
+					"The plugin %s is loaded from another file, and %s holds no newer version of it"),
 					decision.pluginId(), admission.fileName()));
 			case REFUSED_SHIPPED :
 				throw new IOException(String.format(

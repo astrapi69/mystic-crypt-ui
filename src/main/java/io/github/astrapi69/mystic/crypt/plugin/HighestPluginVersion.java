@@ -80,8 +80,8 @@ final class HighestPluginVersion
 			{
 				descriptors.put(status.zip(), descriptor);
 				highest.merge(descriptor.getPluginId(), status,
-					(first, second) -> compare(descriptors.get(second.zip()).getVersion(),
-						descriptors.get(first.zip()).getVersion()) > 0 ? second : first);
+					(first, second) -> isHigher(descriptors.get(second.zip()).getVersion(),
+						descriptors.get(first.zip()).getVersion()) ? second : first);
 			}
 		}
 		return statuses.stream().map(status -> {
@@ -118,14 +118,23 @@ final class HighestPluginVersion
 		}
 	}
 
-	/** A version that is none by SemVer is lower than every one that is, and equal to any other */
-	private static int compare(final String one, final String other)
+	/**
+	 * Whether a plugin of the one version is loaded in the place of the same plugin of the other. A
+	 * version that is none by SemVer is lower than every one that is, and equal to any other
+	 *
+	 * @param one
+	 *            the one version
+	 * @param other
+	 *            the other version
+	 * @return true when the one is the higher
+	 */
+	static boolean isHigher(final String one, final String other)
 	{
 		boolean oneIsAVersion = isAVersion(one);
 		boolean otherIsAVersion = isAVersion(other);
 		return oneIsAVersion && otherIsAVersion
-			? VERSIONS.compareVersions(one, other)
-			: Boolean.compare(oneIsAVersion, otherIsAVersion);
+			? VERSIONS.compareVersions(one, other) > 0
+			: oneIsAVersion && !otherIsAVersion;
 	}
 
 	private static boolean isAVersion(final String version)

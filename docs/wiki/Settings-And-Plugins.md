@@ -98,6 +98,12 @@ closing the dialog does not undo a disable.
 If the archive cannot be installed, an **Install failed** dialog names the reason instead. No
 restart is needed: a freshly installed plugin contributes its menu items right away.
 
+The zip of a newer version of a plugin that is installed already is an update: it is copied into the
+plugins directory, the running version goes on until you close the application, and the newer one runs
+from the next start. The zip of the version before stays in the directory and does nothing; you may
+delete it. An older version whose zip has a name of its own is refused, since the next start would load
+the newer one again: to go back, delete the newer zip from the plugins directory first.
+
 A plugin that comes with the application cannot be replaced this way, whatever version the zip has:
 it is updated with the application.
 
