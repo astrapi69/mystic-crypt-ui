@@ -69,7 +69,8 @@ public final class SampleVaults
 	 *            what to add to the first entry, for the fields only newer releases have
 	 * @return the model
 	 */
-	static ApplicationModelBean aVaultWith(final Consumer<MysticCryptEntryModelBean> addition)
+	public static ApplicationModelBean aVaultWith(
+		final Consumer<MysticCryptEntryModelBean> addition)
 	{
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder()
 			.title("the bank".toCharArray()).userName("account holder".toCharArray())
