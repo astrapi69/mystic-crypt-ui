@@ -24,6 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.ui;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.awt.Frame;
 import java.awt.Rectangle;
 import java.io.File;
@@ -84,6 +86,39 @@ class TheWindowMenuMaximizesMinimizesAndRestoresUiTest extends AbstractUiTest
 		awaitCondition("the restored window is smaller than its screen",
 			() -> !fillsItsScreen(applicationFrame));
 		awaitExtendedState(Frame.NORMAL);
+	}
+
+	@Test
+	@DisplayName("the main window opens as a normal window that is as big as its screen")
+	void theMainWindow_fillsItsScreenAfterTheStart() throws Exception
+	{
+		signedInMainFrame("window-menu-start.mcrdb");
+
+		awaitExtendedState(Frame.NORMAL);
+		awaitCondition("the window fills its screen",
+			() -> fillsItsScreen(MysticCryptApplicationFrame.getInstance()));
+	}
+
+	/**
+	 * The window manager restores the window itself when its button in the title bar is used: the
+	 * window goes back to the bounds it had as a normal window, and nothing of the application
+	 * corrects them. Setting the state asks the window manager for the same
+	 */
+	@Test
+	@DisplayName("restored without the menu, the window is as big as its screen")
+	void aRestoreByTheWindowManager_goesBackToTheNormalBounds() throws Exception
+	{
+		signedInMainFrame("window-manager-restores.mcrdb");
+		MysticCryptApplicationFrame applicationFrame = MysticCryptApplicationFrame.getInstance();
+		GuiActionRunner.execute(() -> applicationFrame.setExtendedState(Frame.MAXIMIZED_BOTH));
+		awaitExtendedState(Frame.MAXIMIZED_BOTH);
+		UiTestSpeed.awaitSettled(applicationFrame);
+
+		GuiActionRunner.execute(() -> applicationFrame.setExtendedState(Frame.NORMAL));
+		awaitExtendedState(Frame.NORMAL);
+		Rectangle restored = UiTestSpeed.awaitSettled(applicationFrame)[0];
+
+		assertTrue(fillsItsScreen(applicationFrame), "the restored window " + restored);
 	}
 
 	private FrameFixture signedInMainFrame(final String databaseName) throws Exception
