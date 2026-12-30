@@ -447,8 +447,9 @@ Plugins keep their data in an entry, found by a **marker custom property in the 
 (`plugin-vault-access-2026-10-31.md`, decision 1 and 2; `MarkedEntryAccess.isMarked`, line 119-122, reads
 `VaultEntryProperties.valuesOf(entry).containsKey(marker)`). The lethenon plugin writes `lethenon.wallet`
 (`WalletVault.java:53`), `lethenon.network` (`WalletEntry.java:39`), `lethenon.address` (`:44`),
-`lethenon.account.ml-dsa-65` (`:50`), `lethenon.backupVerified` (`BackupReminder.java:39`) and, only when the user
-chooses, the protected `lethenon.mnemonic` (`WalletInVault.java:37`, line 59), plus the attachment `wallet.lethwf`
+`lethenon.account.ml-dsa-65` (`:50`), `lethenon.backupVerified` (`BackupReminder.java:39`), while a transfer waits
+`lethenon.waiting` (`WalletEntry.WAITING`, added after this measurement with #921) and, only when the user chooses, the
+protected `lethenon.mnemonic` (`WalletInVault.java:37`, line 59), plus the attachment `wallet.lethwf`
 (`WalletVault.java:59`). All of them are today's `properties` and `resources`, so they map as 4.4a and 4.4b; decision
 13 is whether they stay there. No plugin stores data at vault level today (the plugin interface reaches entries only:
 `VaultState.entryLists()` and `rootEntries()`, `ModelVaultState.java:100-129`).

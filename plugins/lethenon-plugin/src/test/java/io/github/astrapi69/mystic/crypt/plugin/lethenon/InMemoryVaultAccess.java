@@ -35,7 +35,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 
 /**
  * A vault access in memory that keeps the host's rules (#677): only entries with the marker are
- * read, as copies; a closed vault refuses writes and reads as empty.
+ * read, as copies; a closed vault refuses writes and reads as empty, a read-only one refuses
+ * writes.
  */
 final class InMemoryVaultAccess implements VaultAccess
 {
@@ -43,6 +44,14 @@ final class InMemoryVaultAccess implements VaultAccess
 	final List<MysticCryptEntryModelBean> stored = new ArrayList<>();
 
 	boolean available = true;
+
+	boolean readOnly;
+
+	/** What a change of an entry fails with, or null when it does not */
+	RuntimeException failure;
+
+	/** How often an entry was changed: every change leaves the vault to be saved */
+	int changes;
 
 	@Override
 	public boolean isAvailable()
@@ -77,10 +86,15 @@ final class InMemoryVaultAccess implements VaultAccess
 	public void change(final MysticCryptEntryModelBean entry)
 	{
 		requireAvailable();
+		if (failure != null)
+		{
+			throw failure;
+		}
 		for (int index = 0; index < stored.size(); index++)
 		{
 			if (stored.get(index).getId().equals(entry.getId()))
 			{
+				changes++;
 				stored.set(index, entry.duplicate());
 				return;
 			}
@@ -100,6 +114,10 @@ final class InMemoryVaultAccess implements VaultAccess
 		if (!available)
 		{
 			throw new VaultAccessRefusedException("the vault is locked");
+		}
+		if (readOnly)
+		{
+			throw new VaultAccessRefusedException("the vault is read-only");
 		}
 	}
 
