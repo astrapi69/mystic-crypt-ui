@@ -206,6 +206,10 @@ abstract class AbstractUiTest
 				appThread.join(15000);
 			}
 			disposeAllWindows();
+			// a dialog the test left open is closed by that, and only then the code that showed it
+			// goes on, on the event thread: after the notice about refused plugins the application
+			// writes down that it told them, into the home that is deleted below
+			robot.waitForIdle();
 			awaitApplicationThreadEnd();
 		}
 		finally
@@ -251,8 +255,21 @@ abstract class AbstractUiTest
 			}
 			catch (IOException e)
 			{
-				throw new UncheckedIOException("could not delete the test home " + tempHome, e);
+				throw new UncheckedIOException("could not delete the test home " + tempHome
+					+ ", still there: " + filesLeftIn(tempHome.toPath()), e);
 			}
+		}
+	}
+
+	private static List<Path> filesLeftIn(final Path directory)
+	{
+		try (Stream<Path> left = Files.walk(directory))
+		{
+			return left.filter(Files::isRegularFile).map(directory::relativize).toList();
+		}
+		catch (IOException | UncheckedIOException e)
+		{
+			return List.of();
 		}
 	}
 
