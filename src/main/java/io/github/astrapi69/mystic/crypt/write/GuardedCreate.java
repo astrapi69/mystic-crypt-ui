@@ -100,7 +100,7 @@ public final class GuardedCreate
 	 * cannot be removed stays, and the reason travels with the failure rather than being lost
 	 */
 	static void removeWhenEmpty(final MasterPwFileModelBean masterPwFileModelBean,
-		final RuntimeException failure)
+		final Throwable failure)
 	{
 		if (masterPwFileModelBean.getApplicationFileInfo() == null)
 		{
