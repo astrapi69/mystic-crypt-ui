@@ -73,8 +73,8 @@ class VerifiedPluginManagerTest
 	}
 
 	@Test
-	@DisplayName("an update that brings a new version beside the old one: the old version is loaded")
-	void loadPlugins_twoVersionsOfOnePlugin_loadsTheFirstByName() throws Exception
+	@DisplayName("an update that brings a new version beside the old one: the new version is loaded")
+	void loadPlugins_twoVersionsOfOnePlugin_loadsTheHigher() throws Exception
 	{
 		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
 		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
@@ -86,7 +86,7 @@ class VerifiedPluginManagerTest
 		manager.checkBeforeLoading();
 		manager.loadPlugins();
 
-		assertEquals(List.of("1.0.0"), manager.getPlugins().stream()
+		assertEquals(List.of("1.1.0"), manager.getPlugins().stream()
 			.map(plugin -> plugin.getDescriptor().getVersion()).toList());
 	}
 

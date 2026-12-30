@@ -343,8 +343,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			if (pluginManager instanceof VerifiedPluginManager verified)
 			{
 				PluginStartReport report = verified.checkBeforeLoading();
-				report.notLoaded().forEach(refused -> log.warning(refused.zip() + " is not loaded: "
-					+ refused.reason() + " " + refused.detail()));
+				report.refusedZips().forEach(refused -> log.warning(refused.zip()
+					+ " is not loaded: " + refused.reason() + " " + refused.detail()));
 				pluginStartReport = report;
 				return;
 			}

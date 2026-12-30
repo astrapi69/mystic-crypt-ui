@@ -43,6 +43,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Reason;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Standing;
@@ -324,8 +326,8 @@ class PluginStartCheckTest
 	}
 
 	@Test
-	@DisplayName("two versions of one plugin in the directory are both loadable")
-	void run_twoVersionsOfOnePlugin_areBothLoadable() throws Exception
+	@DisplayName("of two versions of one plugin only the higher one is loadable, and the other is not refused")
+	void run_twoVersionsOfOnePlugin_onlyTheHigherIsLoadable() throws Exception
 	{
 		Path older = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "old");
 		Path newer = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.1.0", "new");
@@ -334,9 +336,73 @@ class PluginStartCheckTest
 
 		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
 
-		assertEquals(List.of(PluginArchives.directoryOf(older), PluginArchives.directoryOf(newer)),
+		assertEquals(List.of(PluginArchives.directoryOf(newer)), report.loadableDirectories());
+		ZipStatus gaveWay = report.notLoaded().getFirst();
+		assertEquals(older, gaveWay.zip());
+		assertEquals(Reason.OTHER_VERSION_LOADED, gaveWay.reason());
+		assertEquals("1.1.0: signed-plugin-1.1.0.zip", gaveWay.detail());
+		assertEquals(List.of(), report.refusedZips(), "an update leaves nothing to tell");
+		assertEquals(List.of(), report.refusedDirectories(),
+			"the directory of the old version is no loose one");
+	}
+
+	@ParameterizedTest(name = "{0} and {1}: {2} is loaded")
+	@CsvSource({ "1.9.0, 1.10.0, 1.10.0", "2.0.0, 1.99.99, 2.0.0", "1.1.0-rc.1, 1.1.0, 1.1.0",
+			"1.0.0, latest, 1.0.0", "beta, latest, beta" })
+	@DisplayName("versions are compared by SemVer and not as text; one that is none gives way")
+	void run_twoVersions_theHigherBySemVerIsLoadable(final String one, final String other,
+		final String loaded) throws Exception
+	{
+		signer.sign(PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", one, "one"));
+		signer.sign(PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", other, "other"));
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(plugins.resolve("signed-plugin-" + loaded)),
 			report.loadableDirectories());
-		assertEquals(List.of(), report.notLoaded());
+	}
+
+	@Test
+	@DisplayName("of two zips of the same plugin and version the first by name is loadable")
+	void run_sameVersionTwice_theFirstByNameIsLoadable() throws Exception
+	{
+		Path first = PluginZipFixtures.zipNamed(plugins, "a.zip", "signed-plugin", "a");
+		Path second = PluginZipFixtures.zipNamed(plugins, "b.zip", "signed-plugin", "b");
+		signer.sign(first);
+		signer.sign(second);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(PluginArchives.directoryOf(first)), report.loadableDirectories());
+		assertEquals(Reason.OTHER_VERSION_LOADED, report.notLoaded().getFirst().reason());
+	}
+
+	@Test
+	@DisplayName("a higher version nobody signed does not displace the signed lower one")
+	void run_unsignedHigherVersion_doesNotDisplaceTheSignedOne() throws Exception
+	{
+		Path signed = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "genuine");
+		signer.sign(signed);
+		Path planted = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "9.0.0", "planted");
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(PluginArchives.directoryOf(signed)), report.loadableDirectories());
+		assertEquals(List.of(planted), report.refusedZips().stream().map(ZipStatus::zip).toList());
+	}
+
+	@Test
+	@DisplayName("another plugin beside two versions of one is loadable as before")
+	void run_twoVersionsAndAnotherPlugin_theOtherIsLoadable() throws Exception
+	{
+		Path other = PluginZipFixtures.zipOfVersion(plugins, "other-plugin", "1.0.0", "other");
+		signer.sign(other);
+		signer.sign(PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "old"));
+		Path newer = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.1.0", "new");
+		signer.sign(newer);
+
+		assertEquals(List.of(PluginArchives.directoryOf(other), PluginArchives.directoryOf(newer)),
+			PluginStartCheck.run(plugins, trust, consent).loadableDirectories());
 	}
 
 	@Test
