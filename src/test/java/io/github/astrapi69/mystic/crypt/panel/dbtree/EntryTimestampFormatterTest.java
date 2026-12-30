@@ -27,29 +27,57 @@ package io.github.astrapi69.mystic.crypt.panel.dbtree;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.util.TimeZone;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Imported KeePass entries carry creation/access/modification timestamps and a precise expiry
- * time-of-day (#206) that were captured by {@code KeePassEntryConverter} but never rendered
- * anywhere - this proves the display formatting used to finally show them.
+ * Checks {@link EntryTimestampFormatter}: a time is shown in the time zone of the computer,
+ * whatever offset it is stored with. KeePass stores every time in UTC, and an entry edited here has
+ * the offset of the computer it was edited on, so one dialog showed two times that did not compare
  */
 class EntryTimestampFormatterTest
 {
 
-	@Test
-	void formatRendersDateTimeAndOffset()
-	{
-		OffsetDateTime timestamp = OffsetDateTime.of(2024, 1, 15, 10, 30, 0, 0,
-			ZoneOffset.ofHours(2));
+	private TimeZone zoneOfThisComputer;
 
-		assertEquals("2024-01-15 10:30 +02:00", EntryTimestampFormatter.format(timestamp));
+	@BeforeEach
+	void rememberTheZone()
+	{
+		zoneOfThisComputer = TimeZone.getDefault();
+	}
+
+	@AfterEach
+	void restoreTheZone()
+	{
+		TimeZone.setDefault(zoneOfThisComputer);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+		a time of an import, in winter              | Europe/Berlin    | 2024-01-15T10:30Z      | 2024-01-15 11:30 +01:00
+		a time of an import, in summer              | Europe/Berlin    | 2024-07-15T10:30Z      | 2024-07-15 12:30 +02:00
+		a time that is the day before over there    | America/New_York | 2024-01-15T03:30Z      | 2024-01-14 22:30 -05:00
+		a time written on a computer in another zone | Europe/Berlin   | 2024-01-15T10:30-05:00 | 2024-01-15 16:30 +01:00
+		a time written on this computer             | Europe/Berlin    | 2024-01-15T10:30+01:00 | 2024-01-15 10:30 +01:00
+		a computer whose zone is UTC                | UTC              | 2024-01-15T10:30Z      | 2024-01-15 10:30 +00:00
+		""")
+	void aTime_isShownInTheZoneOfTheComputer(final String description, final String zone,
+		final OffsetDateTime timestamp, final String shown)
+	{
+		TimeZone.setDefault(TimeZone.getTimeZone(zone));
+
+		assertEquals(shown, EntryTimestampFormatter.format(timestamp), description);
 	}
 
 	@Test
-	void formatOfNullIsBlank()
+	@DisplayName("a time that is not known is shown as nothing")
+	void noTime_isShownAsNothing()
 	{
 		assertEquals("", EntryTimestampFormatter.format(null));
 	}
