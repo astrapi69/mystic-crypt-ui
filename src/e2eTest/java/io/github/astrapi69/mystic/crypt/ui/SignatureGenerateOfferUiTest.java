@@ -36,11 +36,6 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * Functional end-to-end test of the post-quantum signature plugin: generates an ML-DSA-65 key pair,
- * signs a message, verifies the signature, and then changes the message so the very same signature
- * must be rejected - all through the real UI.
- */
-/**
  * The generate button follows the chosen algorithm: this tool generates Ed25519, ML-DSA and SLH-DSA
  * keys, while the classical algorithms in the same dropdown are there for keys that come from a
  * file. Its own class rather than another method beside the signing flow, because a second tool

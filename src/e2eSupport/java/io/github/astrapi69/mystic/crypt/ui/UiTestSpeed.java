@@ -39,11 +39,10 @@ import org.assertj.swing.timing.Pause;
  * <p>
  * Two modes, selected via the {@code mystic.crypt.ui.test.mode} system property:
  * <ul>
- * <li><b>fast</b> (default) - runs as fast as this shared, live desktop display allows. Pauses are
- * cut to the minimum that still keeps window-manager focus races from causing flaky clicks
+ * <li><b>fast</b> (default) - runs as fast as the window manager allows. Pauses are cut to the
+ * minimum that still keeps its focus races from causing flaky clicks
  * <li><b>demo</b> - paces interactions like an unhurried real user, so a run can be watched on
- * screen (pass {@code -Dmystic.crypt.ui.test.mode=demo} to Gradle, e.g.
- * {@code ./gradlew test -Dmystic.crypt.ui.test.mode=demo})
+ * screen ({@code make test-e2e-demo}, which passes {@code -Dmystic.crypt.ui.test.mode=demo})
  * </ul>
  */
 final class UiTestSpeed
@@ -81,7 +80,7 @@ final class UiTestSpeed
 	/**
 	 * Short pause purely to let the window manager hand focus to a just-raised window before the
 	 * next click. Kept nonzero even in fast mode - this is a stability wait, not a user-pacing
-	 * simulation, and this shared X display (no isolated Xvfb here) needs it either way
+	 * simulation, and the window manager of the build's own display needs it too
 	 */
 	static void windowManagerSettle()
 	{

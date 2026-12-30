@@ -40,9 +40,9 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
  * model holds property values as text, and the wallet tools keep them in buffers of their own where
  * they can (see {@link WalletEntry}). The protection flag travels with the names, so the KDBX
  * export keeps it. The sealed wallet travels as the attachment {@code wallet.lethwf}, and a wallet
- * entry gets the title people read, {@code lethenon wallet (testnet)} or {@code (mainnet)}; the
- * plugin itself reads the marker, never the title. The host's {@link VaultEntryProperties} and
- * {@link VaultEntryAttachments} do the reading and the writing.
+ * entry gets the title people read, {@code lethenon wallet (testnet)} or {@code (mainnet)}, until a
+ * person gives it one of their own; the plugin itself reads the marker, never the title. The host's
+ * {@link VaultEntryProperties} and {@link VaultEntryAttachments} do the reading and the writing.
  */
 final class VaultWalletEntry
 {
@@ -142,7 +142,8 @@ final class VaultWalletEntry
 	}
 
 	/**
-	 * Writes the wallet's properties into a vault entry, replacing the entry's custom properties
+	 * Writes the wallet's properties into a vault entry, replacing the entry's custom properties. A
+	 * title a person gave the entry stays as it is
 	 *
 	 * @param wallet
 	 *            the wallet's properties
@@ -151,6 +152,7 @@ final class VaultWalletEntry
 	 */
 	static void write(final WalletEntry wallet, final MysticCryptEntryModelBean entry)
 	{
+		boolean titleIsOurs = hasNoTitleOfAPerson(entry);
 		Map<String, String> values = new LinkedHashMap<>();
 		Set<String> protectedNames = new LinkedHashSet<>();
 		for (String name : wallet.propertyNames())
@@ -166,9 +168,9 @@ final class VaultWalletEntry
 		{
 			VaultEntryAttachments.put(entry, WalletVault.ATTACHMENT, wallet.sealed());
 		}
-		if (WalletVault.isWallet(wallet))
+		if (titleIsOurs && WalletVault.isWallet(wallet))
 		{
-			entry.setTitle(titleOf(wallet).toCharArray());
+			entry.setTitle(titleFor(values.get(WalletEntry.NETWORK)).toCharArray());
 		}
 	}
 
@@ -193,10 +195,16 @@ final class VaultWalletEntry
 		}
 	}
 
-	private static String titleOf(final WalletEntry wallet)
+	/** Whether the entry has no title yet, or the one this class gave it for its network */
+	private static boolean hasNoTitleOfAPerson(final MysticCryptEntryModelBean entry)
 	{
-		return wallet.hasProperty(WalletEntry.NETWORK)
-			? "lethenon wallet (" + wallet.textOf(WalletEntry.NETWORK) + ")"
-			: "lethenon wallet";
+		char[] title = entry.getTitle();
+		return title == null || title.length == 0 || new String(title)
+			.equals(titleFor(VaultEntryProperties.valuesOf(entry).get(WalletEntry.NETWORK)));
+	}
+
+	private static String titleFor(final String network)
+	{
+		return network == null ? "lethenon wallet" : "lethenon wallet (" + network + ")";
 	}
 }

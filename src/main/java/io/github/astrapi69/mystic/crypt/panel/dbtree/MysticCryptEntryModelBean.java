@@ -122,7 +122,6 @@ public class MysticCryptEntryModelBean
 	@Builder.Default
 	List<FileContentInfo> resources = new ArrayList<>();
 
-	/** The properties for this entry */
 	/**
 	 * The custom properties. Excluded from {@code toString} as a whole: a custom property is where
 	 * a TOTP seed, a recovery code or a PIN is kept, and whether a value is a secret is the user's

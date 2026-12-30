@@ -68,21 +68,6 @@ public final class SaveBeforeCloseConfirmation
 	}
 
 	/**
-	 * Asks about unsaved changes and acts on the answer: saving writes the file here, so the caller
-	 * only has to look at what came back.
-	 * <p>
-	 * A clean model answers {@link Choice#DISCARDED} without asking anything - there is nothing to
-	 * write and nothing to decide. Dismissing the dialog with the window button counts as
-	 * {@link Choice#CANCELLED}, not as "no": a caller that reads it as "no" throws away the changes
-	 * of someone who only wanted the question to go away.
-	 *
-	 * @param parent
-	 *            the component the dialog belongs to
-	 * @param applicationModelBean
-	 *            the model whose changes are in question
-	 * @return what the user decided
-	 */
-	/**
 	 * Asks whether to discard, because from a LOCKED workspace there is nothing else to offer.
 	 * <p>
 	 * Locking stopped writing with #304, and the master password left memory with #242, so "save"
@@ -138,6 +123,21 @@ public final class SaveBeforeCloseConfirmation
 		return option == JOptionPane.YES_OPTION ? Choice.DISCARDED : Choice.CANCELLED;
 	}
 
+	/**
+	 * Asks about unsaved changes and acts on the answer: saving writes the file here, so the caller
+	 * only has to look at what came back.
+	 * <p>
+	 * A clean model answers {@link Choice#DISCARDED} without asking anything - there is nothing to
+	 * write and nothing to decide. Dismissing the dialog with the window button counts as
+	 * {@link Choice#CANCELLED}, not as "no": a caller that reads it as "no" throws away the changes
+	 * of someone who only wanted the question to go away.
+	 *
+	 * @param parent
+	 *            the component the dialog belongs to
+	 * @param applicationModelBean
+	 *            the model whose changes are in question
+	 * @return what the user decided
+	 */
 	public static Choice askAndApply(final Component parent,
 		final ApplicationModelBean applicationModelBean)
 	{
