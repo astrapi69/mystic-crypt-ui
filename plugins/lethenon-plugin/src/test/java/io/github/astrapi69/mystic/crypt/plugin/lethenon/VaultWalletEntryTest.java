@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.DisplayName;
@@ -156,6 +157,58 @@ class VaultWalletEntryTest
 
 		assertEquals("testnet", VaultEntryProperties.valuesOf(entry).get(WalletEntry.NETWORK));
 		assertArrayEquals(new char[KEPT.length()], read.get());
+	}
+
+	@Test
+	@DisplayName("a change of the wallet keeps the title a person gave its entry")
+	void aChange_keepsTheTitleAPersonGave()
+	{
+		MysticCryptEntryModelBean entry = sealedWallet("testnet");
+		entry.setTitle("My savings".toCharArray());
+
+		VaultWalletEntry.change(entry, WalletInVault::remove);
+
+		assertEquals("My savings", new String(entry.getTitle()));
+	}
+
+	@Test
+	@DisplayName("a change of the network reaches the title the plugin gave, not one a person gave")
+	void aNewNetwork_reachesOnlyTheTitleThePluginGave()
+	{
+		MysticCryptEntryModelBean untouched = sealedWallet("testnet");
+		MysticCryptEntryModelBean renamed = sealedWallet("testnet");
+		renamed.setTitle("My savings".toCharArray());
+
+		for (MysticCryptEntryModelBean entry : List.of(untouched, renamed))
+		{
+			VaultWalletEntry.change(entry,
+				wallet -> wallet.setProperty(WalletEntry.NETWORK, "mainnet".toCharArray(), false));
+		}
+
+		assertEquals("lethenon wallet (mainnet)", new String(untouched.getTitle()));
+		assertEquals("My savings", new String(renamed.getTitle()));
+	}
+
+	@Test
+	@DisplayName("a wallet's entry whose title was emptied gets one again")
+	void anEmptyTitle_isFilled()
+	{
+		MysticCryptEntryModelBean entry = sealedWallet("testnet");
+		entry.setTitle(new char[0]);
+
+		VaultWalletEntry.change(entry, WalletInVault::remove);
+
+		assertEquals("lethenon wallet (testnet)", new String(entry.getTitle()));
+	}
+
+	private static MysticCryptEntryModelBean sealedWallet(final String network)
+	{
+		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
+		try (CreatedWallet created = WalletVault.create(network, ThrowawayPasswords.next()))
+		{
+			VaultWalletEntry.write(created.entry(), entry);
+		}
+		return entry;
 	}
 
 	private static String wordsKeptIn(final MysticCryptEntryModelBean entry)
