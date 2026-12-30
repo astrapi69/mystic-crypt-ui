@@ -24,30 +24,16 @@
  */
 package io.github.astrapi69.mystic.crypt.lock;
 
-import java.awt.AWTEvent;
-import java.awt.Toolkit;
-import java.awt.event.AWTEventListener;
-import java.awt.event.ActionEvent;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
-
-import javax.swing.Timer;
 
 /**
  * Locks the workspace once the user has been away long enough (#241).
  * <p>
- * WHAT COUNTS AS ACTIVITY is defined here and read from one place, rather than per panel: a key
- * press, a mouse button, a mouse wheel or a mouse move anywhere in this application's windows,
- * observed on the shared event queue. A panel that forgets to report itself cannot make the
- * application think its user has left, and a panel added later needs no wiring at all.
- * <p>
- * Deliberately NOT counted: the timer's own ticks and the repaints they cause. A clock that resets
- * the clock never fires - which is the failure mode that makes an idle timeout look like it works
- * while it protects nothing.
- * <p>
- * Whether to lock is {@link IdleLockDecision}'s answer. This class only measures the time, asks,
- * and runs what the answer says.
+ * What counts as activity, and the clock that ticks, are the user interface's and come through
+ * {@link UserActivity} (#1436). Whether to lock is {@link IdleLockDecision}'s answer. This class
+ * only measures the time, asks, and runs what the answer says.
  */
 public final class IdleLockWatchdog
 {
@@ -56,19 +42,13 @@ public final class IdleLockWatchdog
 	 * How often the idle time is checked. Well below any sensible timeout, so the vault is locked
 	 * within a few seconds of the timeout rather than up to a whole timeout late
 	 */
-	private static final int CHECK_INTERVAL_MILLIS = (int)TimeUnit.SECONDS.toMillis(10);
-
-	private static final long ACTIVITY_EVENT_MASK = AWTEvent.KEY_EVENT_MASK
-		| AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_MOTION_EVENT_MASK
-		| AWTEvent.MOUSE_WHEEL_EVENT_MASK;
+	static final Duration CHECK_INTERVAL = Duration.ofSeconds(10);
 
 	private final LockableWorkspace workspace;
 
 	private final IntSupplier idleTimeoutMinutes;
 
 	private final IntSupplier closeLockedTimeoutMinutes;
-
-	private final Timer timer;
 
 	/**
 	 * Where "now" comes from. A parameter rather than a direct call to the system clock so a test
@@ -90,8 +70,8 @@ public final class IdleLockWatchdog
 	 */
 	private volatile Long lockedSinceMillis;
 
-	/** Kept so {@link #stop()} can take it off the shared toolkit again */
-	private AWTEventListener activityListener;
+	/** What is watched since {@link #start(UserActivity)}, or null while nothing is */
+	private UserActivity watched;
 
 	/**
 	 * Instantiates a watchdog over the workspace it guards. The timeouts are suppliers rather than
@@ -132,40 +112,40 @@ public final class IdleLockWatchdog
 		this.closeLockedTimeoutMinutes = closeLockedTimeoutMinutes;
 		this.clock = clock;
 		this.lastActivityMillis = clock.getAsLong();
-		this.timer = new Timer(CHECK_INTERVAL_MILLIS, this::onCheck);
-		this.timer.setRepeats(true);
 	}
 
 	/**
-	 * Starts watching: from here on every user event resets the idle clock, and the workspace locks
-	 * itself once the clock passes the configured timeout
+	 * Starts watching: from here on everything the user does resets the idle clock, and the
+	 * workspace locks itself once the clock passes the configured timeout. A watchdog that is
+	 * watching already goes on with what it watches
+	 *
+	 * @param userActivity
+	 *            tells what the user does and when to check
 	 */
-	public void start()
+	public void start(final UserActivity userActivity)
 	{
 		noteActivity();
-		if (activityListener == null)
+		if (watched == null)
 		{
-			activityListener = event -> noteActivity();
-			Toolkit.getDefaultToolkit().addAWTEventListener(activityListener, ACTIVITY_EVENT_MASK);
+			watched = userActivity;
+			watched.watch(this::noteActivity, CHECK_INTERVAL, this::checkNow);
 		}
-		timer.start();
 	}
 
 	/**
-	 * Stops watching and takes the listener off the shared toolkit again.
+	 * Stops watching.
 	 * <p>
-	 * The listener is registered on the DEFAULT toolkit, which outlives any one frame, and it holds
-	 * this watchdog, which holds the frame's state through its suppliers. Leaving it there keeps
-	 * every closed window's watchdog alive and asking a disposed frame for its model - which is
-	 * exactly what a suite that builds a hundred frames would do.
+	 * What is watched outlives any one frame, and it holds this watchdog, which holds the frame's
+	 * state through its suppliers. Going on would keep every closed window's watchdog alive and
+	 * asking a disposed frame for its model - which is exactly what a suite that builds a hundred
+	 * frames would do.
 	 */
 	public void stop()
 	{
-		timer.stop();
-		if (activityListener != null)
+		if (watched != null)
 		{
-			Toolkit.getDefaultToolkit().removeAWTEventListener(activityListener);
-			activityListener = null;
+			watched.stop();
+			watched = null;
 		}
 	}
 
@@ -185,15 +165,10 @@ public final class IdleLockWatchdog
 		return clock.getAsLong() - lastActivityMillis;
 	}
 
-	private void onCheck(final ActionEvent actionEvent)
-	{
-		checkNow();
-	}
-
 	/**
-	 * Asks both decisions once and acts on their answers. This is what the timer's tick does; it is
-	 * public so it can be asked outside the timer's rhythm - a test measures what happens after
-	 * fifteen idle minutes without spending fifteen of them.
+	 * Asks both decisions once and acts on their answers. This is what every tick does; it is
+	 * public so it can be asked outside that rhythm - a test measures what happens after fifteen
+	 * idle minutes without spending fifteen of them.
 	 * <p>
 	 * Locking is asked first and closing second, deliberately: a workspace that has just locked
 	 * itself starts its locked clock on this same tick, so it cannot be locked and closed in one
