@@ -88,9 +88,8 @@ checked key file exists.
   enabled: click it to open the database you just created.
 - Started with **New application**, the new database opens directly.
 
-One thing to know about `Browse...` next to **Application File**: the database is then written to
-the file you browsed to, but the sign-in dialog keeps the file from `New...` selected, which stays
-empty. Select the other file there with `Browse...` before you click **OK**.
+After `Browse...` next to **Application File** the database is written to the file you browsed to,
+and the sign-in dialog has that file selected, not the one you named first.
 
 **Cancel** writes nothing and leaves the disk as it was. **Help** opens the help page
 of this dialog in your browser, or a short help text in a window of its own when the page cannot
