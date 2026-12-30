@@ -60,7 +60,7 @@ class ToolbarNamesACommandAsTheMenuDoesTest
 			"global.toolbar.tooltip.save", MenuId.SAVE_APPLICATION_FILE.propertiesKey()));
 
 	@Test
-	@DisplayName("the English toolbar calls 'New Database...' of the File menu 'New application'")
+	@DisplayName("a button of the toolbar has the name of the menu item with the same command, in every language")
 	void theTooltip_namesTheCommandAsTheMenuDoes() throws IOException
 	{
 		List<Path> languages = languages();
@@ -80,9 +80,7 @@ class ToolbarNamesACommandAsTheMenuDoesTest
 		}
 
 		assertTrue(languages.size() >= 2, "the English and the German texts, found: " + languages);
-		assertEquals(List.of(
-			"messages.properties: the toolbar says 'New application', the menu 'New Database...'"),
-			different);
+		assertEquals(List.of(), different);
 	}
 
 	private static String withoutDots(final String menuText)

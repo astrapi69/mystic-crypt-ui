@@ -89,14 +89,14 @@ class NewDatabaseInTheFileMenuUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("the toolbar button calls the same command New application")
+	@DisplayName("the toolbar button has the name of the menu item")
 	void theToolbarButtonHasTheNameOfTheMenuItem()
 	{
 		SignInDialogSteps signIn = launchApplication();
 		signIn.requireOkDisabled().cancel();
 		awaitApplicationInitialized();
 
-		assertEquals("New application",
+		assertEquals("New Database",
 			GuiActionRunner.execute(() -> robot.finder()
 				.findByName(MenuId.NEW_DATABASE_TOOL_BAR.propertiesKey(), JButton.class, false)
 				.getToolTipText()));

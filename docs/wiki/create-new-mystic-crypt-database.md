@@ -11,7 +11,7 @@ in the file and what protects it.
 
 - **In the sign-in dialog** (**Enter your credentials**), with the `New...` button next to
   **Application File**. This is the way on the first launch.
-- **In the main window**, with the first toolbar button, **New application**. It closes a database
+- **In the main window**, with the first toolbar button, **New Database**. It closes a database
   that is open first, asking about its unsaved changes, and opens the new database as soon as it is
   created. While the workspace is locked it refuses, because the locked database would otherwise
   be closed without its master password.
@@ -30,7 +30,7 @@ If a file of that name already exists, a question titled **Replace this database
 Replace it?". **No** ends it, and the file stays as it was. **Yes** goes on, and clicking **OK** in
 the next dialog writes the new, empty database over that file; its previous content is kept beside
 it as `<name>.mcrdb.bak` only until you sign in to the new database. The toolbar's
-**New application** asks the same question.
+**New Database** asks the same question.
 
 ## 2. The dialog "Create your master key"
 
@@ -86,7 +86,7 @@ checked key file exists.
 
 - Started with `New...`, you are back in the sign-in dialog with the new file selected and **OK**
   enabled: click it to open the database you just created.
-- Started with **New application**, the new database opens directly.
+- Started with **New Database**, the new database opens directly.
 
 One thing to know about `Browse...` next to **Application File**: the database is then written to
 the file you browsed to, but the sign-in dialog keeps the file from `New...` selected, which stays

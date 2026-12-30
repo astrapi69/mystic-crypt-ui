@@ -70,7 +70,7 @@ OK stays disabled, double-check:
 
 Once signed in, the main window shows your database as a tree on the left with a table of entries
 on the right; [[The-Entry-Tree]] covers working with it. Above it is a toolbar with **New
-application** (a new database), **Save** and a search field.
+Database**, **Save** and a search field.
 
 The **File** menu holds everything about the database itself:
 
