@@ -136,6 +136,15 @@ class PluginMenuOrderTest
 			"DesktopMenu did not place the submenu where PluginMenuOrder decided it belongs");
 	}
 
+	@Test
+	@DisplayName("a plugin that gives null for its anchor stands where one without a preference stands")
+	@NeedsADisplay
+	void aPluginThatGivesNullForItsAnchor_hasNoPreference()
+	{
+		assertEquals(List.of("Checksum", "Obfuscation"), submenusForContributions(
+			List.of(contributing("Obfuscation", null, null), contributing("Checksum"))));
+	}
+
 	static java.util.stream.Stream<Arguments> failingMenus()
 	{
 		RuntimeException broken = new IllegalStateException("the plugin is broken");

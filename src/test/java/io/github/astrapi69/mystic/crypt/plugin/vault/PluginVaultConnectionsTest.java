@@ -55,6 +55,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
+import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
 
 /**
  * How the host hands a plugin its access (docs/decisions/plugin-vault-access-2026-10-31.md): only
@@ -195,6 +196,27 @@ class PluginVaultConnectionsTest
 			failing));
 
 		assertNull(failing.access);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is handed the encryption by the key file is reported as not connected")
+	void aPluginThatFailsWithTheKeyCrypt_isNotConnected(final Runnable failure)
+	{
+		assertFalse(PluginVaultConnections.connect("failing-plugin", keyCrypt -> failure.run(),
+			new SignedInKeyCrypt(() -> null)));
+	}
+
+	@Test
+	@DisplayName("a plugin that asks for the encryption by the key file is handed it")
+	void aPluginThatAsksForTheKeyCrypt_isHandedIt()
+	{
+		List<VaultKeyCrypt> handed = new ArrayList<>();
+		VaultKeyCrypt keyCrypt = new SignedInKeyCrypt(() -> null);
+
+		assertTrue(PluginVaultConnections.connect("obfuscation-plugin", handed::add, keyCrypt));
+
+		assertEquals(List.of(keyCrypt), handed);
 	}
 
 	@Test

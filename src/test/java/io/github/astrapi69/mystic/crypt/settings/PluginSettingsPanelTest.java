@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.settings;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -310,6 +311,26 @@ class PluginSettingsPanelTest
 		assertEquals(List.of("test-plugin"),
 			PluginSettingsPanel.usable(List.of(unfit, new TestContribution())).stream()
 				.map(PluginSettingsContribution::getPluginId).toList());
+	}
+
+	@Test
+	@DisplayName("a plugin that misses a class only for its name is left out as well, since the list shows the name")
+	void usable_leavesOutAPluginThatCannotNameItself()
+	{
+		PluginSettingsContribution nameless = new TestContribution()
+		{
+			@Override
+			public String getDisplayName()
+			{
+				throw new NoClassDefFoundError("a/class/the/host/no/longer/has");
+			}
+		};
+
+		List<PluginSettingsContribution> usable = PluginSettingsPanel
+			.usable(List.of(nameless, new TestContribution()));
+
+		assertEquals(1, usable.size());
+		assertNotSame(nameless, usable.get(0));
 	}
 
 	@Test

@@ -33,10 +33,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Level;
 
@@ -752,58 +754,35 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// alphabetical by name is the fallback every plugin gets by leaving its anchor at the
 		// default LAST - not the order the plugin manager happens to hand contributions over in,
 		// which follows how the plugin directory is read and changes on every reinstall
-		List<PluginMenuContribution> inNameOrder = new java.util.ArrayList<>(contributions);
-		inNameOrder.sort(java.util.Comparator.comparing(
-			contribution -> contribution.getMenuName() == null ? "" : contribution.getMenuName(),
-			String.CASE_INSENSITIVE_ORDER));
+		List<ContributedMenu> menusInNameOrder = contributions.stream().map(ContributedMenu::of)
+			.flatMap(Optional::stream).sorted(ContributedMenu.BY_NAME).toList();
 
 		// a plugin's own submenu, keyed by its name so it can be placed once PluginMenuOrder has
 		// resolved every submenu's anchor against its siblings
 		Map<String, JMenu> submenusByName = new LinkedHashMap<>();
-		List<PluginMenuOrder.Entry> orderingEntries = new java.util.ArrayList<>();
-		for (PluginMenuContribution contribution : inNameOrder)
+		List<PluginMenuOrder.Entry> orderingEntries = new ArrayList<>();
+		for (ContributedMenu menu : menusInNameOrder)
 		{
-			try
+			if (menu.isUsableWithoutAVault())
 			{
-				List<JMenuItem> items = contribution.getMenuItems();
-				if (items == null || items.isEmpty())
-				{
-					continue;
-				}
-				String menuName = contribution.getMenuName();
-				if (menuName != null && !menuName.isBlank())
-				{
-					// group this plugin's items under its own submenu of the "Plugins" menu
-					JMenu pluginSubmenu = new JMenu(menuName);
-					pluginSubmenu.setName(menuName);
-					pluginSubmenu.setIcon(contribution.getMenuIcon());
-					items.forEach(pluginSubmenu::add);
-					if (contribution.isUsableWithoutAVault())
-					{
-						publicPluginComponents().add(pluginSubmenu);
-						publicPluginComponents().addAll(items);
-					}
-					submenusByName.put(menuName, pluginSubmenu);
-					orderingEntries.add(new PluginMenuOrder.Entry(menuName, contribution.getAnchor(),
-						contribution.getRelativeToMenuId()));
-				}
-				else
-				{
-					// no submenu name declared: added directly, in today's alphabetical position.
-					// There is no stable name here for another plugin to anchor against, or for
-					// this one to anchor itself with, so it stays out of anchor ordering entirely
-					items.forEach(pluginsMenu::add);
-					if (contribution.isUsableWithoutAVault())
-					{
-						publicPluginComponents().addAll(items);
-					}
-				}
+				publicPluginComponents().addAll(menu.items());
 			}
-			catch (RuntimeException runtimeException)
+			if (!menu.hasAName())
 			{
-				log.log(Level.WARNING, "Plugin extension " + contribution.getClass().getName()
-					+ " failed to provide menu items", runtimeException);
+				// no submenu name declared: added directly, in its alphabetical position.
+				// There is no stable name here for another plugin to anchor against, or for
+				// this one to anchor itself with, so it stays out of anchor ordering entirely
+				menu.items().forEach(pluginsMenu::add);
+				continue;
 			}
+			// group this plugin's items under its own submenu of the "Plugins" menu
+			JMenu pluginSubmenu = menu.toSubmenu();
+			if (menu.isUsableWithoutAVault())
+			{
+				publicPluginComponents().add(pluginSubmenu);
+			}
+			submenusByName.put(menu.name(), pluginSubmenu);
+			orderingEntries.add(menu.orderingEntry());
 		}
 		// FIRST/BEFORE/AFTER move a submenu to its declared place; everything left at the default
 		// LAST flows through in the alphabetical order it was fed in above - so a plugin that

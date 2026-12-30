@@ -323,7 +323,7 @@ public final class MysticCryptUiCli
 					commands.addAll(contributed);
 				}
 			}
-			catch (RuntimeException exception)
+			catch (RuntimeException | LinkageError exception)
 			{
 				System.err.println("the commands of " + contribution.getClass().getName()
 					+ " are not available: " + exception);
