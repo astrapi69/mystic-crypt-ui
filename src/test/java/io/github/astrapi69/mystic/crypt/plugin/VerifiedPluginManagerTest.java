@@ -25,17 +25,20 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pf4j.PluginRuntimeException;
+import org.pf4j.PluginState;
 import org.pf4j.PluginWrapper;
 
 import io.github.astrapi69.mystic.crypt.plugin.development.DevelopmentPluginSigner;
@@ -190,5 +193,90 @@ class VerifiedPluginManagerTest
 
 		assertEquals(PluginStartReport.Standing.INSTALLED_BY_USER, accepted.standing());
 		assertEquals("late-plugin", manager.loadPlugin(zip));
+	}
+
+	private VerifiedPluginManager managerWithAShippedPlugin(final Path plugins,
+		final DevelopmentPluginSigner signer) throws Exception
+	{
+		Path installed = Files.createDirectories(configuration.resolve("installation"));
+		signer.sign(PluginZipFixtures.zipOf(installed, "shipped-plugin", "shipped"));
+		return new VerifiedPluginManager(plugins, PluginTrustSet.of(signer.trustedKey()),
+			PluginZipConsent.in(configuration),
+			Optional.of(new ShippedPlugins(installed, configuration.resolve("cache"))));
+	}
+
+	@Test
+	@DisplayName("the shipped plugin is loaded beside the user's own, and only it is updated with the application")
+	void loadPlugins_shippedPluginAndOwnOne_areBothLoaded() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipOf(plugins, "own-plugin", "own"));
+		VerifiedPluginManager manager = managerWithAShippedPlugin(plugins, signer);
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		PluginWrapper shipped = manager.getPlugin("shipped-plugin");
+		assertEquals(configuration.resolve("cache/shipped-plugin-1.0.0"), shipped.getPluginPath());
+		assertTrue(manager.isShipped(shipped));
+		assertFalse(manager.isShipped(manager.getPlugin("own-plugin")));
+		assertEquals(PluginStartReport.Standing.SIGNED,
+			manager.report().statusOfDirectory(shipped.getPluginPath()).orElseThrow().standing());
+	}
+
+	@Test
+	@DisplayName("without a plugins directory of the user the shipped plugin is loaded, and a manager without shipped plugins ships none")
+	void loadPlugins_missingPluginsDirectory_loadsTheShippedOne() throws Exception
+	{
+		Path missing = configuration.resolve("plugins");
+		VerifiedPluginManager manager = managerWithAShippedPlugin(missing,
+			DevelopmentPluginSigner.withNewKey());
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		assertEquals(List.of("shipped-plugin"),
+			manager.getPlugins().stream().map(PluginWrapper::getPluginId).toList());
+		assertFalse(new VerifiedPluginManager(missing, manager.trust(), manager.consent())
+			.isShipped(manager.getPlugin("shipped-plugin")));
+	}
+
+	@Test
+	@DisplayName("without a plugins directory of the user a shipped plugin that cannot be loaded does not stop the others")
+	void loadPlugins_missingPluginsDirectory_loadsTheOthersBesideABrokenOne() throws Exception
+	{
+		Path missing = configuration.resolve("plugins");
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(
+			PluginZipFixtures.zipOf(Files.createDirectories(configuration.resolve("installation")),
+				"broken-plugin", "broken"));
+		VerifiedPluginManager manager = managerWithAShippedPlugin(missing, signer);
+		manager.checkBeforeLoading();
+		Files.delete(configuration.resolve("cache/broken-plugin-1.0.0/plugin.properties"));
+
+		manager.loadPlugins();
+
+		assertEquals(List.of("shipped-plugin"),
+			manager.getPlugins().stream().map(PluginWrapper::getPluginId).toList());
+	}
+
+	@Test
+	@DisplayName("a shipped plugin the user disabled stays disabled at the next start, recorded in the user's folder")
+	void disablePlugin_shippedPlugin_holdsAtTheNextStart() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		VerifiedPluginManager manager = managerWithAShippedPlugin(plugins, signer);
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		manager.disablePlugin("shipped-plugin");
+
+		assertTrue(Files.readString(plugins.resolve("disabled.txt")).contains("shipped-plugin"));
+		VerifiedPluginManager next = managerWithAShippedPlugin(plugins, signer);
+		next.checkBeforeLoading();
+		next.loadPlugins();
+		assertEquals(PluginState.DISABLED, next.getPlugin("shipped-plugin").getPluginState());
 	}
 }

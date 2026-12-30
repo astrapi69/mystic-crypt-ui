@@ -436,11 +436,13 @@ The windows and `-console` still ask.
    exits 1 (#1195). `python3
    scripts/cli_launcher_test.py` runs the starter against stub `java` executables and the link
    script in a temporary home. Depends on `executables`.
-3. `plugins` (optional, preselected): every internal plugin zip, installed into
-   `${USER_HOME}/.config/mystic-crypt-ui/plugins`, which is where the application's plugin
-   manager looks. Without this pack the "Plugins" menu stays empty until the user installs
-   them by hand through Settings, Plugins, "Install from Zip...". Depends on
-   `executables`.
+3. `plugins` (optional, preselected): every internal plugin zip with its signature, installed into
+   `${INSTALL_PATH}/plugins`, the folder beside the application's jar, which the application
+   reads and never writes (#1612). Up to 8.20 they went into
+   `${USER_HOME}/.config/mystic-crypt-ui/plugins`, where they were gone with the settings; copies
+   left there give way to the installed ones. Without this pack the "Plugins" menu stays empty
+   until the user installs plugins by hand through Settings, Plugins, "Install from Zip...".
+   Depends on `executables`.
 
 **The plugin set in `install.xml` must match the Makefile `plugins:` list.** The release
 gate in `.claude/rules/release-workflow.md` calls this out explicitly. The entries name the zips by

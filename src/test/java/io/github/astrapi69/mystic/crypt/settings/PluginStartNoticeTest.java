@@ -93,6 +93,18 @@ class PluginStartNoticeTest
 	}
 
 	@Test
+	@DisplayName("a zip that gave way to the plugin the application ships is nothing to tell")
+	void textOf_shippedPluginLoaded_isEmpty()
+	{
+		PluginStartReport report = new PluginStartReport(
+			List.of(new ZipStatus(Path.of("plugins", "checksum-plugin-1.0.0.zip"),
+				Standing.NOT_LOADED, Reason.SHIPPED_PLUGIN_LOADED, "checksum-plugin", "abc", "")),
+			List.of(), List.of());
+
+		assertTrue(PluginStartNotice.textOf(report).isEmpty());
+	}
+
+	@Test
 	@DisplayName("a folder without a verified zip is named")
 	void textOf_refusedDirectory_isNamed()
 	{

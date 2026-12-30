@@ -18,8 +18,8 @@ the start scripts <code>start.sh</code> and <code>start.bat</code>, its icon, th
 application appears in the desktop's menu on Linux.</li>
 <li>Optional, selected by default: the command-line tool, <code>mystic-crypt</code> and
 <code>mystic-crypt.bat</code> in the installation directory.</li>
-<li>Optional, selected by default: the internal plugins, as zip files in
-<code>~/.config/mystic-crypt-ui/plugins</code>. They add the tools of the Plugins menu: obfuscation,
+<li>Optional, selected by default: the internal plugins, as zip files in the folder
+<code>plugins</code> in the installation directory. They add the tools of the Plugins menu: obfuscation,
 checksums, DER to PEM conversion, a console, key generation, certificates, password hashing, a key
 encapsulation demo, post-quantum signatures, key store management, file encryption, secret sharing,
 the Lethenon chain, the release key status and the Wi-Fi QR code. The licences of the libraries the Lethenon plugin
@@ -32,8 +32,10 @@ bundles go to <code>legal/lethenon-plugin</code> in the installation directory.<
 the files listed above.</li>
 <li>The release notes say when the vault format changes, and which earlier versions read what this
 one writes.</li>
-<li>The plugin zips of this version are written into <code>~/.config/mystic-crypt-ui/plugins</code>;
-zip files you added there yourself stay.</li>
+<li>The internal plugins are part of the installation and are updated with it. Your own plugins stay in
+<code>~/.config/mystic-crypt-ui/plugins</code>, which the installer does not touch. Zip files of internal
+plugins that a version up to 8.20 wrote there stay too, and the application loads the ones of the
+installation in their place.</li>
 </ul>
 
 <h2>Where to read more</h2>

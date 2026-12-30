@@ -25,8 +25,10 @@
 package io.github.astrapi69.mystic.crypt.plugin;
 
 import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,11 +38,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
+
+import org.pf4j.PluginDescriptor;
 
 import io.github.astrapi69.file.delete.DeleteFileExtensions;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Reason;
@@ -62,6 +68,11 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.ZipStatus;
  * <li>of several passing zips that hold the same plugin only the one of the highest version is
  * loaded ({@link HighestPluginVersion}, #1614)</li>
  * </ol>
+ * The zips the application ships ({@link ShippedPlugins}, #1612) are checked first and in the same
+ * way, but only a signature makes one of them loadable, never the user's consent. A zip of the
+ * user's plugins directory that holds a plugin the application ships, and loads, gives way to it
+ * and is not unpacked.
+ * <p>
  * Each zip is copied once and the copy is judged and unpacked, so what is unpacked is what was
  * judged. Nothing of a refused zip or directory is loaded, whatever an earlier start unpacked from
  * it. The limit of the record stays: the consent record lies in the writable configuration
@@ -72,8 +83,65 @@ public final class PluginStartCheck
 
 	private static final Logger LOGGER = Logger.getLogger(PluginStartCheck.class.getName());
 
+	/** The hook of a check nobody looks into */
+	private static final Consumer<Path> NOTHING = zip -> {
+	};
+
 	private PluginStartCheck()
 	{
+	}
+
+	/**
+	 * A folder of plugin zips with what holds for it
+	 *
+	 * @param zips
+	 *            the folder
+	 * @param unpacked
+	 *            the folder the zips are unpacked into, which is the same one for the user's
+	 *            plugins
+	 * @param trust
+	 *            the keys trusted to sign plugin zips
+	 * @param consent
+	 *            the zips the user accepted although no trusted key signed them, empty for the
+	 *            shipped plugins, which need a signature
+	 * @param shippedIds
+	 *            the ids of the plugins the application ships and loads, which a zip of this folder
+	 *            does not displace
+	 */
+	private record Folder(Path zips, Path unpacked, PluginTrustSet trust,
+		Optional<PluginZipConsent> consent, Set<String> shippedIds) {
+
+		static Folder ofTheApplication(final ShippedPlugins shipped, final PluginTrustSet trust)
+		{
+			return new Folder(shipped.zips(), shipped.unpacked(), trust, Optional.empty(),
+				Set.of());
+		}
+
+		static Folder ofTheUser(final Path pluginsDirectory, final PluginTrustSet trust,
+			final PluginZipConsent consent, final Set<String> shippedIds)
+		{
+			return new Folder(pluginsDirectory, pluginsDirectory, trust, Optional.of(consent),
+				shippedIds);
+		}
+
+		/** The user's folder a zip lies in, for a check of that zip alone */
+		static Folder around(final Path zip, final PluginTrustSet trust,
+			final PluginZipConsent consent)
+		{
+			return ofTheUser(zip.toAbsolutePath().normalize().getParent(), trust, consent,
+				Set.of());
+		}
+
+		boolean belongsToTheApplication()
+		{
+			return consent.isEmpty();
+		}
+
+		Path directoryOf(final Path zip)
+		{
+			Path beside = PluginArchives.directoryOf(zip);
+			return belongsToTheApplication() ? unpacked.resolve(beside.getFileName()) : beside;
+		}
 	}
 
 	/**
@@ -92,8 +160,35 @@ public final class PluginStartCheck
 	public static PluginStartReport run(final Path pluginsDirectory, final PluginTrustSet trust,
 		final PluginZipConsent consent) throws IOException
 	{
-		return run(pluginsDirectory, trust, consent, zip -> {
-		});
+		return run(pluginsDirectory, trust, consent, NOTHING);
+	}
+
+	/**
+	 * Checks the plugins the application ships and those of the plugins directory, and unpacks what
+	 * passes
+	 *
+	 * @param pluginsDirectory
+	 *            the user's plugins directory
+	 * @param shipped
+	 *            the plugins that come with the application, empty for none
+	 * @param trust
+	 *            the keys trusted to sign plugin zips
+	 * @param consent
+	 *            the zips the user accepted although no trusted key signed them
+	 * @return what became of each zip, the shipped ones first, and which directories may be loaded
+	 * @throws IOException
+	 *             if one of the directories cannot be listed
+	 */
+	public static PluginStartReport run(final Path pluginsDirectory,
+		final Optional<ShippedPlugins> shipped, final PluginTrustSet trust,
+		final PluginZipConsent consent) throws IOException
+	{
+		PluginStartReport ofTheApplication = shipped.isEmpty()
+			? PluginStartReport.NOT_CHECKED
+			: run(Folder.ofTheApplication(shipped.get(), trust), NOTHING);
+		return ofTheApplication.and(
+			run(Folder.ofTheUser(pluginsDirectory, trust, consent, idsLoadedBy(ofTheApplication)),
+				NOTHING));
 	}
 
 	/**
@@ -103,25 +198,46 @@ public final class PluginStartCheck
 	static PluginStartReport run(final Path pluginsDirectory, final PluginTrustSet trust,
 		final PluginZipConsent consent, final Consumer<Path> afterJudging) throws IOException
 	{
-		if (!Files.isDirectory(pluginsDirectory))
+		return run(Folder.ofTheUser(pluginsDirectory, trust, consent, Set.of()), afterJudging);
+	}
+
+	private static PluginStartReport run(final Folder folder, final Consumer<Path> afterJudging)
+		throws IOException
+	{
+		if (!Files.isDirectory(folder.zips()))
 		{
 			return PluginStartReport.NOT_CHECKED;
 		}
-		PluginArchives.removeWhatWasMovedAside(pluginsDirectory);
-		List<Path> zips = zipsOf(pluginsDirectory);
+		if (Files.isDirectory(folder.unpacked()))
+		{
+			PluginArchives.removeWhatWasMovedAside(folder.unpacked());
+		}
+		List<Path> zips = zipsOf(folder.zips());
 		Map<Path, Path> clashing = clashingNames(zips);
 		List<ZipStatus> checked = new ArrayList<>();
 		for (Path zip : zips)
 		{
 			checked.add(clashing.containsKey(zip)
-				? nameClash(zip, clashing.get(zip))
-				: checkOne(zip, trust, consent, afterJudging));
+				? nameClash(zip, folder, clashing.get(zip))
+				: checkOne(zip, folder, afterJudging));
 		}
 		List<ZipStatus> statuses = HighestPluginVersion.of(checked);
-		List<Path> loadable = statuses.stream().filter(ZipStatus::loaded)
-			.map(status -> PluginArchives.directoryOf(status.zip())).toList();
+		List<Path> loadable = statuses.stream().filter(ZipStatus::loaded).map(ZipStatus::directory)
+			.toList();
+		if (folder.belongsToTheApplication())
+		{
+			removeWhatNoZipAccountsFor(folder.unpacked(), statuses);
+			return new PluginStartReport(statuses, loadable, List.of());
+		}
 		return new PluginStartReport(statuses, loadable,
-			directoriesWithoutAZip(pluginsDirectory, statuses));
+			directoriesWithoutAZip(folder.zips(), statuses));
+	}
+
+	private static Set<String> idsLoadedBy(final PluginStartReport report)
+	{
+		return report.zips().stream().filter(ZipStatus::loaded)
+			.map(HighestPluginVersion::descriptorOf).filter(Objects::nonNull)
+			.map(PluginDescriptor::getPluginId).collect(Collectors.toUnmodifiableSet());
 	}
 
 	/**
@@ -140,8 +256,7 @@ public final class PluginStartCheck
 	static ZipStatus checkOne(final Path zip, final PluginTrustSet trust,
 		final PluginZipConsent consent)
 	{
-		return checkOne(zip, trust, consent, judgedZip -> {
-		});
+		return checkOne(zip, Folder.around(zip, trust, consent), NOTHING);
 	}
 
 	/**
@@ -165,11 +280,13 @@ public final class PluginStartCheck
 		Map<Path, Path> clashing = clashingNames(
 			zipsOf(parent).stream().map(other -> other.toAbsolutePath().normalize()).toList());
 		Path clashesWith = clashing.get(zip.toAbsolutePath().normalize());
-		return clashesWith == null ? checkOne(zip, trust, consent) : nameClash(zip, clashesWith);
+		return clashesWith == null
+			? checkOne(zip, trust, consent)
+			: nameClash(zip, Folder.around(zip, trust, consent), clashesWith);
 	}
 
-	private static ZipStatus checkOne(final Path zip, final PluginTrustSet trust,
-		final PluginZipConsent consent, final Consumer<Path> afterJudging)
+	private static ZipStatus checkOne(final Path zip, final Folder folder,
+		final Consumer<Path> afterJudging)
 	{
 		Path privateDirectory;
 		try
@@ -178,18 +295,18 @@ public final class PluginStartCheck
 		}
 		catch (IOException noRoom)
 		{
-			return unreadable(zip, noRoom);
+			return unreadable(zip, folder, noRoom);
 		}
 		try
 		{
 			Path copy = PluginZipCopy.copyForJudging(zip, privateDirectory, false);
-			ZipStatus judged = statusOf(zip, copy, trust, consent);
+			ZipStatus judged = givingWayToAShippedOne(statusOf(zip, copy, folder), copy, folder);
 			afterJudging.accept(zip);
 			return unpacked(judged, copy);
 		}
 		catch (IOException | RuntimeException unreadable)
 		{
-			return unreadable(zip, unreadable);
+			return unreadable(zip, folder, unreadable);
 		}
 		finally
 		{
@@ -206,14 +323,32 @@ public final class PluginStartCheck
 		catch (IOException stays)
 		{
 			LOGGER.log(Level.INFO, stays,
-				() -> directory + " stays in the temporary directory: " + stays.getMessage());
+				() -> directory + " could not be deleted and stays: " + stays.getMessage());
 		}
 	}
 
-	private static ZipStatus unreadable(final Path zip, final Exception failed)
+	private static ZipStatus unreadable(final Path zip, final Folder folder, final Exception failed)
 	{
-		return new ZipStatus(zip, Standing.NOT_LOADED, Reason.UNREADABLE,
+		return new ZipStatus(zip, folder.directoryOf(zip), Standing.NOT_LOADED, Reason.UNREADABLE,
 			failed.getMessage() == null ? failed.toString() : failed.getMessage(), "", "");
+	}
+
+	/**
+	 * A zip of the user's plugins directory that passed and holds a plugin the application ships
+	 * and loads is not loaded, whatever its version is: the shipped plugin is updated with the
+	 * application, and a copy an earlier release left there would otherwise be a second one
+	 */
+	private static ZipStatus givingWayToAShippedOne(final ZipStatus judged, final Path copy,
+		final Folder folder) throws IOException
+	{
+		if (!judged.loaded() || folder.shippedIds().isEmpty())
+		{
+			return judged;
+		}
+		String pluginId = PluginArchives.pluginIdOf(copy);
+		return folder.shippedIds().contains(pluginId)
+			? judged.notLoadedBecause(Reason.SHIPPED_PLUGIN_LOADED, pluginId)
+			: judged;
 	}
 
 	/**
@@ -260,9 +395,9 @@ public final class PluginStartCheck
 			PluginArchives.filesRecordOf(directory), zip, PluginZipTrust.signatureOf(zip));
 	}
 
-	private static ZipStatus nameClash(final Path zip, final Path other)
+	private static ZipStatus nameClash(final Path zip, final Folder folder, final Path other)
 	{
-		return new ZipStatus(zip, Standing.NOT_LOADED, Reason.NAME_CLASH,
+		return new ZipStatus(zip, folder.directoryOf(zip), Standing.NOT_LOADED, Reason.NAME_CLASH,
 			"a name it owns is also owned by " + other.getFileName(), "", "");
 	}
 
@@ -279,22 +414,23 @@ public final class PluginStartCheck
 	}
 
 	/** Judges the copy of the zip; the status names the zip itself */
-	private static ZipStatus statusOf(final Path zip, final Path copy, final PluginTrustSet trust,
-		final PluginZipConsent consent) throws IOException
+	private static ZipStatus statusOf(final Path zip, final Path copy, final Folder folder)
+		throws IOException
 	{
-		PluginZipVerdict verdict = PluginZipTrust.judge(copy, trust);
+		Path directory = folder.directoryOf(zip);
+		PluginZipVerdict verdict = PluginZipTrust.judge(copy, folder.trust());
 		if (verdict.trusted())
 		{
-			return new ZipStatus(zip, Standing.SIGNED, Reason.NONE, "", verdict.sha256(),
+			return new ZipStatus(zip, directory, Standing.SIGNED, Reason.NONE, "", verdict.sha256(),
 				verdict.signingKeyFingerprint());
 		}
-		if (acceptedByTheUser(consent, verdict))
+		if (folder.consent().isPresent() && acceptedByTheUser(folder.consent().get(), verdict))
 		{
-			return new ZipStatus(zip, Standing.INSTALLED_BY_USER, Reason.NONE, verdict.reason(),
-				verdict.sha256(), "");
+			return new ZipStatus(zip, directory, Standing.INSTALLED_BY_USER, Reason.NONE,
+				verdict.reason(), verdict.sha256(), "");
 		}
-		return new ZipStatus(zip, Standing.NOT_LOADED, reasonOf(verdict), verdict.reason(),
-			verdict.sha256(), "");
+		return new ZipStatus(zip, directory, Standing.NOT_LOADED, reasonOf(verdict),
+			verdict.reason(), verdict.sha256(), "");
 	}
 
 	private static boolean acceptedByTheUser(final PluginZipConsent consent,
@@ -325,10 +461,10 @@ public final class PluginStartCheck
 	}
 
 	/**
-	 * Unpacks the judged copy of a zip that passes into the directory beside the zip, verifying
-	 * that directory; a zip that cannot be unpacked, or whose directory is in use, is not loaded,
-	 * since the directory beside it is then not what the verified zip holds, and a directory that
-	 * is or holds a link is neither loaded nor touched
+	 * Unpacks the judged copy of a zip that passes into the directory of its status, verifying that
+	 * directory; a zip that cannot be unpacked, or whose directory is in use, is not loaded, since
+	 * the directory is then not what the verified zip holds, and a directory that is or holds a
+	 * link is neither loaded nor touched
 	 */
 	private static ZipStatus unpacked(final ZipStatus status, final Path copy)
 	{
@@ -336,19 +472,19 @@ public final class PluginStartCheck
 		{
 			return status;
 		}
-		Path directory = PluginArchives.directoryOf(status.zip());
+		Path directory = status.directory();
 		try
 		{
 			Optional<Path> link = PluginDirectoryDigest.firstLinkIn(directory);
 			if (link.isPresent())
 			{
-				return new ZipStatus(status.zip(), Standing.NOT_LOADED, Reason.UNSAFE_DIRECTORY,
-					link.get() + " is a link", status.sha256(), status.signingKeyFingerprint());
+				return status.notLoadedBecause(Reason.UNSAFE_DIRECTORY, link.get() + " is a link");
 			}
 			if (PluginArchives.unpackIfChanged(copy, directory,
 				true) == PluginArchives.Outcome.AFTER_RESTART)
 			{
-				return notUnpacked(status, "the directory is in use and cannot be replaced");
+				return status.notLoadedBecause(Reason.NOT_UNPACKED,
+					"the directory is in use and cannot be replaced");
 			}
 			return status;
 		}
@@ -356,15 +492,46 @@ public final class PluginStartCheck
 		{
 			LOGGER.log(Level.WARNING, failed,
 				() -> status.zip() + " cannot be unpacked: " + failed.getMessage());
-			return notUnpacked(status,
+			return status.notLoadedBecause(Reason.NOT_UNPACKED,
 				failed.getMessage() == null ? failed.toString() : failed.getMessage());
 		}
 	}
 
-	private static ZipStatus notUnpacked(final ZipStatus status, final String detail)
+	/**
+	 * Removes from the cache of the shipped plugins what belongs to none of their zips: what an
+	 * earlier version of a plugin was unpacked into, with its two records. An entry that is or
+	 * holds a link stays, since deleting could reach what lies behind it. What stays is loaded by
+	 * nobody, so a failure is logged and costs no plugin
+	 */
+	private static void removeWhatNoZipAccountsFor(final Path cache, final List<ZipStatus> statuses)
 	{
-		return new ZipStatus(status.zip(), Standing.NOT_LOADED, Reason.NOT_UNPACKED, detail,
-			status.sha256(), status.signingKeyFingerprint());
+		Set<Path> accounted = new HashSet<>();
+		for (ZipStatus status : statuses)
+		{
+			accounted
+				.addAll(List.of(status.directory(), PluginArchives.recordOf(status.directory()),
+					PluginArchives.filesRecordOf(status.directory())));
+		}
+		try (DirectoryStream<Path> entries = Files.newDirectoryStream(cache,
+			entry -> !accounted.contains(entry)))
+		{
+			for (Path entry : entries)
+			{
+				if (PluginDirectoryDigest.firstLinkIn(entry).isEmpty())
+				{
+					deleteQuietly(entry);
+				}
+			}
+		}
+		catch (NoSuchFileException nothingUnpackedYet)
+		{
+			LOGGER.log(Level.FINE, nothingUnpackedYet, () -> cache + " does not exist yet");
+		}
+		catch (IOException | DirectoryIteratorException stays)
+		{
+			LOGGER.log(Level.INFO, stays,
+				() -> cache + " keeps what no shipped plugin needs: " + stays.getMessage());
+		}
 	}
 
 	/**
@@ -377,7 +544,7 @@ public final class PluginStartCheck
 		Set<Path> accounted = new HashSet<>();
 		for (ZipStatus status : statuses)
 		{
-			accounted.add(PluginArchives.directoryOf(status.zip()));
+			accounted.add(status.directory());
 		}
 		List<Path> refused = new ArrayList<>();
 		try (DirectoryStream<Path> stream = Files.newDirectoryStream(pluginsDirectory,

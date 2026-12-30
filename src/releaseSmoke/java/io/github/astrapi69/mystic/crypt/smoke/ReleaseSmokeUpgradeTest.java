@@ -141,6 +141,16 @@ class ReleaseSmokeUpgradeTest
 	}
 
 	@Test
+	@DisplayName("the candidate has the plugins of its own installation, whatever the previous release left in the "
+		+ "profile")
+	void theCandidateHasThePluginsOfItsInstallation() throws IOException
+	{
+		opened.assertEnded();
+		assertEquals(InstalledApplication.pluginsShippedIn(home, candidateVersion),
+			InstalledApplication.pluginsUnpackedFor(home), opened.evidence());
+	}
+
+	@Test
 	@DisplayName("TC-0152: the database the previous release wrote opens in the candidate, installed over it, "
 		+ "and shows what the previous release showed")
 	void aDatabaseOfThePreviousReleaseOpensInTheCandidate()

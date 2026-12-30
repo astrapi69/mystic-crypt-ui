@@ -399,7 +399,9 @@ same way.
 # Where the application looks for it
 
 The application loads every plugin in its plugins directory, `~/.config/mystic-crypt-ui/plugins`,
-when it starts. pf4j unpacks each zip into a directory of the same name beside it and loads that
+when it starts, beside the ones that come with it, which lie in its installation. Give your plugin an
+id of its own: a zip whose `plugin.id` is that of a plugin the application ships gives way to the
+shipped one. pf4j unpacks each zip into a directory of the same name beside it and loads that
 directory, and an unpacked directory is used in preference to the zip: replace a plugin by
 removing both. To install one:
 

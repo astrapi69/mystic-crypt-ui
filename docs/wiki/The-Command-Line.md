@@ -161,7 +161,7 @@ no file leaves standard error empty, except for the one line the Java launcher w
 
 The system property `mystic.crypt.ui.cli.verbose=true` asks for more: every installed plugin logs
 a line when it is started and another when it is stopped, the plugin system writes its debug
-lines, and without a plugins directory the command line says where it looked. All of it goes to
+lines, and with neither shipped plugins nor a plugins directory the command line says where it looked. All of it goes to
 standard error, so redirected output stays the same. A system property is given to the Java that
 the starter runs through the environment variable `JDK_JAVA_OPTIONS`, which the `java` launcher of
 the JDK reads (the starter itself passes no system properties and adds no variable of its own):
@@ -193,8 +193,9 @@ set it for the one call, as above, unless that is what you want.
 
 ### Which plugins the command line loads
 
-By default it reads the same plugins directory the desktop app uses,
-`~/.config/mystic-crypt-ui/plugins` (see [Install a plugin](install-a-plugin)). Point it
+By default it loads the same plugins the desktop app loads: those that come with the application, in
+the folder `plugins` of the installation, and those you installed, in the plugins directory
+`~/.config/mystic-crypt-ui/plugins` (see [Install a plugin](install-a-plugin)). Point the second one
 somewhere else with the system property `mystic.crypt.ui.plugins.dir=/path/to/plugins`, which is
 handy for trying out a freshly built plugin without installing it. It is given the same way as the
 property above:
@@ -421,7 +422,7 @@ Nothing in the table above depends on a plugin being installed, because none of 
 plugins contributes a command. The rules below are what to expect from a plugin you write or
 install yourself, whose command is only there while the plugin is installed **and** enabled:
 
-- A plugin that is not in the plugins directory contributes nothing. Its command is simply
+- A plugin that is not installed contributes nothing. Its command is simply
   absent from `mystic-crypt --help`, and using it ends in `Unmatched argument at index 0: 'mine'`,
   followed by the usage of the root command, with exit code 2.
 - A plugin that is disabled under **File > Settings...**, tab **Plugins**, is not started, so its

@@ -188,6 +188,12 @@ laying down the `.asc` files (fifth slice, above); the embedded certificate of t
 the maintainer made the subkey on 2026-12-23 and published it, and signs the zips; no agent touches the key, so the tests read
 the embedded certificate and sign only with throwaway keys.
 
+Where the shipped zips lie, since #1612 (2026-12-30): in the folder `plugins` of the installation, no longer in the user's
+plugins directory, where a deleted settings folder took them along. They are checked as before, but only their signature counts,
+never the consent record, and they are unpacked into `~/.cache/mystic-crypt-ui/plugins`, a folder the same user can write, as the
+plugins directory is, so the limits above stay as they are. A zip of the plugins directory that holds a plugin the application
+ships and loads gives way to it, whatever its version. Where a shipped zip is refused, a signed copy there is loaded.
+
 Nothing follows: the allow-list of 2.7 was withdrawn on 2026-12-24 (item 5).
 
 Tested in the first slice, with keys made at run time: an untrusted key, a tampered zip, a signature of another zip, a missing,
