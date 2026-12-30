@@ -257,13 +257,6 @@ abstract class AbstractUiTest
 	}
 
 	/**
-	 * Launches the application the same way {@code StartMysticCryptApplication.main} does, on a
-	 * background thread (the constructor blocks on the modal sign-in dialog), and returns the steps
-	 * object for the sign-in dialog once it is showing
-	 *
-	 * @return steps for the "Enter your credentials" sign-in dialog
-	 */
-	/**
 	 * Waits until the application has finished initializing.
 	 * <p>
 	 * The application reports it: the last statement of {@code onAfterInitialize} is
@@ -286,6 +279,13 @@ abstract class AbstractUiTest
 		robot.waitForIdle();
 	}
 
+	/**
+	 * Launches the application the same way {@code StartMysticCryptApplication.main} does, on a
+	 * background thread (the constructor blocks on the modal sign-in dialog), and returns the steps
+	 * object for the sign-in dialog once it is showing
+	 *
+	 * @return steps for the "Enter your credentials" sign-in dialog
+	 */
 	protected SignInDialogSteps launchApplication()
 	{
 		return new SignInDialogSteps(robot, launchApplicationAndFindSignInDialog());
@@ -472,9 +472,8 @@ abstract class AbstractUiTest
 	/**
 	 * Copies the given built plugin zip into the (isolated, per-test) config plugins directory so
 	 * the application's DefaultPluginManager discovers and loads it during initialization. Must be
-	 * called BEFORE launching the application. Skips the whole test (via a JUnit assumption) when
-	 * the zip is not built, so a plain {@code ./gradlew test} that did not build the plugins does
-	 * not fail
+	 * called BEFORE launching the application. A zip that is not built fails the test
+	 * ({@link TestPrerequisites#requireBuiltPluginZip(Path)})
 	 *
 	 * @param pluginZip
 	 *            the built plugin zip (one of the {@code *_ZIP} constants)
@@ -582,8 +581,8 @@ abstract class AbstractUiTest
 	}
 
 	/**
-	 * Raises and focuses the given dialog. On this shared, live desktop display (no isolated Xvfb
-	 * in this environment) a window manager focus race can otherwise leave it without OS focus
+	 * Raises and focuses the given dialog. The window manager of the tests' display hands over the
+	 * focus in its own time, and without this the dialog can be left without it (#962)
 	 */
 	private void raiseAndFocus(DialogFixture dialogFixture)
 	{
@@ -592,7 +591,6 @@ abstract class AbstractUiTest
 		UiTestSpeed.windowManagerSettle();
 	}
 
-	/** Disposes every AWT window still alive, on the EDT, so nothing stays on screen */
 	/**
 	 * Waits for the application thread to end AFTER the windows are disposed, and fails the test if
 	 * it does not (#306).
@@ -634,6 +632,7 @@ abstract class AbstractUiTest
 		}
 	}
 
+	/** Disposes every AWT window still alive, on the EDT, so nothing stays on screen */
 	private void disposeAllWindows()
 	{
 		GuiActionRunner.execute(() -> {

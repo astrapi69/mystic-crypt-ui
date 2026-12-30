@@ -49,8 +49,7 @@ import org.assertj.swing.timing.Pause;
  * Clicks whose listener opens a MODAL dialog run via {@code SwingUtilities.invokeLater} - blocking
  * on them (e.g. through {@code GuiActionRunner.execute}) would deadlock the test thread against a
  * dialog it is itself responsible for driving. Text is set through the components' own EDT API
- * (fires the same listeners as typing) because pixel-coordinate robot input is unreliable on this
- * shared, live desktop display
+ * (fires the same listeners as typing) because pixel-coordinate robot input is unreliable
  */
 final class SignInDialogSteps
 {
@@ -194,7 +193,6 @@ final class SignInDialogSteps
 		return this;
 	}
 
-	/** Clicks "Browse..." and selects the given file in the save chooser that opens */
 	/**
 	 * The application file dropdown has exactly this path selected: after "Create your master key"
 	 * that must be the file the dialog wrote, not the one picked first (#890)
@@ -209,6 +207,7 @@ final class SignInDialogSteps
 		return this;
 	}
 
+	/** Clicks "Browse..." and selects the given file in the save chooser that opens */
 	SignInDialogSteps browseApplicationFile(File applicationFile)
 	{
 		SwingUtilities

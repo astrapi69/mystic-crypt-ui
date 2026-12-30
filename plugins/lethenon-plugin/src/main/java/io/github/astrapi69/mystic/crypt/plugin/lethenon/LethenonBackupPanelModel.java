@@ -228,10 +228,6 @@ public class LethenonBackupPanelModel
 	}
 
 	/**
-	 * Overwrites the password and the words and empties everything typed, as when the assistant
-	 * ends or the vault locks
-	 */
-	/**
 	 * Gets whether the box "Understood, write the file" of step 3 is ticked
 	 *
 	 * @return true when the person agreed that the file will be outside the vault
@@ -252,6 +248,10 @@ public class LethenonBackupPanelModel
 		this.exportUnderstood = exportUnderstood;
 	}
 
+	/**
+	 * Overwrites the password and the words and empties everything typed, as when the assistant
+	 * ends or the vault locks
+	 */
 	public void clear()
 	{
 		setPassword(new char[0]);

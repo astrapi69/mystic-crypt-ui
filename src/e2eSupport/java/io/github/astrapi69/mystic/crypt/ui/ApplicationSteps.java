@@ -478,7 +478,7 @@ final class ApplicationSteps
 	 * <p>
 	 * The right-click is dispatched as a synthetic {@link java.awt.event.MouseEvent} straight to
 	 * the tree (same listener path as a real click) - an OS-level robot right-click proved
-	 * unreliable on this shared, live desktop display
+	 * unreliable
 	 */
 	ApplicationSteps addNodeToTreeRoot(org.assertj.swing.fixture.FrameFixture frame, String name)
 	{
@@ -1801,7 +1801,6 @@ final class ApplicationSteps
 				.getSecretKeyTreeWithContentPanel().getModelObject().traverse().size());
 	}
 
-	/** Saves the open database via the File menu and waits until the model is no longer dirty */
 	/**
 	 * Saves through the File menu and waits until the database file on disk has actually been
 	 * rewritten.

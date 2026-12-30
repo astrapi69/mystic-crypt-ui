@@ -64,7 +64,6 @@ public class MasterPwFileModelBean implements Serializable
 	@Serial
 	private static final long serialVersionUID = 1L;
 
-	/** The encrypted data file for the application. */
 	/** The application file info for create the application file object */
 	FileInfo applicationFileInfo;
 

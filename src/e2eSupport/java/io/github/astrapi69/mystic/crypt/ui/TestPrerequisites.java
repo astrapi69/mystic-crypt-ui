@@ -43,9 +43,9 @@ import org.junit.jupiter.api.Assumptions;
  * {@code make plugins} on their own machine. That is {@code quality-checks.md}'s first gate
  * principle exactly: a gate that cannot check must never report green.
  * <p>
- * So a missing prerequisite FAILS. CI satisfies both - it builds the plugins before the suite and
- * runs it under {@code xvfb-run} - so nothing here ever fires there, which is the point: the day it
- * would have fired is the day something broke.
+ * So a missing prerequisite FAILS. CI satisfies both - it builds the plugins before the suite, and
+ * the build brings its own display - so nothing here ever fires there, which is the point: the day
+ * it would have fired is the day something broke.
  * <p>
  * <b>The one exception, and it is a switch rather than a condition.</b>
  * {@code -Dmystic.crypt.ui.test.skip.without.prerequisites=true} turns these back into skips, for

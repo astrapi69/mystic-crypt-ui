@@ -428,15 +428,6 @@ class ChecksumPanelBindingTest
 	}
 
 	/**
-	 * A file whose content is the ASCII string "abc", the input the published digests belong to
-	 *
-	 * @param directory
-	 *            the temporary directory the file is created in
-	 * @return the file
-	 * @throws Exception
-	 *             is thrown when the file cannot be written
-	 */
-	/**
 	 * The sibling that was loaded belongs to the algorithm that was selected at the time. Choosing
 	 * a different one recomputes the checksum of the file but used to leave the owner's checksum
 	 * where it was, so the two then belonged to different algorithms and Compare said no match for
@@ -581,6 +572,15 @@ class ChecksumPanelBindingTest
 			.map(entry -> Arguments.of(entry.getKey(), entry.getValue()));
 	}
 
+	/**
+	 * A file whose content is the ASCII string "abc", the input the published digests belong to
+	 *
+	 * @param directory
+	 *            the temporary directory the file is created in
+	 * @return the file
+	 * @throws Exception
+	 *             is thrown when the file cannot be written
+	 */
 	private static File fileWithAbc(final File directory) throws Exception
 	{
 		File file = new File(directory, "abc.txt");

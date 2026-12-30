@@ -308,22 +308,22 @@ public final class KeygenSupport
 		return 0 < name.lastIndexOf('.') ? file : new File(file.getParentFile(), name + ending);
 	}
 
+	/** What the certificate is issued to and by when the user does not say otherwise */
+	public static final String DEFAULT_COMMON_NAME = "mystic-crypt";
+
 	/**
 	 * Describes the certificate that fits the given key pair: the two keys, a serial, one year of
 	 * validity from now and the signature algorithm the private key can actually produce.
 	 * <p>
-	 * Issuer and subject are deliberately left open - they are what the user is asked for before
-	 * the certificate is written.
+	 * Issuer and subject are both {@link #DEFAULT_COMMON_NAME}, a proposal: the user is asked for
+	 * them before the certificate is written.
 	 *
 	 * @param publicKey
 	 *            the public key the certificate is for
 	 * @param privateKey
 	 *            the private key that signs it
-	 * @return the description, ready to be completed with issuer and subject
+	 * @return the description
 	 */
-	/** What the certificate is issued to and by when the user does not say otherwise */
-	public static final String DEFAULT_COMMON_NAME = "mystic-crypt";
-
 	public static CertificateInfoModel newCertificateInfo(final PublicKey publicKey,
 		final PrivateKey privateKey)
 	{

@@ -53,8 +53,7 @@ import io.github.astrapi69.mystic.crypt.key.SlhDsaVerifier;
 public final class SignatureSupport
 {
 
-	/** The name under which Ed25519 is offered; it has no {@link KeyPairGeneratorAlgorithm} */
-	/** The classical Edwards-curve algorithm, which has no constant of its own in the enum */
+	/** The name Ed25519 is offered under; it has no {@link KeyPairGeneratorAlgorithm} */
 	public static final String ED25519 = "Ed25519";
 
 	/** The classical algorithms, which are signed through the generic JCE signature factory */

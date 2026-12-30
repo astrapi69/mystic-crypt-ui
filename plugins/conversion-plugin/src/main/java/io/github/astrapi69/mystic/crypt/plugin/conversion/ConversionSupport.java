@@ -60,6 +60,12 @@ public final class ConversionSupport
 	/** What the header of a private key ends with, and all there is to the header of PKCS#8 */
 	private static final String PRIVATE_KEY_HEADER = "PRIVATE KEY";
 
+	/** The start of an OpenPGP armour header line, which PEM's header shape is identical to */
+	private static final String OPEN_PGP_ARMOUR_PREFIX = "-----BEGIN PGP ";
+
+	/** The end of any armour header line */
+	private static final String ARMOUR_SUFFIX = "-----";
+
 	/**
 	 * What was found in a file: its shape, its type, and what to call that in a sentence.
 	 *
@@ -71,12 +77,6 @@ public final class ConversionSupport
 	 * @param description
 	 *            what the file holds, in words
 	 */
-	/** The start of an OpenPGP armour header line, which PEM's header shape is identical to */
-	private static final String OPEN_PGP_ARMOUR_PREFIX = "-----BEGIN PGP ";
-
-	/** The end of any armour header line */
-	private static final String ARMOUR_SUFFIX = "-----";
-
 	public record FileKind(boolean pem, PemType pemType, String description) {
 	}
 
@@ -84,15 +84,6 @@ public final class ConversionSupport
 	{
 	}
 
-	/**
-	 * What a file holds, worked out rather than declared
-	 *
-	 * @param file
-	 *            the file to look at
-	 * @return what was found
-	 * @throws Exception
-	 *             if the file cannot be read at all
-	 */
 	/**
 	 * The file a conversion writes to: the one that was picked, or - when none was picked - the
 	 * source file with a {@code .pem} ending, next to it.
@@ -118,6 +109,15 @@ public final class ConversionSupport
 		return new File(sourceFile.getAbsoluteFile().getParentFile(), withoutEnding + ".pem");
 	}
 
+	/**
+	 * What a file holds, worked out rather than declared
+	 *
+	 * @param file
+	 *            the file to look at
+	 * @return what was found
+	 * @throws Exception
+	 *             if the file cannot be read at all
+	 */
 	public static FileKind kindOf(final File file) throws Exception
 	{
 		if (file == null || !file.isFile())

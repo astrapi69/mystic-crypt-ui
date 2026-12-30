@@ -674,15 +674,6 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	}
 
 	/**
-	 * Builds the "Plugins" menu from the given extensions and, if it has at least one item,
-	 * appends it to the menu bar
-	 *
-	 * @param contributions
-	 *            the {@link PluginMenuContribution} extensions found by the plugin manager
-	 * @return the created "Plugins" {@link JMenu}, not attached to the menu bar if no items were
-	 *         contributed
-	 */
-	/**
 	 * The menu components of plugins that declared themselves usable without a vault. Rebuilt with
 	 * the plugins menu, and by identity rather than by name: a plugin's items need not have one
 	 */
@@ -727,6 +718,15 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		return takenByThePublicState;
 	}
 
+	/**
+	 * Builds the "Plugins" menu from the given extensions and, if it has at least one item,
+	 * appends it to the menu bar
+	 *
+	 * @param contributions
+	 *            the {@link PluginMenuContribution} extensions found by the plugin manager
+	 * @return the created "Plugins" {@link JMenu}, not attached to the menu bar if no items were
+	 *         contributed
+	 */
 	public JMenu addPluginsMenu(@NonNull List<PluginMenuContribution> contributions)
 	{
 		JMenuBar menubar = getMenubar();
