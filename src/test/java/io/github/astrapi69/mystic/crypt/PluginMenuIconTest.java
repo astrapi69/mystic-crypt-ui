@@ -100,7 +100,8 @@ class PluginMenuIconTest
 
 	private static JMenu pluginsMenuOf(final PluginMenuContribution contribution)
 	{
-		return new DesktopMenu(new JFrame()).addPluginsMenu(List.of(contribution));
+		return new DesktopMenu(new JFrame()).addPluginsMenu(List.of(contribution),
+			new NoPluginWindow());
 	}
 
 	private static List<JMenuItem> entriesOf(final JMenu menu)

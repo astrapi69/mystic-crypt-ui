@@ -29,6 +29,7 @@ Built, in this order, each step a change of its own:
 | step | state |
 |---|---|
 | the API names no host class: the entry as a value type | built |
+| the plugins open their windows through `HostWindow` instead of the main window (1.2, #678) | built, all but the menu designer |
 | the host's helpers the plugins call (1.2) go into the API | not built |
 | the certificate wizard in a subproject of its own | not built |
 | the subproject `plugin-api`, `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
@@ -39,6 +40,12 @@ check-plugin-boundary` compares every built zip with `plugins/host-classes.txt`,
 the API and only gets shorter. At its start, on 2026-12-30, it held 108 uses in 15 plugins, without the menu designer; most
 are of the main window, `TextAsWritten`, `PluginSettings` and `ToolForm`. `docs/plugin-development.md`, "What a plugin may use
 of the host", says how to read it.
+
+**`HostWindow` has three methods**: `openTool` for a panel, `open` for a window the plugin built and sized itself (the console),
+and `getDialogOwner` for the owner of a plugin's dialogs (the wizards). The host hands it to
+`PluginMenuContribution.connect` right before `getMenuItems()`, on the same object, because pf4j makes a new object of an
+extension each time it is asked. The default of `connect` takes nothing, so a plugin built against 8.20 loads as before. The
+menu designer keeps the main window: it edits the application's own menu bar and is not shipped.
 
 **The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
 

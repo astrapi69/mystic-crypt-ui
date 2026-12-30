@@ -117,22 +117,17 @@ A menu contribution that opens a tool window the way every internal plugin does:
 ```java
 package io.github.astrapi69.mystic.crypt.plugin.checksum;
 
-import java.awt.Component;
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 @Extension
 public class ChecksumMenuContribution implements PluginMenuContribution
@@ -141,12 +136,20 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem checksumAndMac = new JMenuItem("Checksum and MAC");
 		checksumAndMac.addActionListener(
-			event -> openInternalFrame("Checksum and MAC", new ChecksumAndMacPanel()));
+			event -> hostWindow.openTool("Checksum and MAC", new ChecksumAndMacPanel()));
 		return List.of(checksumAndMac);
 	}
 
@@ -161,20 +164,12 @@ public class ChecksumMenuContribution implements PluginMenuContribution
 	{
 		return "Checksum";
 	}
-
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
-	}
 }
 ```
+
+The host hands the plugin its window, a `HostWindow`, before it asks for the menu items: `openTool`
+opens a panel in a window of its own, `open` a window the plugin built itself, and `getDialogOwner`
+is the owner of a plugin's dialogs.
 
 The tool windows share one layout, the host's `ToolForm` (`io.github.astrapi69.mystic.crypt.ui.form`):
 a short intro row, label and field pairs, a row of buttons and a result line underneath. Their
@@ -438,9 +433,12 @@ installer, see [[Plugin-Menu-Designer]].
 
 # Security
 
-Plugins run with the full privileges of the host application: there is no sandboxing, and no
-code signing in the current version. A plugin reaches the application through
-`MysticCryptApplicationFrame.getInstance()`, which hands it the whole application; issue
-[#678](https://github.com/astrapi69/mystic-crypt-ui/issues/678) gives plugins narrower ways in, one
-class of use at a time (the database's key file goes through `VaultKeyCryptContribution`). Install only plugins from sources you trust, and document this clearly for your
-own plugin's users too.
+Plugins run with the full privileges of the host application: there is no sandboxing. The plugins of
+the installer are signed; a zip without that signature is loaded only after the user accepted it
+(see "Plugins run with the application's own rights" in the repository's `SECURITY.md`). A plugin
+uses the application through the interfaces of `io.github.astrapi69.mystic.crypt.plugin.api`, each
+of which hands it only what it needs: the window through `HostWindow`, entries through
+`VaultAccess`, the database's key file through `VaultKeyCryptContribution`. That keeps a plugin
+small and working with the next version; it does not hold back a plugin that means harm, since every
+class of the application is within its reach. Install only plugins from sources you trust, and
+document this clearly for your own plugin's users too.

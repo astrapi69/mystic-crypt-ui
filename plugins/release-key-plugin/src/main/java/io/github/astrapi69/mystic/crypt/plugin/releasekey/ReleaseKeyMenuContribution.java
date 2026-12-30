@@ -26,21 +26,15 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
-import java.util.function.Supplier;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
-import javax.swing.JPanel;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
@@ -61,24 +55,33 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem status = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"));
-		status.addActionListener(event -> open(
+		status.addActionListener(event -> hostWindow.openTool(
 			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-			ReleaseKeyStatusPanel::new));
+			new ReleaseKeyStatusPanel()));
 		JMenuItem offlineMedia = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"));
-		offlineMedia.addActionListener(event -> open(
+		offlineMedia.addActionListener(event -> hostWindow.openTool(
 			ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
-			OfflineMediaPanel::new));
+			new OfflineMediaPanel()));
 		JMenuItem signFile = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.sign", "Sign a file..."));
-		signFile.addActionListener(
-			event -> open(ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
-				SignFilePanel::new));
+		signFile.addActionListener(event -> hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
+			new SignFilePanel()));
 		return List.of(status, offlineMedia, signFile);
 	}
 
@@ -92,19 +95,6 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	public String getMenuName()
 	{
 		return ReleaseKeyMessages.getString("releasekey.menu", "Release Key");
-	}
-
-	/** Opens a view of this plugin in a window of its own inside the main frame */
-	private static void open(final String title, final Supplier<JPanel> view)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(view.get(), internalFrame, instance);
 	}
 
 }

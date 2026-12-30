@@ -34,6 +34,7 @@ import javax.swing.JMenu;
 import javax.swing.JMenuItem;
 
 import io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.swing.menu.enumeration.Anchor;
 import lombok.extern.java.Log;
@@ -63,18 +64,22 @@ record ContributedMenu(String name, Icon icon, List<JMenuItem> items, boolean is
 		.comparing(menu -> menu.name() == null ? "" : menu.name(), String.CASE_INSENSITIVE_ORDER);
 
 	/**
-	 * Asks a plugin for its menu. A plugin built against another version of the application can
-	 * miss a class or a method, which the JVM reports with a {@link LinkageError}, no exception;
-	 * like an exception it is logged and stays with that plugin
+	 * Hands a plugin the window its items open in and asks it for its menu. A plugin built against
+	 * another version of the application can miss a class or a method, which the JVM reports with a
+	 * {@link LinkageError}, no exception; like an exception it is logged and stays with that plugin
 	 *
 	 * @param contribution
 	 *            the plugin's contribution
+	 * @param hostWindow
+	 *            the main window as the plugins see it
 	 * @return the menu, empty when the plugin has no items or fails
 	 */
-	static Optional<ContributedMenu> of(final PluginMenuContribution contribution)
+	static Optional<ContributedMenu> of(final PluginMenuContribution contribution,
+		final HostWindow hostWindow)
 	{
 		try
 		{
+			contribution.connect(hostWindow);
 			List<JMenuItem> items = contribution.getMenuItems();
 			if (items == null || items.isEmpty())
 			{

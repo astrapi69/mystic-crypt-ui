@@ -24,24 +24,19 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
-import java.awt.Component;
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.character.OperationRulePanel;
 import io.github.astrapi69.mystic.crypt.plugin.obfuscation.simple.RulePanel;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the obfuscation tools to the host's "Plugins" menu. This is the reference internal
@@ -68,19 +63,28 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		String simple = ObfuscationMessages.getString("obfuscation.menu.simple",
 			"Simple Obfuscation");
 		JMenuItem simpleObfuscation = new JMenuItem(simple);
-		simpleObfuscation.addActionListener(event -> openInternalFrame(simple, new RulePanel()));
+		simpleObfuscation.addActionListener(event -> hostWindow.openTool(simple, new RulePanel()));
 
 		String operated = ObfuscationMessages.getString("obfuscation.menu.operated",
 			"Operated Obfuscation");
 		JMenuItem operatedObfuscation = new JMenuItem(operated);
 		operatedObfuscation
-			.addActionListener(event -> openInternalFrame(operated, new OperationRulePanel()));
+			.addActionListener(event -> hostWindow.openTool(operated, new OperationRulePanel()));
 
 		return List.of(simpleObfuscation, operatedObfuscation);
 	}
@@ -95,18 +99,6 @@ public class ObfuscationMenuContribution implements PluginMenuContribution
 	public String getMenuName()
 	{
 		return ObfuscationMessages.getString("obfuscation.menu.name", "Obfuscation");
-	}
-
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
 	}
 
 }

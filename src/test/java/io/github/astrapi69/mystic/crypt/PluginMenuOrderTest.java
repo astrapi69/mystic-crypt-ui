@@ -38,6 +38,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.swing.menu.enumeration.Anchor;
 
@@ -96,7 +97,7 @@ class PluginMenuOrderTest
 		final List<PluginMenuContribution> contributions)
 	{
 		DesktopMenu menu = new DesktopMenu(new JFrame());
-		JMenu pluginsMenu = menu.addPluginsMenu(contributions);
+		JMenu pluginsMenu = menu.addPluginsMenu(contributions, new NoPluginWindow());
 		return java.util.Arrays.stream(pluginsMenu.getMenuComponents())
 			.filter(JMenu.class::isInstance).map(component -> ((JMenu)component).getText())
 			.toList();
@@ -153,7 +154,8 @@ class PluginMenuOrderTest
 			Arguments.of("its items fail with an exception", failingAt("items", broken)),
 			Arguments.of("its items need a class that is gone", failingAt("items", unfit)),
 			Arguments.of("its name fails with an exception", failingAt("name", broken)),
-			Arguments.of("its name needs a class that is gone", failingAt("name", unfit)));
+			Arguments.of("its name needs a class that is gone", failingAt("name", unfit)),
+			Arguments.of("it cannot take the main window", failingAt("window", unfit)));
 	}
 
 	private static PluginMenuContribution failingAt(final String question, final Throwable failure)
@@ -170,6 +172,12 @@ class PluginMenuOrderTest
 			public List<JMenuItem> getMenuItems()
 			{
 				return answerTo("items", List.of(new JMenuItem("Failing")));
+			}
+
+			@Override
+			public void connect(final HostWindow hostWindow)
+			{
+				answerTo("window", hostWindow);
 			}
 
 			private <T> T answerTo(final String asked, final T answer)

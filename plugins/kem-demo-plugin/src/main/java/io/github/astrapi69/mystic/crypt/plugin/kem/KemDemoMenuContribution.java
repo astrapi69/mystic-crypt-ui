@@ -24,22 +24,17 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.kem;
 
-import java.awt.Component;
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes this plugin's two tools to the host's "Plugins" menu: the exchange between two
@@ -57,17 +52,26 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		String keyExchangeText = KemDemoMessages.getString("kemdemo.menu.key.exchange",
 			"Key Exchange");
 		JMenuItem keyExchange = new JMenuItem(keyExchangeText);
-		keyExchange
-			.addActionListener(event -> openInternalFrame(keyExchangeText, new KeyExchangePanel()));
+		keyExchange.addActionListener(
+			event -> hostWindow.openTool(keyExchangeText, new KeyExchangePanel()));
 		String demoText = KemDemoMessages.getString("kemdemo.menu.demo", "Key Encapsulation Demo");
 		JMenuItem kemDemo = new JMenuItem(demoText);
-		kemDemo.addActionListener(event -> openInternalFrame(demoText, new KemDemoPanel()));
+		kemDemo.addActionListener(event -> hostWindow.openTool(demoText, new KemDemoPanel()));
 		return List.of(keyExchange, kemDemo);
 	}
 
@@ -83,15 +87,4 @@ public class KemDemoMenuContribution implements PluginMenuContribution
 		return KemDemoMessages.getString("kemdemo.menu.name", "Key Encapsulation");
 	}
 
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
-	}
 }

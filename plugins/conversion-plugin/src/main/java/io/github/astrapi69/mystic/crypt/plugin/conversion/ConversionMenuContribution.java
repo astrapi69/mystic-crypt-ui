@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin.conversion;
 
 import java.awt.BorderLayout;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.image.BaseMultiResolutionImage;
@@ -42,7 +43,7 @@ import javax.swing.JScrollPane;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.model.BaseModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionOperation;
 import io.github.astrapi69.mystic.crypt.plugin.conversion.wizard.ConversionReviewPanel;
@@ -73,6 +74,15 @@ public class ConversionMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
@@ -96,14 +106,14 @@ public class ConversionMenuContribution implements PluginMenuContribution
 
 	private void openWizard()
 	{
-		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
 		ConversionWizardModel model = new ConversionWizardModel();
 
-		final JDialog dialog = new JDialog(frame, ConversionMessages
-			.getString("conversion.wizard.title", "Convert Key or Certificate File"), true);
+		final JDialog dialog = new JDialog(hostWindow.getDialogOwner(), ConversionMessages
+			.getString("conversion.wizard.title", "Convert Key or Certificate File"),
+			Dialog.DEFAULT_MODALITY_TYPE);
 		dialog.setName("dlgConversionWizard");
 		ConversionWizardPanel wizardPanel = newWizardPanel(dialog, model);
-		sizeAndShow(dialog, wizardPanel, frame);
+		sizeAndShow(dialog, wizardPanel);
 	}
 
 	/**
@@ -162,11 +172,8 @@ public class ConversionMenuContribution implements PluginMenuContribution
 	 *            the wizard dialog
 	 * @param wizardPanel
 	 *            the wizard panel the dialog shows
-	 * @param frame
-	 *            the application frame, to center the dialog over
 	 */
-	private static void sizeAndShow(JDialog dialog, ConversionWizardPanel wizardPanel,
-		MysticCryptApplicationFrame frame)
+	private static void sizeAndShow(JDialog dialog, ConversionWizardPanel wizardPanel)
 	{
 		// the wizard scrolls rather than losing its lower half on a screen that cannot hold it
 		JScrollPane scrollPane = new JScrollPane(wizardPanel);
@@ -182,7 +189,7 @@ public class ConversionMenuContribution implements PluginMenuContribution
 			WizardWindowSize.on(dialog.getSize(), Toolkit.getDefaultToolkit().getScreenSize()));
 		dialog.setMinimumSize(
 			new Dimension(WizardWindowSize.MINIMUM_WIDTH / 2, WizardWindowSize.MINIMUM_HEIGHT / 2));
-		dialog.setLocationRelativeTo(frame);
+		dialog.setLocationRelativeTo(dialog.getOwner());
 		dialog.setVisible(true);
 	}
 

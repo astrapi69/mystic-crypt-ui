@@ -83,6 +83,7 @@ import io.github.astrapi69.mystic.crypt.lock.PublicAccess;
 import io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder;
 import io.github.astrapi69.mystic.crypt.panel.info.ApplicationInfo;
 import io.github.astrapi69.mystic.crypt.panel.info.ApplicationInfoPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.LookAndFeelChoice;
@@ -726,10 +727,13 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	 *
 	 * @param contributions
 	 *            the {@link PluginMenuContribution} extensions found by the plugin manager
+	 * @param hostWindow
+	 *            where the plugins open their windows
 	 * @return the created "Plugins" {@link JMenu}, not attached to the menu bar if no items were
 	 *         contributed
 	 */
-	public JMenu addPluginsMenu(@NonNull List<PluginMenuContribution> contributions)
+	public JMenu addPluginsMenu(@NonNull List<PluginMenuContribution> contributions,
+		@NonNull HostWindow hostWindow)
 	{
 		JMenuBar menubar = getMenubar();
 		// a refresh rebuilds every item, so what was collected for the previous set of plugins
@@ -754,7 +758,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 		// alphabetical by name is the fallback every plugin gets by leaving its anchor at the
 		// default LAST - not the order the plugin manager happens to hand contributions over in,
 		// which follows how the plugin directory is read and changes on every reinstall
-		List<ContributedMenu> menusInNameOrder = contributions.stream().map(ContributedMenu::of)
+		List<ContributedMenu> menusInNameOrder = contributions.stream()
+			.map(contribution -> ContributedMenu.of(contribution, hostWindow))
 			.flatMap(Optional::stream).sorted(ContributedMenu.BY_NAME).toList();
 
 		// a plugin's own submenu, keyed by its name so it can be placed once PluginMenuOrder has

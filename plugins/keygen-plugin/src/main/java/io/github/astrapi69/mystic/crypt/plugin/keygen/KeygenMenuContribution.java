@@ -29,18 +29,14 @@ import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
-import javax.swing.JInternalFrame;
 import javax.swing.JMenuItem;
 
 import org.pf4j.Extension;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
-import io.github.astrapi69.swing.component.factory.JComponentFactory;
-import io.github.astrapi69.swing.enumeration.FrameMode;
-import io.github.astrapi69.swing.util.JInternalFrameExtensions;
 
 /**
  * Contributes the key-generation demo to the host's "Plugins" menu. Like the other internal
@@ -60,24 +56,26 @@ public class KeygenMenuContribution implements PluginMenuContribution
 		new ImageIcon(getClass().getResource("icon-16.png")).getImage(),
 		new ImageIcon(getClass().getResource("icon-32.png")).getImage()));
 
+	/** Where this plugin opens its windows */
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(final HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem keyGeneration = new JMenuItem(
 			KeygenMessages.getString("keygen.menu.name", "Key Generation"));
 		keyGeneration.addActionListener(event -> {
-			MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-			if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-			{
-				instance.switchToDesktopPane();
-			}
-			JInternalFrame internalFrame = JComponentFactory.newInternalFrame(
-				KeygenMessages.getString("keygen.window.title", "Key generation demo"), true, true,
-				true, true);
 			IModel<GenerateKeysModelBean> model = BaseModel
 				.of(GenerateKeysModelBean.builder().build());
-			JInternalFrameExtensions.addInternalFrameToMainFrame(new GenerateKeysPanel(model),
-				internalFrame, instance);
+			hostWindow.openTool(
+				KeygenMessages.getString("keygen.window.title", "Key generation demo"),
+				new GenerateKeysPanel(model));
 		});
 		return List.of(keyGeneration);
 	}

@@ -359,6 +359,10 @@ public interface PluginMenuContribution extends ExtensionPoint
 {
 	List<JMenuItem> getMenuItems();
 
+	default void connect(HostWindow hostWindow)
+	{
+	}
+
 	default String getMenuName()
 	{
 		return null;
@@ -380,12 +384,20 @@ A complete, working contribution
 public class SecretSharingMenuContribution implements PluginMenuContribution
 {
 
+	private HostWindow hostWindow;
+
+	@Override
+	public void connect(HostWindow hostWindow)
+	{
+		this.hostWindow = hostWindow;
+	}
+
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
 		JMenuItem splitAndCombine = new JMenuItem("Split and Combine");
 		splitAndCombine.addActionListener(
-			event -> openInternalFrame("Split and Combine", new SecretSharingPanel()));
+			event -> hostWindow.openTool("Split and Combine", new SecretSharingPanel()));
 		return List.of(splitAndCombine);
 	}
 
@@ -394,24 +406,18 @@ public class SecretSharingMenuContribution implements PluginMenuContribution
 	{
 		return "Secret Sharing";
 	}
-
-	private void openInternalFrame(String title, Component panel)
-	{
-		MysticCryptApplicationFrame instance = MysticCryptApplicationFrame.getInstance();
-		if (!FrameMode.DESKTOP_PANE.equals(instance.getFrameMode()))
-		{
-			instance.switchToDesktopPane();
-		}
-		JInternalFrame internalFrame = JComponentFactory.newInternalFrame(title, true, true, true,
-			true);
-		JInternalFrameExtensions.addInternalFrameToMainFrame(panel, internalFrame, instance);
-	}
 }
 ```
 
-`openInternalFrame` is identical in `FileCryptMenuContribution`; copy it. It switches the frame to
-its desktop pane if needed and adds the panel as an internal frame. The `@Extension` annotation is
-what puts the class into `extensions.idx`.
+`HostWindow` is the application's window as a plugin sees it. The host hands it to `connect` before it
+calls `getMenuItems()`, on the same object, each time it builds the "Plugins" menu. It has three
+methods: `openTool` shows a panel in a new window on the application's desktop, sized to the panel;
+`open` shows a `JInternalFrame` the plugin built and sized itself, as the console does; and
+`getDialogOwner` is the owner of a plugin's dialog, as the certificate wizard uses it. The first two
+switch the main window to its desktop if it shows the vault. A plugin does not reach for
+`MysticCryptApplicationFrame`: `make check-plugin-boundary` refuses it (section 16,
+"What a plugin may use of the host"). The `@Extension`
+annotation is what puts the class into `extensions.idx`.
 
 ---
 

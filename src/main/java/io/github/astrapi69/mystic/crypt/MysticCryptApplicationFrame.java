@@ -475,7 +475,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	private void completeTheWindow(final List<PluginMenuContribution> pluginMenus,
 		final MysticCryptSettings persistedSettings)
 	{
-		((DesktopMenu)getMenu()).addPluginsMenu(pluginMenus);
+		((DesktopMenu)getMenu()).addPluginsMenu(pluginMenus, new MainWindowForPlugins(this));
 		// a user defined menu layout, if there is one, wins over the programmatic menu - applied
 		// last so it can also rearrange the contributed plugin items
 		applyPersistedMenuLayout();
@@ -743,8 +743,9 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 */
 	public void refreshPluginsMenu()
 	{
-		((DesktopMenu)getMenu())
-			.addPluginsMenu(pluginManager.getExtensions(PluginMenuContribution.class));
+		((DesktopMenu)getMenu()).addPluginsMenu(
+			pluginManager.getExtensions(PluginMenuContribution.class),
+			new MainWindowForPlugins(this));
 		// a persisted arrangement of the plugin entries applies here too - enabling or installing a
 		// plugin rebuilds the "Plugins" menu from scratch, and without this the rebuilt menu falls
 		// back to the alphabetical default and silently drops what the user had arranged
