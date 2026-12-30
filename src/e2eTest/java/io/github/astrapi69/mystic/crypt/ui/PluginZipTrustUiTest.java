@@ -44,7 +44,6 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.JTable;
 
 import org.assertj.swing.core.GenericTypeMatcher;
-import org.assertj.swing.core.matcher.JButtonMatcher;
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.WindowFinder;
 import org.assertj.swing.fixture.DialogFixture;
@@ -66,6 +65,8 @@ class PluginZipTrustUiTest extends AbstractUiTest
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
+	private static final String THE_NOTICE = "Plugins not loaded";
+
 	@Test
 	@DisplayName("a signed zip loads, an unsigned zip is named with its reason and not loaded, an accepted zip loads as installed by the user")
 	void theStartLoadsWhatIsSignedOrAcceptedAndNamesTheRest() throws Exception
@@ -83,7 +84,7 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
-		String notice = dismissTheNoticeAboutRefusedPlugins();
+		String notice = dismissTheNoticeAboutRefusedPlugins(application);
 		assertTrue(
 			notice.contains(CHECKSUM_ZIP.getFileName().toString())
 				&& notice.contains("no signature file beside the zip"),
@@ -121,8 +122,8 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		File databaseFile = new File(tempHome, "told-once-database.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 
-		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
-		String first = dismissTheNoticeAboutRefusedPlugins();
+		String first = dismissTheNoticeAboutRefusedPlugins(
+			signInWithExistingDatabase(databaseFile, MASTER_PASSWORD));
 		assertTrue(first.contains("old-plugin-1.0.0.zip"), "the first start tells it: " + first);
 		shutdownApplication();
 
@@ -138,8 +139,8 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		shutdownApplication();
 
 		Files.writeString(refused, "nobody signed this either");
-		signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
-		String third = dismissTheNoticeAboutRefusedPlugins();
+		String third = dismissTheNoticeAboutRefusedPlugins(
+			signInWithExistingDatabase(databaseFile, MASTER_PASSWORD));
 		assertTrue(third.contains("old-plugin-1.0.0.zip"), "a changed zip is told again: " + third);
 	}
 
@@ -152,11 +153,14 @@ class PluginZipTrustUiTest extends AbstractUiTest
 
 	private static boolean isTheNoticeAboutRefusedPlugins(final Dialog dialog)
 	{
-		return "Plugins not loaded".equals(dialog.getTitle()) && dialog.isShowing();
+		return THE_NOTICE.equals(dialog.getTitle()) && dialog.isShowing();
 	}
 
-	/** Finds the notice the start gives about refused plugins, reads its text and closes it */
-	private String dismissTheNoticeAboutRefusedPlugins()
+	/**
+	 * Finds the notice the start gives about refused plugins, reads its text, closes it and waits
+	 * until it is closed: a menu entry chosen in a test opens its window behind an open notice too
+	 */
+	private String dismissTheNoticeAboutRefusedPlugins(final ApplicationSteps application)
 	{
 		DialogFixture told = WindowFinder.findDialog(new GenericTypeMatcher<Dialog>(Dialog.class)
 		{
@@ -167,7 +171,7 @@ class PluginZipTrustUiTest extends AbstractUiTest
 			}
 		}).withTimeout(15, TimeUnit.SECONDS).using(robot);
 		String message = GuiActionRunner.execute(() -> textOf(told.target()));
-		told.button(JButtonMatcher.withText("OK")).click();
+		application.dismissMessageDialog(THE_NOTICE);
 		return message;
 	}
 
