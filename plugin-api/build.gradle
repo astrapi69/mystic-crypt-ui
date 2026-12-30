@@ -1,0 +1,91 @@
+// The plugin API (#1092): what a plugin of mystic-crypt-ui compiles against. The extension points and the value types
+// they speak in, and the helpers several plugins share. It names no class of the host, so a plugin that needs nothing
+// else depends on this artifact alone and not on the host's jar (docs/plugin-development.md, "What a plugin may use of
+// the host"). At run time the host brings these classes: a plugin declares them compileOnly and never packs them,
+// since a second copy in its zip would be other classes than the ones the host looks for.
+//
+// Its tests are in the host's src/test, under the same package: they use the host's test support.
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    alias(libs.plugins.spotless.plugin.gradle)
+}
+
+group = "$groupPackage"
+version = "$pluginApiVersion"
+description = 'The plugin API of mystic-crypt-ui: the extension points of a plugin and the helpers the plugins share'
+
+apply from: rootProject.file('gradle/repositories.gradle')
+// the host's formatter, import order and license header (#666)
+apply from: rootProject.file('gradle/plugin-formatting.gradle')
+// fixed entry times and order in every archive, as in the host build (#920)
+apply from: rootProject.file('gradle/reproducible-archives.gradle')
+apply from: rootProject.file('gradle/publication.gradle')
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of("$projectSourceCompatibility")
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+dependencies {
+    // a plugin's extension implements an interface that extends pf4j's ExtensionPoint, so it needs pf4j to compile
+    api libs.pf4j
+    // PrintableText, which shows the characters a text hides (TextAsWritten)
+    implementation libs.mystic.crypt
+    // the texts of the API, each with a default
+    implementation libs.resourcebundle.core
+    // the layout every tool window shares (ToolForm)
+    implementation libs.miglayout.swing
+    // the first field with the focus, and where a dialog puts it
+    implementation libs.menu.action
+    // the dialog a question is asked in
+    implementation libs.swing.base.components
+    // the floors the host sets for the same two libraries (gradle/dependencies.gradle), so that a plugin's tests, which
+    // take the API without the host, get no older ones either
+    constraints {
+        implementation(libs.json) {
+            because 'org.json before 20260719 has a JSONTokener resource-exhaustion DoS'
+        }
+        implementation(libs.gson) {
+            because 'resourcebundle-core asks for an older gson than the application ships'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes('Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': "$projectLeaderName",
+            'Build-Jdk-Spec': "$projectSourceCompatibility")
+    }
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
+
+// this is the documentation a plugin author reads, so a warning fails it; English always and without the web fonts, so
+// two builds of one commit give the same jar and a page loads nothing from elsewhere
+tasks.named('javadoc', Javadoc) {
+    options.encoding = 'UTF-8'
+    options.locale = 'en_US'
+    options.addBooleanOption('Xdoclint:all', true)
+    options.addBooleanOption('Xwerror', true)
+    options.addBooleanOption('-no-fonts', true)
+}
+
+publishing {
+    publications {
+        pluginApi(MavenPublication) {
+            from components.java
+            describeForMaven(pom, project.name, project.description)
+        }
+    }
+}

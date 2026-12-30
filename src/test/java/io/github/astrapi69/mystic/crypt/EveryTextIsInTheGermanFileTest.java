@@ -145,7 +145,8 @@ class EveryTextIsInTheGermanFileTest
 
 	private static List<Path> englishBundles() throws IOException
 	{
-		List<Path> roots = new ArrayList<>(List.of(Path.of("src/main/resources")));
+		List<Path> roots = new ArrayList<>(
+			List.of(Path.of("src/main/resources"), Path.of("plugin-api/src/main/resources")));
 		pluginDirectories().forEach(plugin -> roots.add(plugin.resolve("src/main/resources")));
 		List<Path> bundles = new ArrayList<>();
 		for (Path root : roots)

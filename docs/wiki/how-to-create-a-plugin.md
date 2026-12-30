@@ -3,7 +3,7 @@
 mystic-crypt-ui plugins are built on [pf4j](https://github.com/pf4j/pf4j). Every tool under the
 **Plugins** menu is one: the internal plugins live under
 [`plugins/`](https://github.com/astrapi69/mystic-crypt-ui/tree/develop/plugins) in the
-repository, each a Gradle build of its own, compiled against the application jar and packaged as
+repository, each a Gradle build of its own, compiled against the plugin API and packaged as
 a zip that the application loads from its plugins directory. This page walks through what such a
 plugin consists of, with
 [`plugins/checksum-plugin`](https://github.com/astrapi69/mystic-crypt-ui/tree/develop/plugins/checksum-plugin)
@@ -305,21 +305,18 @@ version = pluginVersionOf(projectDir)
 
 java {
     toolchain {
-        // must match the host: its classes are compiled for JDK 25
+        // must match the plugin API: its classes are compiled for JDK 25
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
 apply from: '../../gradle/plugin-repositories.gradle'
 
-// the host version comes from the root gradle.properties, never repeated as a literal
-def hostVersion = new Properties().with { properties ->
-    file("../../gradle.properties").withInputStream { properties.load(it) }
-    properties.getProperty("projectVersion")
-}
+// pluginApiVersion, from the root gradle.properties
+apply from: '../../gradle/plugin-versions.gradle'
 
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     compileOnly libs.resourcebundle.core
     compileOnly libs.swing.base.components
     compileOnly libs.swing.model.components
@@ -331,7 +328,7 @@ dependencies {
     annotationProcessor libs.pf4j
 
     testImplementation libs.junit.jupiter
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     testImplementation libs.pf4j
     testImplementation libs.resourcebundle.core
     testRuntimeOnly libs.junit.platform.launcher
@@ -365,8 +362,13 @@ Everything is `compileOnly`: the application, the libraries and pf4j are all pre
 and the plugin's class loader finds what the plugin does not carry itself in the application. A
 library the application does not ship would have to travel inside the zip.
 
-`gradle/plugin-repositories.gradle` takes the application jar from the local Maven repository and
-everything else from Maven Central. The application is not published to a remote repository, so
+The plugin API, `mystic-crypt-ui-plugin-api`, holds everything a plugin may use of the application: the
+extension points and a few shared helpers. It is a small jar of its own, so the compiler refuses a plugin
+that names any other class of the application. A few of the plugins in the repository still compile
+against the whole application, because they use classes outside the API; a new plugin does not.
+
+`gradle/plugin-repositories.gradle` takes the plugin API from the local Maven repository and
+everything else from Maven Central. The API is not published to a remote repository, so
 it has to be published locally first. From the repository root:
 
 ```bash

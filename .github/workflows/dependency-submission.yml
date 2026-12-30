@@ -48,7 +48,7 @@ jobs:
           dependency-graph: generate-and-submit
       - name: Resolve the host
         run: GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR=dependency-submission-host ./gradlew $RESOLVE
-      - name: Publish the host locally, which every plugin build compiles against
+      - name: Publish the plugin API and the host locally, which the plugin builds compile against
         # no graph for this run: it resolves the host a second time
         run: GITHUB_DEPENDENCY_GRAPH_ENABLED=false ./gradlew publishToMavenLocal -x test
       - name: Resolve every plugin build

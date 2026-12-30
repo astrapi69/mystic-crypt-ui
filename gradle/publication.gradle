@@ -1,0 +1,38 @@
+// What the POMs of the two artifacts of this repository say alike, the host's (gradle/publishing.gradle) and the plugin
+// API's (plugin-api/build.gradle): who makes it, under which licence, and where its sources and issues are.
+def repositoryUrl = "${projectScmProviderUrl}${projectHolderUsername}${slash}${rootProject.name}".toString()
+def scmConnection = "${projectScmGitUrlPrefix}${projectScmProviderDomain}${colon}${projectHolderUsername}${slash}${rootProject.name}${projectScmGitUrlSuffix}".toString()
+
+ext.describeForMaven = { MavenPom artifact, String artifactName, String artifactDescription ->
+    artifact.with {
+        name = artifactName
+        description = artifactDescription
+        url = repositoryUrl
+        organization {
+            name = "$projectOrganizationName"
+            url = "$projectOrganizationUrl"
+        }
+        issueManagement {
+            system = "$projectIssueManagementSystem"
+            url = "${repositoryUrl}${issuesPath}"
+        }
+        licenses {
+            license {
+                name = "$projectLicenseName"
+                url = "$projectLicenseUrl"
+                distribution = "$projectLicenseDistribution"
+            }
+        }
+        developers {
+            developer {
+                id = "$projectHolderUsername"
+                name = "$projectLeaderName"
+            }
+        }
+        scm {
+            connection = scmConnection
+            developerConnection = scmConnection
+            url = scmConnection
+        }
+    }
+}

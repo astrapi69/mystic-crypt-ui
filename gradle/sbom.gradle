@@ -14,6 +14,21 @@ tasks.named('cyclonedxDirectBom') { task ->
     task.projectType = Enum.valueOf(task.class.classLoader.loadClass('org.cyclonedx.model.Component$Type'), 'APPLICATION')
     task.failOnUnresolvedDependencies = true
     task.xmlOutput.convention((RegularFile) null)
+    // The plugin reads a component's licence from its POM, and a project of this build has none it could read: the
+    // plugin API (plugin-api/build.gradle, #1092) would stand in the release's SBOM without a licence. It gets the one
+    // its own POM names (gradle/publication.gradle), by the SPDX identifier of that licence
+    def pluginApi = 'mystic-crypt-ui-plugin-api'
+    def document = task.jsonOutput
+    task.doLast {
+        File file = document.get().asFile
+        Map sbom = (Map) new groovy.json.JsonSlurper().parse(file, 'UTF-8')
+        List named = sbom.components.findAll { it.name == pluginApi && !it.licenses }
+        if (named.size() != 1) {
+            throw new GradleException("${file} names ${named.size()} components ${pluginApi} without a licence, expected is one")
+        }
+        named.first().licenses = [[license: [id: 'MIT']]]
+        file.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(sbom)), 'UTF-8')
+    }
 }
 
 def hostSbom = layout.buildDirectory.file('reports/cyclonedx-direct/bom.json')

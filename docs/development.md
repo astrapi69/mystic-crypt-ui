@@ -486,7 +486,8 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
    task in `gradle/sbom.gradle` (`./gradlew cyclonedxDirectBom`), because its `test` task depends on the task:
    `ShippedLicencesTest` reads the licences of every shipped module from this document and fails on a module
    without one or one that is copyleft only (it replaced the build's own `runtimeLicences` task, which read the
-   POMs itself and could not run with the configuration cache). The plugin builds get it from outside, from
+   POMs itself and could not run with the configuration cache). The plugin API is a subproject and has no POM the task
+   could read, so `gradle/sbom.gradle` writes its licence, MIT, into the document. The plugin builds get it from outside, from
    `gradle/sbom.init.gradle` with the same settings (`./gradlew -I $PWD/gradle/sbom.init.gradle -p plugins/<name>
    cyclonedxDirectBom`), so it is no dependency of their build files; the plugin is a build tool of the host and
    nothing of it reaches the installer or a plugin zip.
@@ -527,4 +528,4 @@ The plugin lives in `plugins/lethenon-plugin` and depends on the lethenon librar
   `LethenonWalletUiTest` and `LethenonChainFileOf88UiTest` in `src/e2eTest`, which install the zip.
 - A lethenon candidate that is only published locally: publish it to `~/.m2` from the lethenon
   checkout, then `make plugin-lethenon GRADLE_FLAGS=-PuseMavenLocal`. Without the flag a plugin build
-  takes nothing from `~/.m2` but the host (`gradle/plugin-repositories.gradle`, #508).
+  takes nothing from `~/.m2` but the plugin API and the host (`gradle/plugin-repositories.gradle`, #508).

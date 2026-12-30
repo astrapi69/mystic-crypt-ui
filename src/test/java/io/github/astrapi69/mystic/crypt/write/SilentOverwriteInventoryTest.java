@@ -70,7 +70,8 @@ class SilentOverwriteInventoryTest
 			+ "KeePassExportFile\\.write|KeyStoreSupport\\.exportCertificate");
 
 	/** Where the sources live, relative to the module root this test runs in */
-	private static final List<String> SOURCE_ROOTS = List.of("src/main/java", "plugins");
+	private static final List<String> SOURCE_ROOTS = List.of("src/main/java",
+		"plugin-api/src/main/java", "plugins");
 
 	/**
 	 * The writers that replace a file without the question, each with the reason why that is right.

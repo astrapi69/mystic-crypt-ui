@@ -101,12 +101,12 @@ depends on them. Each run ends with one line per suite, `<suite>: N classes, M t
 E errors, S skipped`, and with `<suite>: executed in this build` for a suite that really ran: without
 that line the counts come from the build cache or an earlier run (#306).
 
-The plugins are **separate Gradle builds**, not subprojects: `settings.gradle` declares
-only `rootProject.name = 'mystic-crypt-ui'`, and each plugin carries its own
-`settings.gradle`. A plain `./gradlew test` therefore never compiles or runs plugin tests.
+The plugins are **separate Gradle builds**, not subprojects: `settings.gradle` names the
+host and one subproject, the plugin API in `plugin-api/`, whose tests are in the host's `src/test`,
+and each plugin carries its own `settings.gradle`. A plain `./gradlew test` therefore never compiles or runs plugin tests.
 That is why `make plugin-{name}` depends on `publish-local`
-(`./gradlew publishToMavenLocal -x test`): the plugin compiles and tests against the host
-artifact from the local Maven cache.
+(`./gradlew publishToMavenLocal -x test`): the plugin compiles and tests against the
+artifact of the plugin API, or of the host, from the local Maven cache.
 
 ---
 
