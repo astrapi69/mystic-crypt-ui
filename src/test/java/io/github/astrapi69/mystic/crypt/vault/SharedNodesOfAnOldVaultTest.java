@@ -177,6 +177,52 @@ class SharedNodesOfAnOldVaultTest
 	}
 
 	@Test
+	@DisplayName("a rename of the original, which had renamed both, stays with the original")
+	void theOriginalWasRenamedAfterwards()
+	{
+		duplicateAsRelease8(original, DUPLICATE);
+		original.getValue().setName("Savings bank");
+		original.setDisplayValue("Savings bank");
+
+		ApplicationModelBean vault = opened(BaseTreeNodeTransformer.toKeyMap(root));
+
+		assertEquals(List.of("Savings bank", DUPLICATE),
+			childrenOf(vault, "root").stream().map(node -> node.getValue().getName()).toList());
+	}
+
+	@Test
+	@DisplayName("a child that only the duplicate lists is the duplicate's, whatever parent it names")
+	void onlyTheDuplicateListsTheChild()
+	{
+		duplicateAsRelease8(original, DUPLICATE);
+		Map<Long, TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> read = BaseTreeNodeTransformer
+			.toKeyMap(root);
+		TreeIdNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> readChild = read
+			.values().stream().filter(node -> CHILD.equals(node.getDisplayValue())).findFirst()
+			.orElseThrow();
+		readChild.setParentId(original.getId());
+		read.get(original.getId()).setChildrenIds(new LinkedHashSet<>());
+
+		ApplicationModelBean vault = opened(read);
+
+		assertEquals(List.of("root", ORIGINAL, DUPLICATE, CHILD, GRANDCHILD),
+			namesFromTheRoot(vault));
+		assertEveryNodeStandsInOnePlace(vault);
+	}
+
+	@Test
+	@DisplayName("the numbers of the copied children are recorded, so an earlier release numbers above them")
+	void theLastNumberIsRecorded()
+	{
+		duplicateAsRelease8(original, DUPLICATE);
+
+		ApplicationModelBean vault = opened(BaseTreeNodeTransformer.toKeyMap(root));
+
+		assertEquals(vault.getRootTreeAsMap().keySet().stream().max(Long::compare).orElseThrow(),
+			vault.getLastId());
+	}
+
+	@Test
 	@DisplayName("a vault with shared nodes is no changed vault, and its new identifiers wait for a save")
 	void openingIsNoEdit()
 	{
