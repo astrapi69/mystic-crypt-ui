@@ -417,6 +417,9 @@ io.github.astrapi69.mystic.crypt.vault.SharedNodes | copyOf | NullReturnValsMuta
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | giveEveryChildOneParent | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | giveEveryChildOneParent | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | giveEveryChildOneParent | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setParentId
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | hangBelow | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setChildrenIds
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | hangBelow | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setParentId
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | hangBelowTheRootWhatNoNodeLists | VoidMethodCallMutator | removed call to java/util/Optional::ifPresent
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | isChildOfAnotherNode | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/SharedNodes::isChildOfAnotherNode
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | isChildOfAnotherNode | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | isChildOfAnotherNode | NegateConditionalsMutator | negated conditional
@@ -428,9 +431,19 @@ io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$copyBelow$0 | Negate
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$copyChildrenOfAnotherNode$0 | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/SharedNodes::lambda$copyChildrenOfAnotherNode$0
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$copyChildrenOfAnotherNode$1 | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$copyChildrenOfAnotherNode$2 | VoidMethodCallMutator | removed call to io/github/astrapi69/gen/tree/TreeIdNode::setChildrenIds
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$0 | EmptyObjectReturnValsMutator | replaced return value with Stream.empty for io/github/astrapi69/mystic/crypt/vault/SharedNodes::lambda$hangBelowTheRootWhatNoNodeLists$0
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$1 | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$2 | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/SharedNodes::lambda$hangBelowTheRootWhatNoNodeLists$2
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$2 | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$2 | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$hangBelowTheRootWhatNoNodeLists$3 | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/SharedNodes::hangBelow
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$rootAmongTheNodesNotIn$0 | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$rootAmongTheNodesNotIn$0 | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | lambda$rootAmongTheNodesNotIn$1 | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/vault/SharedNodes::lambda$rootAmongTheNodesNotIn$1
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | nameAsShown | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | nameAsShown | VoidMethodCallMutator | removed call to io/github/astrapi69/swing/renderer/tree/GenericTreeElement::setName
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | numbersFromTheLowest | EmptyObjectReturnValsMutator | replaced return value with Collections.emptySet for io/github/astrapi69/mystic/crypt/vault/SharedNodes::numbersFromTheLowest
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | rootAmongTheNodesNotIn | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/vault/SharedNodes::rootAmongTheNodesNotIn
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/vault/SharedNodes::separate
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/vault/SharedNodes::separate
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | NegateConditionalsMutator | negated conditional
@@ -438,6 +451,7 @@ io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | NegateConditiona
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/ApplicationModelBean::setLastId
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/SharedNodes::copyChildrenOfAnotherNode
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/SharedNodes::giveEveryChildOneParent
+io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/SharedNodes::hangBelowTheRootWhatNoNodeLists
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/vault/SharedNodes::separateElements
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separate | VoidMethodCallMutator | removed call to java/util/Map::putAll
 io.github.astrapi69.mystic.crypt.vault.SharedNodes | separateElements | NegateConditionalsMutator | negated conditional
