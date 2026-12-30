@@ -58,7 +58,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 
 /**
  * The backup assistant of the wallet window (#690), read through its model and the names of its
@@ -313,8 +312,8 @@ class LethenonBackupPanelBindingTest
 
 		assertEquals(BackupStep.EXPORT, panel.getModelObject().getStep());
 		assertArrayEquals(new char[shown.length], shown, "the words are overwritten after step 2");
-		assertFalse(VaultEntryProperties.valuesOf(access.stored.get(0))
-			.containsKey(WalletInVault.MNEMONIC));
+		assertFalse(
+			InMemoryVaultAccess.valuesOf(access.stored.get(0)).containsKey(WalletInVault.MNEMONIC));
 	}
 
 	@Test
@@ -327,7 +326,7 @@ class LethenonBackupPanelBindingTest
 
 		panel.onQuestionConfirmed();
 
-		Map<String, String> stored = VaultEntryProperties.valuesOf(access.stored.get(0));
+		Map<String, String> stored = InMemoryVaultAccess.valuesOf(access.stored.get(0));
 		assertEquals(wallet.phrase(), stored.get(WalletInVault.MNEMONIC));
 	}
 
@@ -553,7 +552,7 @@ class LethenonBackupPanelBindingTest
 				+ "of the last successful check stays.",
 			textOf(panel, "txtCheckResult"));
 		assertEquals(lastSuccess.toString(),
-			VaultEntryProperties.valuesOf(access.stored.get(0)).get(BackupReminder.VERIFIED));
+			InMemoryVaultAccess.valuesOf(access.stored.get(0)).get(BackupReminder.VERIFIED));
 	}
 
 	static Stream<Arguments> theMismatchSentence()

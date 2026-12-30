@@ -30,7 +30,7 @@ import java.util.Optional;
 
 import org.pf4j.Extension;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
@@ -87,8 +87,7 @@ public class LethenonVaultContribution implements VaultAccessContribution
 	 * @return the line, or empty when the file holds nothing of a wallet
 	 */
 	@Override
-	public Optional<String> exportNotice(final VaultExport export,
-		final List<MysticCryptEntryModelBean> entries)
+	public Optional<String> exportNotice(final VaultExport export, final List<PluginEntry> entries)
 	{
 		return LethenonVault.current().exportNotice(export, entries, Locale.getDefault());
 	}

@@ -26,10 +26,9 @@ package io.github.astrapi69.mystic.crypt.plugin.wifiqr;
 
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Map;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
 
 /**
  * The Wi-Fi network an entry describes (#1120): its name from the custom property {@value #SSID},
@@ -64,26 +63,24 @@ record WifiNetwork(String ssid, char[] password, String type, boolean hidden) {
 	 * The network of an entry
 	 *
 	 * @param entry
-	 *            the entry, a copy the host handed over
+	 *            the entry the user picked
 	 * @return the network; its password is a copy of the entry's
 	 * @throws IllegalArgumentException
 	 *             when the entry names no network, or its type is none of WPA, WEP or nopass; the
 	 *             message is the sentence for the user
 	 */
-	static WifiNetwork of(final MysticCryptEntryModelBean entry)
+	static WifiNetwork of(final PickedEntry entry)
 	{
-		Map<String, String> properties = VaultEntryProperties.valuesOf(entry);
-		String ssid = properties
-			.getOrDefault(SSID, entry.getTitle() == null ? "" : new String(entry.getTitle()))
-			.strip();
+		String ssid = entry.getProperty(SSID).map(EntryProperty::value)
+			.orElseGet(() -> new String(entry.getTitle())).strip();
 		if (ssid.isEmpty())
 		{
 			throw new IllegalArgumentException(WifiQrMessages.getString("wifiqr.no.network",
 				"This entry names no network: give it a custom property \"SSID\", or a title."));
 		}
-		char[] password = entry.getPassword() == null ? new char[0] : entry.getPassword().clone();
-		return new WifiNetwork(ssid, password, typeOf(properties.get(TYPE), password),
-			isTrue(properties.get(HIDDEN)));
+		char[] password = entry.getPassword().clone();
+		return new WifiNetwork(ssid, password, typeOf(textOf(entry, TYPE), password),
+			isTrue(textOf(entry, HIDDEN)));
 	}
 
 	/** Overwrites the password this network holds */
@@ -92,13 +89,19 @@ record WifiNetwork(String ssid, char[] password, String type, boolean hidden) {
 		Arrays.fill(password, '\0');
 	}
 
+	/** The value of a custom property, empty when the entry has none of that name */
+	private static String textOf(final PickedEntry entry, final String name)
+	{
+		return entry.getProperty(name).map(EntryProperty::value).orElse("");
+	}
+
 	private static String typeOf(final String named, final char[] password)
 	{
 		if (password.length == 0)
 		{
 			return OPEN;
 		}
-		if (named == null || named.isBlank())
+		if (named.isBlank())
 		{
 			return "WPA";
 		}
@@ -117,10 +120,6 @@ record WifiNetwork(String ssid, char[] password, String type, boolean hidden) {
 
 	private static boolean isTrue(final String value)
 	{
-		if (value == null)
-		{
-			return false;
-		}
 		String said = value.strip().toLowerCase(Locale.ROOT);
 		return said.equals("true") || said.equals("yes");
 	}

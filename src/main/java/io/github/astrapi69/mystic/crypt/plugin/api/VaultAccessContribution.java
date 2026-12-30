@@ -29,8 +29,6 @@ import java.util.Optional;
 
 import org.pf4j.ExtensionPoint;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-
 /**
  * Declared by a plugin that keeps entries in the vault
  * (docs/decisions/plugin-vault-access-2026-10-31.md). The host connects it with a
@@ -93,8 +91,7 @@ public interface VaultAccessContribution extends ExtensionPoint
 	 *            the chosen entries this plugin marks, as they are written to the file
 	 * @return the line, or empty when there is nothing to say
 	 */
-	default Optional<String> exportNotice(final VaultExport export,
-		final List<MysticCryptEntryModelBean> entries)
+	default Optional<String> exportNotice(final VaultExport export, final List<PluginEntry> entries)
 	{
 		return exportNotice(export);
 	}

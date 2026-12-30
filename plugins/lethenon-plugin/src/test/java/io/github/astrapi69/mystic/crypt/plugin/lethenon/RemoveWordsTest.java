@@ -45,7 +45,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
@@ -186,7 +185,7 @@ class RemoveWordsTest
 
 	private Map<String, String> storedProperties()
 	{
-		return VaultEntryProperties.valuesOf(access.stored.get(0));
+		return InMemoryVaultAccess.valuesOf(access.stored.get(0));
 	}
 
 	private void toStepTwo(final LethenonWalletPanel panel)

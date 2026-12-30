@@ -30,14 +30,12 @@ import javax.swing.Icon;
 
 import org.pf4j.ExtensionPoint;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-
 /**
  * An action a plugin offers on one entry of the vault, in the context menu of the entry table
  * (#1120). The host reaches a plugin's action only in the three limits the maintainer set on
  * 2026-11-24: it hands over the one entry the user picked, only when the user clicks the action,
- * and as a copy. A plugin never sees any other entry through this, and changing the copy changes
- * nothing in the vault.
+ * and as a copy. A plugin never sees any other entry through this, nothing of this one but what a
+ * {@link PickedEntry} carries (#1092), and it cannot change the vault through it.
  * <p>
  * The host shows the action with the icon {@link #getIcon()} returns and enables it only while
  * exactly one entry is selected.
@@ -65,10 +63,10 @@ public interface EntryActionContribution extends ExtensionPoint
 	 * Runs the action on the event thread, at the user's click
 	 *
 	 * @param entry
-	 *            a copy of the entry the user picked, sharing no array with the vault's own; the
-	 *            plugin overwrites the secrets it holds once it no longer needs them
+	 *            the entry the user picked, sharing no array with the vault's own; the plugin
+	 *            overwrites it with {@link PickedEntry#wipe()} once it no longer needs it
 	 * @param parent
 	 *            the component the action was chosen in, to place a window over
 	 */
-	void act(MysticCryptEntryModelBean entry, Component parent);
+	void act(PickedEntry entry, Component parent);
 }

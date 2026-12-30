@@ -27,13 +27,12 @@ package io.github.astrapi69.mystic.crypt.plugin.api;
 import java.util.List;
 import java.util.UUID;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-
 /**
  * A plugin's access to the open vault, bound to the plugin's own marker
  * (docs/decisions/plugin-vault-access-2026-10-31.md). The plugin sees and changes only the entries
- * that carry its marker; every other entry is invisible to it. Adding, changing and removing are
- * refused with the reason when no vault is open, when it is locked, or when it is read-only.
+ * that carry its marker; every other entry is invisible to it, and of its own it sees what a
+ * {@link PluginEntry} carries (#1092). Adding, changing and removing are refused with the reason
+ * when no vault is open, when it is locked, or when it is read-only.
  */
 public interface VaultAccess
 {
@@ -51,21 +50,23 @@ public interface VaultAccess
 	 *
 	 * @return the copies, empty when no vault is available
 	 */
-	List<MysticCryptEntryModelBean> entries();
+	List<PluginEntry> entries();
 
 	/**
-	 * Adds an entry to the root group of the vault; the host gives it an identifier when it has
-	 * none and keeps a copy of it
+	 * Adds a new entry to the root group of the vault, which keeps a copy of it
 	 *
 	 * @param entry
 	 *            the entry, carrying this plugin's marker
 	 * @throws VaultAccessRefusedException
-	 *             when the entry has no marker of this plugin, or the vault may not be written
+	 *             when the entry has no marker of this plugin, the vault already has an entry with
+	 *             its identifier, or the vault may not be written
 	 */
-	void add(MysticCryptEntryModelBean entry);
+	void add(PluginEntry entry);
 
 	/**
-	 * Replaces the vault's entry with the same identifier by the given one
+	 * Takes the title, the custom properties and the attachments of the given entry over into the
+	 * vault's entry with the same identifier. What else the vault keeps of that entry stays as it
+	 * is there, a password the user changed meanwhile included
 	 *
 	 * @param entry
 	 *            the changed entry, still carrying this plugin's marker
@@ -73,7 +74,7 @@ public interface VaultAccess
 	 *             when no entry of this plugin has that identifier, the changed entry lost the
 	 *             marker, or the vault may not be written
 	 */
-	void change(MysticCryptEntryModelBean entry);
+	void change(PluginEntry entry);
 
 	/**
 	 * Removes the entry with the given identifier

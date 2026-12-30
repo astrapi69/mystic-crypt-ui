@@ -33,7 +33,8 @@ sources were read, and what that limits, is at the end ([Method and limits](#met
   its SHA-256 changes (`PluginArchives`, tested by `PluginArchivesTest`, #998). Settings has
   "Install from Zip..." and enables or disables a plugin (`PluginsSettingsPanel`).
 - **Extension points:** `PluginMenuContribution`, `PluginSettingsContribution`,
-  `PluginCommandContribution`, `VaultAccessContribution` (`plugin/api/`).
+  `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`
+  (`plugin/api/`).
 - **No sandbox:** a plugin runs in the application's process with its rights (`SECURITY.md`,
   "Plugins run with the application's own rights").
 - **The plugins in this repository** (`plugins/`), each described by its

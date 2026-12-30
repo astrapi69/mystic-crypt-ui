@@ -38,13 +38,15 @@ import javax.swing.JOptionPane;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import lombok.extern.java.Log;
 
 /**
  * The menu items of the plugins' entry actions (#1120), in the context menu of the entry table.
- * Each hands its plugin a copy of the one selected entry when it is clicked, never before and never
- * another entry; an action that fails is named in a message and leaves the application running.
+ * Each hands its plugin the one selected entry as a {@link PickedEntry} when it is clicked, never
+ * before and never another entry; an action that fails is named in a message and leaves the
+ * application running.
  */
 @Log
 public final class EntryActions
@@ -94,13 +96,13 @@ public final class EntryActions
 	}
 
 	/**
-	 * Hands the plugin a copy of the entry, and names a failure in a message instead of letting it
-	 * end the application
+	 * Hands the plugin what it may see of the entry, and names a failure in a message instead of
+	 * letting it end the application
 	 *
 	 * @param action
 	 *            the clicked action
 	 * @param entry
-	 *            the vault's entry; only its copy leaves this method
+	 *            the vault's entry, which does not leave this method
 	 * @param parent
 	 *            where the message is shown
 	 */
@@ -120,7 +122,7 @@ public final class EntryActions
 	 * @param action
 	 *            the clicked action
 	 * @param entry
-	 *            the vault's entry; only its copy leaves this method
+	 *            the vault's entry, which does not leave this method
 	 * @param parent
 	 *            the component handed to the action
 	 * @param failureTold
@@ -131,7 +133,7 @@ public final class EntryActions
 	{
 		try
 		{
-			action.contribution().act(MarkedEntryAccess.copyOf(entry), parent);
+			action.contribution().act(PluginEntries.pickedEntryOf(entry), parent);
 		}
 		catch (final RuntimeException failure)
 		{

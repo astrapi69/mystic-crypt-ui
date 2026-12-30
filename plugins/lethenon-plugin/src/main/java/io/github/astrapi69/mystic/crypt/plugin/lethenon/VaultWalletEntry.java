@@ -24,25 +24,22 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
-import io.github.astrapi69.collection.pair.KeyValuePair;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryAttachments;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 
 /**
- * Moves a wallet's properties between a vault entry and the wallet tools' view of it. The host's
- * model holds property values as text, and the wallet tools keep them in buffers of their own where
- * they can (see {@link WalletEntry}). The protection flag travels with the names, so the KDBX
- * export keeps it. The sealed wallet travels as the attachment {@code wallet.lethwf}, and a wallet
- * entry gets the title people read, {@code lethenon wallet (testnet)} or {@code (mainnet)}, until a
- * person gives it one of their own; the plugin itself reads the marker, never the title. The host's
- * {@link VaultEntryProperties} and {@link VaultEntryAttachments} do the reading and the writing.
+ * Moves a wallet's properties between a vault entry and the wallet tools' view of it. A
+ * {@link PluginEntry} holds property values as text, and the wallet tools keep them in buffers of
+ * their own where they can (see {@link WalletEntry}). The protection flag travels with the names,
+ * so the KDBX export keeps it. The sealed wallet travels as the attachment {@code wallet.lethwf},
+ * and a wallet entry gets the title people read, {@code lethenon wallet (testnet)} or
+ * {@code (mainnet)}, until a person gives it one of their own; the plugin itself reads the marker,
+ * never the title.
  */
 final class VaultWalletEntry
 {
@@ -92,8 +89,8 @@ final class VaultWalletEntry
 	 * @throws E
 	 *             when the action fails
 	 */
-	static <T, E extends Exception> T reading(final MysticCryptEntryModelBean entry,
-		final Reading<T, E> reading) throws E
+	static <T, E extends Exception> T reading(final PluginEntry entry, final Reading<T, E> reading)
+		throws E
 	{
 		try (WalletEntry wallet = read(entry))
 		{
@@ -110,7 +107,7 @@ final class VaultWalletEntry
 	 * @param change
 	 *            the change; one that throws leaves the entry as it was
 	 */
-	static void change(final MysticCryptEntryModelBean entry, final Consumer<WalletEntry> change)
+	static void change(final PluginEntry entry, final Consumer<WalletEntry> change)
 	{
 		try (WalletEntry wallet = read(entry))
 		{
@@ -126,18 +123,15 @@ final class VaultWalletEntry
 	 *            the vault's entry
 	 * @return the wallet's properties, each with its protection flag, for the caller to close
 	 */
-	static WalletEntry read(final MysticCryptEntryModelBean entry)
+	static WalletEntry read(final PluginEntry entry)
 	{
-		Map<String, String> values = VaultEntryProperties.valuesOf(entry);
-		Set<String> protectedNames = VaultEntryProperties.protectedNamesOf(entry);
 		WalletEntry wallet = WalletEntry.empty();
-		for (Map.Entry<String, String> value : values.entrySet())
+		for (EntryProperty property : entry.getProperties())
 		{
-			wallet.setProperty(value.getKey(), value.getValue().toCharArray(),
-				protectedNames.contains(value.getKey()));
+			wallet.setProperty(property.name(), property.value().toCharArray(),
+				property.isProtected());
 		}
-		wallet
-			.setSealed(VaultEntryAttachments.contentOf(entry, WalletVault.ATTACHMENT).orElse(null));
+		wallet.setSealed(entry.getAttachment(WalletVault.ATTACHMENT).orElse(null));
 		return wallet;
 	}
 
@@ -150,33 +144,28 @@ final class VaultWalletEntry
 	 * @param entry
 	 *            the vault's entry, changed in place
 	 */
-	static void write(final WalletEntry wallet, final MysticCryptEntryModelBean entry)
+	static void write(final WalletEntry wallet, final PluginEntry entry)
 	{
 		boolean titleIsOurs = hasNoTitleOfAPerson(entry);
-		Map<String, String> values = new LinkedHashMap<>();
-		Set<String> protectedNames = new LinkedHashSet<>();
+		List<EntryProperty> properties = new ArrayList<>();
 		for (String name : wallet.propertyNames())
 		{
-			values.put(name, wallet.textOf(name));
-			if (wallet.isProtected(name))
-			{
-				protectedNames.add(name);
-			}
+			properties.add(new EntryProperty(name, wallet.textOf(name), wallet.isProtected(name)));
 		}
-		VaultEntryProperties.replace(entry, values, protectedNames);
+		entry.setProperties(properties);
 		if (wallet.sealed() != null)
 		{
-			VaultEntryAttachments.put(entry, WalletVault.ATTACHMENT, wallet.sealed());
+			entry.setAttachment(WalletVault.ATTACHMENT, wallet.sealed());
 		}
 		if (titleIsOurs && WalletVault.isWallet(wallet))
 		{
-			entry.setTitle(titleFor(values.get(WalletEntry.NETWORK)).toCharArray());
+			entry.setTitle(titleFor(entry).toCharArray());
 		}
 	}
 
 	/**
 	 * Sets one property that holds no secret, and leaves the title and every other property as the
-	 * person left them, two of one name included
+	 * person left them, two of one name included. A mark the person set on it stays
 	 *
 	 * @param entry
 	 *            the vault's entry, changed in place
@@ -185,26 +174,30 @@ final class VaultWalletEntry
 	 * @param value
 	 *            its value; empty removes the property
 	 */
-	static void setPlainProperty(final MysticCryptEntryModelBean entry, final String name,
-		final String value)
+	static void setPlainProperty(final PluginEntry entry, final String name, final String value)
 	{
-		entry.getProperties().removeIf(property -> name.equals(property.getKey()));
-		if (!value.isEmpty())
+		if (value.isEmpty())
 		{
-			entry.getProperties().add(new KeyValuePair<>(name, value));
+			entry.removeProperty(name);
+			return;
 		}
+		boolean isProtected = entry.getProperty(name).filter(EntryProperty::isProtected)
+			.isPresent();
+		entry.setProperty(new EntryProperty(name, value, isProtected));
 	}
 
 	/** Whether the entry has no title yet, or the one this class gave it for its network */
-	private static boolean hasNoTitleOfAPerson(final MysticCryptEntryModelBean entry)
+	private static boolean hasNoTitleOfAPerson(final PluginEntry entry)
 	{
-		char[] title = entry.getTitle();
-		return title == null || title.length == 0 || new String(title)
-			.equals(titleFor(VaultEntryProperties.valuesOf(entry).get(WalletEntry.NETWORK)));
+		String title = new String(entry.getTitle());
+		return title.isEmpty() || title.equals(titleFor(entry));
 	}
 
-	private static String titleFor(final String network)
+	/** The title this class gives an entry, for the network the entry names now */
+	private static String titleFor(final PluginEntry entry)
 	{
-		return network == null ? "lethenon wallet" : "lethenon wallet (" + network + ")";
+		Optional<EntryProperty> network = entry.getProperty(WalletEntry.NETWORK);
+		return network.map(named -> "lethenon wallet (" + named.value() + ")")
+			.orElse("lethenon wallet");
 	}
 }

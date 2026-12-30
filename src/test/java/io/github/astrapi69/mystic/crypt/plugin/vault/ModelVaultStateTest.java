@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.vault;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +46,8 @@ import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 import io.github.astrapi69.swing.tree.factory.BaseTreeNodeFactory;
@@ -63,9 +66,10 @@ class ModelVaultStateTest
 	{
 		ApplicationModelBean model = anOpenVault();
 		VaultAccess access = new MarkedEntryAccess("lethenon.wallet", new ModelVaultState(model));
-		MysticCryptEntryModelBean wallet = MysticCryptEntryModelBean.builder()
-			.title("lethenon wallet (testnet)".toCharArray()).build();
-		VaultEntryProperties.replace(wallet, Map.of("lethenon.wallet", "1"), Set.of());
+		PluginEntry wallet = new PluginEntry();
+		wallet.setTitle("lethenon wallet (testnet)".toCharArray());
+		wallet.setProperty(new EntryProperty("lethenon.wallet", "1", false));
+		wallet.setAttachment("wallet.lethwf", new byte[] { 1, 2, 3 });
 
 		access.add(wallet);
 
@@ -78,8 +82,12 @@ class ModelVaultStateTest
 		assertEquals(1, rootEntries.size());
 		assertEquals("lethenon wallet (testnet)", new String(rootEntries.get(0).getTitle()));
 		assertEquals("1", VaultEntryProperties.valuesOf(rootEntries.get(0)).get("lethenon.wallet"));
-		assertEquals(1, new MarkedEntryAccess("lethenon.wallet", new ModelVaultState(reopened))
-			.entries().size(), "the reopened vault shows the plugin its entry");
+		List<PluginEntry> seen = new MarkedEntryAccess("lethenon.wallet",
+			new ModelVaultState(reopened)).entries();
+		assertEquals(1, seen.size(), "the reopened vault shows the plugin its entry");
+		assertEquals(wallet.getId(), seen.get(0).getId());
+		assertArrayEquals(new byte[] { 1, 2, 3 },
+			seen.get(0).getAttachment("wallet.lethwf").orElseThrow());
 	}
 
 	@Test
@@ -94,7 +102,7 @@ class ModelVaultStateTest
 		childEntries.add(moved);
 		childEntries.add(MysticCryptEntryModelBean.builder().id(UUID.randomUUID()).build());
 
-		List<MysticCryptEntryModelBean> seen = new MarkedEntryAccess("lethenon.wallet",
+		List<PluginEntry> seen = new MarkedEntryAccess("lethenon.wallet",
 			new ModelVaultState(model)).entries();
 
 		assertEquals(1, seen.size());

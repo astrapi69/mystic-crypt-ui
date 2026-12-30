@@ -1,14 +1,54 @@
 # A plugin API of its own, and trust in plugin zips
 
 Status: **Part 2 decided on 2026-12-10 and built (the last slice, the embedded certificate, with #1444); its allow-list
-inside the vault (2.7) withdrawn on 2026-12-24 and not built; Part 1 decided on 2026-12-10, not built yet**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
+inside the vault (2.7) withdrawn on 2026-12-24 and not built; Part 1 decided on 2026-12-10 and being built, the entry type first (#1092)**. Prepared on 2026-11-20 for milestone 8.17 from the task of that day; the issues are
 [#1092](https://github.com/astrapi69/mystic-crypt-ui/issues/1092) (Part 1) and
 [#1093](https://github.com/astrapi69/mystic-crypt-ui/issues/1093) (Part 2). The analysis below is the state of 2026-11-20 and is kept as
-the reasoning behind the decisions; "State of Part 2" says what holds now. Figures are measured on `develop` at `a80d9c54`
+the reasoning behind the decisions; "State of Part 1" and "State of Part 2" say what holds now. Figures are measured on `develop` at `a80d9c54`
 (2026-11-20) unless a line says otherwise; the command is named where one produced the figure, and an inference says so.
 Goal of the milestone: the internal plugins build only against a plugin API of their own, and every plugin zip, the shipped
 ones included, is checked for its origin before it is loaded. Both happen in this repository first; moving a plugin into a
 repository of its own is a later step and not decided here.
+
+## State of Part 1 (2026-12-30)
+
+Decided by the maintainer on 2026-12-10 (comment on #1092), each as the recommendation of this record:
+
+1. Where the contract lives (1.3): option 1, a Gradle subproject `plugin-api` with an artifact of its own. The host implements
+   it, the plugins have `compileOnly` on it and no longer on the host jar; SemVer from 1.0.0, the host calls
+   `setSystemVersion`, each plugin states `plugin.requires`, and a plugin whose range does not fit is shown with its reason in
+   Settings > Plugins.
+2. The entry and the wizard (1.5): the entry through option 3, a value type in the API that the host maps to the persisted
+   class, whose name, package and format do not change; the wizard through option 2, a Gradle subproject of this repository that
+   the certificate and the keygen plugin bundle.
+3. Publishing the API on Central (1.4): later. The internal plugins build against it for a release first, and the maintainer then
+   decides anew.
+
+Built, in this order, each step a change of its own:
+
+| step | state |
+|---|---|
+| the API names no host class: the entry as a value type | built |
+| the host's helpers the plugins call (1.2) go into the API | not built |
+| the certificate wizard in a subproject of its own | not built |
+| the subproject `plugin-api`, `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
+| a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | not built |
+
+**The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
+
+- `PluginEntry`, what `VaultAccess` hands out and takes back: identifier, title, custom properties with their protection flag, and
+  attachments by name. It carries no password and no user name, URL, notes, icon, expiry, times or history.
+- `PickedEntry`, what `EntryActionContribution` hands to an action on the entry the user picked (added with #1120, after the
+  analysis below): title, password and custom properties, with `wipe()` for both buffers.
+
+`EntryProperty` is the property of both. The host maps them in `plugin/vault/PluginEntries`. A change of a plugin reaches the
+stored entry only where the plugin's entry differs from it: up to 8.20 the whole entry was written back, so a password the user
+changed between the plugin's read and its change went back to the old one, and every attachment lost its checksum and its path.
+`PluginApiNamesNoHostClassTest` fails when a type of the API names a class of the host again.
+
+`VaultAccess`, `VaultAccessContribution.exportNotice` and `EntryActionContribution.act` changed their parameter types with this,
+before the API's first version: a zip of the lethenon or the Wi-Fi plugin from 8.20 does not work in a newer application and is
+replaced by the one the application ships. No other plugin uses these three.
 
 ## State of Part 2 (2026-12-11)
 
@@ -286,13 +326,13 @@ What must be in it, what each use becomes (the shape follows #675: the host hand
 
 | today | in the API as |
 |---|---|
-| the 7 existing types | stay; what `VaultAccess` takes and returns instead of `MysticCryptEntryModelBean` is open, the maintainer decides after RELEASE-8.16 (1.5; an API entry type with id, title, properties and attachments that the host maps is its option 3) |
+| the 7 existing types | stay; `VaultAccess` takes and returns `PluginEntry`, an API type with id, title, properties and attachments that the host maps, instead of `MysticCryptEntryModelBean` (decided 2026-12-10, 1.5, built) |
 | `MysticCryptApplicationFrame.getInstance()` for windows (`switchToDesktopPane`, `getFrameMode`, parent window) | a `HostWindow` access handed to the contribution in a `connect` method; this is #678's second class of uses |
 | `getConfigurationDirectory`, `PluginSettings` | `PluginSettingsStore` in the API (the class moves; it is a plain file helper) |
 | `ToolForm` | moves into the API (layout helper over miglayout, already a `compileOnly` of the plugins) |
 | `ClipboardClearWatchdog`, `OverwriteConfirmation`, `DataClass`, `ScreenPlacement` | small API types, or part of `HostWindow` |
 | reading the model (`getModelObject`, the login private key) | no model access: since #678 (the maintainer's decision of 2026-11-29) the host encrypts and decrypts with the vault's key file through `VaultKeyCrypt`, handed to a `VaultKeyCryptContribution`; the obfuscation plugin reads neither the model nor the key |
-| `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | open for the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: the API, a family library or API types, the maintainer decides after RELEASE-8.16 (1.5). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
+| `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: a Gradle subproject of this repository that the certificate and the keygen plugin bundle (decided 2026-12-10, 1.5, not built). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
 | menu designer: `saveMenuLayout`, `resetMenuLayout`, `exportCurrentMenuXml`, `applyMenuXml`, `MenuLayoutSupport` | a `MenuLayoutAccess` in the API, or the plugin is named in the boundary check as an exemption with its reason until then (development tooling, not shipped, architecture.md) |
 
 ### 1.3 Options
@@ -346,7 +386,7 @@ to have built against it for a release.
 
 The maintainer's question (2026-11-20, German, translated): the certificate wizard classes (13, used by certificate and keygen)
 and `VaultAccess` with `MysticCryptEntryModelBean`: into the API, into a family library of their own, or replaced by API types?
-The decision is taken after RELEASE-8.16. Facts, measured on `develop` at `edba6448` unless a line says otherwise.
+Decided on 2026-12-10: the entry through option 3, the wizard through option 2 ("State of Part 1"). Facts, measured on `develop` at `edba6448` unless a line says otherwise.
 
 **The wizard classes.**
 - The 13 holds as a bytecode count, not as a source count. The two plugins import 10 distinct `wizard.*` classes (certificate all
@@ -455,8 +495,7 @@ repository, no Central release yet), which removes the host closure first and ke
 built against it for a release (as 1.4 says for the API). Best practice: semver.org specification 2.0.0, item 1 (the public API
 is declared and precise) and item 8 (a backward-incompatible change to it needs a new major): what is in the API is promised, so
 it holds only what a plugin must see (read at semver.org/spec/v2.0.0.html, 2026-11-20). The two rows of the 1.2 table this
-section touches, the entry type of `VaultAccess` and where the wizard goes, are marked open there; the maintainer decides them
-after RELEASE-8.16.
+section touches, the entry type of `VaultAccess` and where the wizard goes, carry the decision of 2026-12-10.
 
 ## Part 2: trust in plugin zips
 
@@ -1545,8 +1584,8 @@ item 6 is decided too (the entry through option 3, the wizard through option 2).
    primary, and the lifecycle of an embedded key (retire, drop, expiry, renewal).
 5. **After RELEASE-8.16**, section 2.6: how a development build starts locally built plugins, and how the mode is kept out of an
    installed application (options 1 to 3, and the sub-question unsigned zips or a throwaway development key).
-6. **After RELEASE-8.16**, section 1.5: the certificate wizard classes and `VaultAccess` with `MysticCryptEntryModelBean`: into the
-   API, into a family library, or replaced by API types. Moving or renaming the entry bean is a persisted-format change and his
+6. **Decided on 2026-12-10** ("State of Part 1"), section 1.5: the certificate wizard classes and `VaultAccess` with
+   `MysticCryptEntryModelBean`: into the API, into a family library, or replaced by API types. Moving or renaming the entry bean is a persisted-format change and his
    decision (architecture.md).
 7. **After RELEASE-8.16**, section 2.7: the maintainer's idea of an allow-list of plugins inside the vault. Signatures with the
    list as the consent store, signatures alone, or a list in the configuration directory (shown only to say why not); where

@@ -26,13 +26,9 @@ package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,9 +38,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import io.github.astrapi69.file.create.model.FileContentInfo;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
 
 /**
@@ -73,17 +68,19 @@ class LethenonVaultExportNoticeTest
 
 	private void aWalletEntry(final boolean keepsItsWords)
 	{
-		Map<String, String> values = new LinkedHashMap<>();
-		values.put(WalletVault.WALLET, "1");
-		Set<String> protectedNames = new LinkedHashSet<>();
+		PluginEntry entry = new PluginEntry();
+		entry.setProperty(new EntryProperty(WalletVault.WALLET, "1", false));
 		if (keepsItsWords)
 		{
-			values.put(WalletInVault.MNEMONIC, "made up words that stand in for the twenty four");
-			protectedNames.add(WalletInVault.MNEMONIC);
+			entry.setProperty(words());
 		}
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
-		VaultEntryProperties.replace(entry, values, protectedNames);
 		access.add(entry);
+	}
+
+	private static EntryProperty words()
+	{
+		return new EntryProperty(WalletInVault.MNEMONIC,
+			"made up words that stand in for the twenty four", true);
 	}
 
 	@Test
@@ -168,22 +165,17 @@ class LethenonVaultExportNoticeTest
 	 * A wallet entry as the export of chosen entries writes it: with its sealed wallet when the
 	 * attachments were chosen, with its words when the custom fields were and it keeps them
 	 */
-	private static MysticCryptEntryModelBean exported(final boolean sealed, final boolean words)
+	private static PluginEntry exported(final boolean sealed, final boolean words)
 	{
-		Map<String, String> values = new LinkedHashMap<>();
-		Set<String> protectedNames = new LinkedHashSet<>();
+		PluginEntry entry = new PluginEntry();
 		if (words)
 		{
-			values.put(WalletVault.WALLET, "1");
-			values.put(WalletInVault.MNEMONIC, "made up words that stand in for the twenty four");
-			protectedNames.add(WalletInVault.MNEMONIC);
+			entry.setProperty(new EntryProperty(WalletVault.WALLET, "1", false));
+			entry.setProperty(words());
 		}
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
-		VaultEntryProperties.replace(entry, values, protectedNames);
 		if (sealed)
 		{
-			entry.setResources(List.of(FileContentInfo.builder().name(WalletVault.ATTACHMENT)
-				.content(new byte[] { 1, 2, 3 }).build()));
+			entry.setAttachment(WalletVault.ATTACHMENT, new byte[] { 1, 2, 3 });
 		}
 		return entry;
 	}
@@ -208,7 +200,7 @@ class LethenonVaultExportNoticeTest
 	@MethodSource("chosenEntries")
 	@DisplayName("the export of chosen entries names what of the wallets goes into the file (#1118)")
 	void theExportOfChosenEntries_namesWhatOfTheWalletsGoesIn(final String description,
-		final List<MysticCryptEntryModelBean> exported, final Optional<String> expected)
+		final List<PluginEntry> exported, final Optional<String> expected)
 	{
 		assertEquals(expected,
 			vault.exportNotice(VaultExport.SELECTED_ENTRIES, exported, Locale.ENGLISH));

@@ -42,7 +42,7 @@ import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 
 /**
  * The warning when an entry's recorded address is not the address of the wallet in its attachment
@@ -225,7 +225,7 @@ class AddressMismatchTest
 
 	private void recordOnTheEntry(final String address)
 	{
-		MysticCryptEntryModelBean entry = access.entries().get(0);
+		PluginEntry entry = access.entries().get(0);
 		WalletEntry wallet = VaultWalletEntry.read(entry);
 		wallet.setProperty(WalletEntry.ADDRESS, address.toCharArray(), false);
 		VaultWalletEntry.write(wallet, entry);

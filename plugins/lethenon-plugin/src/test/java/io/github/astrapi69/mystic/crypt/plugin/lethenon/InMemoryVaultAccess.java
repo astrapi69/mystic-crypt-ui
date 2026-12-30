@@ -25,11 +25,12 @@
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 
@@ -41,7 +42,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
 final class InMemoryVaultAccess implements VaultAccess
 {
 
-	final List<MysticCryptEntryModelBean> stored = new ArrayList<>();
+	final List<PluginEntry> stored = new ArrayList<>();
 
 	boolean available = true;
 
@@ -60,30 +61,25 @@ final class InMemoryVaultAccess implements VaultAccess
 	}
 
 	@Override
-	public List<MysticCryptEntryModelBean> entries()
+	public List<PluginEntry> entries()
 	{
 		if (!available)
 		{
 			return List.of();
 		}
 		return stored.stream().filter(InMemoryVaultAccess::isMarked)
-			.map(MysticCryptEntryModelBean::duplicate).toList();
+			.map(InMemoryVaultAccess::copyOf).toList();
 	}
 
 	@Override
-	public void add(final MysticCryptEntryModelBean entry)
+	public void add(final PluginEntry entry)
 	{
 		requireAvailable();
-		MysticCryptEntryModelBean copy = entry.duplicate();
-		if (copy.getId() == null)
-		{
-			copy.setId(UUID.randomUUID());
-		}
-		stored.add(copy);
+		stored.add(copyOf(entry));
 	}
 
 	@Override
-	public void change(final MysticCryptEntryModelBean entry)
+	public void change(final PluginEntry entry)
 	{
 		requireAvailable();
 		if (failure != null)
@@ -95,7 +91,7 @@ final class InMemoryVaultAccess implements VaultAccess
 			if (stored.get(index).getId().equals(entry.getId()))
 			{
 				changes++;
-				stored.set(index, entry.duplicate());
+				stored.set(index, copyOf(entry));
 				return;
 			}
 		}
@@ -121,8 +117,28 @@ final class InMemoryVaultAccess implements VaultAccess
 		}
 	}
 
-	private static boolean isMarked(final MysticCryptEntryModelBean entry)
+	private static boolean isMarked(final PluginEntry entry)
 	{
-		return VaultEntryProperties.valuesOf(entry).containsKey(WalletVault.WALLET);
+		return entry.getProperty(WalletVault.WALLET).isPresent();
+	}
+
+	private static PluginEntry copyOf(final PluginEntry entry)
+	{
+		PluginEntry copy = new PluginEntry(entry.getId());
+		copy.setTitle(entry.getTitle());
+		copy.setProperties(entry.getProperties());
+		for (String name : entry.getAttachmentNames())
+		{
+			copy.setAttachment(name, entry.getAttachment(name).orElseThrow());
+		}
+		return copy;
+	}
+
+	/** The values of an entry's custom properties by name */
+	static Map<String, String> valuesOf(final PluginEntry entry)
+	{
+		Map<String, String> values = new LinkedHashMap<>();
+		entry.getProperties().forEach(property -> values.put(property.name(), property.value()));
+		return values;
 	}
 }

@@ -32,7 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -40,8 +39,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
+import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
 
 /**
  * The network an entry describes (#1120): name from "SSID" or the title, type from "Wi-Fi type",
@@ -53,21 +52,18 @@ class WifiNetworkTest
 	/** Made up per run, never a literal (quality-checks.md) */
 	private static final char[] PASSWORD = UUID.randomUUID().toString().toCharArray();
 
-	private static MysticCryptEntryModelBean entry(final String title, final char[] password,
+	private static PickedEntry entry(final String title, final char[] password,
 		final Map<String, String> properties)
 	{
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().id(UUID.randomUUID())
-			.title(title == null ? null : title.toCharArray()).password(password).build();
-		VaultEntryProperties.replace(entry, properties, Set.of());
-		return entry;
+		return new PickedEntry(title.toCharArray(), password, properties.entrySet().stream()
+			.map(named -> new EntryProperty(named.getKey(), named.getValue(), false)).toList());
 	}
 
 	@Test
 	@DisplayName("the SSID property names the network, WPA is the type without one, the password is a copy")
 	void theSsidProperty_namesTheNetwork()
 	{
-		MysticCryptEntryModelBean entry = entry("Router", PASSWORD.clone(),
-			Map.of(WifiNetwork.SSID, " home "));
+		PickedEntry entry = entry("Router", PASSWORD.clone(), Map.of(WifiNetwork.SSID, " home "));
 
 		WifiNetwork network = WifiNetwork.of(entry);
 
@@ -92,7 +88,8 @@ class WifiNetworkTest
 	@DisplayName("an entry without a password is an open network, whatever its type says")
 	void withoutPassword_theNetworkIsOpen()
 	{
-		WifiNetwork network = WifiNetwork.of(entry("Guest", null, Map.of(WifiNetwork.TYPE, "WEP")));
+		WifiNetwork network = WifiNetwork
+			.of(entry("Guest", new char[0], Map.of(WifiNetwork.TYPE, "WEP")));
 
 		assertEquals("nopass", network.type());
 		assertEquals(0, network.password().length);
