@@ -55,8 +55,8 @@ import io.github.astrapi69.mystic.crypt.vault.content.VaultDocument;
  * Contract for the save path: the writer always writes minor 0 and cannot tell where a document
  * came from. A vault that was read read-only ({@link ReadContainer#readOnly()}, a container of a
  * newer minor) must never be handed to it; the save path refuses it, as the decision record,
- * section 5, says ("refuses every write"). Nothing here enforces that, since no save path is wired
- * to this class yet.
+ * section 5, says ("refuses every write"). Nothing here enforces that. No save path is wired to
+ * this class yet, and until one is, the application opens every container read-only.
  */
 public final class ContainerWriter
 {

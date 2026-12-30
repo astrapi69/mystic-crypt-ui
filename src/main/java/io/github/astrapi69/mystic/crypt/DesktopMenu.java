@@ -75,7 +75,7 @@ import io.github.astrapi69.mystic.crypt.action.OpenPrivateKeyAction;
 import io.github.astrapi69.mystic.crypt.action.SaveApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.action.SaveAsApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.action.SearchApplicationFileAction;
-import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
+import io.github.astrapi69.mystic.crypt.app.file.xml.ReadOnlyVault;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.mystic.crypt.lock.PublicAccess;
 import io.github.astrapi69.mystic.crypt.menu.PluginMenuOrder;
@@ -973,10 +973,9 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 	}
 
 	/**
-	 * Keeps Save, Save As and the toolbar's Save disabled while the open vault is in a newer format
-	 * than this build writes (#402): it was read with what this build does not know skipped, and a
-	 * write would drop that from the file. {@code VaultXmlCodec} refuses such a write as well; this
-	 * is the half the user sees
+	 * Keeps Save, Save As and the toolbar's Save disabled while the open vault is in a format this
+	 * version reads and does not write ({@link ReadOnlyVault}, #402, #866). The writer refuses such
+	 * a write as well; this is the half the user sees
 	 */
 	private void disableSavingOfAReadOnlyVault()
 	{
@@ -1001,8 +1000,8 @@ public class DesktopMenu extends BaseDesktopMenu implements EventListener<EventO
 
 	private static boolean isTheOpenVaultReadOnly()
 	{
-		return VaultXmlCodec
-			.isNewerThanThisBuild(MysticCryptApplicationFrame.getInstance().getModelObject());
+		return ReadOnlyVault.reasonOf(MysticCryptApplicationFrame.getInstance().getModelObject())
+			.isPresent();
 	}
 
 	/**

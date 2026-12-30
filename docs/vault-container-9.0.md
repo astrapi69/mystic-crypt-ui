@@ -14,7 +14,8 @@ conventions are the maintainer's decision of 2026-11-24 on #862 (option a, those
 The container is the plaintext of whichever envelope the sign-in variant uses: the `MCRDB2` envelope for the
 master password, the key-file envelope of #849 for the other two. Nothing in it is encrypted on its own; the
 envelope encrypts and authenticates all of it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
-the package `io.github.astrapi69.mystic.crypt.vault.container` (#865); they are not yet wired into the application.
+the package `io.github.astrapi69.mystic.crypt.vault.container` (#865). The application opens a database that holds a
+container, read-only (#866, see [How the application opens it](#how-the-application-opens-it)); no save writes one yet.
 
 ## The layout
 
@@ -97,7 +98,25 @@ after it, is one too), each blob hashed in place (`CHECKSUM_MISMATCH`), and the 
 
 A newer minor of the same major is accepted read-only (decision record, section 5): the reader reads what it
 knows and reports the container read-only, and the save path must refuse every write of it. `ContainerWriter` always
-writes minor 0 and does not check the flag; nothing enforces the refusal until a save path is wired to it.
+writes minor 0 and does not check the flag. Until a save path is wired to it, every vault that was read from a
+container is read-only in the application, whatever its minor (`ReadOnlyVault`).
+
+## How the application opens it
+
+`ApplicationXmlFileReader` looks at what an authenticated envelope held, and takes it for a container when it starts
+with the magic (`ContainerReader.isContainer`). The content of an earlier version is xml in the `MCRDB2` envelope and an
+object stream in the key-file envelope, and neither starts with it. In the formats without a tag, the one before
+`MCRDB2` and the key-file layer of 8.x, a container is never looked for: no version wrote one there.
+
+| sign-in variant | where the container is |
+|---|---|
+| master password | the plaintext of the `MCRDB2` envelope |
+| key file | the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
+| both | not decided yet, so not opened yet |
+
+The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
+every save with it. A container of a newer major is refused by the version its header names, any other refusal by the
+name of its verdict; both leave the file as it is.
 
 ## The test vectors
 

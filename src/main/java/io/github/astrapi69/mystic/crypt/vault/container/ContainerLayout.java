@@ -40,6 +40,10 @@ final class ContainerLayout
 
 	static final int HEADER_LENGTH = 18;
 
+	static final int MAJOR_OFFSET = 6;
+
+	static final int MINOR_OFFSET = 8;
+
 	static final int LENGTH_PREFIX = Long.BYTES;
 
 	static final int MAJOR = 9;

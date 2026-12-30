@@ -91,4 +91,13 @@ public class ApplicationModelBean implements Serializable
 	 * for an unknown element, reporting it as a wrong password (#402)
 	 */
 	Integer formatVersion;
+
+	/**
+	 * The version of the container the vault was read from, as in {@code 9.0} (#866), {@code null}
+	 * for a vault whose content is xml. This version of the application writes no container, so a
+	 * vault that has one is read-only ({@code ReadOnlyVault}).
+	 * <p>
+	 * {@code transient}: it says what the file is, and the xml of a vault is no container
+	 */
+	transient String containerVersion;
 }

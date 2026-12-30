@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.security.Security;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
 
 import javax.swing.*;
@@ -60,7 +61,7 @@ import io.github.astrapi69.mystic.crypt.action.SaveApplicationFileAction;
 import io.github.astrapi69.mystic.crypt.action.SaveBeforeCloseConfirmation;
 import io.github.astrapi69.mystic.crypt.app.file.JsonFileStore;
 import io.github.astrapi69.mystic.crypt.app.file.UnreadableFileNotices;
-import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
+import io.github.astrapi69.mystic.crypt.app.file.xml.ReadOnlyVault;
 import io.github.astrapi69.mystic.crypt.clipboard.ClipboardClearWatchdog;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.mystic.crypt.lock.IdleLockDecision;
@@ -928,31 +929,24 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 */
 	private void tellThatAReadOnlyVaultIsOpen()
 	{
-		if (!VaultXmlCodec.isNewerThanThisBuild(getModelObject()))
-		{
-			return;
-		}
-		String reason = VaultXmlCodec.whyItIsReadOnly(getModelObject());
-		SwingUtilities.invokeLater(() -> showWhyItIsReadOnly(reason));
+		ReadOnlyVault.reasonOf(getModelObject())
+			.ifPresent(reason -> SwingUtilities.invokeLater(() -> showWhyItIsReadOnly(reason)));
 	}
 
 	/**
-	 * Refuses a save of, or a change to, a vault in a newer format with the reason, before the
-	 * caller does anything else. A save would drop from the file what reading it skipped (#402); a
-	 * change could only ever be discarded (#405). Save As retargets the open vault before it
-	 * writes, and the tree's editors write into the model while they are open, so refusing any
-	 * later than the first line is too late
+	 * Refuses a save of, or a change to, a read-only vault with the reason, before the caller does
+	 * anything else. A save would drop from the file what reading it skipped (#402), or write a
+	 * format this version does not write (#866); a change could only ever be discarded (#405). Save
+	 * As retargets the open vault before it writes, and the tree's editors write into the model
+	 * while they are open, so refusing any later than the first line is too late
 	 *
 	 * @return true if the open vault is read-only and the caller has to stop
 	 */
 	public boolean refusesBecauseTheVaultIsReadOnly()
 	{
-		if (!VaultXmlCodec.isNewerThanThisBuild(getModelObject()))
-		{
-			return false;
-		}
-		showWhyItIsReadOnly(VaultXmlCodec.whyItIsReadOnly(getModelObject()));
-		return true;
+		Optional<String> reason = ReadOnlyVault.reasonOf(getModelObject());
+		reason.ifPresent(this::showWhyItIsReadOnly);
+		return reason.isPresent();
 	}
 
 	private void showWhyItIsReadOnly(final String reason)
