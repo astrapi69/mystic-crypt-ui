@@ -272,7 +272,6 @@ class SharedNodesOfAnOldVaultTest
 		ApplicationModelBean vault = opened(read(stored));
 
 		assertEquals(shown, namesFromTheRoot(vault));
-		assertEquals(0L, treeOf(vault).getId());
 		assertEveryNodeStandsInOnePlace(vault);
 		assertFalse(vault.isIdentifiersAwaitASave(), "nothing was copied");
 	}
@@ -292,6 +291,11 @@ class SharedNodesOfAnOldVaultTest
 				List.of("root", ORIGINAL, "Shop")),
 			arguments("it names no parent",
 				List.of(new StoredNode(2, "Shop", null), new StoredNode(1, ORIGINAL, 0L), root),
+				List.of("root", ORIGINAL, "Shop")),
+			arguments(
+				"it names no parent and has a lower number than the root, which is written last",
+				List.of(new StoredNode(11, ORIGINAL, 14L), new StoredNode(12, "Shop", null),
+					new StoredNode(14, "root", null, 11)),
 				List.of("root", ORIGINAL, "Shop")),
 			arguments("it has a child, and there is a second one",
 				List.of(new StoredNode(4, "Club", 1L), new StoredNode(3, CHILD, 2L),
