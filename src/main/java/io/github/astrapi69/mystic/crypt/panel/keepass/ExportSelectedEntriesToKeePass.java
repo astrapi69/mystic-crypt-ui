@@ -43,6 +43,7 @@ import io.github.astrapi69.mystic.crypt.keepass.KeePassExportRefusal;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
@@ -129,7 +130,7 @@ public final class ExportSelectedEntriesToKeePass
 				+ "Save the vault now and go on with the export?</div>"),
 			JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
 		return option == JOptionPane.OK_OPTION
-			&& GuardedSave.writeOrTell(caller, applicationModelBean);
+			&& GuardedSave.writeOrTell(applicationModelBean, new FailedWriteDialog(caller));
 	}
 
 	private static List<String> noticesOf(final MysticCryptApplicationFrame frame,

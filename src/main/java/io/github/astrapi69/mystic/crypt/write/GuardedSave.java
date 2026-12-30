@@ -24,16 +24,12 @@
  */
 package io.github.astrapi69.mystic.crypt.write;
 
-import java.awt.Component;
 import java.util.logging.Level;
-
-import javax.swing.JOptionPane;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileStoreWorker;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 import lombok.extern.java.Log;
 
 /**
@@ -54,16 +50,19 @@ public final class GuardedSave
 	}
 
 	/**
-	 * Writes the vault and reports a failure to the user, naming the file and the reason
+	 * Writes the vault and reports a failure to the user, naming the file and the reason. The
+	 * reason is for the user to act on: a full disk, a directory somebody else owns and a share
+	 * that went away are three different problems, and "Saving failed" tells them apart for none of
+	 * them
 	 *
-	 * @param parent
-	 *            the component the message belongs to
 	 * @param applicationModelBean
 	 *            the open vault
+	 * @param report
+	 *            tells the user when the write failed
 	 * @return true when the vault was written, false when it was not and the user has been told
 	 */
-	public static boolean writeOrTell(final Component parent,
-		final ApplicationModelBean applicationModelBean)
+	public static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
+		final FailedWriteReport report)
 	{
 		try
 		{
@@ -73,29 +72,10 @@ public final class GuardedSave
 		catch (RuntimeException exception)
 		{
 			log.log(Level.SEVERE, "the vault could not be written", exception);
-			tellThatTheWriteFailed(parent, applicationModelBean, exception);
+			report.databaseNotSaved(whereItWouldHaveGone(applicationModelBean),
+				reasonOf(exception));
 			return false;
 		}
-	}
-
-	/**
-	 * The reason, so that the user can act on it: a full disk, a directory somebody else owns and a
-	 * share that went away are three different problems, and "Saving failed" tells them apart for
-	 * none of them
-	 */
-	private static void tellThatTheWriteFailed(final Component parent,
-		final ApplicationModelBean applicationModelBean, final RuntimeException exception)
-	{
-		String message = String.format(
-			Messages.getString("dialog.save.failed.message",
-				"<html><body><div>The database could not be saved.</div>"
-					+ "<div>File: %1$s</div><div>Reason: %2$s</div>"
-					+ "<div>Your changes are still open and still unsaved.</div></body></html>"),
-			TextAsWritten.inMarkup(whereItWouldHaveGone(applicationModelBean)),
-			TextAsWritten.inMarkup(reasonOf(exception)));
-		JOptionPane.showMessageDialog(parent, message,
-			Messages.getString("dialog.save.failed.title", "The database could not be saved"),
-			JOptionPane.ERROR_MESSAGE);
 	}
 
 	/**

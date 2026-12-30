@@ -32,6 +32,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.VaultXmlCodec;
+import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
 import io.github.astrapi69.swing.panel.label.LabelPanel;
@@ -168,7 +169,7 @@ public final class SaveBeforeCloseConfirmation
 		{
 			// a write that fails cancels the ending: the user asked to save before closing, and
 			// closing anyway would discard exactly what they asked to keep (#424)
-			return GuardedSave.writeOrTell(parent, applicationModelBean)
+			return GuardedSave.writeOrTell(applicationModelBean, new FailedWriteDialog(parent))
 				? Choice.SAVED
 				: Choice.CANCELLED;
 		}

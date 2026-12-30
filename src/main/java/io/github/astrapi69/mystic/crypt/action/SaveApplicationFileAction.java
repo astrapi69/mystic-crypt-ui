@@ -33,6 +33,7 @@ import io.github.astrapi69.component.model.enumeration.visibility.RenderMode;
 import io.github.astrapi69.design.pattern.observer.event.EventObject;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
+import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
 
 public class SaveApplicationFileAction extends AbstractAction
@@ -58,7 +59,7 @@ public class SaveApplicationFileAction extends AbstractAction
 			return;
 		}
 		MysticCryptApplicationFrame frame = MysticCryptApplicationFrame.getInstance();
-		if (!GuardedSave.writeOrTell(frame, frame.getModelObject()))
+		if (!GuardedSave.writeOrTell(frame.getModelObject(), new FailedWriteDialog(frame)))
 		{
 			// the vault stays dirty and stays open; firing the saved state here would take the
 			// modified marker off a database that is not on disk (#424)

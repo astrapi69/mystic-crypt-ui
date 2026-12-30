@@ -52,6 +52,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkCompon
 import io.github.astrapi69.mystic.crypt.panel.signin.button.state.ok.BtnOkStateMachine;
 import io.github.astrapi69.mystic.crypt.ui.form.ColumnWidth;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedCreate;
@@ -652,7 +653,7 @@ public class NewMasterPwFilePanel extends BasePanel<MasterPwFileModelBean>
 	 */
 	private void onOkPressed(final ActionEvent actionEvent)
 	{
-		if (GuardedCreate.createOrTell(this, getModelObject()))
+		if (GuardedCreate.createOrTell(getModelObject(), new FailedWriteDialog(this)))
 		{
 			onOk(actionEvent);
 		}

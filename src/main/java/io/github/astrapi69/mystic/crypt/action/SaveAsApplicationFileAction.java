@@ -39,6 +39,7 @@ import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.mystic.crypt.panel.signin.DatabaseFileChoice;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
 import io.github.astrapi69.mystic.crypt.write.DataClass;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
 import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
@@ -93,7 +94,7 @@ public class SaveAsApplicationFileAction extends AbstractAction
 		MasterPwFileModelBean masterPwFileModelBean = frame.getModelObject()
 			.getMasterPwFileModelBean();
 		masterPwFileModelBean.setApplicationFileInfo(FileInfo.toFileInfo(selectedFile));
-		if (!GuardedSave.writeOrTell(frame, frame.getModelObject()))
+		if (!GuardedSave.writeOrTell(frame.getModelObject(), new FailedWriteDialog(frame)))
 		{
 			return;
 		}
