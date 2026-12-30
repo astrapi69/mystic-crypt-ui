@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -78,6 +79,7 @@ class ReleaseSmokeUpgradeTest
 	private static Run written;
 	private static Run opened;
 	private static Run reopened;
+	private static List<Path> olderPluginZip = List.of();
 
 	@BeforeAll
 	static void thePreviousReleaseWritesAndTheCandidateInstallsOverItAndOpens()
@@ -104,6 +106,10 @@ class ReleaseSmokeUpgradeTest
 		plan.setProperty(SmokePlan.SCENARIO, SmokePlan.UPGRADE_WRITE);
 		written = previous.run("upgrade-write", plan, home);
 
+		if (InstalledApplication.shipsItsPlugins(candidateVersion))
+		{
+			olderPluginZip = InstalledApplication.leaveAnOlderPluginZipIn(home);
+		}
 		InstalledApplication candidate = InstalledApplication.install(
 			Path.of(InstalledApplication.required("mystic.crypt.ui.release.smoke.installer")), home,
 			"candidate");
@@ -148,6 +154,15 @@ class ReleaseSmokeUpgradeTest
 		opened.assertEnded();
 		assertEquals(InstalledApplication.pluginsShippedIn(home, candidateVersion),
 			InstalledApplication.pluginsUnpackedFor(home), opened.evidence());
+	}
+
+	@Test
+	@DisplayName("the installer of the candidate removes the plugin zip of an older version and its signature")
+	void theCandidateRemovesThePluginZipOfAnOlderVersion()
+	{
+		assumeTrue(InstalledApplication.shipsItsPlugins(candidateVersion),
+			"release " + candidateVersion + " has no plugins in its installation");
+		assertEquals(List.of(), olderPluginZip.stream().filter(Files::exists).toList());
 	}
 
 	@Test

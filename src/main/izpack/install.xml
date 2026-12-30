@@ -258,6 +258,44 @@
 			<fileset dir="../plugins/lethenon-plugin/build/legal" targetdir="${INSTALL_PATH}/legal/lethenon-plugin" />
 			<!-- the licence of qrcodegen, which the Wi-Fi QR plugin's zip bundles (#1120) -->
 			<fileset dir="../plugins/wifi-qr-plugin/build/legal" targetdir="${INSTALL_PATH}/legal/wifi-qr-plugin" />
+			<!--
+				The version is part of the name of a plugin zip, so an update puts the new zip beside the old one.
+				After this pack is installed, IzPack deletes the files these names match and it has not just
+				written: the old versions with their signatures, and nothing else in that folder. A plugin
+				the installer no longer ships keeps its two lines here, so that an update takes it away.
+			-->
+			<updatecheck>
+				<include name="plugins/obfuscation-plugin-*.zip" />
+				<include name="plugins/obfuscation-plugin-*.zip.asc" />
+				<include name="plugins/checksum-plugin-*.zip" />
+				<include name="plugins/checksum-plugin-*.zip.asc" />
+				<include name="plugins/conversion-plugin-*.zip" />
+				<include name="plugins/conversion-plugin-*.zip.asc" />
+				<include name="plugins/console-plugin-*.zip" />
+				<include name="plugins/console-plugin-*.zip.asc" />
+				<include name="plugins/keygen-plugin-*.zip" />
+				<include name="plugins/keygen-plugin-*.zip.asc" />
+				<include name="plugins/certificate-plugin-*.zip" />
+				<include name="plugins/certificate-plugin-*.zip.asc" />
+				<include name="plugins/password-hash-plugin-*.zip" />
+				<include name="plugins/password-hash-plugin-*.zip.asc" />
+				<include name="plugins/kem-demo-plugin-*.zip" />
+				<include name="plugins/kem-demo-plugin-*.zip.asc" />
+				<include name="plugins/pqc-signature-plugin-*.zip" />
+				<include name="plugins/pqc-signature-plugin-*.zip.asc" />
+				<include name="plugins/keystore-plugin-*.zip" />
+				<include name="plugins/keystore-plugin-*.zip.asc" />
+				<include name="plugins/file-crypt-plugin-*.zip" />
+				<include name="plugins/file-crypt-plugin-*.zip.asc" />
+				<include name="plugins/secret-sharing-plugin-*.zip" />
+				<include name="plugins/secret-sharing-plugin-*.zip.asc" />
+				<include name="plugins/lethenon-plugin-*.zip" />
+				<include name="plugins/lethenon-plugin-*.zip.asc" />
+				<include name="plugins/release-key-plugin-*.zip" />
+				<include name="plugins/release-key-plugin-*.zip.asc" />
+				<include name="plugins/wifi-qr-plugin-*.zip" />
+				<include name="plugins/wifi-qr-plugin-*.zip.asc" />
+			</updatecheck>
 		</pack>
 	</packs>
 

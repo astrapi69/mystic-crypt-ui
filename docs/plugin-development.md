@@ -850,14 +850,20 @@ publish-local:
 ### The izpack installer
 
 `src/main/izpack/install.xml` ships the plugin zips in the `plugins` pack. Add one `singlefile`
-entry for the zip and one for its signature, and extend the pack description:
+entry for the zip and one for its signature, the two names in the pack's `updatecheck`, and extend the pack
+description:
 
 ```xml
 <singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip"
             target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip" />
 <singlefile src="../plugins/secret-sharing-plugin/build/plugin-dist/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc"
             target="${INSTALL_PATH}/plugins/secret-sharing-plugin-@{secret-sharing-plugin.version}.zip.asc" />
+
+<include name="plugins/secret-sharing-plugin-*.zip" />
+<include name="plugins/secret-sharing-plugin-*.zip.asc" />
 ```
+
+With the names in `updatecheck` an update removes the zip of the version before, which has another name.
 
 `@{<plugin>.version}` is the version the plugin's `plugin.properties` declares: `gradle/izpack.gradle` hands
 it to IzPack for every plugin build under `plugins/`, so nothing is added there.
@@ -1324,7 +1330,7 @@ step a change needs is not checked.
       `*UiTest` in the host.
 - [ ] Makefile: directory variable, `.PHONY`, `plugin-{name}` target, entry in `plugins:`, `cp` line
       in `plugins-install`.
-- [ ] `src/main/izpack/install.xml`: `singlefile` entry plus the pack description.
+- [ ] `src/main/izpack/install.xml`: `singlefile` entries, the names in `updatecheck`, the pack description.
 - [ ] `AbstractUiTest`: the `*_ZIP` constant.
 - [ ] `make plugin-{name}` green, `make test` green, `make test-e2e` green under the Xvfb harness.
 - [ ] Conventional commit citing the issue, PR against `develop`.
