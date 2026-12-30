@@ -44,7 +44,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable signed-release signed-release-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom check-sbom plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom check-sbom check-plugin-versions plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -339,6 +339,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/release_signature_test.py
 	python3 scripts/plugin_zip_signatures_test.py
 	python3 scripts/shipped_plugin_zips_test.py
+	python3 scripts/check_plugin_versions_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
 endif
@@ -459,6 +460,16 @@ check-sbom: ## [release] fails unless the SBOM names exactly what the runnable j
 	python3 -I scripts/sbom.py check $(SBOM_FILE) --version $(SBOM_VERSION) \
 		--application-jar build/libs/mystic-crypt-ui-$(SBOM_VERSION)-all.jar \
 		$(foreach zip,$(SHIPPED_PLUGIN_ZIPS),--plugin $(zip))
+
+# A plugin that changed since a published release needs a higher version (#1614). The installer is the published one, as
+# users downloaded it; the forced run of gradle.yml calls this after make plugins, with the release before the version it
+# builds. RELEASE is not guessed here: which releases are published is known to GitHub only
+check-plugin-versions: ## [release] fails when a shipped plugin zip changed since RELEASE=<version> and its version is not higher; needs `make plugins`
+	test -n "$(RELEASE)" || { echo "usage: make check-plugin-versions RELEASE=8.20" >&2; exit 1; }
+	./scripts/fetch-release-jar.sh $(RELEASE)
+	python3 -I scripts/check-plugin-versions.py compare \
+		"$${MYSTIC_CRYPT_UI_RELEASE_JARS:-$$HOME/.cache/mystic-crypt-ui/release-jars}/$(RELEASE)/mystic-crypt-ui-$(RELEASE)-installer.jar" \
+		$(RELEASE) $(SHIPPED_PLUGIN_ZIPS)
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER
