@@ -389,9 +389,9 @@ protected void installPluginRequiringItBuilt(Path pluginZip) throws IOException
 }
 ```
 
-The zip paths are constants on `AbstractUiTest`
-(`plugins/{name}-plugin/build/plugin-dist/{name}-plugin-1.0.0.zip`, matching the
-`pluginZip` task and the `version = '1.0.0'` in each plugin build). A zip that is not built
+The zip paths are constants on `AbstractUiTest`, made by `BuiltPluginZip`
+(`plugins/{name}-plugin/build/plugin-dist/{name}-plugin-{version}.zip`, matching the
+`pluginZip` task, with the version of the plugin's `plugin.properties`). A zip that is not built
 **fails** the test (#333): run `make plugins` first, as `make test-e2e` does. The application starts
 a plugin zip only when a trusted key signed it or the user accepted it, so the helper signs the copy
 with a key made for this JVM and hands the public key to the application through the trust file of
