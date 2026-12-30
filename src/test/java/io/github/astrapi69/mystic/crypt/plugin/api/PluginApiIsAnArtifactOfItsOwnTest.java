@@ -26,9 +26,11 @@ package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.classfile.ClassFile;
 import java.lang.classfile.constantpool.PoolEntry;
 import java.lang.classfile.constantpool.Utf8Entry;
@@ -38,6 +40,7 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -48,6 +51,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.pf4j.DefaultVersionManager;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 
@@ -56,7 +60,7 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
  * place than the application's and name none of them, and a plugin build takes the application only
  * where the plugin still uses one of its classes outside the API, which
  * {@code plugins/host-classes.txt} lists. So the host may change everything else without breaking a
- * plugin.
+ * plugin. The artifact has a version of its own, and every plugin states the versions it works with
  */
 class PluginApiIsAnArtifactOfItsOwnTest
 {
@@ -150,6 +154,63 @@ class PluginApiIsAnArtifactOfItsOwnTest
 		assertEquals(withAUse, onTheApplication, "the plugins that build against the application");
 		plugins.removeAll(withAUse);
 		assertEquals(plugins, onTheApi, "the plugins that build against the API alone");
+	}
+
+	@Test
+	@DisplayName("the plugin API says which version it is, the one gradle.properties declares")
+	void theApi_namesItsVersion() throws IOException
+	{
+		Properties named = new Properties();
+		try (InputStream source = PluginMenuContribution.class
+			.getResourceAsStream("/pluginapi/version.properties"))
+		{
+			assertNotNull(source, "the plugin API's artifact names no version");
+			named.load(source);
+		}
+
+		assertEquals(declaredVersion(), named.getProperty("version"));
+	}
+
+	@Test
+	@DisplayName("every plugin states the versions of the plugin API it works with, up to the next major one, and the API of this build is one of them")
+	void everyPlugin_statesTheApiItWorksWith() throws IOException
+	{
+		String api = declaredVersion();
+		Map<String, String> otherwise = new TreeMap<>();
+		int plugins = 0;
+		try (Stream<Path> directories = Files.list(Path.of("plugins")))
+		{
+			for (Path descriptor : directories
+				.map(plugin -> plugin.resolve("src/main/resources/plugin.properties"))
+				.filter(Files::isRegularFile).toList())
+			{
+				plugins++;
+				String requires = propertiesOf(descriptor).getProperty("plugin.requires", "");
+				if (!requires.matches("\\^\\d+\\.\\d+\\.\\d+")
+					|| !new DefaultVersionManager().checkVersionConstraint(api, requires))
+				{
+					otherwise.put(descriptor.toString(), requires);
+				}
+			}
+		}
+
+		assertTrue(plugins >= 16, "only " + plugins + " descriptors were read");
+		assertEquals(Map.of(), otherwise, "of " + plugins + " plugins, with the plugin API " + api);
+	}
+
+	private static String declaredVersion() throws IOException
+	{
+		return propertiesOf(Path.of("gradle.properties")).getProperty("pluginApiVersion");
+	}
+
+	private static Properties propertiesOf(final Path file) throws IOException
+	{
+		Properties properties = new Properties();
+		try (InputStream source = Files.newInputStream(file))
+		{
+			properties.load(source);
+		}
+		return properties;
 	}
 
 	private static Set<String> pluginsOnTheList() throws IOException

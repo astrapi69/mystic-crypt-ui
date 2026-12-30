@@ -128,6 +128,27 @@ final class PluginZipFixtures
 		return zip;
 	}
 
+	/**
+	 * As {@link #zipOfVersion(Path, String, String, String)}, of a plugin that states which
+	 * versions of the plugin API it works with
+	 *
+	 * @param directory
+	 *            where to write the zip
+	 * @param id
+	 *            the plugin id
+	 * @param version
+	 *            the plugin's version
+	 * @param requires
+	 *            what {@code plugin.requires} says
+	 * @return the zip
+	 */
+	static Path zipThatRequires(final Path directory, final String id, final String version,
+		final String requires) throws IOException
+	{
+		return write(directory.resolve(id + "-" + version + ".zip"), id,
+			version + "\nplugin.requires=" + requires, version);
+	}
+
 	private static Path write(final Path zip, final String id, final String version,
 		final String content) throws IOException
 	{

@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Reason;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.Standing;
@@ -403,6 +404,53 @@ class PluginStartCheckTest
 
 		assertEquals(List.of(PluginArchives.directoryOf(other), PluginArchives.directoryOf(newer)),
 			PluginStartCheck.run(plugins, trust, consent).loadableDirectories());
+	}
+
+	@ParameterizedTest(name = "plugin.requires={0}")
+	@ValueSource(strings = { "^999.0.0", ">=999.0.0", "<0.0.1", "not a range" })
+	@DisplayName("a signed zip made for another version of the plugin API is refused and not unpacked")
+	void run_zipForAnotherApiVersion_isRefused(final String requires) throws Exception
+	{
+		Path zip = PluginZipFixtures.zipThatRequires(plugins, "signed-plugin", "1.0.0", requires);
+		signer.sign(zip);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(), report.loadableDirectories());
+		assertEquals(List.of(zip), report.refusedZips().stream().map(ZipStatus::zip).toList());
+		assertFalse(Files.exists(PluginArchives.directoryOf(zip)));
+	}
+
+	@Test
+	@DisplayName("a higher version made for another version of the plugin API does not displace the one that fits, and is told")
+	void run_higherVersionForAnotherApi_doesNotDisplaceTheFittingOne() throws Exception
+	{
+		Path fitting = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "1.0.0", "fits");
+		Path tooNew = PluginZipFixtures.zipThatRequires(plugins, "signed-plugin", "2.0.0",
+			"^999.0.0");
+		signer.sign(fitting);
+		signer.sign(tooNew);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(PluginArchives.directoryOf(fitting)), report.loadableDirectories());
+		assertEquals(List.of(tooNew), report.refusedZips().stream().map(ZipStatus::zip).toList());
+	}
+
+	@Test
+	@DisplayName("a lower version made for an earlier plugin API is what an update left behind, and nothing to tell")
+	void run_lowerVersionForAnotherApi_givesWayToTheFittingOne() throws Exception
+	{
+		Path older = PluginZipFixtures.zipThatRequires(plugins, "signed-plugin", "1.0.0", "<0.0.1");
+		Path newer = PluginZipFixtures.zipOfVersion(plugins, "signed-plugin", "2.0.0", "fits");
+		signer.sign(older);
+		signer.sign(newer);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(PluginArchives.directoryOf(newer)), report.loadableDirectories());
+		assertEquals(Reason.OTHER_VERSION_LOADED, report.notLoaded().getFirst().reason());
+		assertEquals(List.of(), report.refusedZips());
 	}
 
 	@Test

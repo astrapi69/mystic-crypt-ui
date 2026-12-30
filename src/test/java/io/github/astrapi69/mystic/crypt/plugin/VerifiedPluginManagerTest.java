@@ -200,6 +200,24 @@ class VerifiedPluginManagerTest
 		assertEquals("late-plugin", manager.loadPlugin(zip));
 	}
 
+	@Test
+	@DisplayName("a zip made for another version of the plugin API is refused by admit and cannot be loaded")
+	void admit_zipForAnotherApiVersion_isRefused() throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+		manager.checkBeforeLoading();
+		Path zip = PluginZipFixtures.zipThatRequires(plugins, "late-plugin", "1.0.0", "^999.0.0");
+		signer.sign(zip);
+
+		PluginStartReport.ZipStatus status = manager.admit(zip);
+
+		assertEquals(PluginStartReport.Standing.NOT_LOADED, status.standing());
+		assertThrows(PluginRuntimeException.class, () -> manager.loadPlugin(zip));
+	}
+
 	private VerifiedPluginManager managerWithAShippedPlugin(final Path plugins,
 		final DevelopmentPluginSigner signer) throws Exception
 	{

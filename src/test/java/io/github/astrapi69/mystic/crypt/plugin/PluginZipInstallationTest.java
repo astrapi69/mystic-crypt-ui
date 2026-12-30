@@ -228,6 +228,23 @@ class PluginZipInstallationTest
 		assertEquals("shipped-plugin", decision.pluginId());
 	}
 
+	@ParameterizedTest(name = "{0}")
+	@CsvSource({ "a new plugin, new-plugin, new-plugin-1.0.0.zip",
+			"a newer version of the loaded one, demo-plugin, demo-plugin-2.0.0.zip",
+			"the zip of the loaded one, demo-plugin, demo-plugin-1.0.0.zip" })
+	@DisplayName("a zip made for another version of the plugin API is refused before anything is installed")
+	void aZipForAnotherApiVersion_isRefused(final String what, final String pluginId,
+		final String fileName) throws Exception
+	{
+		Path zip = writeZip(chosen.resolve(fileName), pluginId, "2.0.0\nplugin.requires=^999.0.0");
+
+		PluginZipInstallation.Decision decision = PluginZipInstallation.decide(pluginManager, zip,
+			pluginsRoot.resolve(fileName));
+
+		assertEquals("REFUSED_API_VERSION", decision.kind().name(), what);
+		assertEquals(pluginId, decision.pluginId());
+	}
+
 	static Path writeZip(final Path zip, final String pluginId, final String version)
 		throws IOException
 	{

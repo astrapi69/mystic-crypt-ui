@@ -57,8 +57,9 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginZipConsent;
  * The check of plugin zips at the start, seen through the window (#1093): a signed zip is loaded
  * and shown as signed, a zip nobody signed is not loaded and Settings > Plugins names it with the
  * reason, and a zip the user accepted although nobody signed it is loaded and shown as unsigned,
- * installed by the user. The zips are the real built ones, signed with a key this JVM made. The
- * notice about a refused zip comes once for each content it has.
+ * installed by the user. A signed zip made for another version of the plugin API is refused as well
+ * (#1092). The zips are the real built ones, signed with a key this JVM made. The notice about a
+ * refused zip comes once for each content it has.
  */
 class PluginZipTrustUiTest extends AbstractUiTest
 {
@@ -143,6 +144,35 @@ class PluginZipTrustUiTest extends AbstractUiTest
 		String third = dismissTheNoticeAboutRefusedPlugins(
 			signInWithExistingDatabase(databaseFile, MASTER_PASSWORD));
 		assertTrue(third.contains("old-plugin-1.0.0.zip"), "a changed zip is told again: " + third);
+	}
+
+	@Test
+	@DisplayName("a signed plugin made for another version of the plugin API is told at the start, has no menu, and is listed with the range it asks for")
+	void aPluginForAnotherApiVersion_isNotLoadedAndListedWithItsReason() throws Exception
+	{
+		TestPrerequisites.requireBuiltPluginZips(CHECKSUM_ZIP, OBFUSCATION_ZIP);
+		installPluginRequiringItBuilt(
+			BuiltPluginZip.copyWithDescriptorValue(CHECKSUM_ZIP, "plugin.requires", "^999.0.0",
+				Files.createDirectories(tempHome.toPath().resolve("for-another-api"))
+					.resolve(CHECKSUM_ZIP.getFileName())));
+		installPluginRequiringItBuilt(OBFUSCATION_ZIP);
+		File databaseFile = new File(tempHome, "another-api-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		String notice = dismissTheNoticeAboutRefusedPlugins(application);
+
+		assertTrue(
+			notice.contains(CHECKSUM_ZIP.getFileName().toString())
+				&& notice.contains("made for another version of the plugin API"),
+			"the notice names the plugin and why: " + notice);
+		assertEquals(Set.of("Obfuscation"), PluginMenuEntries.iconsOfThePluginSubmenus().keySet());
+		JTable table = application.openSettingsDialog().table("tblPlugins").target();
+		List<List<String>> rows = GuiActionRunner.execute(() -> rowsOf(table));
+		List<String> refused = cellsOf(rows, CHECKSUM_ZIP.getFileName().toString(), 2, 3);
+		assertEquals("not loaded", refused.getFirst(), rows.toString());
+		assertTrue(refused.getLast().contains("^999.0.0"),
+			"the row names the range the plugin asks for: " + rows);
 	}
 
 	private static List<Dialog> noticesAboutRefusedPlugins()
