@@ -1275,6 +1275,23 @@ spotlessApply`. A new plugin build takes both lines from an existing one:
 `alias(libs.plugins.spotless.plugin.gradle)` in `plugins { }` and
 `apply from: '../../gradle/plugin-formatting.gradle'`.
 
+### What a plugin may use of the host
+
+A plugin may use the types under `io.github.astrapi69.mystic.crypt.plugin.api`, and the libraries the host brings
+(section 3). Every other class of the host is its own business: it can be renamed or removed with any change, and the
+plugin API becomes an artifact of its own once no plugin needs more than it (#1092).
+
+`make check-plugin-boundary` reads every built zip with `jdeps`, the jars under its `lib/` included, and compares it with
+`plugins/host-classes.txt`, the list of the uses that are left. CI runs it after `make plugins`.
+
+- **A use the list does not name fails.** Take the class from a library or write it in the plugin. What several plugins
+  need from the host goes into the plugin API, in a change of its own. The list gets no new line for it.
+- **A line whose use is gone fails as well**, so the list only gets shorter: take the line out in the same change.
+- **A copy of a host class in the zip fails.**
+
+The menu designer is exempt, with its reason in the list. A class that is only named in a string, for reflection, is not
+seen.
+
 ### The version of a plugin
 
 The version stands in one place, `plugin.version` in the plugin's `plugin.properties` (#1614). A new

@@ -44,7 +44,7 @@ PLUGIN_ZIP_TESTS ?= zipTest
 SCRIPT_TESTS ?= yes
 
 .PHONY: help without-slot verify-installer merge-pr test-fast release-jar release-jar-if-reachable signed-release signed-release-if-reachable build build-full build-with-plugins bwp run run-isolated start all clean test test-e2e test-e2e-demo \
-	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom check-sbom check-plugin-versions plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
+	clean-build-installer pinned-jdk izpack-installer izpack-installer-signed sbom check-sbom check-plugin-versions check-plugin-boundary plugin-subkey-set sign-plugin-zips check-plugin-zip-signatures \
 	dependencies dependency-updates jacoco-coverage jacoco-report jar javadoc \
 	license-format publish-local spotless-java spotless-misc tag-release \
 	version-catalog-format version-catalog-update gradle-update all-dependencies-jar \
@@ -341,6 +341,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/plugin_zip_signatures_test.py
 	python3 scripts/shipped_plugin_zips_test.py
 	python3 scripts/check_plugin_versions_test.py
+	python3 scripts/check_plugin_boundary_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
 endif
@@ -473,6 +474,13 @@ check-plugin-versions: ## [release] fails when a shipped plugin zip changed sinc
 	python3 -I scripts/check-plugin-versions.py compare \
 		"$${MYSTIC_CRYPT_UI_RELEASE_JARS:-$$HOME/.cache/mystic-crypt-ui/release-jars}/$(RELEASE)/mystic-crypt-ui-$(RELEASE)-installer.jar" \
 		$(RELEASE) $(SHIPPED_PLUGIN_ZIPS)
+
+# What a plugin uses of the host outside the plugin API is what keeps the API from becoming an artifact of its own (#1092).
+# plugins/host-classes.txt names every such use that is left, and gets shorter until it is empty. The host jar is the one
+# without the libraries, since the mystic-crypt library has packages under the application's own name
+check-plugin-boundary: ## [plugins] fails when a plugin uses a class of the host outside the plugin API that plugins/host-classes.txt does not name; needs `make plugins`
+	JAVA_HOME=$(JAVA_HOME) python3 -I scripts/check-plugin-boundary.py \
+		build/libs/mystic-crypt-ui-$(shell sed -n 's/^projectVersion=//p' gradle.properties).jar plugins
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER

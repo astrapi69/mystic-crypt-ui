@@ -153,6 +153,13 @@ jobs:
         # 1m24s locally for all thirteen, against a twelve-minute job (#333).
         if: ${{ !inputs.dependency-updates }}
         run: make plugins
+      - name: Check what the plugins use of the host
+        # jdeps over every zip built above: a class of the host outside the plugin API that plugins/host-classes.txt does
+        # not name fails, and so does a line of that list whose use is gone (#1092)
+        if: ${{ !inputs.dependency-updates }}
+        run: |
+          set -o pipefail
+          make --no-print-directory check-plugin-boundary | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Read the releases a vault has to stay readable in
         # gradle.properties is the one place the numbers live; the cache key needs them here: the
