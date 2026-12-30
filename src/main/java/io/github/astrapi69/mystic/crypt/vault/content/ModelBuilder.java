@@ -102,7 +102,7 @@ final class ModelBuilder
 		{
 			return buildModel(signIn);
 		}
-		catch (RuntimeException e)
+		catch (RuntimeException | Error e)
 		{
 			for (byte[] clone : cloned)
 			{

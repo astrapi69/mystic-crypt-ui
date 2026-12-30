@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.vault.content;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -35,9 +36,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.vault.json.JsonFormatException;
@@ -94,11 +98,6 @@ class VaultContentWipeTest
 
 		assertTrue(isZero(taken));
 		assertTrue(isZero(left));
-	}
-
-	private static void assertArrayEquals(final char[] expected, final char[] actual)
-	{
-		org.junit.jupiter.api.Assertions.assertArrayEquals(expected, actual);
 	}
 
 	@Test
@@ -163,6 +162,49 @@ class VaultContentWipeTest
 		collector.wipe();
 
 		assertTrue(isZero(copy));
+	}
+
+	static Stream<Throwable> failures()
+	{
+		return Stream.of(new VaultMappingException("refused"), new OutOfMemoryError("no room"));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a mapping that fails overwrites the characters and the blobs it cloned")
+	void attachmentCollector_wipingOnFailure_overwritesWhatWasCloned(final Throwable failure)
+	{
+		AttachmentCollector collector = new AttachmentCollector(() -> "id");
+		List<char[]> copies = new ArrayList<>();
+
+		Throwable thrown = assertThrows(failure.getClass(),
+			() -> collector.wipingOnFailure(attachments -> {
+				copies.add(attachments.copyOf("secret".toCharArray()));
+				attachments.add(LegacyModels.file("a", new byte[] { 9, 9 }));
+				if (failure instanceof Error error)
+				{
+					throw error;
+				}
+				throw (RuntimeException)failure;
+			}));
+
+		assertSame(failure, thrown);
+		assertEquals(1, copies.size());
+		assertTrue(isZero(copies.get(0)));
+		assertArrayEquals(new byte[2], collector.blobs().get("id"));
+	}
+
+	@Test
+	@DisplayName("a mapping that succeeds keeps what it cloned")
+	void attachmentCollector_wipingOnFailure_keepsTheBlobsOfASuccess()
+	{
+		AttachmentCollector collector = new AttachmentCollector(() -> "id");
+
+		String id = collector.wipingOnFailure(
+			attachments -> attachments.add(LegacyModels.file("a", new byte[] { 9, 9 })));
+
+		assertEquals("id", id);
+		assertArrayEquals(new byte[] { 9, 9 }, collector.blobs().get("id"));
 	}
 
 	@Test

@@ -90,7 +90,7 @@ public final class VaultContentMapper
 		final MappingContext context)
 	{
 		ReportCollector report = new ReportCollector();
-		return wipingOnFailure(context, attachments -> map(model, context, attachments,
+		return collectorOf(context).wipingOnFailure(attachments -> map(model, context, attachments,
 			group -> context.idSource().get().toString(), report));
 	}
 
@@ -111,10 +111,10 @@ public final class VaultContentMapper
 	static MappedDocument toDocument(final ApplicationModelBean model, final MappingContext context,
 		final VaultDocument followed, final ReportCollector report)
 	{
-		return wipingOnFailure(context, attachments -> CarriedMembers.onto(followed, map(model,
-			context, attachments,
-			group -> group.element().getProperties().get(VaultSidecar.GROUP_ID_PROPERTY).toString(),
-			report)));
+		Function<LegacyTree.Group, String> groupIdOf = group -> group.element().getProperties()
+			.get(VaultSidecar.GROUP_ID_PROPERTY).toString();
+		return collectorOf(context).wipingOnFailure(attachments -> CarriedMembers.onto(followed,
+			map(model, context, attachments, groupIdOf, report)));
 	}
 
 	/** The clock reading of a run, cut to milliseconds; a run without one is refused. */
@@ -130,20 +130,9 @@ public final class VaultContentMapper
 		return migrationTime;
 	}
 
-	private static MappedDocument wipingOnFailure(final MappingContext context,
-		final Function<AttachmentCollector, MappedDocument> mapping)
+	private static AttachmentCollector collectorOf(final MappingContext context)
 	{
-		AttachmentCollector attachments = new AttachmentCollector(
-			() -> context.idSource().get().toString());
-		try
-		{
-			return mapping.apply(attachments);
-		}
-		catch (RuntimeException e)
-		{
-			attachments.wipe();
-			throw e;
-		}
+		return new AttachmentCollector(() -> context.idSource().get().toString());
 	}
 
 	private static MappedDocument map(final ApplicationModelBean model,

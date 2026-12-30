@@ -31,6 +31,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import io.github.astrapi69.file.create.model.FileContentInfo;
@@ -72,12 +73,12 @@ final class AttachmentCollector
 	 */
 	String add(final FileContentInfo file)
 	{
-		byte[] bytes = file.getContent() == null ? new byte[0] : file.getContent().clone();
 		String id = idSource.get();
+		byte[] bytes = file.getContent() == null ? new byte[0] : file.getContent().clone();
+		blobs.put(id, bytes);
 		attachments
 			.add(AttachmentInfo.builder().id(id).name(file.getName() == null ? "" : file.getName())
 				.length(bytes.length).offset(nextOffset).sha256(sha256Of(bytes)).build());
-		blobs.put(id, bytes);
 		nextOffset += LENGTH_PREFIX_BYTES + (long)bytes.length;
 		return id;
 	}
@@ -99,6 +100,29 @@ final class AttachmentCollector
 		char[] copy = source.clone();
 		characters.add(copy);
 		return copy;
+	}
+
+	/**
+	 * Runs a mapping that collects into this collector and overwrites what was cloned until then
+	 * when it fails, by an error of the JVM such as a full heap too.
+	 *
+	 * @param <T>
+	 *            the type of what the mapping returns
+	 * @param mapping
+	 *            the mapping
+	 * @return what the mapping returned
+	 */
+	<T> T wipingOnFailure(final Function<AttachmentCollector, T> mapping)
+	{
+		try
+		{
+			return mapping.apply(this);
+		}
+		catch (RuntimeException | Error e)
+		{
+			wipe();
+			throw e;
+		}
 	}
 
 	/** Overwrites the blobs and the characters this collector cloned, for a run that failed. */
