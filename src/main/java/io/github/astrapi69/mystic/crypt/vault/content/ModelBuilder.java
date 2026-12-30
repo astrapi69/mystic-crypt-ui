@@ -52,14 +52,11 @@ import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
  * Builds today's application model from a 9.0 document (docs/vault-content-9.0.md, section 4, read
  * backwards). Groups get the node ids 1, 2, 3 in the order of the document's {@code groups}; a
  * group's entries are the entries that name it, in document order; the history versions of an entry
- * carry the entry's id (decision 8). What the objects have no place for is listed by
- * {@link #notCarried()}.
+ * carry the entry's id (decision 8). A group carries its id as a property; what else the objects
+ * have no place for is what {@link VaultSidecar} holds.
  */
 final class ModelBuilder
 {
-
-	private static final String NOT_CARRIED_IDENTITY = "the vault id, the ids and the last-move "
-		+ "times of groups and entries";
 
 	private final VaultDocument document;
 
@@ -203,6 +200,7 @@ final class ModelBuilder
 			.build();
 		element.setDefaultContent(entries);
 		Map<String, Object> properties = element.getProperties();
+		properties.put(VaultSidecar.GROUP_ID_PROPERTY, group.id());
 		if (group.keepassUuid() != null)
 		{
 			properties.put(KeePassTreeConverter.KEEPASS_UUID_PROPERTY,
@@ -330,103 +328,5 @@ final class ModelBuilder
 		char[] copy = source.clone();
 		clonedCharacters.add(copy);
 		return copy;
-	}
-
-	/**
-	 * Names what the document holds and today's objects cannot.
-	 *
-	 * @return one fact per line, never null
-	 */
-	List<String> notCarried()
-	{
-		List<String> facts = new ArrayList<>();
-		facts.add(NOT_CARRIED_IDENTITY);
-		if (!document.tombstones().isEmpty())
-		{
-			facts.add("tombstones: " + document.tombstones().size());
-		}
-		if (!document.approvedPlugins().isEmpty())
-		{
-			facts.add("approved plugins: " + document.approvedPlugins().size());
-		}
-		int mixed = fieldsOfMixedProtection();
-		if (mixed > 0)
-		{
-			facts.add("custom field names of the same name with different protection: " + mixed
-				+ "; the model protects by name, so all fields of such a name are protected");
-		}
-		int extra = extraMembersOf(document);
-		if (extra > 0)
-		{
-			facts.add("extensions and unknown members: " + extra);
-		}
-		return facts;
-	}
-
-	private int fieldsOfMixedProtection()
-	{
-		int count = 0;
-		for (VaultEntry entry : document.entries())
-		{
-			count += mixedNamesOf(entry.content());
-			for (EntryContent version : entry.history())
-			{
-				count += mixedNamesOf(version);
-			}
-		}
-		return count;
-	}
-
-	private static int mixedNamesOf(final EntryContent content)
-	{
-		Map<String, Boolean> protection = new HashMap<>();
-		Set<String> mixed = new LinkedHashSet<>();
-		for (CustomField field : content.customFields())
-		{
-			Boolean before = protection.put(field.name(), field.protectedValue());
-			if (before != null && before != field.protectedValue())
-			{
-				mixed.add(field.name());
-			}
-		}
-		return mixed.size();
-	}
-
-	private static int extraMembersOf(final VaultDocument document)
-	{
-		int count = countOf(document.extensions() != null, document.additionalMembers().size());
-		for (VaultGroup group : document.groups())
-		{
-			count += countOf(group.extensions() != null, group.additionalMembers().size());
-		}
-		for (VaultEntry entry : document.entries())
-		{
-			count += contentExtras(entry.content());
-			for (EntryContent version : entry.history())
-			{
-				count += contentExtras(version);
-			}
-		}
-		for (AttachmentInfo attachment : document.attachments())
-		{
-			count += countOf(attachment.extensions() != null, attachment.additionalMembers().size())
-				+ (attachment.contentType() != null ? 1 : 0);
-		}
-		return count;
-	}
-
-	private static int contentExtras(final EntryContent content)
-	{
-		int count = countOf(content.extensions() != null, content.additionalMembers().size());
-		for (CustomField field : content.customFields())
-		{
-			count += field.additionalMembers().size();
-		}
-		return count;
-	}
-
-	private static int countOf(final boolean extensions, final int additional)
-	{
-		return (extensions ? 1 : 0) + additional;
 	}
 }
