@@ -205,8 +205,9 @@ you change them back. The next save writes them. Only the property dialog of the
 - **Expires** - a checkbox. While it is unchecked the date picker below it is disabled; check it and
   pick the expiry date.
 - **Precise expiry**, **Created**, **Last accessed** and **Last modified** - four read-only fields
-  that show what an import from KeePass brought along, with date, time and offset. For an entry
-  made in this application they stay empty.
+  that show what an import from KeePass brought along, with date and time in the time zone of your
+  computer and its offset from UTC. An entry made in this application has none of them until it is
+  edited: every edit sets **Last modified**.
 
 ### Attachments
 
