@@ -35,8 +35,8 @@ dependencies {
     implementation libs.state.pattern
     implementation libs.eventbus
     implementation libs.icon.img.extensions
-    // the visitor types of gen-tree's API (ITreeNode.accept), which this application compiles against;
-    // gen-tree declares visitor-pattern only for runtime (astrapi69/gen-tree#22). visitor-pattern
+    // the visitor type of gen-tree's API (ITreeNode.accept) stands in this application's own class files
+    // (NodeDuplication), so its library is declared here, although gen-tree 12 brings it as well. visitor-pattern
     // is the artifact visitor 6 was renamed to, and only one of the two belongs on the class path (#774)
     implementation libs.visitor.pattern
     // the silk icons are named only as resource paths (ApplicationPanel, MysticCryptApplicationFrame) and are
@@ -87,8 +87,9 @@ dependencies {
     implementation libs.xstream.extensions
     implementation libs.resourcebundle.core
     // no class file of the host names tree-api (jdeps), but javac needs it: ITree is the supertype of the nodes
-    // whose getDisplayValue TreeNodeNameTransferHandler calls (without the line: "Kein Zugriff auf ITree",
-    // measured 2026-11-20). The dependency-analysis plugin cannot see a supertype, so it is excluded there
+    // whose getDisplayValue TreeNodeNameTransferHandler calls. gen-tree up to 11.1.2 published it for the
+    // runtime only; 12 brings it for the compiler too, and the line holds its release (RuntimeDependenciesTest).
+    // The dependency-analysis plugin cannot see a supertype, so it is excluded there
     implementation libs.tree.api
     implementation libs.awt.extensions
     implementation libs.swing.model.components
