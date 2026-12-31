@@ -204,7 +204,7 @@ it alone (#1092). The plugins that still use a class of the host outside it are 
 |---|---|
 | `PluginMenuContribution` | `List<JMenuItem> getMenuItems()` plus an optional `getMenuName()`. A non-blank name groups the items under the plugin's own submenu of the "Plugins" menu; `null` or blank adds them ungrouped. |
 | `PluginSettingsContribution` | `getPluginId()`, `getDefaults()` and optional `getDisplayName()` / `getDescription(key)`. The declared defaults are the contract: an undeclared key is not offered for editing, a declared key always has a value. |
-| `OpenPgpKeyMaintenanceContribution` | `connect(OpenPgpKeyMaintenance)` hands the plugin the making of a signing subkey for an OpenPGP key, which the host does in a hardened process of its own. |
+| `OpenPgpKeyMaintenanceContribution` | `connect(OpenPgpKeyMaintenance)` hands the plugin the work with OpenPGP keys: making a signing subkey, copying secret keys and signing a probe with one. The host does it in a hardened process of its own. |
 | `PluginCommandContribution` | `List<Object> getCommands()`. The objects are picocli commands, declared as `Object` on purpose so a menu-only plugin never needs picocli on its classpath. |
 
 ### Plugin anatomy

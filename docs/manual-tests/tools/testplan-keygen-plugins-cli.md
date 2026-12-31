@@ -160,6 +160,27 @@ The canonical inventory is the `plugins:` target in the Makefile.
       report) and `MakingASigningSubkeyTest` (the file, the expiry, a wrong passphrase, a file that
       is there). Manual only: the installed application, a real removable medium and the process
       list
+- [ ] TC-0191 Plugins > Release Key > Copy secret keys... in the installed application, with two
+      removable media and a key made for this case, never the real release key (#642): make a key
+      with a signing subkey (`gpg --homedir <new directory> --quick-gen-key`, then
+      `--quick-add-key <fingerprint> ed25519 sign`), export its secret part with
+      `--armor --export-secret-keys`, choose that file and press Read, name a new file on each
+      medium, press Copy the Keys and type the passphrase once. Expected: both rows are ticked; the
+      result line reads `Copied into` with both files; Details say that both keys signed a probe and
+      that gpg took the copy with the secret part of 2 keys; `cmp` of the two files prints nothing;
+      while the line reads `Copying the keys`, `ps -ef | grep copy-secret` shows the process and no
+      passphrase; afterwards `ls -d /tmp/release-key-*` finds nothing and no `gpg-agent` of the trial
+      is left (`ps -ef | grep release-key-trial`). Then choose Build server: only the subkey stays
+      ticked and the new file is `~/release-key-ci/ci-subkey.asc`; press Copy the Keys and type the
+      passphrase of the key for the copy as well: the dialog comes back and asks for one of its own;
+      with one, the copy is written. Delete `~/release-key-ci` afterwards. - with keys gpg makes at
+      run time automated by `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes` and
+      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` (both copies, their import, a
+      signature by the subkey), `KeyCopyPanelTest` (the ticks, the proposed file, what is refused
+      before the passphrase), `CopyDialogsTest` (the dialog that comes back), `KeyCopyingTest` (every
+      refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is
+      deleted) and `CopyingSecretKeysTest` (a wrong passphrase, a file that is there). Manual only:
+      the installed application, two real removable media and the process list
 
 ## TS-0016 The command line
 
