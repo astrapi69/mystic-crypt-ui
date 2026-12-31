@@ -102,13 +102,15 @@ test {
             // WikiLinksTest reads the wiki links where they are written and the pages they name (#869),
             // MakefileTargetsAreDescribedTest the make targets README, CLAUDE.md and docs name (#911)
             'DEPLOYMENT-INFO.md', 'CLAUDE.md', fileTree('docs') { include '*.md', 'wiki/*.md' },
-            fileTree('src/main/java') { include '**/*.java' })
+            fileTree('src/main/java') { include '**/*.java' },
+            // the plugin API, a project of its own whose sources and texts the inventory tests read as well (#1092)
+            'plugin-api/build.gradle', fileTree('plugin-api/src/main'))
         .withPropertyName('workingTreeFiles').withPathSensitivity(PathSensitivity.RELATIVE)
     // and the plugin builds: EveryTestTaskRunsOnTheBuildsOwnDisplayTest reads their build files, and
     // PluginBuildsTakeALibraryCandidateFromMavenLocalTest runs one against the repositories they
     // share (#508). Neither is an input otherwise, so a change there alone would come back UP-TO-DATE.
     // The descriptors carry the plugins' versions, which the script tests of the unit suite read (#1614)
-    inputs.files(fileTree('plugins') { include '*/build.gradle', '*/settings.gradle', '*/src/main/resources/plugin.properties' },
+    inputs.files(fileTree('plugins') { include '*/build.gradle', '*/settings.gradle', '*/src/main/resources/plugin.properties', 'host-classes.txt' },
             'gradle/plugin-repositories.gradle')
         .withPropertyName('pluginBuilds').withPathSensitivity(PathSensitivity.RELATIVE)
     // and the plugin sources: PublicPluginGrantTest reads every plugin's main sources for a grant to
@@ -404,6 +406,10 @@ jacocoTestReport {
     // every suite, or the report silently loses whatever only the UI tests reach (#319)
     executionData.from files("$buildDir/jacoco/test.exec", "$buildDir/jacoco/e2eTest.exec",
         "$buildDir/jacoco/e2eLockTest.exec", "$buildDir/jacoco/e2eKdbxTest.exec").filter { it.exists() }
+    // the plugin API, a project of its own whose tests are the host's (#1092)
+    dependsOn ':mystic-crypt-ui-plugin-api:classes'
+    additionalClassDirs(files('plugin-api/build/classes/java/main'))
+    additionalSourceDirs(files('plugin-api/src/main/java'))
     dependsOn test, 'e2eTest', 'e2eLockTest', 'e2eKdbxTest'
     reports {
         xml.required.set(true)

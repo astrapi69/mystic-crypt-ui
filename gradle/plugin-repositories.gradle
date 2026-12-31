@@ -1,8 +1,8 @@
 // The repositories of every internal plugin build, in one place (#508). Each plugin is a Gradle build
 // of its own, so each applies this file: apply from: '../../gradle/plugin-repositories.gradle'.
 //
-// The local repository is scoped. 'make publish-local' puts the HOST there, and by default that is
-// the only thing a plugin build may take from it: anything else - a library, a snapshot of the chain -
+// The local repository is scoped. 'make publish-local' puts the HOST and the PLUGIN API there, and by default those
+// are the only things a plugin build may take from it: anything else - a library, a snapshot of the chain -
 // would shadow Central silently and compile the plugin against what one machine happens to hold
 // (#475).
 //
@@ -21,6 +21,7 @@ repositories {
                 includeGroup('io.github.astrapi69')
             } else {
                 includeModule('io.github.astrapi69', 'mystic-crypt-ui')
+                includeModule('io.github.astrapi69', 'mystic-crypt-ui-plugin-api')
             }
         }
     }

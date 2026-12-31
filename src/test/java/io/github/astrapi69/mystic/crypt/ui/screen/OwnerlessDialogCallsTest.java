@@ -215,7 +215,7 @@ class OwnerlessDialogCallsTest
 	}
 
 	/**
-	 * Every Java file of the host's main sources and of every plugin's main sources
+	 * Every Java file of the main sources of the host, of the plugin API and of every plugin
 	 *
 	 * @return the files, relative to the module root this test runs in
 	 * @throws IOException
@@ -225,6 +225,7 @@ class OwnerlessDialogCallsTest
 	{
 		List<Path> roots = new ArrayList<>();
 		roots.add(Path.of("src", "main", "java"));
+		roots.add(Path.of("plugin-api", "src", "main", "java"));
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src").resolve("main").resolve("java"))

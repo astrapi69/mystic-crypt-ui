@@ -3,7 +3,10 @@
 // MIT license header on every Java source. A plugin source the host's rules would reformat, or one without the
 // header, fails the plugin's build as it fails the host's. The Makefile's plugin targets run spotlessCheck with the
 // tests (PLUGIN_TESTS), and that is how CI reaches it.
-def hostSpotlessFile = { String name -> file("../../src/test/resources/spotless/${name}") }
+//
+// The plugin API applies it too (plugin-api/build.gradle), a project of the host's build, so the files are named from
+// this script's own directory and not from the build that applies it.
+def hostSpotlessFile = { String name -> new File(buildscript.sourceFile.parentFile.parentFile, "src/test/resources/spotless/${name}") }
 
 spotless {
     java {

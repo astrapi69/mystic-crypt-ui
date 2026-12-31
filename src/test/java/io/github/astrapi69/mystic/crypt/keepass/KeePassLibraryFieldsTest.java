@@ -204,9 +204,9 @@ class KeePassLibraryFieldsTest
 	@DisplayName("nothing else in the main sources reflects on library types")
 	void theCapsuleIsTheOnlyPlaceThatReflects() throws IOException
 	{
-		Path mainSources = Path.of("src", "main", "java");
 		List<String> offenders = new ArrayList<>();
-		try (Stream<Path> sources = Files.walk(mainSources))
+		try (Stream<Path> sources = Stream.concat(Files.walk(Path.of("src", "main", "java")),
+			Files.walk(Path.of("plugin-api", "src", "main", "java"))))
 		{
 			sources.filter(path -> path.toString().endsWith(".java"))
 				.filter(path -> !path.getFileName().toString().equals("KeePassLibraryFields.java"))
@@ -220,7 +220,7 @@ class KeePassLibraryFieldsTest
 						|| source.contains("java.lang.reflect");
 					if (reflects && source.contains("org.linguafranca"))
 					{
-						offenders.add(mainSources.relativize(path).toString());
+						offenders.add(path.toString());
 					}
 				});
 		}

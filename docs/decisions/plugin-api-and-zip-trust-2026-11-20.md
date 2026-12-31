@@ -33,7 +33,8 @@ Built, in this order, each step a change of its own:
 | the host's helpers more than one plugin calls (1.2) go into the API | built: `PluginSettingsStore`, `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation` with `OverwriteDecision`, and `DataClass` |
 | the classes one or two plugins call: `EnDecryptPanel` and its texts, `ScreenPlacement`, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
 | the certificate wizard in a subproject of its own | not built |
-| the subproject `plugin-api`, `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
+| the subproject `plugin-api` with an artifact of its own | built: `mystic-crypt-ui-plugin-api` 1.0.0; the plugins without a line in `plugins/host-classes.txt` compile against it alone |
+| `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
 | a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
 
 **The jdeps test came before the steps it measures**, so that no new use is added while they are built. `make
@@ -51,7 +52,13 @@ menu designer keeps the main window: it edits the application's own menu bar and
 **The helpers moved as they are, with two changes.** `OwnedDialogs` knew whether the lock of the workspace covers a window. The
 API cannot know that, so the dialogs that ask it stay in the host, in `HostDialogs`; no plugin used them. The question before a
 file is replaced has its texts in a bundle of the API, `pluginapi/messages.properties`. Beside the JDK the helpers need
-MigLayout, swing-base-components, menu-action, resourcebundle-core and mystic-crypt, which the subproject will declare.
+MigLayout, swing-base-components, menu-action, resourcebundle-core and mystic-crypt, which the subproject declares.
+
+**The subproject came before the wizard's.** The wizard's panels use the API (`TextAsWritten`), and a library that depended on
+the host for it would bring the host back into the plugins that bundle it. The host depends on the API as on a library, and its
+runnable jar holds the same classes as before. A plugin that still has a line in `plugins/host-classes.txt` keeps the host's
+artifact, which brings the API with it; `PluginApiIsAnArtifactOfItsOwnTest` fails for one that keeps it without a line. The tests
+of the API stay in the host's `src/test`, because they use its test support.
 
 **The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
 
@@ -63,7 +70,7 @@ MigLayout, swing-base-components, menu-action, resourcebundle-core and mystic-cr
 `EntryProperty` is the property of both. The host maps them in `plugin/vault/PluginEntries`. A change of a plugin reaches the
 stored entry only where the plugin's entry differs from it: up to 8.20 the whole entry was written back, so a password the user
 changed between the plugin's read and its change went back to the old one, and every attachment lost its checksum and its path.
-`PluginApiNamesNoHostClassTest` fails when a type of the API names a class of the host again.
+`PluginApiIsAnArtifactOfItsOwnTest` fails when a type of the API names a class of the host again.
 
 `VaultAccess`, `VaultAccessContribution.exportNotice` and `EntryActionContribution.act` changed their parameter types with this,
 before the API's first version: a zip of the lethenon or the Wi-Fi plugin from 8.20 does not work in a newer application and is

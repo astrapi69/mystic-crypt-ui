@@ -214,7 +214,7 @@ clean: ## [build] gradlew clean
 # publish the host to the local Maven cache so the plugins can compile against the current API.
 # GRADLE_FLAGS reach it like every plugin target: with -PuseMavenLocal the host has to resolve a
 # library candidate from the local repository as well, or it is built against Central's version (#508)
-publish-local: ## [plugins] publishes the host to ~/.m2, which every plugin build compiles against; the plugin targets run it first
+publish-local: ## [plugins] publishes the plugin API and the host to ~/.m2, which the plugin builds compile against; the plugin targets run it first
 	JAVA_HOME=$(JAVA_HOME) ./gradlew publishToMavenLocal -x test $(GRADLE_FLAGS)
 
 # build the internal obfuscation plugin zip (needs the host published locally first)
@@ -475,12 +475,14 @@ check-plugin-versions: ## [release] fails when a shipped plugin zip changed sinc
 		"$${MYSTIC_CRYPT_UI_RELEASE_JARS:-$$HOME/.cache/mystic-crypt-ui/release-jars}/$(RELEASE)/mystic-crypt-ui-$(RELEASE)-installer.jar" \
 		$(RELEASE) $(SHIPPED_PLUGIN_ZIPS)
 
-# What a plugin uses of the host outside the plugin API is what keeps the API from becoming an artifact of its own (#1092).
+# What a plugin uses of the host outside the plugin API ties it to the application's own classes (#1092).
 # plugins/host-classes.txt names every such use that is left, and gets shorter until it is empty. The host jar is the one
-# without the libraries, since the mystic-crypt library has packages under the application's own name
+# without the libraries, since the mystic-crypt library has packages under the application's own name. `make plugins`
+# builds both jars, through publish-local
 check-plugin-boundary: ## [plugins] fails when a plugin uses a class of the host outside the plugin API that plugins/host-classes.txt does not name; needs `make plugins`
 	JAVA_HOME=$(JAVA_HOME) python3 -I scripts/check-plugin-boundary.py \
-		build/libs/mystic-crypt-ui-$(shell sed -n 's/^projectVersion=//p' gradle.properties).jar plugins
+		build/libs/mystic-crypt-ui-$(shell sed -n 's/^projectVersion=//p' gradle.properties).jar \
+		plugin-api/build/libs/mystic-crypt-ui-plugin-api-$(shell sed -n 's/^pluginApiVersion=//p' gradle.properties).jar plugins
 
 # checks the installer after its checksums were written, release-workflow.md step 5 (#793): VERSION is the
 # version gradle.properties names, PREVIOUS a published release whose signer certificate it must equal, INSTALLER
@@ -498,7 +500,7 @@ dependencies: ## [quality] gradlew dependencies
 dependency-updates: ## [quality] the dependency currency check, gradlew dependencyUpdates
 	JAVA_HOME=$(JAVA_HOME) ./gradlew dependencyUpdates $(GRADLE_FLAGS)
 
-# The plugin builds compile against the host from the local Maven repository, hence publish-local. A plugin
+# The plugin builds compile against the plugin API or the host from the local Maven repository, hence publish-local. A plugin
 # build that does not apply the plugin yet is named and not counted, and no plugin build checked at all fails.
 # One worker: the plugin unpacks every jar of every source set, and with the parallel default the daemon's 512 MB
 # (gradle.properties, #580) ran out in explodeJarE2eSupport whenever a dependency had changed, which is when the

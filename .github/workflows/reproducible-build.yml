@@ -1,5 +1,5 @@
-# Builds what the application ships twice from one commit and compares the two builds by SHA-256: the host jars and
-# every plugin zip, the second build in another language, another time zone and another directory
+# Builds what the application ships twice from one commit and compares the two builds by SHA-256: the host jars, the jar
+# of the plugin API and every plugin zip, the second build in another language, another time zone and another directory
 # (scripts/double-build.sh in its archives mode, #920). An artifact that differs, or that only one build has, fails
 # the job and is named in its summary.
 #

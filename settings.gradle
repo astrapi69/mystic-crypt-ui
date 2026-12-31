@@ -12,3 +12,8 @@ pluginManagement {
 }
 
 rootProject.name = 'mystic-crypt-ui'
+
+// What a plugin compiles against (#1092): the extension points and the helpers they share, an artifact of its own
+// that names no class of the host. The host depends on it, the plugins stay builds of their own under plugins/
+include 'mystic-crypt-ui-plugin-api'
+project(':mystic-crypt-ui-plugin-api').projectDir = file('plugin-api')
