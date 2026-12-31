@@ -49,8 +49,10 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import javax.swing.JComboBox;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
@@ -64,6 +66,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
@@ -75,14 +78,14 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * with the subkey, and gpg accepts the signature. The window for a new signing subkey (#642, stage
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
- * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
- * the place of, and gpg reads the revocation. The window that extends an expiry gives a subkey a
- * later day, and gpg reads it. The window that publishes sends the public key to two key servers of
- * the test's own, and gpg takes it from there. The window that makes a revocation certificate
- * writes one, and gpg revokes the key with it. A copy made after an expiry was extended names the
- * new day, though the file it is made from does not. And one window lists the steps in their order
- * and opens the window of the chosen one. While a key of the release key is about to expire, a
- * strip in the main window says so (stage 3).
+ * server, and gpg takes both. The window that revokes a subkey revokes one another has taken the
+ * place of, or one somebody else may have, and gpg reads the revocation with its reason. The window
+ * that extends an expiry gives a subkey a later day, and gpg reads it. The window that publishes
+ * sends the public key to two key servers of the test's own, and gpg takes it from there. The
+ * window that makes a revocation certificate writes one, and gpg revokes the key with it. A copy
+ * made after an expiry was extended names the new day, though the file it is made from does not.
+ * And one window lists the steps in their order and opens the window of the chosen one. While a key
+ * of the release key is about to expire, a strip in the main window says so (stage 3).
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -442,6 +445,19 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			application.requireInternalFrame("Copy Secret Keys");
 			assertTrue(frame.textBox("txtFirstCopy").text().endsWith("ci-subkey.asc"),
 				frame.textBox("txtFirstCopy").text());
+
+			GuiActionRunner
+				.execute(() -> frame.comboBox("cmbOccasion").target().setSelectedIndex(2));
+			assertEquals("Revoke the subkey somebody else has or may have",
+				label(frame, "lblStepResult"));
+			GuiActionRunner.execute(() -> frame.button("btnOpenStep").target().doClick());
+			robot.waitForIdle();
+
+			application.requireInternalFrame("Revoke a Subkey");
+			assertEquals(
+				"Somebody else has it or may have it: nothing it ever signed counts any more",
+				GuiActionRunner.execute(() -> String
+					.valueOf(frame.comboBox("cmbRevocationReason").target().getSelectedItem())));
 		}
 		finally
 		{
@@ -630,14 +646,55 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	@Test
 	void revokesAReplacedSubkeyAndGpgReadsTheRevocation() throws Exception
 	{
+		revokesOneOfTwoSubkeys(new Revoking("It was replaced: what it signed before still counts",
+			"2 subkey(s) that sign and are not revoked", ",01", true));
+	}
+
+	@Test
+	void revokesASubkeySomebodyElseMayHaveAndNothingItSignedCounts() throws Exception
+	{
+		revokesOneOfTwoSubkeys(new Revoking(
+			"Somebody else has it or may have it: nothing it ever signed counts any more",
+			"2 subkey(s) that sign and whose signatures still count", ",02", false));
+	}
+
+	/**
+	 * What the window is told and what has to come of it
+	 *
+	 * @param reason
+	 *            the reason as the window offers it
+	 * @param offered
+	 *            what the window says of the subkeys it offers for that reason
+	 * @param reasonGpgReads
+	 *            the end of the field in which gpg lists the class and the reason of a revocation
+	 * @param signatureCounts
+	 *            whether a file the subkey signed before is still validly signed afterwards
+	 */
+	private record Revoking(String reason, String offered, String reasonGpgReads,
+		boolean signatureCounts) {
+	}
+
+	/**
+	 * Revokes the first of two signing subkeys in the window, with the primary key on a medium, and
+	 * lets gpg read what came of it: the revocation with its reason, and what the subkey signed
+	 * before
+	 */
+	private void revokesOneOfTwoSubkeys(final Revoking revoking) throws Exception
+	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
 		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
 		Path home = key.home();
 		try
 		{
-			String replaced = subkeysIn(home).keySet().iterator().next();
+			String subkey = subkeysIn(home).keySet().iterator().next();
 			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
 				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "1y");
+			Path release = Files.writeString(tempHome.toPath().resolve("release.txt"),
+				"what was released\n");
+			Path signature = release.resolveSibling("release.txt.asc");
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--local-user", subkey + "!", "--armor", "--output", signature.toString(),
+				"--detach-sign", release.toString());
 			Path medium = mediumWrittenByGpg(key);
 			takeThePrimaryKeyOffline(key);
 			Path revokedFile = medium.resolve("release-key-revoked-public.asc");
@@ -645,17 +702,18 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			Map<String, String> mediumBefore = contentOf(medium);
 			assertEquals(List.of("u", "u"), List.copyOf(subkeysIn(home).values()));
 
-			FrameFixture frame = revokingWindowWithTheKeysOf(key, medium);
-			assertEquals("2 subkey(s) that sign and are not revoked",
-				label(frame, "lblReplacedSubkeys"));
+			FrameFixture frame = windowWithThePrimaryKeyOf(key, medium, "Revoke a subkey...",
+				"Revoke a Subkey");
+			chooseTheReason(frame, revoking.reason());
+			assertEquals(revoking.offered(), label(frame, "lblRevokedSubkeys"));
 			assertEquals(revokedFile.toString(), frame.textBox("txtRevokedFile").text(),
 				"proposed beside the primary key, on the medium");
 			assertEquals(-1,
 				GuiActionRunner
-					.execute(() -> frame.comboBox("cmbReplacedSubkey").target().getSelectedIndex()),
+					.execute(() -> frame.comboBox("cmbRevokedSubkey").target().getSelectedIndex()),
 				"nobody chooses for the user which subkey is revoked");
 			GuiActionRunner
-				.execute(() -> frame.comboBox("cmbReplacedSubkey").target().setSelectedIndex(0));
+				.execute(() -> frame.comboBox("cmbRevokedSubkey").target().setSelectedIndex(0));
 
 			SwingUtilities.invokeLater(() -> frame.button("btnRevokeSubkey").target().doClick());
 			JOptionPaneFixture question = awaitOptionPane();
@@ -667,7 +725,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			String details = frame.textBox("txtRevocationDetails").text();
 			assertEquals("The public key with the revocation is in " + revokedFile,
 				label(frame, "lblRevocationResult"), details);
-			assertTrue(details.contains(replaced), details);
+			assertTrue(details.contains(subkey), details);
 			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
 			Map<String, String> mediumAfter = contentOf(medium);
 			mediumAfter.keySet().retainAll(mediumBefore.keySet());
@@ -675,13 +733,43 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 
 			gpg(home, null, "--import", revokedFile.toString());
 			Map<String, String> imported = subkeysIn(home);
-			assertEquals("r", imported.remove(replaced), "gpg reads the revocation");
+			assertEquals("r", imported.remove(subkey), "gpg reads the revocation");
 			assertEquals(List.of("u"), List.copyOf(imported.values()), "and that of no other key");
+			String revocation = revocationIn(home);
+			assertTrue(revocation.endsWith(revoking.reasonGpgReads()), revocation);
+			assertEquals(revoking.signatureCounts(),
+				OpenPgpSignatures.verifyDetached(release, signature, revokedFile).valid(),
+				"whether what the subkey signed before still counts");
 		}
 		finally
 		{
 			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
 		}
+	}
+
+	/** Chooses what happened to the subkey, by the text the window offers it with */
+	private void chooseTheReason(final FrameFixture frame, final String reason)
+	{
+		GuiActionRunner.execute(() -> {
+			JComboBox<?> reasons = frame.comboBox("cmbRevocationReason").target();
+			int chosen = IntStream.range(0, reasons.getItemCount())
+				.filter(index -> reason.equals(String.valueOf(reasons.getItemAt(index))))
+				.findFirst().orElseThrow(() -> new AssertionError("not offered: " + reason));
+			reasons.setSelectedIndex(chosen);
+		});
+		robot.waitForIdle();
+	}
+
+	/**
+	 * The class of the only revocation in a home as gpg lists it, followed by a comma and the
+	 * number of its reason
+	 */
+	private String revocationIn(final Path home) throws IOException
+	{
+		List<String> revocations = gpg(home, null, "--with-colons", "--list-sigs").lines()
+			.filter(line -> line.startsWith("rev:")).map(line -> line.split(":", -1)[10]).toList();
+		assertEquals(1, revocations.size(), "the revocations gpg lists: " + revocations);
+		return revocations.getFirst();
 	}
 
 	@Test
@@ -843,14 +931,6 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		JOptionPaneFixture question = awaitOptionPane();
 		question.requireTitle("Publish the Public Key");
 		return question;
-	}
-
-	/** The window that revokes a subkey, after it read the home and was given the primary key */
-	private FrameFixture revokingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
-		throws Exception
-	{
-		return windowWithThePrimaryKeyOf(key, medium, "Revoke a replaced subkey...",
-			"Revoke a Replaced Subkey");
 	}
 
 	/** A window that needs the primary key, after it read the home and was given the key's file */

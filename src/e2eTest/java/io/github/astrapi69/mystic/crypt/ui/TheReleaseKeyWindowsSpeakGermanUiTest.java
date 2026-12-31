@@ -193,15 +193,15 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("revoking a replaced subkey is offered and refused in German")
+	@DisplayName("revoking a subkey is offered and refused in German")
 	void theRevocationWindow_isShownInGerman()
 	{
-		JInternalFrameFixture tool = open("Ersetzten Unterschlüssel widerrufen...",
-			"Ersetzten Unterschlüssel widerrufen");
+		JInternalFrameFixture tool = open("Unterschlüssel widerrufen...",
+			"Unterschlüssel widerrufen");
 
 		assertEquals(List.of(),
 			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
-				"Datei des Hauptschlüssels:", "Ersetzter Unterschlüssel:", "Neue Datei:",
+				"Datei des Hauptschlüssels:", "Was ist passiert:", "Zu widerrufen:", "Neue Datei:",
 				"Einzelheiten:", "Unterschlüssel widerrufen", "Lesen"));
 		type(tool, "txtSubkeyHome", emptyHome.toString());
 		click(tool, "btnReadPrimaryKeys");

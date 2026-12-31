@@ -13,7 +13,7 @@ process of its own (#1447), and three windows run commands of the library that a
 same kind of process: New Signing Subkey runs `release-key add-subkey`, Copy Secret Keys runs
 `release-key copy-secret`, for the two offline media, for the copy a build server gets and for the
 subkeys this computer works with, and Revoke a
-Replaced Subkey runs `release-key revoke-subkey`, whose reason is always "superseded". They read the
+Subkey runs `release-key revoke-subkey` with the reason the user chose. They read the
 secret keys from a file, normally the offline copy, and write a new file, and the vault takes no part in
 it yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
 file into an empty home that is deleted again. gpg is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
@@ -38,10 +38,18 @@ asking, and says it in the line under the table and in the details: a copy that 
 nobody. A key the home does not know is copied as the file has it, and a home that cannot be read is said and does
 not stop the copy.
 
-The last part of stage 2 is the order: the Release Key Steps window lists the steps for a later expiry and for a
-new signing subkey, says why each one is taken, and opens its window. It holds the order of
+A subkey is revoked for one of two reasons, decided by the maintainer on 2026-12-31; until then the reason was always
+"superseded". RFC 9580 (section 5.2.3.31) lets the older signatures of a superseded key count and none of a compromised
+one, so the window asks what happened before it offers a subkey (`--reason`, since 14.2). It starts with the reason that
+can be corrected: a subkey that was revoked as superseded can be revoked once more as compromised, and the other way round
+there is no way back. The state of a key, the import and the comparison with the key servers tell the two apart, or the
+second revocation would read as "there already".
+
+The last part of stage 2 is the order: the Release Key Steps window lists the steps for a later expiry, for a
+new signing subkey and for a subkey somebody else may have, says why each one is taken, and opens its window. It holds the order of
 [the runbook](https://github.com/astrapi69/lethenon/blob/develop/docs/launch/release-key.md) with one difference:
-gpg takes a new file right after it was made, since the windows that publish and copy read the GnuPG home. It ticks
+gpg takes a new file right after it was made, since the windows that publish and copy read the GnuPG home. For the
+third case, which the runbook does not have, the revocation is made and published before the new subkey. It ticks
 nothing off, because most of what a step did, a copy on a medium or a release that was accepted, cannot be measured
 from here; what can be, the subkeys that sign and the day each one expires, it shows. Setting the secrets of a build
 server stays outside: the plugin makes the file and never gets a token.

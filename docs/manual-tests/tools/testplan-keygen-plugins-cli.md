@@ -192,13 +192,13 @@ The canonical inventory is the `plugins:` target in the Makefile.
       refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is
       deleted) and `CopyingSecretKeysTest` (a wrong passphrase, a file that is there). Manual only:
       the installed application, two real removable media and the process list
-- [ ] TC-0192 Plugins > Release Key > Revoke a replaced subkey... in the installed application, with a
+- [ ] TC-0192 Plugins > Release Key > Revoke a subkey... in the installed application, with a
       key made for this case, never the real release key (#642): make a key with two signing subkeys
       (`gpg --homedir <new directory> --quick-gen-key`, then twice
       `--quick-add-key <fingerprint> ed25519 sign`), export its secret part with
       `--armor --export-secret-keys`, name that directory as the GnuPG home and press Read, choose the
-      exported file, and choose the first of the two subkeys. Expected: before the choice no subkey is
-      chosen and the line below reads `2 subkey(s) that sign and are not revoked`; Revoke the Subkey
+      exported file, leave What happened as it is, and choose the first of the two subkeys. Expected: What happened
+      reads `It was replaced: what it signed before still counts`; before the choice no subkey is chosen and the line below reads `2 subkey(s) that sign and are not revoked`; Revoke the Subkey
       opens a dialog that names the subkey and says that the revocation cannot be taken back once it is
       published; with the passphrase the result line reads `The public key with the revocation is in`
       with the new file; while the line reads `Revoking the subkey`, `ps -ef | grep revoke-subkey` shows
@@ -311,6 +311,24 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `ReleaseKeyPluginUiTest#leadsThroughTheStepsAndOpensTheWindowOfOne` (the key, both lists, one window opened),
       `KeyStepsPanelTest` (every step of both lists opens its window), `KeyOccasionTest` (the order) and
       `ReleaseKeySituationTest` (what is said of the key). Manual only: the whole way in the installed application
+- [ ] TC-0200 Plugins > Release Key > The steps in their order..., with `Somebody else has the signing subkey or may
+      have it`, in the installed application, with the key of TC-0192 and never the real release key (#642): sign a
+      file with its first subkey, which TC-0192 revoked, by a signature made before that revocation
+      (`gpg --homedir <the directory> --local-user <fingerprint of the subkey>! --armor --detach-sign <file>`), and
+      check it with Plugins > Verify OpenPGP Signature against the exported public key: it is valid. Then open the
+      window of the first step. Expected: What happened reads `Somebody else has it or may have it: nothing it ever
+      signed counts any more`, and the revoked subkey is offered again, with `revoked` and the day in its line; the
+      dialog says that nothing it ever signed counts any more, the releases among them; with the passphrase the
+      result line names the new file, and Details say to import and publish it now. Import the file with the second
+      step: the dialog says `nothing it signed counts any more` of that subkey, Key Status shows the same after Read,
+      and the signature is not valid any more against the public key in the new file. - with keys gpg makes at run
+      time automated by
+      `ReleaseKeyPluginUiTest#revokesASubkeySomebodyElseMayHaveAndNothingItSignedCounts` (the window, the reason gpg
+      reads, the signature from before), `ReleaseKeyPluginUiTest#leadsThroughTheStepsAndOpensTheWindowOfOne` (the step
+      opens the window with that reason), `SigningSubkeysTest` (a replaced subkey is offered again),
+      `RevocationDialogsTest` (what the dialog says), `GnuPgImportingTest` and `KeyRowsTest` (what the import and the
+      state say), `KeyOccasionTest` (the order) and `RevokingASubkeyTest` (the second revocation). Manual only: the
+      whole way in the installed application
 
 ## TS-0016 The command line
 
