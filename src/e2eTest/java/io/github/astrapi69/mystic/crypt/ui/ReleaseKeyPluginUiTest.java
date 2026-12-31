@@ -359,7 +359,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		String details = copiesTheSubkeyWithoutThePrimaryKey(2,
 			Path.of("release-key-step9", "daily-subkeys.asc"));
 
-		assertTrue(details.endsWith(IMPORT_IT), details);
+		assertTrue(details.lines().anyMatch(IMPORT_IT::equals), details);
 	}
 
 	/** Copies for a purpose, lets a gpg that never had the key sign with it, returns the details */
