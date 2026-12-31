@@ -14,8 +14,12 @@ io.github.astrapi69.mystic.crypt.hardened.HardenedChild | containsALineBreak | N
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | containsALineBreak | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | errorsOf | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | firstLine | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::firstLine
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$0 | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$0
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$0 | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$0
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$1 | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$1
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | notDone | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | notDone | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::notDone
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | remarksIn | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::remarksIn
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::run
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::run
@@ -371,6 +375,10 @@ io.github.astrapi69.mystic.crypt.signing.HardenedSigning | answerOf | NullReturn
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | limitFor | MathMutator | Replaced long division with multiplication
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | limitFor | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::limitFor
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | taskFor | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::taskFor
+# io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | answerOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::answerOf
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | makeSigningSubkey | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::makeSigningSubkey
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | nameOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::nameOf
 # io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach
