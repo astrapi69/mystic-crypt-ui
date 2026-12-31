@@ -62,8 +62,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.O
 class SubkeyRevokingTest
 {
 
-	private static final String NEXT = "The revocation counts for nobody yet: take the file into "
-		+ "your GnuPG home with gpg --import and publish it on the key servers.";
+	private static final String NEXT = "The revocation counts for nobody yet: import the file "
+		+ "into your GnuPG home and publish the public key.";
 
 	@TempDir
 	static Path homes;

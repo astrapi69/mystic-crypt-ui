@@ -267,6 +267,21 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	}
 
 	/** Each window has a title of its own, so one an earlier case left open is never found here */
+	@Test
+	@DisplayName("the steps in their order are shown in German")
+	void theWindowWithTheSteps_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Die Schritte der Reihe nach...",
+			"Schritte mit dem Release-Schlüssel");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "Release-Schlüssel:", "Was ansteht:", "Schritt",
+				"was zu tun ist", "Fenster", "Einzelheiten:", "Fenster öffnen", "Neu lesen"));
+		assertEquals("Dem Unterschlüssel ein späteres Ablaufdatum geben",
+			label(tool, "lblStepResult"));
+		assertNothingIsCutOff(tool);
+	}
+
 	private JInternalFrameFixture open(final String menuItem, final String title)
 	{
 		application.openPluginTool(menuItem, title);

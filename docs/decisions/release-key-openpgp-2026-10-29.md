@@ -38,7 +38,15 @@ asking, and says it in the line under the table and in the details: a copy that 
 nobody. A key the home does not know is copied as the file has it, and a home that cannot be read is said and does
 not stop the copy.
 
-Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
+The last part of stage 2 is the order: the Release Key Steps window lists the steps for a later expiry and for a
+new signing subkey, says why each one is taken, and opens its window. It holds the order of
+[the runbook](https://github.com/astrapi69/lethenon/blob/develop/docs/launch/release-key.md) with one difference:
+gpg takes a new file right after it was made, since the windows that publish and copy read the GnuPG home. It ticks
+nothing off, because most of what a step did, a copy on a medium or a release that was accepted, cannot be measured
+from here; what can be, the subkeys that sign and the day each one expires, it shows. Setting the secrets of a build
+server stays outside: the plugin makes the file and never gets a token.
+
+Stage 1c and stage 3 do not exist yet.
 
 ## The decision
 

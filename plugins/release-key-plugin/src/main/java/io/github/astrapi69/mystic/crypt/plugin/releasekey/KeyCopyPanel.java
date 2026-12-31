@@ -119,6 +119,18 @@ public class KeyCopyPanel extends JPanel
 	}
 
 	/**
+	 * Builds the window for one of the purposes, which can be changed in it
+	 *
+	 * @param purpose
+	 *            what the copy is for
+	 */
+	KeyCopyPanel(final CopyPurpose purpose)
+	{
+		this();
+		cmbCopyPurpose.setSelectedItem(purpose);
+	}
+
+	/**
 	 * Builds the window
 	 *
 	 * @param copier

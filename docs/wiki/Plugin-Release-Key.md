@@ -19,6 +19,9 @@ see [New signing subkey](#new-signing-subkey), one gives a subkey a later expiry
 [Revoke a replaced subkey](#revoke-a-replaced-subkey). And one hands a file to gpg, after you read what it
 holds: see [Import a file into GnuPG](#import-a-file-into-gnupg).
 
+Not sure where to start, because the signing subkey expires soon or you need a new one? One window lists the steps
+in their order and opens the right window for each: see [The steps in their order](#the-steps-in-their-order).
+
 ## Where to find it
 
 **Plugins** menu, submenu **Release Key**, item **Key Status**.
@@ -29,16 +32,22 @@ The item is enabled while a database is open; before you sign in, and while the 
 locked, it is greyed out. Locking the workspace closes an open **Release Key Status** window.
 
 A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
-it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
-for a file ([below](#sign-a-file)), the fourth, **Make a revocation certificate...**, prepares for the day
-the key is lost ([below](#make-a-revocation-certificate)), the fifth, **New signing subkey...**, makes a new
-subkey for a release key ([below](#new-signing-subkey)), the sixth, **Extend the expiry of a subkey...**, lets
-one that is there expire later ([below](#extend-the-expiry-of-a-subkey)), the seventh, **Copy secret keys...**, copies secret
-keys for the offline media, for a build server or for this computer ([below](#copy-secret-keys)), the eighth, **Import a file
-into GnuPG...**, lets gpg take what the others made ([below](#import-a-file-into-gnupg)), and the ninth,
-**Revoke a replaced subkey...**, revokes a subkey once another one signs in its place
-([below](#revoke-a-replaced-subkey)). The tenth, **Publish the public key...**, puts the public key
-on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
+it is described [below](#offline-media). The third, **The steps in their order...**, leads through the
+others ([below](#the-steps-in-their-order)). These are the others:
+
+- **Sign a file...** writes a detached signature for a file ([below](#sign-a-file)).
+- **Make a revocation certificate...** prepares for the day the key is lost
+  ([below](#make-a-revocation-certificate)).
+- **New signing subkey...** makes a new subkey for a release key ([below](#new-signing-subkey)).
+- **Extend the expiry of a subkey...** lets one that is there expire later
+  ([below](#extend-the-expiry-of-a-subkey)).
+- **Copy secret keys...** copies secret keys for the offline media, for a build server or for this computer
+  ([below](#copy-secret-keys)).
+- **Import a file into GnuPG...** lets gpg take what the others made ([below](#import-a-file-into-gnupg)).
+- **Revoke a replaced subkey...** revokes a subkey once another one signs in its place
+  ([below](#revoke-a-replaced-subkey)).
+- **Publish the public key...** puts the public key on the key servers and compares what they hand out with
+  yours ([below](#publish-the-public-key)).
 
 The windows speak German when the system does. This page quotes the English texts.
 
@@ -180,6 +189,35 @@ removes them once the primary key is offline. `Still on this machine, for step 9
 steps to remove: ...` names the ones that are still there; `No working folder of the release-key
 steps is in ...` says that none is. Only whether the folders exist is looked at, never what is in
 them.
+
+## The steps in their order
+
+**Plugins** menu, submenu **Release Key**, item **The steps in their order...**. The window **Release Key Steps**
+leads through what has to be done with a release key every few years. The order is what matters: gpg on this
+computer learns first what was made, everybody else before anything is signed with it, and a subkey is revoked
+last. That way every signature can be checked all the time. The window reads your GnuPG home and changes nothing;
+each step is done in its own window.
+
+1. **Release key:** shows the release key of the [settings](#settings), or the only key of the home, and below it
+   every subkey that signs with the day it expires. With several keys and none named in the settings it asks you to
+   name one there. **Read Again** reads the home and the settings once more, after an import for one.
+2. **What happens:** is what the steps are taken for:
+
+   | Choice | Steps |
+   |---|---|
+   | `The signing subkey expires soon and goes on` | [extend the expiry](#extend-the-expiry-of-a-subkey), [import the file](#import-a-file-into-gnupg), [publish the public key](#publish-the-public-key), [copy the secret keys onto both offline media](#copy-secret-keys), [look at the media](#offline-media) |
+   | `A new signing subkey, the first one or in place of another` | [make a revocation certificate](#make-a-revocation-certificate) unless you have one, [make the subkey](#new-signing-subkey), import the file, publish the public key, copy the subkey onto both offline media, copy it [for the build server](#copy-secret-keys), [revoke the old one](#revoke-a-replaced-subkey), import that file, publish again, look at the media |
+
+3. The table lists the steps from the first to the last. Choose one, and **Details:** below say why it is taken and
+   what to look out for.
+4. **Open the Window** opens the window of the chosen step. The one that copies keys is set to what the step is for,
+   the offline media or the build server.
+
+The window does not tick off what is done: what a medium holds or whether a release was accepted cannot be seen from
+here. What can be seen, the subkeys your GnuPG home knows and the day each one expires, stands at the top.
+
+Which of the two? Extend the subkey while nobody else can have it: nothing changes for a build server that signs with
+it. Make a new one when somebody might have the old one, or when you want another algorithm.
 
 ## Sign a file
 
@@ -520,7 +558,8 @@ its place. It writes the public key with that revocation into a new file of its 
 primary key is read and never changed, and nothing is written into a GnuPG home.
 
 Do this last: first [make the new subkey](#new-signing-subkey), publish the public key with it, and let
-every place that signs, a build server too, use the new one.
+every place that signs, a build server too, use the new one. [The steps in their order](#the-steps-in-their-order)
+lead through it.
 
 **This is not the window for a subkey somebody else may have.** The reason it writes is always
 "superseded". What the subkey signed before then still counts, which is right for a subkey that was

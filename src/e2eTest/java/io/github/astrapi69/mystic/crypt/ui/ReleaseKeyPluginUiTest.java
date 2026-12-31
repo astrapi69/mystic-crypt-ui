@@ -79,7 +79,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * later day, and gpg reads it. The window that publishes sends the public key to two key servers of
  * the test's own, and gpg takes it from there. The window that makes a revocation certificate
  * writes one, and gpg revokes the key with it. A copy made after an expiry was extended names the
- * new day, though the file it is made from does not.
+ * new day, though the file it is made from does not. And one window lists the steps in their order
+ * and opens the window of the chosen one.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -400,6 +401,48 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		finally
 		{
 			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	@Test
+	void leadsThroughTheStepsAndOpensTheWindowOfOne() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			Map<String, String> settings = Map.of("gnupg.home", home.toString());
+			PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(),
+				"release-key-plugin", settings, settings);
+			File databaseFile = new File(tempHome, "steps-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+
+			application.openPluginTool("The steps in their order...", "Release Key Steps");
+			String situation = frame.textBox("txtReleaseKey").text();
+			assertTrue(situation.contains("1 subkey(s) that sign and are not revoked"), situation);
+			assertEquals("Extend the Expiry of a Subkey", cell(frame, "tblSteps", 0, 2));
+			GuiActionRunner
+				.execute(() -> frame.comboBox("cmbOccasion").target().setSelectedIndex(1));
+			assertEquals("Make a revocation certificate, unless you have one",
+				label(frame, "lblStepResult"));
+			GuiActionRunner
+				.execute(() -> frame.table("tblSteps").target().setRowSelectionInterval(5, 5));
+			assertEquals("Copy the new subkey for the build server, if one signs",
+				label(frame, "lblStepResult"));
+			GuiActionRunner.execute(() -> frame.button("btnOpenStep").target().doClick());
+			robot.waitForIdle();
+
+			application.requireInternalFrame("Copy Secret Keys");
+			assertTrue(frame.textBox("txtFirstCopy").text().endsWith("ci-subkey.asc"),
+				frame.textBox("txtFirstCopy").text());
+		}
+		finally
+		{
 			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
 		}
 	}

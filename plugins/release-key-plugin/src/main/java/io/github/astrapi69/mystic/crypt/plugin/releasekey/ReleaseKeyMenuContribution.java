@@ -26,12 +26,11 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JMenuItem;
-import javax.swing.JPanel;
 
 import org.pf4j.Extension;
 
@@ -39,15 +38,16 @@ import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 
 /**
- * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
- * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
- * file with a key of a GnuPG home (#1447). The others are stage 2 of #642, in the order of the
- * release-key steps: one makes the revocation certificate of a release key, one makes a new signing
- * subkey for it, one gives a subkey a later expiry, one copies secret keys onto the offline media
- * and for a build server, one hands a file with keys to gpg, one revokes the subkey another one has
- * taken the place of, and one publishes the public key all of that ends up in. The plugin keeps the
- * default of {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is
- * where the primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * Contributes the release key tools to the host's "Plugins" menu, see {@link ReleaseKeyTool}. Stage
+ * 1 of #642 is two views that only read: the status of a GnuPG home, and what an offline medium
+ * holds. One window signs a file with a key of a GnuPG home (#1447). The others are stage 2 of
+ * #642: one leads through the release-key steps in their order, and in the others each step is
+ * done: making the revocation certificate of a release key, making a new signing subkey for it,
+ * giving a subkey a later expiry, copying secret keys onto the offline media and for a build
+ * server, handing a file with keys to gpg, revoking the subkey another one has taken the place of,
+ * and publishing the public key all of that ends up in. The plugin keeps the default of
+ * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
+ * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -73,56 +73,14 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		return List.of(
-			opening(ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"),
-				ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-				ReleaseKeyStatusPanel::new),
-			opening(ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"),
-				ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
-				OfflineMediaPanel::new),
-			opening(ReleaseKeyMessages.getString("releasekey.menu.sign", "Sign a file..."),
-				ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
-				SignFilePanel::new),
-			opening(
-				ReleaseKeyMessages.getString("releasekey.menu.certificate",
-					"Make a revocation certificate..."),
-				ReleaseKeyMessages.getString("releasekey.title.certificate",
-					"Make a Revocation Certificate"),
-				RevocationCertificatePanel::new),
-			opening(ReleaseKeyMessages.getString("releasekey.menu.subkey", "New signing subkey..."),
-				ReleaseKeyMessages.getString("releasekey.title.subkey", "New Signing Subkey"),
-				NewSubkeyPanel::new),
-			opening(
-				ReleaseKeyMessages.getString("releasekey.menu.extend",
-					"Extend the expiry of a subkey..."),
-				ReleaseKeyMessages.getString("releasekey.title.extend",
-					"Extend the Expiry of a Subkey"),
-				ExtendSubkeyPanel::new),
-			opening(ReleaseKeyMessages.getString("releasekey.menu.copy", "Copy secret keys..."),
-				ReleaseKeyMessages.getString("releasekey.title.copy", "Copy Secret Keys"),
-				KeyCopyPanel::new),
-			opening(
-				ReleaseKeyMessages.getString("releasekey.menu.import",
-					"Import a file into GnuPG..."),
-				ReleaseKeyMessages.getString("releasekey.title.import", "Import a File into GnuPG"),
-				GnuPgImportPanel::new),
-			opening(
-				ReleaseKeyMessages.getString("releasekey.menu.revoke",
-					"Revoke a replaced subkey..."),
-				ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
-				RevokeSubkeyPanel::new),
-			opening(
-				ReleaseKeyMessages.getString("releasekey.menu.publish",
-					"Publish the public key..."),
-				ReleaseKeyMessages.getString("releasekey.title.publish", "Publish the Public Key"),
-				PublicKeyPanel::new));
+		return Stream.of(ReleaseKeyTool.values()).map(this::opening).toList();
 	}
 
 	/** The item that opens a window, which is built at the click */
-	private JMenuItem opening(final String text, final String title, final Supplier<JPanel> window)
+	private JMenuItem opening(final ReleaseKeyTool tool)
 	{
-		JMenuItem item = new JMenuItem(text);
-		item.addActionListener(event -> hostWindow.openTool(title, window.get()));
+		JMenuItem item = new JMenuItem(tool.menuText());
+		item.addActionListener(event -> hostWindow.openTool(tool.title(), tool.window(hostWindow)));
 		return item;
 	}
 

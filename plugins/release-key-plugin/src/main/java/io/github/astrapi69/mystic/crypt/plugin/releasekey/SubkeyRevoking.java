@@ -157,8 +157,8 @@ final class SubkeyRevoking
 				PrintableText.neutralize(task.revokedFile().toString())),
 			KeyAnswerText.withNotes(KeyAnswerText.printable(answer.detail()), answer.notes()) + "\n"
 				+ ReleaseKeyMessages.getString("releasekey.revoke.result.next",
-					"The revocation counts for nobody yet: take the file into your GnuPG home with gpg "
-						+ "--import and publish it on the key servers."));
+					"The revocation counts for nobody yet: import the file into your GnuPG home and "
+						+ "publish the public key."));
 	}
 
 	/**
