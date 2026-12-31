@@ -34,9 +34,10 @@ FIXED:
 - **A Lethenon window that was minimised names the wallet it acts with.** "Send LETH", "Mine a Pun", "Sweep One-Time
   Payments", "Show a Balance", "Show the History" and "Run a Node" went on naming the wallet chosen before they were
   minimised, while the action used the one chosen since (#1653).
-- Closing the wallet window while it shows the 24 words of a new wallet discards that wallet at once, as **Cancel**
-  does; to keep it, confirm first that you wrote the words down. From 8.14 to 8.20 it stayed in the list and could be
-  used until the vault was next locked or closed, which removed it (#1655).
+- Closing the wallet window before the 24 words of a new wallet are confirmed discards that wallet at once, as
+  **Cancel** does. It is kept once you have clicked "I have written them down" and entered the three words asked for. From
+  8.14 to 8.20 it stayed in the list and could be used until the vault was next locked or closed, which removed it
+  (#1655).
 - The search finds a Greek name in capitals that ends in a sigma, and on a Turkish system a name with a capital I, by the
   text as it is written and by its small letters (#1647).
 
