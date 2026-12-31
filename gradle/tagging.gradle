@@ -4,7 +4,8 @@
 // key. The "!" at the end of the fingerprint makes gpg sign with exactly that subkey: without it gpg takes the newest
 // signing subkey of the key, which is the one for the plugin zips (#1093). Where the subkey is missing, or gpg cannot
 // ask for its passphrase, git makes no tag at all: a release is not tagged unsigned instead. A renewed subkey is a
-// new fingerprint, and EverySignatureOfAReleaseNamesOneSubkeyTest holds every place that names it together.
+// new fingerprint; EverySignatureOfAReleaseNamesOneSubkeyTest compares it with the other signing commands and the
+// checks, and pins this task as a whole.
 def releaseKey = providers.gradleProperty('releaseKeyFingerprint')
 
 tasks.register('tagRelease', Exec) {

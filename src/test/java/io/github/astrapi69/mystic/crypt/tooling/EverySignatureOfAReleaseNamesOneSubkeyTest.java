@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,9 +42,9 @@ import org.junit.jupiter.api.Test;
 /**
  * The tag, the installer and the SBOM of a release are signed with one subkey of the release key,
  * and its fingerprint stands in several files: in {@code gradle.properties} for the tag, in the two
- * commands of release-workflow.md the maintainer signs the files with, and in the two checks of a
- * signed installer. A new subkey changes them all, or a release is signed with one key and checked
- * against another.
+ * commands of release-workflow.md the maintainer signs the files with, in the two checks of a
+ * signed installer, and in SECURITY.md for whoever checks a release. A new subkey changes them all,
+ * or a release is signed with one key and checked against another.
  */
 class EverySignatureOfAReleaseNamesOneSubkeyTest
 {
@@ -66,6 +67,40 @@ class EverySignatureOfAReleaseNamesOneSubkeyTest
 	{
 		assertEquals(only("scripts/verify-installer.sh", "^release_subkey=\"([0-9A-F]{40})\"$", 1),
 			only(".github/workflows/release-smoke.yml", "--subkey ([0-9A-F]{40})", 1));
+	}
+
+	@Test
+	@DisplayName("SECURITY.md publishes the subkey a release is signed with")
+	void theSecurityPolicyPublishesTheSameSubkey() throws IOException
+	{
+		assertEquals(only("scripts/verify-installer.sh", "^release_subkey=\"([0-9A-F]{40})\"$", 1),
+			only("SECURITY.md", "^\\| release signing subkey \\| `([0-9A-F ]{49})`", 1).replace(" ",
+				""));
+	}
+
+	/**
+	 * What a changed task would do wrong shows only on the day of a release: without the ! gpg
+	 * signs with another subkey, with --force git moves a tag that is there, and with an ignored
+	 * exit code a missing key looks like a signed tag. So the task is compared as a whole; what its
+	 * command does with a key is measured by {@code scripts/release_signature_test.py}.
+	 */
+	@Test
+	@DisplayName("the task signs with the fingerprint as it stands, moves no tag and fails when git does")
+	void theTaskIsTheOneTheSignatureWasMeasuredWith() throws IOException
+	{
+		String task = Files.readString(Path.of("gradle/tagging.gradle"), StandardCharsets.UTF_8)
+			.lines().filter(line -> !line.startsWith("//")).map(String::strip)
+			.filter(line -> !line.isEmpty()).collect(Collectors.joining("\n"));
+
+		assertEquals(
+			"""
+				def releaseKey = providers.gradleProperty('releaseKeyFingerprint')
+				tasks.register('tagRelease', Exec) {
+				description = "Tags the current head with the project's version, signed with the release key."
+				commandLine 'git', '-c', 'gpg.format=openpgp', 'tag', '--sign', '--local-user', releaseKey.get(),
+				"RELEASE-${project.version}", '-m', "New release in version ${project.version}"
+				}""",
+			task);
 	}
 
 	private static String releaseKeyFingerprint() throws IOException

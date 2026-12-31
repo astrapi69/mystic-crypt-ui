@@ -219,7 +219,7 @@ Prompt triggers: "release new version", "new release".
      with GnuPG 2.4.8 (run 49576714692, 2026-12-15). Extending the subkey's expiry keeps its
      fingerprint; a new release subkey changes it in the same change that publishes that subkey, in the
      two signing commands, the expected `Subkey fingerprint` and the check of the tag (step 6) here, in `release_subkey` of
-     `scripts/verify-installer.sh`, in `release-smoke.yml` and in `releaseKeyFingerprint` of `gradle.properties`
+     `scripts/verify-installer.sh`, in `release-smoke.yml`, in SECURITY.md and in `releaseKeyFingerprint` of `gradle.properties`
      (`EverySignatureOfAReleaseNamesOneSubkeyTest` compares them, not the two places of prose here). At once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
      prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
@@ -333,7 +333,7 @@ Prompt triggers: "release new version", "new release".
    changes the release path.
    **Before the tag is pushed**, `git verify-tag --raw RELEASE-X.Y.Z` has to print `VALIDSIG` followed by
    the subkey's fingerprint, `6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D`; `Good signature` alone does not
-   say which subkey signed.
+   say which subkey signed. Only such a hotfix skips this check, since its tag has no signature.
    Also before the push, `git rev-parse RELEASE-X.Y.Z^{commit}` has to print the `headSha` of the
    gate runs: `tagRelease` tags the HEAD of the tree it runs in and checks nothing else. A mismatch stops
    here, before the push, since a pushed tag is never deleted or moved (RL-056), and step 7 pushes the tag's
