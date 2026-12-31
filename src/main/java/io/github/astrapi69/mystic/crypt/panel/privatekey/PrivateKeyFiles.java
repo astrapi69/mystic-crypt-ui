@@ -36,6 +36,7 @@ import java.util.List;
 import javax.crypto.EncryptedPrivateKeyInfo;
 
 import org.bouncycastle.openssl.EncryptionException;
+import org.bouncycastle.openssl.PEMException;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.pkcs.PKCSException;
 import org.bouncycastle.util.io.pem.PemHeader;
@@ -170,8 +171,31 @@ public final class PrivateKeyFiles
 		{
 			throw wrongPassword(file, wrongPassword);
 		}
+		catch (PEMException isNoKey)
+		{
+			throw namesItsEncryption(file)
+				? wrongPassword(file, isNoKey)
+				: unreadable(file, isNoKey);
+		}
 		catch (IOException | GeneralSecurityException | OperatorCreationException
 			| RuntimeException unreadable)
+		{
+			throw unreadable(file, unreadable);
+		}
+	}
+
+	/**
+	 * Whether the file is in the old format of OpenSSL, whose header names the encryption. Nothing
+	 * in that format tells a wrong password for sure: about one in 256 decrypts to something with a
+	 * valid padding, and then only reading it as a key fails
+	 */
+	private static boolean namesItsEncryption(final File file) throws PrivateKeyNotOpenedException
+	{
+		try
+		{
+			return namesEncryption(PemObjectReader.getPemObject(file).getHeaders());
+		}
+		catch (IOException unreadable)
 		{
 			throw unreadable(file, unreadable);
 		}
