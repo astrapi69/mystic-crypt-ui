@@ -139,7 +139,7 @@ jobs:
           locale -a
       - name: Build the internal plugins
         # The plugins are NOT subprojects of this build - each is its own Gradle build that
-        # compiles against the host through mavenLocal(), so `./gradlew build` below never
+        # compiles against the plugin API, or the host, through mavenLocal(), so `./gradlew build` below never
         # compiles one, never runs one's tests, and never produces a zip.
         #
         # That was measured, not assumed: the run that merged #306 reported

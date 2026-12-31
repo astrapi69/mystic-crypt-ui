@@ -94,19 +94,21 @@ version = pluginVersionOf(projectDir)
 
 java {
     toolchain {
-        // must match the host: its classes are compiled for JDK 25 (class file major 69),
+        // must match the plugin API and the host: their classes are compiled for JDK 25 (class file major 69),
         // which a lower toolchain's javac cannot read from the compile classpath
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
-// Maven Central, and from the local repository the host - or, with -PuseMavenLocal, a family library
-// candidate too (#475, #508). Shared by every plugin build; PluginBuildsTakeALibraryCandidate-
+// Maven Central, and from the local repository the plugin API and the host - or, with -PuseMavenLocal,
+// a family library candidate too (#475, #508). Shared by every plugin build; PluginBuildsTakeALibraryCandidate-
 // FromMavenLocalTest fails for a plugin that declares its own
 apply from: '../../gradle/plugin-repositories.gradle'
+// pluginApiVersion, from the root gradle.properties
+apply from: '../../gradle/plugin-versions.gradle'
 
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:8.2-SNAPSHOT"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     compileOnly "io.github.astrapi69:mystic-crypt:11.2"
     compileOnly "io.github.astrapi69:swing-base-components:5.1"
     // the tool window binds every component to its panel model, the host carries both at runtime
@@ -126,9 +128,11 @@ dependencies {
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
     testImplementation "info.picocli:picocli:4.7.6"
-    // the contribution class implements the host's extension point, so the host jar has to be on
+    // the contribution class implements an extension point of the plugin API, so the API has to be on
     // the test classpath to load it - for the main sources it stays compileOnly like everything else
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:8.2-SNAPSHOT"
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
+    // the tests build the panels, whose fields come from swing-model-components; no test names them
+    testRuntimeOnly "io.github.astrapi69:swing-model-components:1.2"
     testImplementation "org.pf4j:pf4j:3.15.0"
     testImplementation "io.github.astrapi69:crypt-data:11.2"
     testImplementation "org.bouncycastle:bcprov-jdk18on:1.85.2"
@@ -142,8 +146,8 @@ test {
 
 ### The JDK 25 toolchain
 
-The host is built with the Java toolchain from `projectSourceCompatibility` in
-`gradle.properties` (25), so the host jar the plugin compiles against contains JDK 25 class files.
+The host and the plugin API are built with the Java toolchain from `projectSourceCompatibility` in
+`gradle.properties` (25), so the jar the plugin compiles against contains JDK 25 class files.
 A lower toolchain's `javac` cannot read them off the compile classpath, and the plugin build fails
 before it reaches your code. Every plugin therefore pins:
 
@@ -168,12 +172,16 @@ That is why no plugin `build.gradle` in this repository has a single `implementa
 versions of the same class in two class loaders and the mismatch shows up as a `ClassCastException`
 or a `NoSuchMethodError` at runtime, not at build time.
 
-`mavenLocal()` is in the repository list because the host is a `-SNAPSHOT` (`projectVersion` in
-`gradle.properties`), published to the local Maven cache by `make publish-local`. The version in
-the `compileOnly "io.github.astrapi69:mystic-crypt-ui:..."` line has to be exactly that
-`projectVersion`.
+The tests of a plugin get only what its build names. The plugin API brings no library of the host with
+it but the few it uses itself, so a library the tests need at run time is declared, as
+swing-model-components above.
 
-It is **scoped to that one module**, and that is not decoration: an unscoped `mavenLocal()` lets
+`mavenLocal()` is in the repository list because the plugin API and the host are on no remote
+repository: `make publish-local` puts both into the local Maven cache. A plugin build writes neither
+version out: `gradle/plugin-versions.gradle` reads `pluginApiVersion` and `projectVersion` from the root
+`gradle.properties`.
+
+It is **scoped to those two modules**, and that is not decoration: an unscoped `mavenLocal()` lets
 any locally published artifact win over Maven Central. Measured on 2026-10-03 with a deliberately
 broken `lethenon:0.1.0-SNAPSHOT` in `~/.m2`: unscoped, the plugin build failed with
 `zip END header not found`; scoped, it compiled against the artifact from Central and never looked
@@ -848,7 +856,7 @@ there; the root `make test` does not reach into `plugins/` because the plugin bu
 subprojects of the host build.
 
 `publish-local` is a prerequisite of every plugin target because the plugin compiles against the
-host's current API from the local Maven cache:
+current plugin API, and where it still needs it against the current host, from the local Maven cache:
 
 ```make
 publish-local:
@@ -1271,11 +1279,12 @@ which are errors and no exceptions. The host treats them like an exception of th
 contributes there - its menu, its settings, its entry action, its commands - is left out and logged, and
 the application and the other plugins go on.
 
-### The host version in build.gradle must match gradle.properties
+### A plugin build writes no version of the plugin API or the host
 
-`compileOnly "io.github.astrapi69:mystic-crypt-ui:8.2-SNAPSHOT"` has to match `projectVersion` in
-`gradle.properties`, because that is what `make publish-local` puts into the local Maven cache. After
-a release bumps the version, the plugin builds fail to resolve until they follow.
+`make publish-local` puts the versions of `gradle.properties` into the local Maven cache,
+`pluginApiVersion` and `projectVersion`. A plugin build takes both from `gradle/plugin-versions.gradle`. A
+version written out in a `build.gradle` fails to resolve after the next bump, or compiles against a jar
+that an earlier build left in the cache.
 
 ### Every plugin build formats with the host's Spotless rules
 
@@ -1292,8 +1301,14 @@ spotlessApply`. A new plugin build takes both lines from an existing one:
 ### What a plugin may use of the host
 
 A plugin may use the types under `io.github.astrapi69.mystic.crypt.plugin.api`, and the libraries the host brings
-(section 3). Every other class of the host is its own business: it can be renamed or removed with any change, and the
-plugin API becomes an artifact of its own once no plugin needs more than it (#1092).
+(section 3). Every other class of the host is its own business: it can be renamed or removed with any change.
+
+The plugin API is an artifact of its own, `io.github.astrapi69:mystic-crypt-ui-plugin-api`, built from the directory
+`plugin-api/`, a subproject of the host's build (#1092). A new plugin compiles against it and never against the host. A
+plugin that `plugins/host-classes.txt` names still uses classes of the host and has the host's artifact instead, which
+brings the API with it; the menu designer does too. When the last of its lines is gone, its build changes to the API:
+`PluginApiIsAnArtifactOfItsOwnTest` fails for a plugin that takes the host without needing it, for an API type that names a
+class of the host, and for a class of the API that the application's own jar holds as well.
 
 `make check-plugin-boundary` reads every built zip with `jdeps`, the jars under its `lib/` included, and compares it with
 `plugins/host-classes.txt`, the list of the uses that are left. CI runs it after `make plugins`.
@@ -1314,6 +1329,14 @@ What the API has beside the extension points:
 | `TextAsWritten` | a name from outside in a label, a table or a file dialog, shown as it is written |
 | `OverwriteConfirmation`, `OverwriteDecision`, `DataClass` | the question before a file is replaced |
 | `OwnersFile` | a file only its owner may read |
+
+A new type goes to `plugin-api/src/main/java`, its texts to `plugin-api/src/main/resources/pluginapi`, and its tests to
+the host's `src/test/java` under the same package, since they use the host's test support. The Javadoc is what the author of
+a plugin reads: a public member without one fails the build.
+
+`pluginApiVersion` in `gradle.properties` is the version of the API, by Semantic Versioning and independent of the
+application's: a type or a method that goes or changes is a new major version, a new one is a minor version. 1.0.0 is not
+released yet, and until it is, a change needs no new version. Nothing checks yet that the version goes up with a change.
 
 The menu designer is exempt, with its reason in the list. A class that is only named in a string, for reflection, is not
 seen.
@@ -1357,8 +1380,8 @@ step a change needs is not checked.
 
 ## 17. Checklist for the pull request
 
-- [ ] `plugins/{name}-plugin/` with `settings.gradle`, `build.gradle` (JDK 25 toolchain, all
-      dependencies `compileOnly`, the pf4j `annotationProcessor` line, `pluginZip`, and the Spotless
+- [ ] `plugins/{name}-plugin/` with `settings.gradle`, `build.gradle` (JDK 25 toolchain, the plugin API and
+      all libraries `compileOnly`, the pf4j `annotationProcessor` line, `pluginZip`, and the Spotless
       plugin with `gradle/plugin-formatting.gradle`, section 16).
 - [ ] `plugin.properties` with `plugin.id`, `plugin.class`, `plugin.version`, `plugin.provider`,
       `plugin.description`.
@@ -1386,10 +1409,10 @@ step a change needs is not checked.
 
 | Purpose | File |
 |---|---|
-| Extension points | `src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginMenuContribution.java`, `PluginSettingsContribution.java`, `PluginCommandContribution.java` |
+| Extension points | `plugin-api/src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginMenuContribution.java`, `PluginSettingsContribution.java`, `PluginCommandContribution.java` |
 | Plugin manager creation, menu refresh | `src/main/java/io/github/astrapi69/mystic/crypt/MysticCryptApplicationFrame.java` |
 | The "Plugins" menu | `src/main/java/io/github/astrapi69/mystic/crypt/DesktopMenu.java` |
-| Settings storage and the settings tabs | `src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore.java`, `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
+| Settings storage and the settings tabs | `plugin-api/src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore.java`, `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
 | The command line | `src/main/java/io/github/astrapi69/mystic/crypt/ui/cli/MysticCryptUiCli.java` |
 | Example plugin, full set of contributions | `plugins/secret-sharing-plugin/` |
 | Example plugin with a panel test and a mixin command | `plugins/file-crypt-plugin/` |

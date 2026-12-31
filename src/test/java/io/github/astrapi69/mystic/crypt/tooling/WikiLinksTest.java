@@ -273,14 +273,17 @@ class WikiLinksTest
 	}
 
 	/**
-	 * The Java sources of the host and of every plugin, README.md, DEPLOYMENT-INFO.md and the
-	 * documents directly in docs/; the wiki source itself is not read here
+	 * The Java sources of the host, of the plugin API and of every plugin, README.md,
+	 * DEPLOYMENT-INFO.md and the documents directly in docs/; the wiki source itself is not read
+	 * here
 	 */
 	private static List<Path> scannedFiles()
 	{
 		List<Path> files = new ArrayList<>(
 			List.of(Path.of("README.md"), Path.of("DEPLOYMENT-INFO.md")));
 		files.addAll(filesUnder(Path.of("src", "main", "java"), ".java", Integer.MAX_VALUE));
+		files.addAll(
+			filesUnder(Path.of("plugin-api", "src", "main", "java"), ".java", Integer.MAX_VALUE));
 		files.addAll(filesUnder(Path.of("plugins"), ".java", Integer.MAX_VALUE).stream()
 			.filter(file -> file.toString().contains("/src/main/java/")).toList());
 		files.addAll(filesUnder(Path.of("docs"), ".md", 1));

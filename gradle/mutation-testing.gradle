@@ -50,6 +50,20 @@
 //
 // There is deliberately no mutationThreshold: the mutation ratchet of mutation.yml guards against regressions, since it
 // holds the detected mutants themselves to mutation-baseline.txt, where a threshold would only hold their number.
+
+// PluginSettingsStore is in the plugin API, a project of its own whose jar is on the class path of the tests (#1092). PIT
+// mutates the classes of this project only, so the jar is named to it as well
+configurations {
+    mutatedPluginApi {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    mutatedPluginApi project(':mystic-crypt-ui-plugin-api')
+}
+
 pitest {
     junit5PluginVersion = libs.versions.pitest.junit5.plugin.version.get()
     pitestVersion = libs.versions.pitest.version.get()
@@ -99,6 +113,12 @@ pitest {
                 "NULL_RETURNS"]
     outputFormats = ["HTML", "XML"]
     timestampedReports = false
+}
+
+tasks.named('pitest') {
+    mutableCodePaths.from(configurations.mutatedPluginApi)
+    // the sources of the API as well, or the report shows its mutants without their lines
+    sourceDirs.from('plugin-api/src/main/java')
 }
 
 // mutation-context.json next to the report (#589): what a run measured - tool and version, mutators,

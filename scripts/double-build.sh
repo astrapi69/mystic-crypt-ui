@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Builds what mystic-crypt-ui ships twice from one commit and compares it by SHA-256, the second build
 # in another language, time zone and directory (the method of check-reproducible.sh, RL-094, adapted to
-# an application: the host jars, every plugin zip, the signed jar and the installer), each step as
+# an application: the host jars, the jar of the plugin API, every plugin zip, the signed jar and the installer), each step as
 # make izpack-installer runs it: createAllDependendiesJar -PcreateIzPackInstaller=true, then checksumInstaller.
 #
 # Usage: double-build.sh <repository> <commit> <java home> <keystore> <alias> [archives|installer]
-# archives: the host jars and the plugin zips only, no izpack (a release version signs the jars in this mode too)
+# archives: the host jars, the jar of the plugin API and the plugin zips only, no izpack (a release version signs the
+# host jars in this mode too)
 # Exit code 0: every artifact of build 1 is in build 2 and identical; 1: an artifact differs, only one build has
 # it, or none was compared; 2: a build failed, or a locale is missing. The installer mode ends with 1 as long as the
 # signed jars and the installer differ between two builds (#920).
@@ -77,7 +78,8 @@ build()
 		fi) \
 		|| { echo "build $n failed:" >&2; tail -30 "$work/build$n.log" >&2; exit 2; }
 	mkdir -p "$work/a$n"
-	cp "$dir"/build/libs/mystic-crypt-ui-*[0-9T].jar "$dir"/build/libs/mystic-crypt-ui-*-all.jar "$work/a$n/"
+	cp "$dir"/build/libs/mystic-crypt-ui-*[0-9T].jar "$dir"/build/libs/mystic-crypt-ui-*-all.jar \
+		"$dir"/plugin-api/build/libs/mystic-crypt-ui-plugin-api-*[0-9T].jar "$work/a$n/"
 	if [ "$mode" != archives ]; then
 		for signed in "$dir"/build/signed/*.jar; do cp "$signed" "$work/a$n/signed-$(basename "$signed")"; done
 		cp "$dir"/build/distributions/*-installer.jar "$work/a$n/"

@@ -1,4 +1,6 @@
 
+apply from: 'gradle/publication.gradle'
+
 def releaseVersion = !version.endsWith("SNAPSHOT")
 
 task sourcesJar(type: Jar) {
@@ -31,37 +33,7 @@ publishing {
             from components.java
             artifact sourcesJar
             artifact javadocJar
-            pom {
-                name = "$rootProject.name"
-                description = "$projectDescription"
-                url = "$projectScmProviderUrl"+"$projectHolderUsername"+"$slash"+"$rootProject.name"
-                organization {
-                    name = "$projectOrganizationName"
-                    url = "$projectOrganizationUrl"
-                }
-                issueManagement {
-                    system = "$projectIssueManagementSystem"
-                    url = "$projectScmProviderUrl"+"$projectHolderUsername"+"$slash"+"$rootProject.name"+"$issuesPath"
-                }
-                licenses {
-                    license {
-                        name = "$projectLicenseName"
-                        url = "$projectLicenseUrl"
-                        distribution = "$projectLicenseDistribution"
-                    }
-                }
-                developers {
-                    developer {
-                        id = "$projectHolderUsername"
-                        name = "$projectLeaderName"
-                    }
-                }
-                scm {
-                    connection = "$projectScmGitUrlPrefix" + "$projectScmProviderDomain" + "$colon" + "$projectHolderUsername" + "$slash" + "$rootProject.name" + "$projectScmGitUrlSuffix"
-                    developerConnection = "$projectScmGitUrlPrefix" + "$projectScmProviderDomain" + "$colon" + "$projectHolderUsername" + "$slash" + "$rootProject.name" + "$projectScmGitUrlSuffix"
-                    url = "$projectScmGitUrlPrefix" + "$projectScmProviderDomain" + "$colon" + "$projectHolderUsername" + "$slash" + "$rootProject.name" + "$projectScmGitUrlSuffix"
-                }
-            }
+            describeForMaven(pom, "$rootProject.name", "$projectDescription")
         }
     }
     // no remote repository: this application is distributed as an installer and has never been

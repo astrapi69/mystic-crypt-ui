@@ -9,7 +9,8 @@ Prompt triggers: "release new version", "new release".
   that passes the gate, never automatically (#586).
 - Version source: `gradle.properties` (`projectVersion`), the ONLY hand-edited version
   field. Nothing else carries an independent version literal; if one appears, fix the
-  derivation, not the literal.
+  derivation, not the literal. The plugin API (`pluginApiVersion`, the line below it) and every plugin
+  (`plugin.version`) have versions of their own (`docs/plugin-development.md`, section 16).
 - Tests must be green: red tests block the release, no exceptions, no "disable the test
   for this release".
 - Every release is a logical boundary; do not release mid-feature.
@@ -121,10 +122,10 @@ Prompt triggers: "release new version", "new release".
    - **the double build is part of the gate** (the maintainer's decision of 2026-12-10, AG-093):
      `gh workflow run reproducible-build.yml --ref <ref>`, the same `<ref>` and no `-f commit`, which
      would build another commit than the run's `headSha`; that `headSha` must be the commit to be
-     tagged too. It builds the host jars and every plugin zip twice from that commit, the second
+     tagged too. It builds the host jars, the jar of the plugin API and every plugin zip twice from that commit, the second
      time in another language, time zone and directory, and compares them by SHA-256. Green is
      `N artifacts, all identical` in the job summary, whose first line names the built commit, N
-     being the two host jars and one zip per directory under `plugins/`; an artifact that differs
+     being the two host jars, the jar of the plugin API and one zip per directory under `plugins/`; an artifact that differs
      or that only one build has, none compared, or a failed build is red. The summary goes with
      the release's evidence. Not compared (#920): the installer and the signed jars in it; on a
      release version the run signs with a throwaway key and compares the unsigned jars.

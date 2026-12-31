@@ -5,9 +5,9 @@
 # a gate run or a CI run later.
 #
 # Only what Spotless covers counts, and only when the commit stages it:
-#   src/**/*.java                          spotlessJavaCheck, in the host's build
-#   *.gradle, *.md, .gitignore at the top  spotlessMiscCheck, in the host's build
-#   plugins/<name>/src/**/*.java           spotlessJavaCheck, in that plugin's build
+#   src/**/*.java, plugin-api/src/**/*.java  spotlessJavaCheck, in the host's build, whose project the API is (#1092)
+#   *.gradle, *.md, .gitignore at the top    spotlessMiscCheck, in the host's build
+#   plugins/<name>/src/**/*.java             spotlessJavaCheck, in that plugin's build
 # Every plugin build is a Gradle build of its own that checks its Java sources with the host's formatter and
 # license header (#666), so each build a commit touches costs one Gradle run, and a commit that touches nothing
 # of the above costs none. In the host's build, with a daemon running, a check takes under a second (measured
@@ -30,7 +30,7 @@ misc=false
 plugins=()
 while IFS= read -r -d '' path; do
   case "$path" in
-    src/*.java) java=true ;;
+    src/*.java | plugin-api/src/*.java) java=true ;;
     plugins/*/src/*.java)
       plugin="${path#plugins/}"
       plugin="plugins/${plugin%%/*}"

@@ -126,9 +126,16 @@ def runtimeVersionsDirectory = layout.buildDirectory.dir('generated/runtime-vers
 tasks.register('runtimeVersions') {
     description = 'Writes the version of every module of the runtime class path, for the all-dependencies jar.'
     def versions = configurations.runtimeClasspath.incoming.artifacts.resolvedArtifacts.map { artifacts ->
-        artifacts.collect { it.id.componentIdentifier }
-                .findAll { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier }
-                .collect { "${it.group}:${it.module}=${it.version}".toString() }
+        artifacts.collect { artifact ->
+            def component = artifact.id.componentIdentifier
+            if (component instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                return "${component.group}:${component.module}=${component.version}".toString()
+            }
+            // the plugin API is a project of this build and shipped like a library; a project is named by the
+            // capability it has by default, its group, artifact and version
+            def capability = artifact.variant.capabilities.first()
+            "${capability.group}:${capability.name}=${capability.version}".toString()
+        }
                 .unique()
                 .sort()
     }

@@ -131,7 +131,8 @@ Spotless also writes and checks the license header of every Java source of the h
 ### Internal plugins
 
 Each feature plugin lives under `plugins/{name}-plugin/` and is built as a standalone
-Gradle build against the host published to the local Maven repository: every
+Gradle build against the plugin API published to the local Maven repository, or, where it still
+uses a class of the host outside the API, against the host: every
 `make plugin-<name>` runs `make publish-local` first, then the plugin's tests and `pluginZip`.
 
 The Makefile `plugins:` target is the canonical inventory of internal plugins; do not
@@ -139,26 +140,28 @@ count them from any document, read that target. Each plugin directory is bound t
 `PLUGIN_*_DIR` variable at the top of the Makefile, and `PLUGIN_INSTALL_DIR` is
 `$(HOME)/.config/mystic-crypt-ui/plugins`.
 
-The host must be published locally first because the plugins compile `compileOnly`
-against `io.github.astrapi69:mystic-crypt-ui:<projectVersion>` plus each library the moved
-panels use directly. The plugin reads that version from the root `gradle.properties` and never
-repeats it as a literal (#217). From `plugins/obfuscation-plugin/build.gradle`:
+The plugin API, `plugin-api/`, is a subproject of the host's build with an artifact of its own,
+`io.github.astrapi69:mystic-crypt-ui-plugin-api:<pluginApiVersion>` (#1092): the types a plugin may use of
+the application ([plugin-development.md](plugin-development.md), "What a plugin may use of the host"). The
+host depends on it, and the runnable jar holds its classes like those of every library.
+
+Both must be published locally first because the plugins compile `compileOnly` against the API, or the
+host, plus each library the moved panels use directly. `gradle/plugin-versions.gradle` reads both versions
+from the root `gradle.properties`, and no plugin build repeats one as a literal (#217). From
+`plugins/checksum-plugin/build.gradle`:
 
 ```gradle
-def hostVersion = new Properties().with { properties ->
-    file("../../gradle.properties").withInputStream { properties.load(it) }
-    properties.getProperty("projectVersion")
-}
+apply from: '../../gradle/plugin-versions.gradle'
 
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     ...
     compileOnly libs.pf4j
     annotationProcessor libs.pf4j
 }
 ```
 
-The plugin's Java toolchain must stay at the host's level (the plugin sets
+The plugin's Java toolchain must stay at the level of the API and the host (the plugin sets
 `JavaLanguageVersion.of(25)` with the comment that a lower toolchain's javac cannot read
 JDK 25 class files from the compile classpath).
 
@@ -511,7 +514,8 @@ and it has never been on Maven Central. `gradle/publishing.gradle` builds one pu
 `mavenJava`, with `artifactId` set to the root project name, the main component plus a
 `sourcesJar` and a `javadocJar`, and a full POM (name, description, url, organization, issue
 management, license, developer, scm), all assembled from `gradle.properties` values. Its only
-target is the local Maven repository, through `make publish-local`.
+target is the local Maven repository, through `make publish-local`, which publishes the plugin API
+with it (`plugin-api/build.gradle`; `gradle/publication.gradle` holds what both POMs say alike).
 
 Until #453 the file also declared a remote repository: the OSSRH staging endpoint for a release
 version, which was shut down, and the snapshot repository otherwise. No release ever went there.
@@ -524,7 +528,7 @@ Note also `gradle/repositories.gradle`, where `mavenLocal()` is **off unless ask
 Central, so a snapshot published hours ago becomes what the build compiles against - on that
 machine and nowhere else (#475). The handshake between the host and the plugin builds still
 works without the flag, because every plugin build takes its repositories from
-`gradle/plugin-repositories.gradle`, which keeps `mavenLocal()` scoped to the one module it needs
+`gradle/plugin-repositories.gradle`, which keeps `mavenLocal()` scoped to the two modules it needs
 from there - and, with the same `-PuseMavenLocal`, admits the family's libraries as well (#508):
 
 ```groovy
@@ -534,6 +538,7 @@ mavenLocal {
             includeGroup('io.github.astrapi69')
         } else {
             includeModule('io.github.astrapi69', 'mystic-crypt-ui')
+            includeModule('io.github.astrapi69', 'mystic-crypt-ui-plugin-api')
         }
     }
 }
@@ -667,8 +672,8 @@ Among the workflows under `.github/workflows/`:
   `develop` or a hotfix branch that change the workflow, `scripts/double-build.sh` or
   `gradle/reproducible-archives.gradle`, never on a push.
   The release gate starts it on the commit to be tagged (release-workflow.md, step 5).
-  It runs `scripts/double-build.sh` in its `archives` mode: the host jars and every plugin zip are built
-  twice from one commit, the second time in another language, time zone and directory, and compared by
+  It runs `scripts/double-build.sh` in its `archives` mode: the host jars, the jar of the plugin API and every
+  plugin zip are built twice from one commit, the second time in another language, time zone and directory, and compared by
   SHA-256. An artifact that differs or that only one build has, no artifact compared, or a build that
   failed fails the job; the table goes into the job summary. `-f commit=<tag or commit>` builds another
   commit than the head. The installer is not compared; "Comparing a release with a rebuild" above does

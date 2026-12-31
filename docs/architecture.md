@@ -195,7 +195,10 @@ plugins directory, which is `~/.config/mystic-crypt-ui/plugins`.
 ### The three extension points
 
 All three live in `io.github.astrapi69.mystic.crypt.plugin.api` and extend pf4j's
-`ExtensionPoint`.
+`ExtensionPoint`. The package is an artifact of its own, `mystic-crypt-ui-plugin-api`, built by the
+subproject `plugin-api/`: the host depends on it, it names no class of the host, and a plugin compiles against
+it alone (#1092). The plugins that still use a class of the host outside it are named in
+`plugins/host-classes.txt`, a list that only gets shorter.
 
 | Interface | Contract |
 |---|---|
@@ -206,12 +209,12 @@ All three live in `io.github.astrapi69.mystic.crypt.plugin.api` and extend pf4j'
 ### Plugin anatomy
 
 `plugins/file-crypt-plugin/` is the reference. It is its own Gradle build with its own
-`settings.gradle`, and it compiles against the host from the local Maven repository, which
+`settings.gradle`, and it compiles against the plugin API from the local Maven repository, which
 is why every plugin target depends on `publish-local`:
 
 ```
 plugins/file-crypt-plugin/
-  build.gradle                      own toolchain (JDK 25), all host deps compileOnly, pluginZip task
+  build.gradle                      own toolchain (JDK 25), the API and the libraries compileOnly, pluginZip task
   settings.gradle                   rootProject.name = 'file-crypt-plugin'
   src/main/resources/plugin.properties   plugin.id / plugin.class / plugin.version / ...
   src/main/java/.../filecrypt/
@@ -226,8 +229,8 @@ plugins/file-crypt-plugin/
   src/test/java/.../filecrypt/           one test class per non-trivial class above
 ```
 
-Two build details that bite if missed: the toolchain must be JDK 25 because the host's
-classes are compiled for class file major 69, and pf4j must be declared as an
+Two build details that bite if missed: the toolchain must be JDK 25 because the classes of the
+plugin API are compiled for class file major 69, and pf4j must be declared as an
 `annotationProcessor` as well as `compileOnly`, otherwise `@Extension` never writes
 `META-INF/extensions.idx` and the plugin loads but contributes nothing.
 
@@ -365,7 +368,7 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `panel.pw` | The password generator: dialog, panel, model bean and the generation helper. |
 | `panel.signin` | Sign-in: master password with and without a key file, the new-vault dialogs, `PasswordType`, `SignInType` and the OK-button state machine under `button.state.ok`. |
 | `panel.table` | The generic new-table-entry panel and its model. |
-| `plugin.api` | Everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile` and `OverwriteConfirmation`. |
+| `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile` and `OverwriteConfirmation`. |
 | `settings` | `MysticCryptSettings` (application settings as JSON) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | The certificate wizard: the wizard panels, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
 

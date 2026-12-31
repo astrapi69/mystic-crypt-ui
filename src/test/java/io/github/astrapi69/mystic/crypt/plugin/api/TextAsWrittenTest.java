@@ -400,7 +400,8 @@ class TextAsWrittenTest
 
 	private static List<Path> mainSources() throws IOException
 	{
-		List<Path> roots = new ArrayList<>(List.of(Path.of("src/main/java")));
+		List<Path> roots = new ArrayList<>(
+			List.of(Path.of("src/main/java"), Path.of("plugin-api/src/main/java")));
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src/main/java")).filter(Files::isDirectory)

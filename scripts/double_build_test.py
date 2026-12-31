@@ -30,7 +30,7 @@ STUB_GRADLEW = """#!/bin/sh
   printf 'RO=%s\\n' "${GRADLE_RO_DEP_CACHE-unset}"
   for argument in "$@"; do printf 'ARG=%s\\n' "$argument"; done
 } >> "$STUB_LOG"
-mkdir -p build/libs build/signed build/distributions
+mkdir -p build/libs build/signed build/distributions plugin-api/build/libs
 case " $* " in *" checksumInstaller "*)
   for zip in plugins/*/build/plugin-dist/*.zip; do
     if [ ! -s "$zip.asc" ]; then echo "CompilerException: $zip.asc" >&2; exit 1; fi
@@ -39,6 +39,9 @@ esac
 if [ -n "${STUB_BUILDS_NOTHING-}" ]; then exit 0; fi
 echo jar > build/libs/mystic-crypt-ui-1.jar
 echo all > build/libs/mystic-crypt-ui-1-all.jar
+echo "api ${STUB_API_DIFFERS:+$TZ}" > plugin-api/build/libs/mystic-crypt-ui-plugin-api-1.jar
+echo "sources $TZ" > plugin-api/build/libs/mystic-crypt-ui-plugin-api-1-sources.jar
+echo "javadoc $TZ" > plugin-api/build/libs/mystic-crypt-ui-plugin-api-1-javadoc.jar
 echo signed > build/signed/mystic-crypt-ui-1.jar
 echo installer > build/distributions/mystic-crypt-ui-1-installer.jar
 for plugin in plugins/*/; do
@@ -135,11 +138,13 @@ class DoubleBuildTest(unittest.TestCase):
         result = self.run_script("archives")
 
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("3 artifacts, all identical", result.stdout)
+        self.assertIn("4 artifacts, all identical", result.stdout)
 
     def test_what_makes_the_double_build_red(self):
         cases = [("an artifact differs", {"STUB_DIFFERS": "1"},
-                  ["alpha-plugin.zip", "DIFFERENT", "1 of 3 artifacts differ"]),
+                  ["alpha-plugin.zip", "DIFFERENT", "1 of 4 artifacts differ"]),
+                 ("the jar of the plugin API differs", {"STUB_API_DIFFERS": "1"},
+                  ["mystic-crypt-ui-plugin-api-1.jar", "DIFFERENT", "1 of 4 artifacts differ"]),
                  ("an artifact only the second build has", {"STUB_EXTRA_IN": "Pacific/Auckland"},
                   ["only in build 2: extra.zip", "1 in one build only"]),
                  ("an artifact only the first build has", {"STUB_EXTRA_IN": "Europe/Berlin"},
