@@ -80,7 +80,7 @@ public class KeyCopyPanel extends JPanel
 	/** Asks for the passphrases */
 	private final transient CopyQuestions questions;
 
-	/** The home with the working folder for a build server */
+	/** The home with the working folders of the release-key steps */
 	private final transient Path userHome;
 
 	private final JMTextField txtSecretKeyFile = new JMTextField(40);
@@ -124,7 +124,7 @@ public class KeyCopyPanel extends JPanel
 	 * @param questions
 	 *            asks what the window has to know at the click
 	 * @param userHome
-	 *            the home with the working folder for a build server
+	 *            the home with the working folders of the release-key steps
 	 */
 	KeyCopyPanel(final KeyCopier copier, final CopyTrial trial, final CopyQuestions questions,
 		final Path userHome)
@@ -176,10 +176,10 @@ public class KeyCopyPanel extends JPanel
 		cmbCopyPurpose
 			.setModel(new EnumComboBoxModel<>(CopyPurpose.class, CopyPurpose.OFFLINE_MEDIA));
 		cmbCopyPurpose.setRenderer(new PurposeRenderer());
-		cmbCopyPurpose
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.copy.tooltip.purpose",
-				"a build server gets one signing subkey with a passphrase of its own, never the "
-					+ "primary key"));
+		cmbCopyPurpose.setToolTipText(ReleaseKeyMessages.getString(
+			"releasekey.copy.tooltip.purpose",
+			"a build server gets one signing subkey with a passphrase of its own, this computer "
+				+ "gets subkeys, and neither ever gets the primary key"));
 		txtFirstCopy.setName("txtFirstCopy");
 		txtFirstCopy.setToolTipText(ReleaseKeyMessages.getString("releasekey.copy.tooltip.first",
 			"the new file for the copy, readable for you alone; a file that is there is never "
@@ -222,8 +222,8 @@ public class KeyCopyPanel extends JPanel
 		ToolForm.sized(txtFirstCopy);
 		ToolForm.sized(txtSecondCopy);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.copy.intro",
-			"Copies secret keys into a file of their own, for the offline media or for a build "
-				+ "server. The file they are read from stays as it is. A process of its own works "
+			"Copies secret keys into a file of their own, for the offline media, for a build "
+				+ "server or for this computer. The file they are read from stays as it is. A process of its own works "
 				+ "with the keys, protected against other programs as far as the system allows. "
 				+ "Every copy is tried: it signs a probe, and gpg imports it into an empty keyring "
 				+ "that is deleted again.")),

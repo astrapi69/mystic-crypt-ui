@@ -173,9 +173,14 @@ The canonical inventory is the `plugins:` target in the Makefile.
       is left (`ps -ef | grep release-key-trial`). Then choose Build server: only the subkey stays
       ticked and the new file is `~/release-key-ci/ci-subkey.asc`; press Copy the Keys and type the
       passphrase of the key for the copy as well: the dialog comes back and asks for one of its own;
-      with one, the copy is written. Delete `~/release-key-ci` afterwards. - with keys gpg makes at
-      run time automated by `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes` and
-      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` (both copies, their import, a
+      with one, the copy is written. Then choose This computer: every subkey is ticked, the primary
+      key is not, and the new file is `~/release-key-step9/daily-subkeys.asc`; press Copy the Keys:
+      the tick for the same passphrase is there and not set; the last line of Details says to import
+      the file and delete it. Delete `~/release-key-ci` and `~/release-key-step9` afterwards. - with
+      keys gpg makes at run time automated by
+      `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes`,
+      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` and
+      `ReleaseKeyPluginUiTest#copiesTheSubkeysForThisComputer` (the three copies, their import, a
       signature by the subkey), `KeyCopyPanelTest` (the ticks, the proposed file, what is refused
       before the passphrase), `CopyDialogsTest` (the dialog that comes back), `KeyCopyingTest` (every
       refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is

@@ -32,7 +32,7 @@ A second item of the same submenu, **Offline Media**, shows what an offline medi
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
 for a file ([below](#sign-a-file)), the fourth, **New signing subkey...**, makes a new subkey for a
 release key ([below](#new-signing-subkey)), the fifth, **Copy secret keys...**, copies secret keys
-for the offline media or for a build server ([below](#copy-secret-keys)), and the sixth, **Revoke a
+for the offline media, for a build server or for this computer ([below](#copy-secret-keys)), and the sixth, **Revoke a
 replaced subkey...**, revokes a subkey once another one signs in its place
 ([below](#revoke-a-replaced-subkey)). The seventh, **Publish the public key...**, puts the public key
 on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
@@ -289,9 +289,10 @@ finished.
 ## Copy secret keys
 
 **Plugins** menu, submenu **Release Key**, item **Copy secret keys...**. The window **Copy Secret Keys**
-copies secret keys of a release key into a file of their own, for one of two purposes: the backup on two
-offline media, or the one signing subkey a build server signs with. The file the keys are read from is
-never changed, and every copy is tried before you are told that it is one.
+copies secret keys of a release key into a file of their own, for one of three purposes: the backup on
+two offline media, the one signing subkey a build server signs with, or the subkeys this computer works
+with while the primary key stays offline. The file the keys are read from is never changed, and every copy
+is tried before you are told that it is one.
 
 1. **File with the keys:** is a file with secret keys, for example `<keyid>-secret.asc` on an offline
    medium, or what `gpg --armor --export-secret-keys` wrote. **Read** lists its keys. No passphrase is
@@ -305,17 +306,25 @@ never changed, and every copy is tried before you are told that it is one.
    |---|---|---|---|
    | `Offline media: the chosen keys, on two media` | every key whose secret part is in the file | you name one on each medium | the one of the keys, or another one |
    | `Build server: one signing subkey alone` | the newest subkey that signs | `~/release-key-ci/ci-subkey.asc`, the place the release-key steps name | always one of its own |
+   | `This computer: the subkeys, without the primary key` | every subkey whose secret part is in the file | `~/release-key-step9/daily-subkeys.asc`, the place the release-key steps name | one of its own, or the one of the keys |
 
    A build server never gets the primary key: a copy for it with the primary key, with two keys or with a
-   key that cannot sign is refused.
+   key that cannot sign is refused. This computer never gets it either: a copy for it with the primary key
+   is refused.
 4. **New file:** and **On the second medium:** are the files that are written, readable for you alone. A
    file that is already there is never overwritten. Leave the second one blank when that medium is not at
    hand; the window then reminds you that one copy is not enough. A name like `release-key-secret.asc` is
    known to the **Offline Media** window, and the **...** button proposes one.
 5. **Copy the Keys** checks what is filled in and then asks for the passphrases in one dialog: the one that
    opens the keys, and the one of the copy twice. For the offline media the tick **Protect the copy with
-   the same passphrase** is set, so the first one is enough. Passphrases that cannot be used are asked for
-   again with the reason, and none is kept.
+   the same passphrase** is set, so the first one is enough. For this computer the tick is there but not
+   set: with a passphrase of its own, whoever learns the one you type every day still cannot open the
+   offline copy. Passphrases that cannot be used are asked for again with the reason, and none is kept.
+
+A copy for this computer is a file, and gpg does not know it yet. Import it with
+`gpg --import ~/release-key-step9/daily-subkeys.asc`, then delete the folder: the **Offline Media**
+window names it as long as it is there. gpg keeps the secret part of a key it already has, and with it the
+old passphrase, so the new passphrase counts only where the keys were not in the home before.
 
 The bold line says how it ended, and **Details:** below it says more:
 
