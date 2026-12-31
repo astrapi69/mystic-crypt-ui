@@ -76,13 +76,10 @@ final class DecryptedVaultContent
 	 * @return the model
 	 * @throws VaultNeedsItsPasswordException
 	 *             if the content is the password layer of a database of format 9.0
-	 * @throws IOException
+	 * @throws VaultFormatUnknownException
 	 *             if the content is neither a container nor a serialized text
-	 * @throws ClassNotFoundException
-	 *             if the serialized object is of a type that is not there
 	 */
 	static ApplicationModelBean behindTheKeyFile(byte[] content)
-		throws IOException, ClassNotFoundException
 	{
 		if (ContainerReader.isContainer(content))
 		{
@@ -132,13 +129,10 @@ final class DecryptedVaultContent
 	 * @return the text
 	 * @throws VaultOpensWithTheKeyFileAloneException
 	 *             when it is a container
-	 * @throws IOException
+	 * @throws VaultFormatUnknownException
 	 *             if the content is no serialized text either
-	 * @throws ClassNotFoundException
-	 *             if the serialized object is of a type that is not there
 	 */
 	static String textBehindTheKeyFile(final byte[] content)
-		throws IOException, ClassNotFoundException
 	{
 		if (ContainerReader.isContainer(content))
 		{
@@ -194,15 +188,20 @@ final class DecryptedVaultContent
 	}
 
 	/**
-	 * The text the releases before 9.0 serialized into an envelope, and no object of another type
+	 * The text the releases before 9.0 serialized into the envelope of a key file, and no object of
+	 * another type. The key file opened that envelope and it authenticates its content, so whatever
+	 * else is in there is no format this version reads, and the file is still a database (#866)
 	 */
 	private static String serializedTextIn(final byte[] stream)
-		throws IOException, ClassNotFoundException
 	{
 		try
 		{
 			return FilteredDeserialization.deserialize(stream, String.class,
 				FilteredDeserialization.allowing(List.of(String.class)));
+		}
+		catch (IOException | ClassNotFoundException noSerializedText)
+		{
+			throw new VaultFormatUnknownException(noSerializedText);
 		}
 		finally
 		{

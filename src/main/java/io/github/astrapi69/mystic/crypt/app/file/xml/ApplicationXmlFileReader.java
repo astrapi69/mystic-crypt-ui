@@ -686,12 +686,45 @@ public class ApplicationXmlFileReader
 		try
 		{
 			return DecryptedVaultContent
-				.behindBothFactors(PasswordVaultFormat.decryptContent(content, password));
+				.behindBothFactors(contentOfThePasswordLayer(content, password));
 		}
 		finally
 		{
 			// still encrypted with the password, but the key file no longer stands before it
 			SecretBuffers.wipe(content);
+		}
+	}
+
+	/**
+	 * What the password layer of format 9.0 holds. A layer that was cut off or names a number of
+	 * rounds no version writes is in no format this version reads: the key file opened the envelope
+	 * around it, which authenticates it, so it is neither damaged nor a wrong password
+	 *
+	 * @param passwordLayer
+	 *            the password layer; read, not modified
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the content, in an array the caller is expected to overwrite
+	 * @throws VaultFormatUnknownException
+	 *             when the layer is no password layer behind its marker
+	 * @throws GeneralSecurityException
+	 *             when the password does not open the layer
+	 */
+	private static byte[] contentOfThePasswordLayer(final byte[] passwordLayer,
+		final char[] password) throws GeneralSecurityException
+	{
+		try
+		{
+			return PasswordVaultFormat.decryptContent(passwordLayer, password);
+		}
+		catch (IllegalArgumentException | SecurityException refused)
+		{
+			// the library refuses a layer too short for its cipher as the cause of a failed opening
+			if (causeOf(refused, IllegalArgumentException.class) != null)
+			{
+				throw new VaultFormatUnknownException(refused);
+			}
+			throw refused;
 		}
 	}
 
@@ -929,13 +962,13 @@ public class ApplicationXmlFileReader
 	 * key and stays a wrong key file; a failed GCM tag means the key was right and the content
 	 * older, so the content is read the way 8 wrote it, and the next save writes the current format
 	 * (#650). Content that neither reads is reported as an unknown format, never as a wrong key
-	 * file. The key envelope of mystic-crypt 14.0 names its format, so it is read in that one alone
+	 * file. The key envelope of mystic-crypt 14.0 names its format, so it does not come here
 	 * ({@link #contentOfTheKeyEnvelope}).
 	 *
 	 * @param privateKey
 	 *            the key from the key file
 	 * @param encryptedBytes
-	 *            the file's bytes
+	 *            the file's bytes, which do not start with the magic of the key envelope
 	 * @return the content
 	 * @throws Exception
 	 *             when the key file does not open the key, or the content cannot be read
@@ -943,11 +976,6 @@ public class ApplicationXmlFileReader
 	static String decryptedWithKeyFile(final PrivateKey privateKey, final byte[] encryptedBytes)
 		throws Exception
 	{
-		if (startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC))
-		{
-			return DecryptedVaultContent
-				.textBehindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes));
-		}
 		try
 		{
 			return decryptedWith(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING,

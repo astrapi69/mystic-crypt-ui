@@ -43,7 +43,7 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * The on-disk format of a database that is protected by a master password alone, without a key
- * file.
+ * file, and from format 9.0 on also the password layer inside the envelope of a key file (#866).
  * <p>
  * A file written today looks like this:
  *
@@ -51,7 +51,7 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * "MCRDB2"      6 bytes   the marker that says which format follows
  * salt         16 bytes   drawn fresh for every single save
  * iterations    4 bytes   how much work the key derivation costs, big endian
- * payload                 AES-GCM, key-committing, over the xml
+ * payload                 AES-GCM, key-committing, over the xml or the container of format 9.0
  * </pre>
  *
  * The key is derived from the master password with PBKDF2-HMAC-SHA256 over that salt and that many
