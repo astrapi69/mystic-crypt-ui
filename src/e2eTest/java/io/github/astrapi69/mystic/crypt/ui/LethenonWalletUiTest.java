@@ -1081,6 +1081,25 @@ class LethenonWalletUiTest extends AbstractUiTest
 			"the wallet whose words were never confirmed is gone after the lock");
 	}
 
+	/**
+	 * A wallet left behind in the vault would be offered again, could be paid, and would be taken
+	 * out at the next lock
+	 */
+	@Test
+	@DisplayName("closing the window while the 24 words are shown takes the unconfirmed wallet back out of the vault at once")
+	void closingTheWindowOnTheWords_takesTheWalletBack() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-closed.mcrdb");
+		createAWalletUpToTheWords(tool);
+		assertEquals(1, walletsOfTheVault().size(),
+			"the wallet is in the vault while its words show");
+
+		tool.close();
+		robot.waitForIdle();
+
+		assertEquals(List.of(), walletsOfTheVault());
+	}
+
 	private ApplicationSteps application;
 
 	private JInternalFrameFixture openTheWalletWindow(final String databaseName) throws Exception

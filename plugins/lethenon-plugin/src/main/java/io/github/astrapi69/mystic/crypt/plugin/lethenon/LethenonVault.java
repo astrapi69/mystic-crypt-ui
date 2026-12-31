@@ -579,10 +579,12 @@ final class LethenonVault
 	 *
 	 * @param listener
 	 *            the window's reaction
+	 * @return what takes the listener away again, for a window that was closed
 	 */
-	void whenClosing(final Runnable listener)
+	Runnable whenClosing(final Runnable listener)
 	{
 		closingListeners.add(listener);
+		return () -> closingListeners.remove(listener);
 	}
 
 	/** Tells every window that the vault is about to lock or close */
