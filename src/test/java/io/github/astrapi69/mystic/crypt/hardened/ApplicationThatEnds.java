@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -38,37 +38,36 @@ import java.util.concurrent.FutureTask;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * An application that ends while it signs (mystic-crypt-ui#1447): it starts the signing of a file
- * with a child that takes long, waits until that child has the passphrase, and exits
+ * An application that ends while its hardened child works (mystic-crypt-ui#1447): it starts a child
+ * that takes long, waits until that child has the passphrase, and exits
  */
-final class SigningApplication
+final class ApplicationThatEnds
 {
 
 	/** The file the child writes once it has the passphrase: its process id and its directory */
-	static final String SIGNING = "signing.txt";
+	static final String WORKING = "working.txt";
 
-	private SigningApplication()
+	private ApplicationThatEnds()
 	{
 	}
 
 	/**
-	 * Starts to sign and exits in the middle of it
+	 * Starts the child and exits in the middle of its task
 	 *
 	 * @param arguments
-	 *            the directory {@link #SIGNING} is written to
+	 *            the directory {@link #WORKING} is written to
 	 * @throws InterruptedException
 	 *             if waiting was interrupted
 	 */
 	public static void main(final String[] arguments) throws InterruptedException
 	{
 		Path directory = Path.of(arguments[0]);
-		SigningRequest request = new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.secretKeyFile(directory.resolve("key-secret.asc")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
-		Thread.ofPlatform().daemon().start(new FutureTask<>(() -> HardenedSigning.sign(request,
-			TestPasswords.throwawayChars(), (signing, workDirectory) -> startOf(LongSigning.class,
-				directory.toString(), workDirectory.toString()).start())));
-		while (!Files.exists(directory.resolve(SIGNING)))
+		ChildTask task = new ChildTask(List.of("sign-openpgp"), Duration.ofMinutes(2));
+		Thread.ofPlatform().daemon()
+			.start(new FutureTask<>(() -> HardenedChild.run(task, TestPasswords.throwawayChars(),
+				(given, workDirectory) -> startOf(LongWork.class, directory.toString(),
+					workDirectory.toString()).start())));
+		while (!Files.exists(directory.resolve(WORKING)))
 		{
 			Thread.sleep(Duration.ofMillis(50));
 		}
@@ -93,11 +92,11 @@ final class SigningApplication
 		return HardenedChildCommand.withChildEnvironment(builder);
 	}
 
-	/** The child: it reports every protection, takes the passphrase and then signs for long */
-	static final class LongSigning
+	/** The child: it reports every protection, takes the passphrase and then works for long */
+	static final class LongWork
 	{
 
-		private LongSigning()
+		private LongWork()
 		{
 		}
 
@@ -105,8 +104,8 @@ final class SigningApplication
 		 * Reports, reads the line with the passphrase, says so and sleeps
 		 *
 		 * @param arguments
-		 *            the directory {@link SigningApplication#SIGNING} is written to, and the work
-		 *            directory of the signing
+		 *            the directory {@link ApplicationThatEnds#WORKING} is written to, and the work
+		 *            directory of the child
 		 * @throws IOException
 		 *             if the file could not be written
 		 * @throws InterruptedException
@@ -116,10 +115,10 @@ final class SigningApplication
 		{
 			System.out.println(ScriptedChild.PROTECTED);
 			new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8)).readLine();
-			Path signing = Path.of(arguments[0], SIGNING);
-			Path partial = Files.writeString(Path.of(arguments[0], "signing.partial"),
+			Path working = Path.of(arguments[0], WORKING);
+			Path partial = Files.writeString(Path.of(arguments[0], "working.partial"),
 				ProcessHandle.current().pid() + "\n" + arguments[1], StandardCharsets.UTF_8);
-			Files.move(partial, signing, StandardCopyOption.ATOMIC_MOVE);
+			Files.move(partial, working, StandardCopyOption.ATOMIC_MOVE);
 			Thread.sleep(Duration.ofMinutes(5));
 		}
 	}

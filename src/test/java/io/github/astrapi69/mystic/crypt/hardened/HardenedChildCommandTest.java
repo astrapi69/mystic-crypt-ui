@@ -22,15 +22,17 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,8 +42,8 @@ import io.github.astrapi69.mystic.crypt.ui.cli.HardenedCli;
 
 /**
  * The command the hardened child is started with (mystic-crypt-ui#1447): this JVM's own java with
- * the hardening switches, the application itself with {@code --cli sign-openpgp}, the passphrase on
- * standard input only, and none of the environment variables a JVM takes extra options from
+ * the hardening switches, the application itself with {@code --cli} and the command of the task,
+ * and none of the environment variables a JVM takes extra options from
  */
 class HardenedChildCommandTest
 {
@@ -49,17 +51,21 @@ class HardenedChildCommandTest
 	@TempDir
 	Path directory;
 
-	private SigningRequest request()
+	/** The command this test's child is asked to run; no file of these names is there */
+	private ChildTask task()
 	{
-		return new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.secretKeyFile(directory.resolve("key-secret.asc")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
+		return new ChildTask(
+			List.of("sign-openpgp", "--in", directory.resolve("notes.txt").toString(),
+				"--secret-key", directory.resolve("key-secret.asc").toString(), "--key",
+				"0123456789ABCDEF0123456789ABCDEF01234567", "--signature",
+				directory.resolve("notes.txt.asc").toString(), "--passphrase-stdin"),
+			Duration.ofMinutes(2));
 	}
 
 	@Test
 	void theChildIsThisJavaWithTheHardeningSwitches()
 	{
-		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		List<String> command = HardenedChildCommand.forTask(task(), directory).command();
 
 		assertEquals(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
 			command.get(0));
@@ -75,24 +81,20 @@ class HardenedChildCommandTest
 	@Test
 	void theHeapOfTheChildIsNotLimited()
 	{
-		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		List<String> command = HardenedChildCommand.forTask(task(), directory).command();
 
 		assertTrue(command.stream().noneMatch(argument -> argument.startsWith("-Xmx")),
 			"a key protected with Argon2 needs as much memory as its protection names: " + command);
 	}
 
 	@Test
-	void theChildRunsTheApplicationsSignOpenPgpWithThePassphraseOnStandardInput()
+	void theChildRunsTheCommandOfTheTaskAndNothingBesideIt()
 	{
-		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		List<String> command = HardenedChildCommand.forTask(task(), directory).command();
 		int main = command.indexOf(StartMysticCryptApplication.class.getName());
 
 		assertTrue(main > 0, command.toString());
-		assertEquals(
-			List.of("--cli", "sign-openpgp", "--in", directory.resolve("notes.txt").toString(),
-				"--secret-key", directory.resolve("key-secret.asc").toString(), "--key",
-				"0123456789ABCDEF0123456789ABCDEF01234567", "--signature",
-				directory.resolve("notes.txt.asc").toString(), "--passphrase-stdin"),
+		assertEquals(Stream.concat(Stream.of("--cli"), task().command().stream()).toList(),
 			command.subList(main + 1, command.size()));
 	}
 
@@ -103,7 +105,7 @@ class HardenedChildCommandTest
 	@Test
 	void theChildAnswersWithoutColourCodes()
 	{
-		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		List<String> command = HardenedChildCommand.forTask(task(), directory).command();
 		int main = command.indexOf(StartMysticCryptApplication.class.getName());
 
 		assertTrue(command.subList(0, main).contains("-Dpicocli.ansi=false"), command.toString());
@@ -116,7 +118,7 @@ class HardenedChildCommandTest
 	@Test
 	void theChildAnswersInUtf8()
 	{
-		List<String> command = HardenedChildCommand.forSigning(request(), directory).command();
+		List<String> command = HardenedChildCommand.forTask(task(), directory).command();
 		int main = command.indexOf(StartMysticCryptApplication.class.getName());
 
 		assertTrue(command.subList(0, main).containsAll(
@@ -124,24 +126,9 @@ class HardenedChildCommandTest
 	}
 
 	@Test
-	void aGnuPgHomeIsNamedWithItsOwnOption()
-	{
-		SigningRequest fromGnuPgHome = new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.gnupgHome(directory.resolve("gnupg")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
-
-		List<String> command = HardenedChildCommand.forSigning(fromGnuPgHome, directory).command();
-		int option = command.indexOf("--gnupg-home");
-
-		assertTrue(option > 0, command.toString());
-		assertEquals(directory.resolve("gnupg").toString(), command.get(option + 1));
-		assertTrue(!command.contains("--secret-key"), command.toString());
-	}
-
-	@Test
 	void theErrorOutputOfTheChildGoesIntoTheWorkDirectory()
 	{
-		ProcessBuilder builder = HardenedChildCommand.forSigning(request(), directory);
+		ProcessBuilder builder = HardenedChildCommand.forTask(task(), directory);
 
 		assertEquals(directory.resolve(HardenedChildCommand.ERROR_OUTPUT).toFile(),
 			builder.redirectError().file());
@@ -202,7 +189,7 @@ class HardenedChildCommandTest
 	@Test
 	void theStartedChildsEnvironmentIsTheFilteredOne()
 	{
-		Map<String, String> environment = HardenedChildCommand.forSigning(request(), directory)
+		Map<String, String> environment = HardenedChildCommand.forTask(task(), directory)
 			.environment();
 
 		assertEquals(HardenedChildCommand.childEnvironment(System.getenv()), environment);
