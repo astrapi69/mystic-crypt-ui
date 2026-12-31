@@ -81,7 +81,7 @@ class EntryIconsTest
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().keePassIconIndex(19)
 			.icon(FOLDER).build();
 
-		assertSame(KeePassIcons.of(19), EntryIcons.iconOf(entry));
+		assertSame(KeePassIconImages.of(19), EntryIcons.iconOf(entry));
 	}
 
 	@Test
@@ -90,7 +90,7 @@ class EntryIconsTest
 	{
 		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().icon(FOLDER).build();
 
-		assertSame(KeePassIcons.of(48), EntryIcons.iconOf(entry));
+		assertSame(KeePassIconImages.of(48), EntryIcons.iconOf(entry));
 	}
 
 	@Test

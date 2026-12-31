@@ -27,11 +27,8 @@ package io.github.astrapi69.mystic.crypt.keepass;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
-
-import javax.swing.Icon;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -79,7 +76,6 @@ class KeePassIconsTest
 	void anIndexOutsideTheSetHasNoIcon(final int index)
 	{
 		assertNull(KeePassIcons.pathOf(index), "index " + index + " is not part of the set");
-		assertNull(KeePassIcons.of(index));
 	}
 
 	@Test
@@ -87,18 +83,5 @@ class KeePassIconsTest
 	void aMissingIndexHasNoIcon()
 	{
 		assertNull(KeePassIcons.pathOf(null));
-		assertNull(KeePassIcons.of(null));
-	}
-
-	@Test
-	@DisplayName("the loaded icon is the 16x16 image and the same instance on the next lookup")
-	void theIconIsLoadedOnceAndReused()
-	{
-		Icon first = KeePassIcons.of(0);
-
-		assertNotNull(first);
-		assertEquals(16, first.getIconWidth());
-		assertEquals(16, first.getIconHeight());
-		assertTrue(first == KeePassIcons.of(0), "the icon must be cached, not re-read per cell");
 	}
 }
