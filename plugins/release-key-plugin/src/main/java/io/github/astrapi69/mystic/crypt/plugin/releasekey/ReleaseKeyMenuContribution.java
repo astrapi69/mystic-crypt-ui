@@ -41,9 +41,10 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
  * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
  * file with a key of a GnuPG home (#1447). The others are stage 2 of #642: one makes a new signing
  * subkey for a release key, one copies secret keys onto the offline media and for a build server,
- * and one revokes the subkey another one has taken the place of. The plugin keeps the default of
- * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
- * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * one revokes the subkey another one has taken the place of, and one publishes the public key all
+ * of that ends up in. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is
+ * offered with an open vault only, which is where the primary key will live
+ * (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -99,7 +100,13 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		revokeSubkey.addActionListener(event -> hostWindow.openTool(
 			ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
 			new RevokeSubkeyPanel()));
-		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys, revokeSubkey);
+		JMenuItem publishKey = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.publish", "Publish the public key..."));
+		publishKey.addActionListener(event -> hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.publish", "Publish the Public Key"),
+			new PublicKeyPanel()));
+		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys, revokeSubkey,
+			publishKey);
 	}
 
 	@Override
