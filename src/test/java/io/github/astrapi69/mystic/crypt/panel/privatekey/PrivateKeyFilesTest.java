@@ -39,6 +39,7 @@ import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.util.stream.Stream;
 
+import org.bouncycastle.openssl.EncryptionException;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
 import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8EncryptorBuilder;
@@ -55,6 +56,7 @@ import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.PrivateKeyExtensions;
 import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
+import io.github.astrapi69.crypt.data.key.reader.EncryptedPrivateKeyReader;
 import io.github.astrapi69.crypt.data.key.writer.EncryptedPrivateKeyWriter;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
@@ -67,6 +69,12 @@ class PrivateKeyFilesTest
 {
 
 	private static final String PASSWORD = TestPasswords.throwaway();
+
+	/**
+	 * So many attempts that one of them decrypts to something with a valid padding: one in about
+	 * 256 does, so all of them miss less than once in a million runs
+	 */
+	private static final int ATTEMPTS = 5_000;
 
 	private static KeyPair rsa;
 
@@ -146,6 +154,36 @@ class PrivateKeyFilesTest
 				assertThrows(PrivateKeyNotOpenedException.class,
 					() -> PrivateKeyFiles.read(file, wrong)).getMessage());
 		}
+	}
+
+	@Test
+	@DisplayName("a wrong password is named as the reason also when what it decrypts happens to end like a key")
+	void aWrongPasswordWhosePaddingFitsByChance_isNamed() throws Exception
+	{
+		File file = fileWith(PrivateKeyFilesTest::protectedPkcs1Pem);
+		String wrong = Stream.generate(TestPasswords::throwaway).limit(ATTEMPTS)
+			.filter(password -> thePaddingFits(file, password)).findFirst()
+			.orElseThrow(() -> new AssertionError(
+				"none of " + ATTEMPTS + " wrong passwords decrypted to something"));
+
+		assertEquals("The password does not open this private key: " + file,
+			assertThrows(PrivateKeyNotOpenedException.class,
+				() -> PrivateKeyFiles.read(file, wrong)).getMessage());
+	}
+
+	@Test
+	@DisplayName("a protected key file that is damaged is named with the reason, whatever the password is")
+	void aDamagedProtectedKeyFile_isNamedWithTheReason() throws Exception
+	{
+		File file = fileWith(() -> ascii(
+			"-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----\n"));
+
+		assertTrue(PrivateKeyFiles.needsPassword(file));
+		String message = assertThrows(PrivateKeyNotOpenedException.class,
+			() -> PrivateKeyFiles.read(file, PASSWORD)).getMessage();
+
+		assertTrue(message.startsWith("The private key could not be read: " + file + "\n\n"),
+			message);
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -241,6 +279,13 @@ class PrivateKeyFilesTest
 		File file = new File(directory, "key.file");
 		Files.write(file.toPath(), content.bytes());
 		return file;
+	}
+
+	/** Whether decrypting ends without a complaint about the padding, so that only parsing fails */
+	private static boolean thePaddingFits(final File file, final String password)
+	{
+		return !(assertThrows(IOException.class, () -> EncryptedPrivateKeyReader
+			.readPasswordProtectedPrivateKey(file, password)) instanceof EncryptionException);
 	}
 
 	private static byte[] ascii(final String text)

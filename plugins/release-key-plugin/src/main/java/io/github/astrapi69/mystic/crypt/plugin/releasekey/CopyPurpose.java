@@ -34,7 +34,10 @@ public enum CopyPurpose
 	OFFLINE_MEDIA,
 
 	/** The one key a build server signs with, which never gets the primary key */
-	BUILD_SERVER;
+	BUILD_SERVER,
+
+	/** The subkeys this computer works with, while the primary key stays offline */
+	THIS_COMPUTER;
 
 	/**
 	 * The line the purpose is chosen by
@@ -49,6 +52,8 @@ public enum CopyPurpose
 				"Offline media: the chosen keys, on two media");
 			case BUILD_SERVER -> ReleaseKeyMessages.getString("releasekey.copy.purpose.server",
 				"Build server: one signing subkey alone");
+			case THIS_COMPUTER -> ReleaseKeyMessages.getString("releasekey.copy.purpose.computer",
+				"This computer: the subkeys, without the primary key");
 		};
 	}
 }
