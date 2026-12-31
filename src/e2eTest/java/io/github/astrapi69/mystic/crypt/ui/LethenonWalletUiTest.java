@@ -444,6 +444,35 @@ class LethenonWalletUiTest extends AbstractUiTest
 	}
 
 	/**
+	 * Minimising a window takes its content off the screen, and restoring puts it back. The row
+	 * that says which wallet is sent from goes on following the wallet of the overview
+	 */
+	@Test
+	@DisplayName("a send window that was minimised names the wallet chosen since, once it is restored")
+	void aMinimisedSendWindow_namesTheWalletChosenSince() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-minimised.mcrdb");
+		restore(tool, Wallet.create());
+		click(tool, "btnSend");
+		JInternalFrameFixture send = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Send LETH"));
+		assertEquals("lethenon wallet (testnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+
+		send.iconify();
+		restoreOnTheMainNetwork(tool, Wallet.create());
+		send.deiconify();
+		robot.waitForIdle();
+		assertEquals("lethenon wallet (mainnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+
+		tool.comboBox("cbxWallet").selectItem(0);
+		robot.waitForIdle();
+		assertEquals("lethenon wallet (testnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+	}
+
+	/**
 	 * A node outside this program that serves the same chain file takes a transfer it does not know
 	 * out of the waiting list with its next block. Nothing but the overview tells the person
 	 */
@@ -788,8 +817,20 @@ class LethenonWalletUiTest extends AbstractUiTest
 	private String restore(final JInternalFrameFixture tool, final Wallet wallet,
 		final String button)
 	{
-		String walletPassword = TestPasswords.throwaway();
 		click(tool, button);
+		return typeTheWordsAndRestore(tool, wallet);
+	}
+
+	private void restoreOnTheMainNetwork(final JInternalFrameFixture tool, final Wallet wallet)
+	{
+		click(tool, "btnAnotherRestore");
+		tool.comboBox("cbxRestoreNetwork").selectItem(1);
+		typeTheWordsAndRestore(tool, wallet);
+	}
+
+	private String typeTheWordsAndRestore(final JInternalFrameFixture tool, final Wallet wallet)
+	{
+		String walletPassword = TestPasswords.throwaway();
 		GuiActionRunner.execute(() -> {
 			JTextComponent first = tool.textBox("txtWords1").target();
 			first.getTransferHandler().importData(
