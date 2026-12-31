@@ -45,7 +45,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
  * {@link PluginEntry} or a {@link PickedEntry}, and only what is different in the entry it hands
  * back reaches the vault's own
  */
-final class PluginEntries
+public final class PluginEntries
 {
 
 	private PluginEntries()
@@ -84,7 +84,7 @@ final class PluginEntries
 	 *            the vault's entry, which is left as it is
 	 * @return its title, password and custom properties, sharing no array with it
 	 */
-	static PickedEntry pickedEntryOf(final MysticCryptEntryModelBean entry)
+	public static PickedEntry pickedEntryOf(final MysticCryptEntryModelBean entry)
 	{
 		return new PickedEntry(orEmpty(entry.getTitle()), orEmpty(entry.getPassword()),
 			propertiesOf(entry));

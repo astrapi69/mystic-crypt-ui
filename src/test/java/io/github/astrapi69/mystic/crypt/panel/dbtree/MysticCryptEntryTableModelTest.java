@@ -59,7 +59,7 @@ class MysticCryptEntryTableModelTest
 			.title("Mail".toCharArray()).userName("me".toCharArray())
 			.url("https://example.com".toCharArray()).keePassIconIndex(19).build());
 
-		assertSame(KeePassIcons.of(19), tableModel.getValueAt(0, 0));
+		assertSame(KeePassIconImages.of(19), tableModel.getValueAt(0, 0));
 		assertEquals(Icon.class, tableModel.getColumnClass(0));
 	}
 
@@ -94,7 +94,7 @@ class MysticCryptEntryTableModelTest
 		MysticCryptEntryTableModel tableModel = modelWith(MysticCryptEntryModelBean.builder()
 			.title("Chosen".toCharArray()).icon(KeePassIcons.pathOf(48)).build());
 
-		assertSame(KeePassIcons.of(48), tableModel.getValueAt(0, 0));
+		assertSame(KeePassIconImages.of(48), tableModel.getValueAt(0, 0));
 	}
 
 	@Test

@@ -79,7 +79,7 @@ public final class EntryIcons
 	 */
 	public static Icon iconOf(final String path)
 	{
-		return KeePassIcons.of(KeePassIcons.indexOfPath(path));
+		return KeePassIconImages.of(KeePassIcons.indexOfPath(path));
 	}
 
 	/**
@@ -92,7 +92,7 @@ public final class EntryIcons
 	 */
 	public static Icon iconOf(final MysticCryptEntryModelBean entry)
 	{
-		Icon keePassIcon = KeePassIcons.of(entry.getKeePassIconIndex());
+		Icon keePassIcon = KeePassIconImages.of(entry.getKeePassIconIndex());
 		return keePassIcon != null ? keePassIcon : iconOf(entry.getIcon());
 	}
 

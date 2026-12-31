@@ -40,7 +40,7 @@ import org.linguafranca.pwdb.format.KdbxCredentials;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 
 import io.github.astrapi69.mystic.crypt.TestPasswords;
-import io.github.astrapi69.mystic.crypt.keepass.KeePassDialogTexts;
+import io.github.astrapi69.mystic.crypt.panel.keepass.KeePassDialogTexts;
 
 /**
  * File, Export to KeePass asks before it replaces a file, as the export of selected entries does

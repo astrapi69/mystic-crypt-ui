@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -59,6 +60,12 @@ class ASaveTheDiskCannotTakeInFullTest
 	private static final int KILOBYTES = 1024;
 
 	private static final int BYTES_THAT_FIT = KILOBYTES * 1024;
+
+	/**
+	 * The variables that make every JVM announce itself on standard error, before it says a word
+	 */
+	private static final List<String> JVM_ANNOUNCING_VARIABLES = List.of("JAVA_TOOL_OPTIONS",
+		"_JAVA_OPTIONS", "JDK_JAVA_OPTIONS");
 
 	private static final byte[] PREVIOUS = "the database that must survive"
 		.getBytes(StandardCharsets.UTF_8);
@@ -104,11 +111,13 @@ class ASaveTheDiskCannotTakeInFullTest
 	private static String save(final File vault, final int size)
 		throws IOException, InterruptedException
 	{
-		Process program = new ProcessBuilder("bash", "-c",
+		ProcessBuilder builder = new ProcessBuilder("bash", "-c",
 			"ulimit -f " + KILOBYTES + " && exec \"$@\"", "bash",
 			ProcessHandle.current().info().command().orElse("java"), "-cp",
 			System.getProperty("java.class.path"), SaveOfAGivenSize.class.getName(),
-			vault.getAbsolutePath(), Integer.toString(size)).redirectErrorStream(true).start();
+			vault.getAbsolutePath(), Integer.toString(size)).redirectErrorStream(true);
+		JVM_ANNOUNCING_VARIABLES.forEach(builder.environment()::remove);
+		Process program = builder.start();
 		program.getOutputStream().close();
 		String said = new String(program.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 		assertTrue(program.waitFor(1, TimeUnit.MINUTES), said);
