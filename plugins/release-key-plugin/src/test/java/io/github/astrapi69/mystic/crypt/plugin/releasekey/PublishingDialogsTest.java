@@ -26,16 +26,12 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.net.URI;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 
 import javax.swing.JDialog;
-import javax.swing.JLabel;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,17 +74,6 @@ class PublishingDialogsTest
 			new ChosenPublicKey(FINGERPRINT, new byte[0], List.of(userIds)), SERVERS));
 	}
 
-	private static Stream<String> linesOf(final Component component)
-	{
-		if (component instanceof JLabel label)
-		{
-			return Stream.ofNullable(label.getText()).filter(text -> !text.isBlank());
-		}
-		return component instanceof Container container
-			? Stream.of(container.getComponents()).flatMap(PublishingDialogsTest::linesOf)
-			: Stream.empty();
-	}
-
 	@Test
 	@DisplayName("the dialog names the servers and the user IDs, and what cannot be taken back")
 	void mayPublish_namesWhatEverybodyWillSee() throws Exception
@@ -103,7 +88,7 @@ class PublishingDialogsTest
 				"Everybody can then read these user IDs, with the mail addresses in them:",
 				"    Release Test <release@example.org>", "    <html><b>Bold</b>",
 				"A key server does not forget a key: this cannot be taken back."),
-			EventThread.get(() -> linesOf(dialog).toList()));
+			EventThread.get(() -> OpenToolWindow.linesOf(dialog).toList()));
 		assertEquals("Cancel",
 			EventThread.get(() -> dialog.getRootPane().getDefaultButton().getText()),
 			"Enter publishes nothing");

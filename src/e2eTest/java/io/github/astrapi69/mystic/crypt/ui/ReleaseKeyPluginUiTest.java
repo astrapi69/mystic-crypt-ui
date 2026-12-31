@@ -349,6 +349,51 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	}
 
 	@Test
+	void letsGpgTakeAFileOnceTheUserReadWhatItHolds() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path another = emptyGnuPgHome("another-computer");
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			Map<String, String> mediumBefore = contentOf(medium);
+			String subkey = subkeysIn(key.home()).keySet().iterator().next();
+			FrameFixture frame = importingWindowWithTheSecretCopyOf(key, medium, another);
+
+			SwingUtilities.invokeLater(() -> frame.button("btnImportFile").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Import a File into GnuPG");
+			String shown = String.join("\n", ShownTexts.in(question.target()));
+			assertTrue(shown.contains("secret part of the primary key"),
+				"the dialog warns of the primary key: " + shown);
+			question.buttonWithText("Cancel").click();
+			awaitTheAnswer(frame, "lblImportResult", "gpg reads", "btnImportFile");
+			assertEquals("Nothing was imported", label(frame, "lblImportResult"));
+			assertEquals(Map.of(), contentOf(another), "gpg did not touch the home");
+
+			SwingUtilities.invokeLater(() -> frame.button("btnImportFile").target().doClick());
+			awaitOptionPane().buttonWithText("Import the File").click();
+			awaitTheAnswer(frame, "lblImportResult", "gpg reads", "btnImportFile");
+
+			String details = frame.textBox("txtImportDetails").text();
+			assertEquals("gpg took the file into " + another, label(frame, "lblImportResult"),
+				details);
+			assertEquals(List.of("new, with its secret part", "new, with its secret part"),
+				details.lines().map(line -> line.substring(line.indexOf("]: ") + 3)).toList(),
+				details);
+			assertEquals(List.of("sec:+", "ssb:+"), secretPartsIn(another));
+			assertEquals(List.of(subkey), List.copyOf(subkeysIn(another).keySet()));
+			assertEquals(mediumBefore, contentOf(medium), "the file it was read from stays");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	@Test
 	void copiesTheSubkeyAloneForABuildServer() throws Exception
 	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
@@ -683,6 +728,25 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		});
 		robot.waitForIdle();
 		assertEquals("2 key(s) in the file, 2 with the secret part", label(frame, "lblKeysInFile"));
+		return frame;
+	}
+
+	/** The window that hands a file to gpg, with the secret copy on a medium and a home for it */
+	private FrameFixture importingWindowWithTheSecretCopyOf(final ThrowawayKey key,
+		final Path medium, final Path home) throws Exception
+	{
+		File databaseFile = new File(tempHome, "import-keys-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.openPluginTool("Import a file into GnuPG...", "Import a File into GnuPG");
+		Path secretKeyFile = medium
+			.resolve(key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtImportHome").target().setText(home.toString());
+			frame.textBox("txtImportFile").target().setText(secretKeyFile.toString());
+		});
+		robot.waitForIdle();
 		return frame;
 	}
 

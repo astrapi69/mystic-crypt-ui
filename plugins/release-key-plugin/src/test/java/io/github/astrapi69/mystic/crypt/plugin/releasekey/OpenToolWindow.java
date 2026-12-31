@@ -38,6 +38,7 @@ import javax.swing.JDesktopPane;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JInternalFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
@@ -124,6 +125,18 @@ final class OpenToolWindow implements AutoCloseable
 		}
 		return component instanceof Container container
 			? Stream.of(container.getComponents()).flatMap(OpenToolWindow::buttonsOf)
+			: Stream.empty();
+	}
+
+	/** The text of every label in a dialog, in the order it is shown */
+	static Stream<String> linesOf(final Component component)
+	{
+		if (component instanceof JLabel label)
+		{
+			return Stream.ofNullable(label.getText()).filter(text -> !text.isBlank());
+		}
+		return component instanceof Container container
+			? Stream.of(container.getComponents()).flatMap(OpenToolWindow::linesOf)
 			: Stream.empty();
 	}
 

@@ -34,8 +34,9 @@ import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The gpg of this computer, for the one thing that only it can answer: whether it takes a file of
- * keys. It is given a GnuPG home made for the question, a file, and never a passphrase
+ * The gpg of this computer, for the one thing it does here: it takes a file of keys, into a GnuPG
+ * home made for a trial, or into the home the user named and after the user said so. It is given
+ * the home, the file, and never a passphrase
  */
 final class GnuPgProgram
 {
@@ -82,7 +83,7 @@ final class GnuPgProgram
 	 * Lets gpg import a file into a home, without a question to anybody
 	 *
 	 * @param home
-	 *            the home, made for this import
+	 *            the home
 	 * @param file
 	 *            the file with the keys
 	 * @return what gpg said, or empty when there is no gpg on this computer

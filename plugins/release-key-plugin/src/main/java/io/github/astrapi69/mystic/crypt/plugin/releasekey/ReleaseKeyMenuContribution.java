@@ -43,11 +43,11 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
  * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
  * file with a key of a GnuPG home (#1447). The others are stage 2 of #642, in the order of the
  * release-key steps: one makes the revocation certificate of a release key, one makes a new signing
- * subkey for it, one copies secret keys onto the offline media and for a build server, one revokes
- * the subkey another one has taken the place of, and one publishes the public key all of that ends
- * up in. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is offered with an
- * open vault only, which is where the primary key will live
- * (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * subkey for it, one copies secret keys onto the offline media and for a build server, one hands a
+ * file with keys to gpg, one revokes the subkey another one has taken the place of, and one
+ * publishes the public key all of that ends up in. The plugin keeps the default of
+ * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
+ * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -95,6 +95,11 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 			opening(ReleaseKeyMessages.getString("releasekey.menu.copy", "Copy secret keys..."),
 				ReleaseKeyMessages.getString("releasekey.title.copy", "Copy Secret Keys"),
 				KeyCopyPanel::new),
+			opening(
+				ReleaseKeyMessages.getString("releasekey.menu.import",
+					"Import a file into GnuPG..."),
+				ReleaseKeyMessages.getString("releasekey.title.import", "Import a File into GnuPG"),
+				GnuPgImportPanel::new),
 			opening(
 				ReleaseKeyMessages.getString("releasekey.menu.revoke",
 					"Revoke a replaced subkey..."),

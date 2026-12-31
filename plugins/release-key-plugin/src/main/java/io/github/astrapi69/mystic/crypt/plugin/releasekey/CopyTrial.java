@@ -25,19 +25,13 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
-import java.nio.file.FileVisitResult;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.SimpleFileVisitor;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyState;
 import io.github.astrapi69.mystic.crypt.gnupg.SecretPart;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
@@ -161,17 +155,9 @@ final class CopyTrial
 	private boolean isTakenByGnuPg(final Path copy, final List<SecretKeyInFile> keys,
 		final List<String> lines)
 	{
-		try
+		try (TrialHome home = TrialHome.create(gnuPg))
 		{
-			Path home = Files.createTempDirectory("release-key-trial-");
-			try
-			{
-				return isTakenInto(home, copy, keys, lines);
-			}
-			finally
-			{
-				stopAndDelete(home);
-			}
+			return isTakenInto(home, copy, keys, lines);
 		}
 		catch (IOException failure)
 		{
@@ -180,10 +166,10 @@ final class CopyTrial
 		}
 	}
 
-	private boolean isTakenInto(final Path home, final Path copy, final List<SecretKeyInFile> keys,
-		final List<String> lines) throws IOException
+	private static boolean isTakenInto(final TrialHome home, final Path copy,
+		final List<SecretKeyInFile> keys, final List<String> lines) throws IOException
 	{
-		Optional<ImportAnswer> answer = gnuPg.importInto(home, copy);
+		Optional<ImportAnswer> answer = home.importKeys(copy);
 		if (answer.isEmpty())
 		{
 			lines.add(ReleaseKeyMessages.getString("releasekey.copy.trial.no.gpg",
@@ -197,7 +183,7 @@ final class CopyTrial
 		}
 		Set<String> copied = keys.stream().map(SecretKeyInFile::fingerprint)
 			.collect(Collectors.toSet());
-		Set<String> arrived = GnuPgHome.read(home).stream().flatMap(ring -> ring.keys().stream())
+		Set<String> arrived = home.keys().stream().flatMap(ring -> ring.keys().stream())
 			.filter(key -> key.secret() == SecretPart.HERE).map(KeyState::fingerprint)
 			.collect(Collectors.toSet());
 		if (!arrived.equals(copied))
@@ -222,52 +208,5 @@ final class CopyTrial
 	{
 		return String.format(ReleaseKeyMessages.getString("releasekey.copy.trial.not.taken",
 			"The import into an empty keyring by gpg failed: %s"), reason);
-	}
-
-	private void stopAndDelete(final Path home) throws IOException
-	{
-		try
-		{
-			gnuPg.stopTheAgentOf(home);
-		}
-		finally
-		{
-			delete(home);
-		}
-	}
-
-	/** Deletes the home with what is in it; the agent removes its sockets itself meanwhile */
-	private static void delete(final Path home) throws IOException
-	{
-		Files.walkFileTree(home, new SimpleFileVisitor<Path>()
-		{
-
-			@Override
-			public FileVisitResult visitFile(final Path file, final BasicFileAttributes attributes)
-				throws IOException
-			{
-				Files.deleteIfExists(file);
-				return FileVisitResult.CONTINUE;
-			}
-
-			@Override
-			public FileVisitResult visitFileFailed(final Path file, final IOException failure)
-				throws IOException
-			{
-				if (failure instanceof NoSuchFileException)
-				{
-					return FileVisitResult.CONTINUE;
-				}
-				throw failure;
-			}
-
-			@Override
-			public FileVisitResult postVisitDirectory(final Path directory,
-				final IOException failure) throws IOException
-			{
-				Files.delete(directory);
-				return FileVisitResult.CONTINUE;
-			}
-		});
 	}
 }

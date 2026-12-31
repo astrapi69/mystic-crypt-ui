@@ -100,7 +100,8 @@ final class KeyRows
 		return fingerprint.replaceAll("(.{4})(?!$)", "$1 ");
 	}
 
-	private static LocalDate dayOf(final Instant instant)
+	/** The day in UTC, as every date of a key is shown */
+	static LocalDate dayOf(final Instant instant)
 	{
 		return LocalDate.ofInstant(instant, ZoneOffset.UTC);
 	}

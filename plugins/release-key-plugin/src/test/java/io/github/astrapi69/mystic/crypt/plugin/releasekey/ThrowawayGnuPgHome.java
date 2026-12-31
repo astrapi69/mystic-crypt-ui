@@ -183,6 +183,13 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		run(null, "--verify", signature.toString(), file.toString());
 	}
 
+	/** The secret parts of the subkeys alone, as gpg exports them: the primary key is a stub */
+	byte[] exportSecretSubkeys(final String fingerprint) throws IOException
+	{
+		return run((passphrase + "\n").getBytes(StandardCharsets.UTF_8), "--pinentry-mode",
+			"loopback", "--passphrase-fd", "0", "--export-secret-subkeys", fingerprint);
+	}
+
 	/** The public part of the key with the given fingerprint, as gpg exports it */
 	byte[] exportPublicKey(final String fingerprint) throws IOException
 	{

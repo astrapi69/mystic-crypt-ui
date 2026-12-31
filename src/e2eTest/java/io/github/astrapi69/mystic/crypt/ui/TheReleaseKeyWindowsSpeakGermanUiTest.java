@@ -193,6 +193,20 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("the window that hands a file to gpg is in German")
+	void theImportWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Datei in GnuPG importieren...",
+			"Datei in GnuPG importieren");
+
+		assertEquals(List.of(), ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:",
+			"Datei zum Importieren:", "Einzelheiten:", "Importieren..."));
+		click(tool, "btnImportFile");
+		assertEquals("Es wurde nichts importiert", label(tool, "lblImportResult"));
+		assertNothingIsCutOff(tool);
+	}
+
+	@Test
 	@DisplayName("the window that makes a revocation certificate is in German")
 	void theCertificateWindow_isShownInGerman()
 	{
