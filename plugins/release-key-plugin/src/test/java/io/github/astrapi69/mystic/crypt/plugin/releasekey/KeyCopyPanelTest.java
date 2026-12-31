@@ -201,6 +201,8 @@ class KeyCopyPanelTest
 			purposeShown(panel, CopyPurpose.OFFLINE_MEDIA));
 		assertEquals("Build server: one signing subkey alone",
 			purposeShown(panel, CopyPurpose.BUILD_SERVER));
+		assertEquals("This computer: the subkeys, without the primary key",
+			purposeShown(panel, CopyPurpose.THIS_COMPUTER));
 		assertEquals("", EventThread.textOf(panel, "txtFirstCopy"));
 		assertTrue(isEnabled(panel, "txtSecondCopy"));
 	}
@@ -235,6 +237,12 @@ class KeyCopyPanelTest
 			EventThread.textOf(panel, "txtFirstCopy"));
 		assertFalse(isEnabled(panel, "txtSecondCopy"));
 		assertFalse(isEnabled(panel, "btnBrowseSecondCopy"));
+
+		choose(panel, CopyPurpose.THIS_COMPUTER);
+		assertEquals(List.of(KeyRows.grouped(subkey)), ticked(panel));
+		assertEquals(userHome.resolve("release-key-step9").resolve("daily-subkeys.asc").toString(),
+			EventThread.textOf(panel, "txtFirstCopy"));
+		assertFalse(isEnabled(panel, "txtSecondCopy"));
 
 		choose(panel, CopyPurpose.OFFLINE_MEDIA);
 		assertEquals(List.of(KeyRows.grouped(release), KeyRows.grouped(subkey)), ticked(panel));
@@ -403,5 +411,38 @@ class KeyCopyPanelTest
 		assertEquals(Set.of(subkey), importedByGpg(copy, "build-server"));
 		assertEquals(List.of(false, true), SecretKeysInFile.in(copy.toString()).keys().stream()
 			.map(SecretKeyInFile::secretHere).toList(), "the primary key is a stub");
+	}
+
+	@Test
+	@DisplayName("a copy for this computer takes the subkey without the primary key, gpg signs with "
+		+ "its own passphrase, and a home that has the key keeps the old one")
+	void thisComputer_signsWithItsOwnPassphrase() throws Exception
+	{
+		Path signed = Files.writeString(userHome.resolve("notes.txt"), "what is signed");
+		Path signature = userHome.resolve("notes.txt.asc");
+		try (ThrowawayGnuPgHome daily = ThrowawayGnuPgHome.create(homes.resolve("daily")))
+		{
+			KeyCopyPanel panel = windowOfTheApplication(
+				new CopyPassphrases(home.passphrase(), daily.passphrase()));
+			readTheKeys(panel);
+			choose(panel, CopyPurpose.THIS_COMPUTER);
+
+			copyAndWait(panel);
+
+			Path copy = userHome.resolve("release-key-step9").resolve("daily-subkeys.asc");
+			assertEquals("Copied into " + copy, EventThread.textOf(panel, "lblCopyResult"),
+				EventThread.textOf(panel, "txtCopyDetails"));
+			daily.importKeys(Files.readAllBytes(copy));
+			assertEquals(List.of(subkey),
+				daily.listKeys().stream().filter(ThrowawayGnuPgHome.ListedKey::secretHere)
+					.map(ThrowawayGnuPgHome.ListedKey::fingerprint).toList());
+			daily.detachSign(subkey, signed, signature);
+			daily.verify(signature, signed);
+
+			home.importKeys(Files.readAllBytes(copy));
+			Path another = userHome.resolve("notes.txt.another.asc");
+			home.detachSign(subkey, signed, another);
+			home.verify(another, signed);
+		}
 	}
 }
