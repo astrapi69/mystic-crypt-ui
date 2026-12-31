@@ -157,6 +157,13 @@ class PluginApiIsAnArtifactOfItsOwnTest
 	}
 
 	@Test
+	@DisplayName("no plugin uses a class of the application outside the API, except for the menu designer, which edits the application itself")
+	void theList_namesTheMenuDesignerAlone() throws IOException
+	{
+		assertEquals(Set.of("menu-designer-plugin"), pluginsOnTheList());
+	}
+
+	@Test
 	@DisplayName("the plugin API says which version it is, the one gradle.properties declares")
 	void theApi_namesItsVersion() throws IOException
 	{
