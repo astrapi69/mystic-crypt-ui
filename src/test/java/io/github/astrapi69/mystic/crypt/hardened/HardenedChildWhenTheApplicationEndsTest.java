@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,10 +41,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * An application that is closed while it signs takes the child with it (mystic-crypt-ui#1447):
- * otherwise a child nobody sees any more writes a signature later, and its work directory stays
+ * An application that is closed while its hardened child works takes the child with it
+ * (mystic-crypt-ui#1447): otherwise a child nobody sees any more writes a signature or a key later,
+ * and its work directory stays
  */
-class HardenedSigningWhenTheApplicationEndsTest
+class HardenedChildWhenTheApplicationEndsTest
 {
 
 	@TempDir
@@ -54,24 +55,24 @@ class HardenedSigningWhenTheApplicationEndsTest
 	void theChildAndItsWorkDirectoryAreGoneOnceTheApplicationHasEnded()
 		throws IOException, InterruptedException
 	{
-		Process application = SigningApplication
-			.startOf(SigningApplication.class, directory.toString()).inheritIO().start();
+		Process application = ApplicationThatEnds
+			.startOf(ApplicationThatEnds.class, directory.toString()).inheritIO().start();
 		boolean ended = application.waitFor(1, TimeUnit.MINUTES);
 		application.destroyForcibly().waitFor();
 		assertTrue(ended, "the application did not end within a minute");
 		assertEquals(0, application.exitValue());
 
-		List<String> signing = Files.readAllLines(directory.resolve(SigningApplication.SIGNING),
+		List<String> working = Files.readAllLines(directory.resolve(ApplicationThatEnds.WORKING),
 			StandardCharsets.UTF_8);
-		Optional<ProcessHandle> child = ProcessHandle.of(Long.parseLong(signing.getFirst()));
+		Optional<ProcessHandle> child = ProcessHandle.of(Long.parseLong(working.getFirst()));
 		boolean childRuns = child.isPresent() && child.get().isAlive();
-		Path workDirectory = Path.of(signing.getLast());
+		Path workDirectory = Path.of(working.getLast());
 		boolean workDirectoryExists = Files.exists(workDirectory);
 		child.ifPresent(ProcessHandle::destroyForcibly);
 		Files.deleteIfExists(workDirectory);
 
 		assertAll(
-			() -> assertFalse(childRuns, "the child signs on after the application has ended"),
+			() -> assertFalse(childRuns, "the child works on after the application has ended"),
 			() -> assertFalse(workDirectoryExists, workDirectory + " is still there"));
 	}
 }

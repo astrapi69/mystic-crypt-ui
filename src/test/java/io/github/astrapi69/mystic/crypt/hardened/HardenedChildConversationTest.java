@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,13 +34,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
-import java.io.RandomAccessFile;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -55,15 +55,14 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.TestPasswords;
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.hardened.ChildAnswer.Outcome;
 
 /**
- * The parent's half of signing through the hardened child (mystic-crypt-ui#1447): what it gives the
+ * The parent's half of what runs in the hardened child (mystic-crypt-ui#1447): what it gives the
  * child and when, what it overwrites, and that it leaves no child behind. The child plays a script
  * here, so what the parent does with a child that lacks a protection or never ends can be seen
  */
-class HardenedSigningWithAScriptedChildTest
+class HardenedChildConversationTest
 {
 
 	/** A write shorter than this stays in the buffer of the JDK's stream, where no one wipes it */
@@ -75,16 +74,20 @@ class HardenedSigningWithAScriptedChildTest
 	/** The work directory the parent made for the child */
 	private Path workDirectory;
 
-	private SigningRequest request()
+	/** The command this test's child is asked to run; no file of these names is there */
+	private ChildTask task()
 	{
-		return new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.secretKeyFile(directory.resolve("key-secret.asc")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
+		return new ChildTask(
+			List.of("sign-openpgp", "--in", directory.resolve("notes.txt").toString(),
+				"--secret-key", directory.resolve("key-secret.asc").toString(), "--key",
+				"0123456789ABCDEF0123456789ABCDEF01234567", "--signature",
+				directory.resolve("notes.txt.asc").toString(), "--passphrase-stdin"),
+			Duration.ofMinutes(2));
 	}
 
-	private SigningAnswer sign(final char[] passphrase, final Process child) throws IOException
+	private ChildAnswer run(final char[] passphrase, final Process child) throws IOException
 	{
-		return HardenedSigning.sign(request(), passphrase, (request, madeForTheChild) -> {
+		return HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
 			workDirectory = madeForTheChild;
 			return child;
 		});
@@ -95,9 +98,9 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		SigningAnswer answer = sign(TestPasswords.throwawayChars(), child);
+		ChildAnswer answer = run(TestPasswords.throwawayChars(), child);
 
-		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertEquals("signed: notes.txt", answer.detail());
 		assertEquals(0, child.givenWhenTheFirstLineWasRead(),
 			"bytes given to the child before its report was read");
@@ -122,7 +125,7 @@ class HardenedSigningWithAScriptedChildTest
 			.thatNeverEndsByItself();
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		SigningAnswer answer = sign(passphrase, child);
+		ChildAnswer answer = run(passphrase, child);
 
 		assertEquals(Outcome.NOT_HARDENED, answer.outcome(), answer.toString());
 		assertEquals(reported.missingProtection(), Optional.of(answer.detail()));
@@ -138,7 +141,7 @@ class HardenedSigningWithAScriptedChildTest
 		ScriptedChild child = ScriptedChild.that(firstLine, "", 0).thatNeverEndsByItself();
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		SigningAnswer answer = sign(passphrase, child);
+		ChildAnswer answer = run(passphrase, child);
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertEquals(Optional.empty(), answer.hardening());
@@ -161,9 +164,9 @@ class HardenedSigningWithAScriptedChildTest
 		byte[] line = (passphrase + "\n").getBytes(StandardCharsets.UTF_8);
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		SigningAnswer answer = sign(passphrase.toCharArray(), child);
+		ChildAnswer answer = run(passphrase.toCharArray(), child);
 
-		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertArrayEquals(line, Arrays.copyOf(child.given(), line.length));
 		assertArrayEquals(new byte[child.given().length - line.length],
 			Arrays.copyOfRange(child.given(), line.length, child.given().length),
@@ -184,11 +187,10 @@ class HardenedSigningWithAScriptedChildTest
 		char[] passphrase = TestPasswords.throwawayChars();
 		passphrase[passphrase.length / 2] = (char)lineBreak;
 
-		SigningAnswer answer = HardenedSigning.sign(request(), passphrase,
-			(request, madeForTheChild) -> {
-				started.incrementAndGet();
-				return ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
-			});
+		ChildAnswer answer = HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
+			started.incrementAndGet();
+			return ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+		});
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertTrue(answer.detail().contains("contains a line break"), answer.toString());
@@ -206,7 +208,7 @@ class HardenedSigningWithAScriptedChildTest
 		char[] passphrase = TestPasswords.throwawayChars();
 		passphrase[passphrase.length / 2] = Character.MIN_LOW_SURROGATE;
 
-		assertThrows(CharacterCodingException.class, () -> sign(passphrase, child));
+		assertThrows(CharacterCodingException.class, () -> run(passphrase, child));
 
 		assertEquals(0, child.given().length, "bytes given to the child");
 		assertTrue(child.wasEnded(), "the child was ended");
@@ -219,7 +221,7 @@ class HardenedSigningWithAScriptedChildTest
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		sign(passphrase, child);
+		run(passphrase, child);
 
 		assertArrayEquals(new char[passphrase.length], passphrase);
 		byte[] given = child.givenArrays().getFirst();
@@ -234,7 +236,7 @@ class HardenedSigningWithAScriptedChildTest
 			.thatNeverEndsByItself().thatRefusesInput(broken);
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		assertSame(broken, assertThrows(IOException.class, () -> sign(passphrase, child)));
+		assertSame(broken, assertThrows(IOException.class, () -> run(passphrase, child)));
 
 		assertArrayEquals(new char[passphrase.length], passphrase);
 		byte[] given = child.givenArrays().getFirst();
@@ -255,12 +257,11 @@ class HardenedSigningWithAScriptedChildTest
 			.thatRefusesInput(new IOException("The pipe has been ended"));
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		SigningAnswer answer = HardenedSigning.sign(request(), passphrase,
-			(request, madeForTheChild) -> {
-				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
-					"notes.txt is not a file\n", StandardCharsets.UTF_8);
-				return child;
-			});
+		ChildAnswer answer = HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
+			Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+				"notes.txt is not a file\n", StandardCharsets.UTF_8);
+			return child;
+		});
 
 		assertEquals(expected, answer.outcome(), answer.toString());
 		assertEquals("notes.txt is not a file", answer.detail());
@@ -275,9 +276,9 @@ class HardenedSigningWithAScriptedChildTest
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0)
 			.thatRefusesInput(new IOException("Broken pipe"));
 
-		SigningAnswer answer = sign(TestPasswords.throwawayChars(), child);
+		ChildAnswer answer = run(TestPasswords.throwawayChars(), child);
 
-		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertEquals("signed: notes.txt", answer.detail());
 	}
 
@@ -287,7 +288,7 @@ class HardenedSigningWithAScriptedChildTest
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 0)
 			.thatNeverEndsByItself();
 
-		SigningAnswer answer = sign(TestPasswords.throwawayChars(), child);
+		ChildAnswer answer = run(TestPasswords.throwawayChars(), child);
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertTrue(answer.detail().contains("did not end within"), answer.toString());
@@ -300,8 +301,8 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 1);
 
-		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
-			(request, madeForTheChild) -> {
+		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> {
 				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					"the key has expired\n", StandardCharsets.UTF_8);
 				return child;
@@ -324,14 +325,14 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
-			(request, madeForTheChild) -> {
+		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> {
 				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					withAByteThatIsNoUtf8("a warning of the JVM"));
 				return child;
 			});
 
-		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertEquals("signed: notes.txt", answer.detail());
 	}
 
@@ -340,8 +341,8 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 1);
 
-		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
-			(request, madeForTheChild) -> {
+		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> {
 				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					withAByteThatIsNoUtf8("the key has expired"));
 				return child;
@@ -357,52 +358,58 @@ class HardenedSigningWithAScriptedChildTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		SigningAnswer answer = HardenedSigning.sign(request(), TestPasswords.throwawayChars(),
-			(request, madeForTheChild) -> {
+		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> {
 				Files.delete(madeForTheChild);
 				return child;
 			});
 
-		assertEquals(Outcome.SIGNED, answer.outcome(), answer.toString());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 	}
 
 	@Test
-	void aLargeFileIsGivenMoreTimeThanASmallOne() throws IOException
+	void theChildIsGivenTheTimeOfItsTask() throws IOException
 	{
-		ScriptedChild withASmallFile = ScriptedChild.that(ScriptedChild.PROTECTED, "signed", 0);
-		ScriptedChild withALargeFile = ScriptedChild.that(ScriptedChild.PROTECTED, "signed", 0);
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed", 0);
 
-		sign(TestPasswords.throwawayChars(), withASmallFile);
-		try (RandomAccessFile large = new RandomAccessFile(request().file().toFile(), "rw"))
-		{
-			large.setLength(100L * 1024 * 1024);
-		}
-		sign(TestPasswords.throwawayChars(), withALargeFile);
+		run(TestPasswords.throwawayChars(), child);
 
-		assertEquals(Duration.ofMinutes(2), withASmallFile.waitedFor());
-		assertEquals(Duration.ofSeconds(140), withALargeFile.waitedFor(),
-			"one second more for every 5 MiB");
+		assertEquals(task().limit(), child.waitedFor());
 	}
 
 	@Test
-	void anInterruptWhileTheChildIsSilentEndsTheChildAndTheSigning() throws InterruptedException
+	void anAnswerWithoutAReasonNamesTheCommandAndItsExitCode() throws IOException
+	{
+		ChildTask withASubcommand = new ChildTask(
+			List.of("release-key", "add-subkey", "--passphrase-stdin"), Duration.ofMinutes(2));
+
+		ChildAnswer answer = HardenedChild.run(withASubcommand, TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> ScriptedChild.that(ScriptedChild.PROTECTED, "", 7));
+
+		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
+		assertEquals("release-key add-subkey ended with exit code 7 and gave no reason",
+			answer.detail());
+	}
+
+	@Test
+	void anInterruptWhileTheChildIsSilentEndsTheChildAndTheTask() throws InterruptedException
 	{
 		ScriptedChild child = ScriptedChild.thatHangsBeforeItsReport();
 		AtomicReference<IOException> thrown = new AtomicReference<>();
 		AtomicBoolean stillInterrupted = new AtomicBoolean();
-		Thread signing = Thread.ofPlatform().daemon().start(() -> {
+		Thread running = Thread.ofPlatform().daemon().start(() -> {
 			thrown.set(
-				assertThrows(IOException.class, () -> sign(TestPasswords.throwawayChars(), child)));
+				assertThrows(IOException.class, () -> run(TestPasswords.throwawayChars(), child)));
 			stillInterrupted.set(Thread.currentThread().isInterrupted());
 		});
 
 		child.awaitTheFirstRead();
-		signing.interrupt();
-		signing.join(Duration.ofSeconds(20));
-		boolean signingEnded = !signing.isAlive();
+		running.interrupt();
+		running.join(Duration.ofSeconds(20));
+		boolean taskEnded = !running.isAlive();
 		child.destroy();
 
-		assertTrue(signingEnded, "the signing still waits for the child it should have ended");
+		assertTrue(taskEnded, "the task still waits for the child it should have ended");
 		assertInstanceOf(InterruptedIOException.class, thrown.get());
 		assertTrue(stillInterrupted.get(), "whoever interrupted the thread is still heard");
 	}
