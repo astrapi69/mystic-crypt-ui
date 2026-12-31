@@ -41,6 +41,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
@@ -112,6 +113,19 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 				request.certificateFile().toString(), "--subkey", request.subkeyFingerprint(),
 				"--out", request.revokedFile().toString(), "--passphrase-stdin"), KEY_TIMEOUT),
 			passphrase));
+	}
+
+	@Override
+	public OpenPgpKeyMaintenanceAnswer makeRevocationCertificate(
+		final OpenPgpRevocationCertificateRequest request, final char[] passphrase)
+		throws IOException
+	{
+		return answerOf(
+			hardenedRun.run(new ChildTask(
+				List.of("release-key", "revocation-certificate", "--secret-key",
+					request.primaryKeyFile().toString(), "--key", request.primaryKeyFingerprint(),
+					"--out", request.certificateFile().toString(), "--passphrase-stdin"),
+				KEY_TIMEOUT), passphrase));
 	}
 
 	/**

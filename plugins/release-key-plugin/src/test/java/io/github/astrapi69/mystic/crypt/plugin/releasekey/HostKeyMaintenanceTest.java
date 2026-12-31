@@ -43,6 +43,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
@@ -62,6 +63,9 @@ class HostKeyMaintenanceTest
 
 	private final OpenPgpSubkeyRevocationRequest revocationRequest = new OpenPgpSubkeyRevocationRequest(
 		KEYS, Path.of("public.asc"), FINGERPRINT, Path.of("revoked.asc"));
+
+	private final OpenPgpRevocationCertificateRequest certificateRequest = new OpenPgpRevocationCertificateRequest(
+		KEYS, FINGERPRINT, Path.of("revoke.asc"));
 
 	private final OpenPgpKeyCopyRequest copyRequest = new OpenPgpKeyCopyRequest(KEYS,
 		List.of(FINGERPRINT), Path.of("copy.asc"));
@@ -90,6 +94,15 @@ class HostKeyMaintenanceTest
 			assertSame(revocationRequest, request);
 			assertSame(passphrase, given);
 			return answer("revoked");
+		}
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer makeRevocationCertificate(
+			final OpenPgpRevocationCertificateRequest request, final char[] given)
+		{
+			assertSame(certificateRequest, request);
+			assertSame(passphrase, given);
+			return answer("certified");
 		}
 
 		@Override
@@ -147,6 +160,17 @@ class HostKeyMaintenanceTest
 	}
 
 	@Test
+	@DisplayName("before the application connects it no revocation certificate is made, and the "
+		+ "passphrase is overwritten")
+	void notConnected_makesNoRevocationCertificate()
+	{
+		assertNotConnected(() -> new HostKeyMaintenance()
+			.makeRevocationCertificate(certificateRequest, passphrase));
+
+		assertArrayEquals(new char[passphrase.length], passphrase);
+	}
+
+	@Test
 	@DisplayName("before the application connects it no key is copied, and both passphrases are "
 		+ "overwritten")
 	void notConnected_copiesNoKey()
@@ -178,6 +202,8 @@ class HostKeyMaintenanceTest
 
 		assertEquals("made", maintenance.makeSigningSubkey(subkeyRequest, passphrase).detail());
 		assertEquals("revoked", maintenance.revokeSubkey(revocationRequest, passphrase).detail());
+		assertEquals("certified",
+			maintenance.makeRevocationCertificate(certificateRequest, passphrase).detail());
 		assertEquals("copied",
 			maintenance.copySecretKeys(copyRequest, passphrase, copyPassphrase).detail());
 		assertEquals("signed", maintenance.tryToSign(KEYS, FINGERPRINT, passphrase).detail());

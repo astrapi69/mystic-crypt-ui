@@ -55,6 +55,7 @@ import io.github.astrapi69.mystic.crypt.hardened.ChildTask;
 import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
@@ -176,6 +177,32 @@ class KeyMaintenanceForPluginsTest
 				List.of()),
 			keyMaintenance.revokeSubkey(
 				new OpenPgpSubkeyRevocationRequest(PRIMARY_KEY, publicKey, FINGERPRINT, revoked),
+				typed));
+	}
+
+	@Test
+	@DisplayName("the library is asked for the revocation certificate of the primary key")
+	void makeRevocationCertificate_runsRevocationCertificate() throws IOException
+	{
+		char[] typed = TestPasswords.throwawayChars();
+		Path certificate = Path.of("/media/other-stick/release-key-revoke.asc");
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> {
+				assertEquals(
+					new ChildTask(List.of("release-key", "revocation-certificate", "--secret-key",
+						PRIMARY_KEY.toString(), "--key", FINGERPRINT, "--out",
+						certificate.toString(), "--passphrase-stdin"), Duration.ofMinutes(2)),
+					task);
+				assertEquals(1, passphrases.length, "the command reads one line");
+				assertSame(typed, passphrases[0]);
+				return new ChildAnswer(ChildAnswer.Outcome.DONE, "written", Optional.empty());
+			});
+
+		assertEquals(
+			new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE, "written",
+				List.of()),
+			keyMaintenance.makeRevocationCertificate(
+				new OpenPgpRevocationCertificateRequest(PRIMARY_KEY, FINGERPRINT, certificate),
 				typed));
 	}
 

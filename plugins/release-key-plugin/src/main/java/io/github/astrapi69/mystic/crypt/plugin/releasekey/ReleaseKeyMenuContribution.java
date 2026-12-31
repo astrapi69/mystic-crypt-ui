@@ -26,10 +26,12 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.image.BaseMultiResolutionImage;
 import java.util.List;
+import java.util.function.Supplier;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JMenuItem;
+import javax.swing.JPanel;
 
 import org.pf4j.Extension;
 
@@ -39,11 +41,12 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 /**
  * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
  * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
- * file with a key of a GnuPG home (#1447). The others are stage 2 of #642: one makes a new signing
- * subkey for a release key, one copies secret keys onto the offline media and for a build server,
- * one revokes the subkey another one has taken the place of, and one publishes the public key all
- * of that ends up in. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is
- * offered with an open vault only, which is where the primary key will live
+ * file with a key of a GnuPG home (#1447). The others are stage 2 of #642, in the order of the
+ * release-key steps: one makes the revocation certificate of a release key, one makes a new signing
+ * subkey for it, one copies secret keys onto the offline media and for a build server, one revokes
+ * the subkey another one has taken the place of, and one publishes the public key all of that ends
+ * up in. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is offered with an
+ * open vault only, which is where the primary key will live
  * (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
@@ -70,43 +73,46 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		JMenuItem status = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"));
-		status.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-			new ReleaseKeyStatusPanel()));
-		JMenuItem offlineMedia = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"));
-		offlineMedia.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
-			new OfflineMediaPanel()));
-		JMenuItem signFile = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.sign", "Sign a file..."));
-		signFile.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
-			new SignFilePanel()));
-		JMenuItem newSubkey = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.subkey", "New signing subkey..."));
-		newSubkey.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.subkey", "New Signing Subkey"),
-			new NewSubkeyPanel()));
-		JMenuItem copyKeys = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.copy", "Copy secret keys..."));
-		copyKeys.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.copy", "Copy Secret Keys"),
-			new KeyCopyPanel()));
-		JMenuItem revokeSubkey = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.revoke", "Revoke a replaced subkey..."));
-		revokeSubkey.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
-			new RevokeSubkeyPanel()));
-		JMenuItem publishKey = new JMenuItem(
-			ReleaseKeyMessages.getString("releasekey.menu.publish", "Publish the public key..."));
-		publishKey.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.publish", "Publish the Public Key"),
-			new PublicKeyPanel()));
-		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys, revokeSubkey,
-			publishKey);
+		return List.of(
+			opening(ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"),
+				ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
+				ReleaseKeyStatusPanel::new),
+			opening(ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"),
+				ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
+				OfflineMediaPanel::new),
+			opening(ReleaseKeyMessages.getString("releasekey.menu.sign", "Sign a file..."),
+				ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
+				SignFilePanel::new),
+			opening(
+				ReleaseKeyMessages.getString("releasekey.menu.certificate",
+					"Make a revocation certificate..."),
+				ReleaseKeyMessages.getString("releasekey.title.certificate",
+					"Make a Revocation Certificate"),
+				RevocationCertificatePanel::new),
+			opening(ReleaseKeyMessages.getString("releasekey.menu.subkey", "New signing subkey..."),
+				ReleaseKeyMessages.getString("releasekey.title.subkey", "New Signing Subkey"),
+				NewSubkeyPanel::new),
+			opening(ReleaseKeyMessages.getString("releasekey.menu.copy", "Copy secret keys..."),
+				ReleaseKeyMessages.getString("releasekey.title.copy", "Copy Secret Keys"),
+				KeyCopyPanel::new),
+			opening(
+				ReleaseKeyMessages.getString("releasekey.menu.revoke",
+					"Revoke a replaced subkey..."),
+				ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
+				RevokeSubkeyPanel::new),
+			opening(
+				ReleaseKeyMessages.getString("releasekey.menu.publish",
+					"Publish the public key..."),
+				ReleaseKeyMessages.getString("releasekey.title.publish", "Publish the Public Key"),
+				PublicKeyPanel::new));
+	}
+
+	/** The item that opens a window, which is built at the click */
+	private JMenuItem opening(final String text, final String title, final Supplier<JPanel> window)
+	{
+		JMenuItem item = new JMenuItem(text);
+		item.addActionListener(event -> hostWindow.openTool(title, window.get()));
+		return item;
 	}
 
 	@Override

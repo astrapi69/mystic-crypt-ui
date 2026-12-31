@@ -73,7 +73,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
  * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
  * the place of, and gpg reads the revocation. The window that publishes sends the public key to two
- * key servers of the test's own, and gpg takes it from there.
+ * key servers of the test's own, and gpg takes it from there. The window that makes a revocation
+ * certificate writes one, and gpg revokes the key with it.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -453,6 +454,63 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("the running application makes the revocation certificate of a key gpg made, and gpg revokes the key with it once the colon is gone")
+	void makesARevocationCertificateGpgRevokesTheKeyWith() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			takeThePrimaryKeyOffline(key);
+			Path certificateFile = Files.createDirectory(tempHome.toPath().resolve("third-place"))
+				.resolve("release-key-revoke.asc");
+			Map<String, String> homeBefore = contentOf(home);
+			Map<String, String> mediumBefore = contentOf(medium);
+
+			FrameFixture frame = windowWithThePrimaryKeyOf(key, medium,
+				"Make a revocation certificate...", "Make a Revocation Certificate");
+			assertEquals("", frame.textBox("txtCertificateFile").text(),
+				"no file is proposed beside the primary key");
+			GuiActionRunner.execute(() -> frame.textBox("txtCertificateFile").target()
+				.setText(certificateFile.toString()));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnMakeCertificate").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Key passphrase");
+			typeInto(question, "txtAskedPassphrase", key.typedPassphrase());
+			question.buttonWithText("Make the Certificate").click();
+			awaitTheAnswer(frame, "lblCertificateResult", "Making", "btnMakeCertificate");
+
+			String details = frame.textBox("txtCertificateDetails").text();
+			assertEquals("The revocation certificate is in " + certificateFile,
+				label(frame, "lblCertificateResult"), details);
+			assertTrue(details.contains(key.fingerprint()), details);
+			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
+			assertEquals(mediumBefore, contentOf(medium), "the medium stays as it is");
+			assertFalse(isRevoked(home), "the certificate alone revokes nothing");
+
+			Path withoutTheColon = certificateFile.resolveSibling("without-the-colon.asc");
+			Files.writeString(withoutTheColon,
+				Files.readString(certificateFile).replace(":-----BEGIN", "-----BEGIN"));
+			gpg(home, null, "--import", withoutTheColon.toString());
+			assertTrue(isRevoked(home), "gpg takes the certificate");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** Whether gpg calls the primary key of a home revoked */
+	private boolean isRevoked(final Path home) throws IOException
+	{
+		return gpg(home, null, "--with-colons", "--list-keys").lines()
+			.anyMatch(line -> line.startsWith("pub:r:"));
+	}
+
+	@Test
 	void publishesThePublicKeyAndSaysWhatTheServersHandOut() throws Exception
 	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
@@ -561,11 +619,19 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	private FrameFixture revokingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
 		throws Exception
 	{
-		File databaseFile = new File(tempHome, "revoke-a-subkey-database.mcrdb");
+		return windowWithThePrimaryKeyOf(key, medium, "Revoke a replaced subkey...",
+			"Revoke a Replaced Subkey");
+	}
+
+	/** A window that needs the primary key, after it read the home and was given the key's file */
+	private FrameFixture windowWithThePrimaryKeyOf(final ThrowawayKey key, final Path medium,
+		final String menuItem, final String title) throws Exception
+	{
+		File databaseFile = new File(tempHome, "primary-key-database.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
 		FrameFixture frame = application.showMainFrame();
-		application.openPluginTool("Revoke a replaced subkey...", "Revoke a Replaced Subkey");
+		application.openPluginTool(menuItem, title);
 		Path primaryKeyFile = medium
 			.resolve(key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
 		GuiActionRunner.execute(() -> {

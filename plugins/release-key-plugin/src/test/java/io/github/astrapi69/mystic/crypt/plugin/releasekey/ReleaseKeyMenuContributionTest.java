@@ -43,8 +43,8 @@ class ReleaseKeyMenuContributionTest
 {
 
 	@Test
-	@DisplayName("one submenu, Release Key, with the two views that read, the window that signs, the one that makes a subkey, the one that copies keys, the one that revokes a subkey and the one that publishes the public key")
-	void contributesItsSevenWindows()
+	@DisplayName("one submenu, Release Key, with the two views that read, the window that signs, the one that makes a revocation certificate, the one that makes a subkey, the one that copies keys, the one that revokes a subkey and the one that publishes the public key")
+	void contributesItsEightWindows()
 	{
 		ReleaseKeyMenuContribution contribution = new ReleaseKeyMenuContribution();
 
@@ -52,8 +52,9 @@ class ReleaseKeyMenuContributionTest
 
 		assertEquals("Release Key", contribution.getMenuName());
 		assertEquals(
-			List.of("Key Status", "Offline Media", "Sign a file...", "New signing subkey...",
-				"Copy secret keys...", "Revoke a replaced subkey...", "Publish the public key..."),
+			List.of("Key Status", "Offline Media", "Sign a file...",
+				"Make a revocation certificate...", "New signing subkey...", "Copy secret keys...",
+				"Revoke a replaced subkey...", "Publish the public key..."),
 			items.stream().map(JMenuItem::getText).toList());
 		assertNotNull(contribution.getMenuIcon(), "the plugin's menu carries the plugin's icon");
 		assertTrue(items.stream().noneMatch(item -> item.getIcon() == contribution.getMenuIcon()),

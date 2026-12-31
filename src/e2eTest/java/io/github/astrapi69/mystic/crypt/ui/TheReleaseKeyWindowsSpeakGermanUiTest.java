@@ -193,6 +193,23 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("the window that makes a revocation certificate is in German")
+	void theCertificateWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Widerrufszertifikat erzeugen...",
+			"Widerrufszertifikat erzeugen");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
+				"Datei des Hauptschlüssels:", "Neue Datei:", "Einzelheiten:", "Zertifikat erzeugen",
+				"Lesen"));
+		click(tool, "btnMakeCertificate");
+		assertEquals("Es wurde kein Widerrufszertifikat erzeugt",
+			label(tool, "lblCertificateResult"));
+		assertNothingIsCutOff(tool);
+	}
+
+	@Test
 	@DisplayName("publishing the public key is offered and refused in German")
 	void thePublishingWindow_isShownInGerman()
 	{

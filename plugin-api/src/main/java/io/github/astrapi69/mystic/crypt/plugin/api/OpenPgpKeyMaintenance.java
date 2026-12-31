@@ -73,6 +73,24 @@ public interface OpenPgpKeyMaintenance
 		char[] passphrase) throws IOException;
 
 	/**
+	 * Makes the revocation certificate of a primary key, the one to keep for the day its secret
+	 * part is lost or somebody else has it, and writes it into a new file. The key is not revoked
+	 * by this: whoever imports the certificate revokes it, for good. The file says how, and a colon
+	 * before its first line of armor keeps it from being imported by accident. It takes a few
+	 * seconds, since a process is started, so it does not belong on the event dispatch thread
+	 *
+	 * @param request
+	 *            which primary key gets one, and where it is written
+	 * @param passphrase
+	 *            the passphrase of the primary key, overwritten with zeros before this returns
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the process could not be started or talked to
+	 */
+	OpenPgpKeyMaintenanceAnswer makeRevocationCertificate(
+		OpenPgpRevocationCertificateRequest request, char[] passphrase) throws IOException;
+
+	/**
 	 * Copies single keys of a secret key file into a new file, protected with a passphrase of its
 	 * own. A primary key that is not named is in the copy as a stub without its secret part, and a
 	 * subkey that is not named is not in it. It takes a few seconds, since a process is started, so
