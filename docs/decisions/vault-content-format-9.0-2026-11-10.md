@@ -156,7 +156,10 @@ soften them are #856.
 
 The key-file envelope is its own piece: #849 replaces the Java-serialized `AesRsaCryptModel` with a fixed
 binary header, versioned and refusable, independent of the content format; the 9.0 container goes inside
-whichever envelope the sign-in variant uses, exactly as the XML does today.
+whichever envelope the sign-in variant uses, exactly as the XML does today for the master password alone and for the
+key file alone. For both together the password layer inside the key-file envelope changes with the content (the
+maintainer, 2026-12-31, #866): it is the `MCRDB2` envelope of the master password alone, in place of the AES-CBC layer
+at 65,536 iterations, which authenticates nothing ([both factors](../vault-container-9.0.md#both-factors)).
 
 ## 7. Fixtures first: the proof gate
 

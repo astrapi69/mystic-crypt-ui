@@ -116,6 +116,18 @@ there.
 | key file | the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
 | both | the plaintext of an `MCRDB2` envelope, which is the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
 
+The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
+every save with it. A container of a newer major is refused by the version its header names, any other refusal by the
+name of its verdict; both leave the file as it is.
+
+A successful sign-in removes the `.bak` of the last save, except for a vault that is read-only for the version that
+opens it: a newer version wrote that file, and the `.bak` beside it can be the last state this one can still write: it
+is after the first save of the newer version. The same holds for an xml of a newer format.
+
+The two key-file variants share one more rule: the key file opened the envelope, and the envelope authenticates what
+it holds. So content that is none of the formats above, the marker of a later format among it, is refused as content
+in no format this version reads (`VaultFormatUnknownException`), never as a file that is no database.
+
 ### Both factors
 
 Decided by the maintainer on 2026-12-31 (#866). The two layers are the ones of the other two variants, byte for byte;
@@ -123,24 +135,20 @@ nothing of them is new:
 
 - **The key file is outside.** Without it there is no password layer to try a password on.
 - **The password layer is `MCRDB2`**, as for the master password alone: PBKDF2 at 600,000 iterations, AES-GCM,
-  key-committing. Up to 8.x it is AES-CBC at 65,536 iterations, and authenticates nothing.
+  key-committing. The layer it replaces authenticates nothing: AES-CBC at 65,536 iterations, and in 8 and earlier
+  `PBEWithMD5AndDES` with a fixed salt ([the format of 8.x](vault-format.md)).
+- **The password goes into the key derivation as it was typed**, as for the master password alone. The layer it
+  replaces normalizes it to Unicode NFC first. Whether 9.0 does the same is open, and is decided before anything
+  writes this format (#866).
 - Best practice would be one key made of both factors, as KeePass does it. That would be a cryptographic construction
   of our own, so it is not taken.
 
 After the key envelope is opened, the marker of its content says what it is: `MCRDB2` is this password layer, and
 the password that does not open it is a wrong password; nothing else is tried. An object stream is a database of an
 earlier version, which is read as before. A password layer that opens and holds no container is refused, since no
-version wrote one. A database of both that is opened with the key file alone is refused with the sentence that it needs its master
-password (`VaultNeedsItsPasswordException`), and one opened with the password alone with the sentence that it needs
-its key file (`VaultNeedsItsKeyFileException`).
-
-The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
-every save with it. A container of a newer major is refused by the version its header names, any other refusal by the
-name of its verdict; both leave the file as it is.
-
-A successful sign-in removes the `.bak` of the last save, except for a vault that is read-only for the version that
-opens it: a newer version wrote that file, and the `.bak` beside it can be the last state this one can still write: it is after the first save of the newer version. The same
-holds for an xml of a newer format.
+version wrote one. A database of both that is opened with the key file alone is refused with the sentence that it
+needs its master password (`VaultNeedsItsPasswordException`), and one opened with the password alone with the sentence
+that it needs its key file (`VaultNeedsItsKeyFileException`).
 
 ## The test vectors
 
