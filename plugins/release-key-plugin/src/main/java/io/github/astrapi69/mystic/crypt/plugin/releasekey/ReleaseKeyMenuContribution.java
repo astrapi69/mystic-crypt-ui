@@ -73,10 +73,10 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	@Override
 	public List<JMenuItem> getMenuItems()
 	{
-		return List.of(
-			opening(ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"),
-				ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-				ReleaseKeyStatusPanel::new),
+		JMenuItem status = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"));
+		status.addActionListener(event -> openTheStatus(hostWindow));
+		return List.of(status,
 			opening(ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"),
 				ReleaseKeyMessages.getString("releasekey.title.media", "Release Key Offline Media"),
 				OfflineMediaPanel::new),
@@ -118,6 +118,19 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		JMenuItem item = new JMenuItem(text);
 		item.addActionListener(event -> hostWindow.openTool(title, window.get()));
 		return item;
+	}
+
+	/**
+	 * Opens the window with the state of the release key
+	 *
+	 * @param hostWindow
+	 *            the window it opens in
+	 */
+	static void openTheStatus(final HostWindow hostWindow)
+	{
+		hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
+			new ReleaseKeyStatusPanel());
 	}
 
 	@Override

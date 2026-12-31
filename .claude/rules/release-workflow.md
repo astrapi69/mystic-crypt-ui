@@ -218,8 +218,9 @@ Prompt triggers: "release new version", "new release".
      `scripts/release_signature_test.py` measures the three commands on a throwaway key of this shape,
      with GnuPG 2.4.8 (run 49576714692, 2026-12-15). Extending the subkey's expiry keeps its
      fingerprint; a new release subkey changes it in the same change that publishes that subkey, in the
-     two signing commands and the expected `Subkey fingerprint` here and in `release_subkey` of
-     `scripts/verify-installer.sh`. At once
+     two signing commands, the expected `Subkey fingerprint` and the check of the tag (step 6) here, in `release_subkey` of
+     `scripts/verify-installer.sh`, in `release-smoke.yml`, in SECURITY.md and in `releaseKeyFingerprint` of `gradle.properties`
+     (`EverySignatureOfAReleaseNamesOneSubkeyTest` compares them, not the two places of prose here). At once
      `gpg --verify build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar.asc build/distributions/mystic-crypt-ui-X.Y.Z-installer.jar`
      prints `Good signature from` the release key's user id, `Primary key fingerprint: 5B2F A6B1 1E29
      8BC0 9287  F423 D8C4 0351 8C49 CA75` and `Subkey fingerprint: 6D67 F844 2A6F CC96 BD7C  1B5E 9FCF
@@ -323,12 +324,17 @@ Prompt triggers: "release new version", "new release".
    CI it runs through the slot script or deliberately without one), which is where the tag's
    SHAPE is decided - `gradle/tagging.gradle` builds it as `RELEASE-${projectVersion}`, so a
    release is `RELEASE-8.4` and never `v8.4`, with the message `New release in version X.Y.Z`.
-   Manually it is `git tag -a RELEASE-X.Y.Z -F ../_work/tag-message.txt` and a push, the file
-   written with the file tool and holding that same message, never `-m` typed on the command
-   line, but
-   prefer the target: a shape retyped from prose is a shape that drifts, and this line said
-   `vX.Y.Z` through three releases while every tag in the repository said otherwise (#291).
-   **Before the tag is pushed**, `git rev-parse RELEASE-X.Y.Z^{commit}` has to print the `headSha` of the
+   The tag is always made with the target, never by hand: a shape retyped from prose is a shape that
+   drifts, and this line said `vX.Y.Z` through three releases while every tag in the repository said
+   otherwise (#291). **The target signs the tag** with the release signing subkey of step 5
+   (`releaseKeyFingerprint` in `gradle.properties`), so only the maintainer runs it, on the signing
+   machine, from a normal terminal; no agent touches the key. Without that subkey there is no tag.
+   A hotfix of 8.20 or earlier has the older target, which signs nothing, and keeps it: a hotfix never
+   changes the release path.
+   **Before the tag is pushed**, `git verify-tag --raw RELEASE-X.Y.Z` has to print `VALIDSIG` followed by
+   the subkey's fingerprint, `6D67F8442A6FCC96BD7C1B5E9FCF7C9710E2BD8D`; `Good signature` alone does not
+   say which subkey signed. Only such a hotfix skips this check, since its tag has no signature.
+   Also before the push, `git rev-parse RELEASE-X.Y.Z^{commit}` has to print the `headSha` of the
    gate runs: `tagRelease` tags the HEAD of the tree it runs in and checks nothing else. A mismatch stops
    here, before the push, since a pushed tag is never deleted or moved (RL-056), and step 7 pushes the tag's
    commit onto `master` unchecked. The `ls-remote` check of step 8 is the second look.

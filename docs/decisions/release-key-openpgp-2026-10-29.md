@@ -25,7 +25,9 @@ accident. A seventh part is the hand-over to gpg the decision below names: the I
 gpg take the file into an empty home first, shows each key with what it would bring, and only after the user
 allowed it runs `gpg --import` on the home; what changed is read from the home before and afterwards. It refuses a
 revocation certificate on its own. The two `gpg --import`, that of a trial and this one, are all the plugin runs
-gpg for. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
+gpg for. Stage 3, the warning before a key expires, exists: while the release key named in the plugin's settings
+has a key within 60 days of its last day, a strip in the main window says so after a database was opened. Stage 1c
+and the rest of stage 2 do not exist yet.
 
 ## The decision
 
