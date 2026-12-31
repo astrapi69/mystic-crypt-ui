@@ -18,8 +18,11 @@ it yet. Every copy is tried: its keys sign a probe in the hardened process, and 
 file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
 is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
 public key with the library's `PublicKeys` (since 14.2), sends it to the two key servers its settings name and
-compares what they hand out with the key in the home. Stage 1c, the rest of stage 2 and stage 3 do not exist
-yet.
+compares what they hand out with the key in the home. A sixth part makes the revocation certificate of the
+primary key: the Make a Revocation Certificate window runs `release-key revocation-certificate` (since 14.2) in
+the hardened process. It proposes no file, since the folder of the primary key is the one place the certificate
+does not belong, and the file is written with gpg's colon in front of the armour, so that it is not imported by
+accident. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
 
 ## The decision
 

@@ -1345,7 +1345,7 @@ What the API has beside the extension points:
 | `ClipboardSecret` | a secret that a field took from the clipboard by a paste, cleared unless something else is there now |
 | `EnDecryptPanel` | two text areas and the buttons between them, for encrypting and decrypting a text |
 | `OpenPgpSigner`, `OpenPgpSigningRequest`, `OpenPgpSigningAnswer` | signing a file with OpenPGP in a hardened process of the host, handed to an `OpenPgpSignerContribution` |
-| `OpenPgpKeyMaintenance`, `OpenPgpSubkeyRequest`, `OpenPgpSubkeyRevocationRequest`, `OpenPgpKeyCopyRequest`, `OpenPgpKeyMaintenanceAnswer` | making a signing subkey for an OpenPGP key, revoking a replaced one, copying its secret keys and signing a probe with one, in a hardened process of the host, handed to an `OpenPgpKeyMaintenanceContribution` |
+| `OpenPgpKeyMaintenance`, `OpenPgpRevocationCertificateRequest`, `OpenPgpSubkeyRequest`, `OpenPgpSubkeyRevocationRequest`, `OpenPgpKeyCopyRequest`, `OpenPgpKeyMaintenanceAnswer` | making the revocation certificate of an OpenPGP key, making a signing subkey for it, revoking a replaced one, copying its secret keys and signing a probe with one, in a hardened process of the host, handed to an `OpenPgpKeyMaintenanceContribution` |
 
 A new type goes to `plugin-api/src/main/java`, its texts to `plugin-api/src/main/resources/pluginapi`, and its tests to
 the host's `src/test/java` under the same package, since they use the host's test support. The Javadoc is what the author of

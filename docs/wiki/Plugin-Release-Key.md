@@ -10,8 +10,9 @@ keep with gpg.
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
 for, gpg itself is never run and nothing goes over the network. One window of the same plugin talks to
 key servers, and only when you press its buttons: it publishes the public key, see
-[Publish the public key](#publish-the-public-key). Four others ask for a passphrase: one
-signs a file with such a key, see [Sign a file](#sign-a-file), one makes a new signing subkey for it,
+[Publish the public key](#publish-the-public-key). Five others ask for a passphrase: one
+signs a file with such a key, see [Sign a file](#sign-a-file), one makes the certificate that can revoke it
+one day, see [Make a revocation certificate](#make-a-revocation-certificate), one makes a new signing subkey for it,
 see [New signing subkey](#new-signing-subkey), one copies its secret keys, see
 [Copy secret keys](#copy-secret-keys), and one revokes a subkey a new one has replaced, see
 [Revoke a replaced subkey](#revoke-a-replaced-subkey).
@@ -27,11 +28,12 @@ locked, it is greyed out. Locking the workspace closes an open **Release Key Sta
 
 A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
-for a file ([below](#sign-a-file)), the fourth, **New signing subkey...**, makes a new subkey for a
-release key ([below](#new-signing-subkey)), the fifth, **Copy secret keys...**, copies secret keys
-for the offline media or for a build server ([below](#copy-secret-keys)), and the sixth, **Revoke a
+for a file ([below](#sign-a-file)), the fourth, **Make a revocation certificate...**, prepares for the day
+the key is lost ([below](#make-a-revocation-certificate)), the fifth, **New signing subkey...**, makes a new
+subkey for a release key ([below](#new-signing-subkey)), the sixth, **Copy secret keys...**, copies secret
+keys for the offline media or for a build server ([below](#copy-secret-keys)), and the seventh, **Revoke a
 replaced subkey...**, revokes a subkey once another one signs in its place
-([below](#revoke-a-replaced-subkey)). The seventh, **Publish the public key...**, puts the public key
+([below](#revoke-a-replaced-subkey)). The eighth, **Publish the public key...**, puts the public key
 on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
 
 The windows speak German when the system does. This page quotes the English texts.
@@ -233,6 +235,55 @@ Locking the workspace, by hand or after the idle time, closes the window and wit
 dialog: what was typed is discarded and nothing is signed. A signing that already runs is finished.
 Closing the application ends it, and the process with it; only an application that is killed leaves
 its process to finish the signature.
+
+## Make a revocation certificate
+
+**Plugins** menu, submenu **Release Key**, item **Make a revocation certificate...**. The window **Make a
+Revocation Certificate** prepares for the day the secret part of the primary key is lost, or somebody else has
+it. On that day nobody can revoke the key with a key that is gone; the certificate can, without any key and
+without a passphrase. Make it while the primary key is at hand, best together with the key itself.
+
+**The key is not revoked by this.** The window writes a file and nothing else. The file of the primary key is
+read and never changed, and nothing is written into a GnuPG home. Whoever imports the file and publishes the key
+revokes it, for good: that is what it is for, and why it is kept where nobody comes across it.
+
+1. **GnuPG home:** is the home that knows the release key. It is only read, to offer its keys by name. **Read**
+   reads the keys of another home.
+2. **Release key:** offers the primary keys of the home, wherever their secret part is.
+3. **File of the primary key:** is the file with the primary key's secret part, on the mounted offline medium.
+4. **New file:** is where the certificate goes. Nothing is proposed, because the place beside the primary key is
+   the wrong one: whoever loses that medium would lose both. The **...** button starts with the name
+   `release-key-revoke.asc`, which the **Offline Media** window knows. A file that is already there is never
+   overwritten.
+5. **Make the Certificate** checks what is filled in, asks for the passphrase of the primary key and writes the
+   certificate.
+
+The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `The revocation certificate is in /media/you/third-place/release-key-revoke.asc` | The file was written. Details name the key and say where the file belongs. When it lies beside the primary key, they say to move it. |
+| `No revocation certificate was made` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
+
+**Where it belongs:** apart from the key and from its copies, for example printed on paper and on a medium in a
+third place. It is short enough to be typed in again. It is no secret in the sense of a key, nobody can sign with
+it, but whoever has it can end your key.
+
+**On the day you need it:** the file says itself what to do. A colon stands in front of its `-----BEGIN` line, so
+that nobody imports it by accident; gpg writes its own certificates the same way. Remove the colon with a text
+editor, import the file, and [publish the public key](#publish-the-public-key) so that others learn of it:
+
+```
+gpg --import release-key-revoke.asc
+```
+
+The certificate names no reason. Others then have to assume the worst, so no signature of the key counts any more,
+the old ones included. For a subkey that a new one has replaced, that is too much: use
+[Revoke a replaced subkey](#revoke-a-replaced-subkey).
+
+The passphrase goes to a process of its own, protected in the same way as the one that signs: see
+[How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the window and the
+dialog, and nothing is made; a certificate that is already being written is finished.
 
 ## New signing subkey
 
@@ -463,21 +514,21 @@ server hands out at least one user ID, its copy counts as the key you have.
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
 left. Change the value cell in the table and press **Apply**. A window that is already open keeps
-what it started with; the next **Key Status**, **Sign a File**, **New Signing Subkey**, **Revoke a
-Replaced Subkey** or **Publish the Public Key** window starts with the new values. The key servers are read
+what it started with; the next **Key Status**, **Sign a File**, **Make a Revocation Certificate**, **New
+Signing Subkey**, **Revoke a Replaced Subkey** or **Publish the Public Key** window starts with the new values. The key servers are read
 each time a button of the publishing window is pressed.
 
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a new signing subkey, for a revocation and for publishing you then choose the key yourself when the home has several. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a revocation certificate, a new signing subkey, a revocation and for publishing you then choose the key yourself when the home has several. |
 | `keyserver.hkp` | `https://keyserver.ubuntu.com` | The key server that hands out a published key at once. Blank publishes on none of this kind. |
 | `keyserver.vks` | `https://keys.openpgp.org` | The key server that sends a mail to each address of a key first. Any server with the interface of keys.openpgp.org will do. Blank publishes on none of this kind. |
 
 ## On the command line
 
-Signing is the command `sign-openpgp` of the mystic-crypt library, making a subkey is its
-`release-key add-subkey`, copying keys is its `release-key copy-secret`, and revoking a replaced subkey
+Signing is the command `sign-openpgp` of the mystic-crypt library, making a revocation certificate is its
+`release-key revocation-certificate`, making a subkey is its `release-key add-subkey`, copying keys is its `release-key copy-secret`, and revoking a replaced subkey
 is its `release-key revoke-subkey`. The windows run exactly these; see [[The-Command-Line]]. The trial of a copy belongs to the window: the command writes the copy
 and nothing more. The public key is written by `release-key export-public`, and `release-key check-public`
 compares it with a copy you fetched into a file. No command talks to a key server; that is the window's part.
@@ -510,8 +561,10 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
   file is refused rather than parsed.
 - **The window reads files, it does not ask gpg.** gpg's agent and a smartcard are never asked, so
   what the window says about a secret part is what the files of the home say.
-- **A revocation certificate kept elsewhere is not seen.** Only `openpgp-revocs.d` of the home is
-  looked at.
+- **A revocation certificate kept elsewhere is not seen.** The status window looks only at
+  `openpgp-revocs.d` of the home, so it says `absent` for a certificate you made with the window of this
+  plugin and keep apart, which is where it belongs. The **Offline Media** window judges a certificate on the
+  medium you name.
 - **A key on a smartcard is not offered for signing.** Signing needs the secret part in the home's
   `private-keys-v1.d`; neither gpg's agent nor a card is asked.
 - **No window writes into a GnuPG home.** A new subkey and a revocation are files until you import them
@@ -529,7 +582,8 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
 The reading is done by the mystic-crypt library (`io.github.astrapi69.mystic.crypt.gnupg`), with
 Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns, for a GnuPG home
 (`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
-library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a signing subkey is made by its
+library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a revocation certificate is made by its
+`release-key revocation-certificate`, a signing subkey is made by its
 `release-key add-subkey`, keys are copied by its `release-key copy-secret`, and a replaced subkey is
 revoked by its `release-key revoke-subkey`. The public key is written and compared by the library's
 `PublicKeys`; the plugin itself talks to the key servers, through the JDK's HTTP client, one with the HKP

@@ -217,6 +217,27 @@ The canonical inventory is the `plugins:` target in the Makefile.
       sends too much), `KeyServerAddressTest` (which addresses are taken) and `PublishingDialogsTest`
       (what the dialog says). Manual only: the installed application and the two real servers. No test and
       no manual case uploads a throwaway key to a real server, which would keep it for good
+- [ ] TC-0194 Plugins > Release Key > Make a revocation certificate... in the installed application, with a
+      key made for this case, never the real release key (#642): make a key
+      (`gpg --homedir <new directory> --quick-gen-key`), export its secret part with
+      `--armor --export-secret-keys` into another new directory, name the first directory as the GnuPG home
+      and press Read, and choose the exported file. Expected: the new file stays blank, and Make the
+      Certificate asks for it before it asks for a passphrase; ... beside it proposes
+      `release-key-revoke.asc`. Save it beside the exported key and make it: the dialog names the
+      fingerprint and says that this does not revoke the key, and with the passphrase the result line
+      reads `The revocation certificate is in` with the new file, while Details say to move it to another
+      place. While the line reads `Making the certificate, this takes a few seconds`,
+      `ps -ef | grep revocation-certificate` shows the process and no passphrase. Open the file in a text
+      editor: it names the fingerprint, says what it is for, and a colon stands in front of
+      `-----BEGIN PGP PUBLIC KEY BLOCK-----`. `gpg --homedir <the directory> --list-keys` shows the key
+      unchanged; after the colon is removed and the file imported it shows the key as `revoked`. Then make a
+      second one into a third directory: Details now say to keep it apart from the key. - with keys gpg makes
+      at run time automated by `ReleaseKeyPluginUiTest#makesARevocationCertificateGpgRevokesTheKeyWith` (the
+      window, the new file, the untouched home and medium, what gpg says after the import),
+      `RevocationCertificatePanelTest` (nothing proposed, what is refused before the passphrase),
+      `RevocationCertificateDialogsTest` (what the dialog says), `RevocationCertificateMakingTest` (every
+      refusal, both reports) and `MakingARevocationCertificateTest` (a wrong passphrase, a file that is
+      there). Manual only: the installed application and the process list
 
 ## TS-0016 The command line
 
