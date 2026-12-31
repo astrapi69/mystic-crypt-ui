@@ -316,13 +316,15 @@ Differences that matter when working on these paths:
 - **The public key is derived, not stored.** Both write paths take the private key from the key file
   (or from `modelObject.getPrivateKeyInfo()` when the session already holds one) and compute the
   public key with `PrivateKeyExtensions.generatePublicKey(privateKey)`.
-- **Password plus key file is two layers, and the inner one is not this format.** The XML is first
+- **Password plus key file is two layers, and up to 8.x the inner one is not this format.** The XML is first
   run through `PasswordStringEncryptor` (library `pw` package: NFC-normalized password, an 8-byte
   random salt per call, an AES-CBC based PBE at 65,536 iterations, Base64-encoded, salt
   prepended), and that Base64 string is then encrypted to the public key. Reading undoes it in the
   opposite order. The transformation is `CompoundAlgorithm.PBE_WITH_SHA1_AND_128BIT_AES_CBC_BC`,
   whose algorithm string is `PBEWITHSHA1AND128BITAES-CBC-BC`. It exists only in the Bouncy Castle
-  provider, which is why the format tests register that provider before touching anything.
+  provider, which is why the format tests register that provider before touching anything. In 9.0 the
+  inner layer is `MCRDB2` with the container in it ([both factors](vault-container-9.0.md#both-factors));
+  this version reads it and writes none.
 - **What 8 wrote is read as well, one layer after the other.** 8 wrapped the key the same way, but
   wrote the layers under it in older formats, and nothing in its file says which format a layer is
   in: each layer is read in the current format first, and in 8's format when that fails. The next

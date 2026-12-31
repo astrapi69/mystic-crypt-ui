@@ -59,6 +59,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.PasswordType;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 import io.github.astrapi69.mystic.crypt.pw.PasswordStringDecryptor;
+import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import lombok.NonNull;
 import lombok.extern.java.Log;
 
@@ -336,8 +337,10 @@ public class ApplicationXmlFileReader
 	 * opened with a password as well, says that it opens with its key file alone, and a file that
 	 * starts as the layer of a key file does, with the header of a serialization stream or the
 	 * magic of the key envelope, opened with the password alone, says that it is protected with a
-	 * key file ({@link VaultNeedsItsKeyFileException}). A key envelope that is damaged, cut off or
-	 * of a newer version says so, and names the backup of a damaged one
+	 * key file ({@link VaultNeedsItsKeyFileException}). A database of format 9.0 with a password
+	 * and a key file, opened with the key file alone, says that it needs its master password
+	 * ({@link VaultNeedsItsPasswordException}). A key envelope that is damaged, cut off or of a
+	 * newer version says so, and names the backup of a damaged one
 	 * ({@link VaultKeyEnvelopeRefusedException}, #849). A database whose container is of a newer
 	 * major version says so and names the version ({@link VaultOfANewerVersionException}, #866).
 	 * The text of the exception is never shown, and the log names the failure by the types along
@@ -379,6 +382,15 @@ public class ApplicationXmlFileReader
 			return databaseNotOpened("dialog.vault.needs.key.file",
 				"This database is protected with a key file. Choose its key file as well.", "",
 				needsItsKeyFile, exception);
+		}
+		VaultNeedsItsPasswordException needsItsPassword = causeOf(exception,
+			VaultNeedsItsPasswordException.class);
+		if (needsItsPassword != null)
+		{
+			return databaseNotOpened("dialog.vault.needs.password",
+				"This database is protected with a master password. Enter its master password as "
+					+ "well.",
+				"", needsItsPassword, exception);
 		}
 		VaultKeyEnvelopeRefusedException refusedEnvelope = causeOf(exception,
 			VaultKeyEnvelopeRefusedException.class);
@@ -636,7 +648,101 @@ public class ApplicationXmlFileReader
 	{
 		PrivateKey privateKey = KeyFileOnDisk.readKey(keyFile, true);
 		byte[] encryptedBytes = ReadFileExtensions.readFileToBytearray(applicationFile);
-		String passwordLayer = decryptedWithKeyFile(privateKey, encryptedBytes);
+		ApplicationModelBean applicationModelBean = startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC)
+			? behindTheKeyEnvelopeAndThePassword(
+				contentOfTheKeyEnvelope(privateKey, encryptedBytes), password)
+			: behindThePasswordLayerBeforeNine(decryptedWithKeyFile(privateKey, encryptedBytes),
+				password);
+		// the key is not in the file and must not be (#350): it comes from the key file whoever
+		// signed in just picked, and the model needs it for the next save and for the plugins that
+		// read it. The key-only path below does the same thing for the same reason
+		signInDataOf(applicationModelBean)
+			.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
+		return applicationModelBean;
+	}
+
+	/**
+	 * The model of a database with a password and a key file, from what its key envelope held. The
+	 * marker says which password layer that is: the one of format 9.0, which authenticates, so that
+	 * a password it refuses is a wrong password and nothing else is tried (#866), or the text the
+	 * releases before it wrote
+	 *
+	 * @param content
+	 *            what the key envelope held; overwritten
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the model
+	 * @throws Exception
+	 *             when the password does not decrypt the layer, or its content cannot be read
+	 */
+	static ApplicationModelBean behindTheKeyEnvelopeAndThePassword(final byte[] content,
+		final char[] password) throws Exception
+	{
+		if (!PasswordVaultFormat.isCurrentFormat(content))
+		{
+			return behindThePasswordLayerBeforeNine(
+				DecryptedVaultContent.textBehindTheKeyFile(content), password);
+		}
+		try
+		{
+			return DecryptedVaultContent
+				.behindBothFactors(contentOfThePasswordLayer(content, password));
+		}
+		finally
+		{
+			// still encrypted with the password, but the key file no longer stands before it
+			SecretBuffers.wipe(content);
+		}
+	}
+
+	/**
+	 * What the password layer of format 9.0 holds. A layer that was cut off or names a number of
+	 * rounds no version writes is in no format this version reads: the key file opened the envelope
+	 * around it, which authenticates it, so it is neither damaged nor a wrong password
+	 *
+	 * @param passwordLayer
+	 *            the password layer; read, not modified
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the content, in an array the caller is expected to overwrite
+	 * @throws VaultFormatUnknownException
+	 *             when the layer is no password layer behind its marker
+	 * @throws GeneralSecurityException
+	 *             when the password does not open the layer
+	 */
+	private static byte[] contentOfThePasswordLayer(final byte[] passwordLayer,
+		final char[] password) throws GeneralSecurityException
+	{
+		try
+		{
+			return PasswordVaultFormat.decryptContent(passwordLayer, password);
+		}
+		catch (IllegalArgumentException | SecurityException refused)
+		{
+			// the library refuses a layer too short for its cipher as the cause of a failed opening
+			if (causeOf(refused, IllegalArgumentException.class) != null)
+			{
+				throw new VaultFormatUnknownException(refused);
+			}
+			throw refused;
+		}
+	}
+
+	/**
+	 * The model behind the password layer the releases before 9.0 wrote: Base64 text, whose
+	 * decryption authenticates nothing
+	 *
+	 * @param passwordLayer
+	 *            what the key file opened
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the model
+	 * @throws Exception
+	 *             when the password does not decrypt the layer, or its content cannot be read
+	 */
+	private static ApplicationModelBean behindThePasswordLayerBeforeNine(final String passwordLayer,
+		final char[] password) throws Exception
+	{
 		requireAPasswordLayer(passwordLayer);
 		// one unwipeable copy of the master password, and one of the xml: this path decrypts
 		// through PasswordStringDecryptor, which takes a String and is a library class that is not
@@ -644,14 +750,8 @@ public class ApplicationXmlFileReader
 		String passwordText = String.valueOf(password);
 		// the password layer authenticates in neither of its formats (#1188): when the password
 		// does not decrypt it, the database was not decrypted
-		ApplicationModelBean applicationModelBean = behindThePasswordLayer(passwordLayer,
-			passwordText).orElseThrow(VaultNotDecryptedException::new);
-		// the key is not in the file and must not be (#350): it comes from the key file whoever
-		// signed in just picked, and the model needs it for the next save and for the plugins that
-		// read it. The key-only path below does the same thing for the same reason
-		signInDataOf(applicationModelBean)
-			.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
-		return applicationModelBean;
+		return behindThePasswordLayer(passwordLayer, passwordText)
+			.orElseThrow(VaultNotDecryptedException::new);
 	}
 
 	/**
@@ -862,13 +962,13 @@ public class ApplicationXmlFileReader
 	 * key and stays a wrong key file; a failed GCM tag means the key was right and the content
 	 * older, so the content is read the way 8 wrote it, and the next save writes the current format
 	 * (#650). Content that neither reads is reported as an unknown format, never as a wrong key
-	 * file. The key envelope of mystic-crypt 14.0 names its format, so it is read in that one alone
+	 * file. The key envelope of mystic-crypt 14.0 names its format, so it does not come here
 	 * ({@link #contentOfTheKeyEnvelope}).
 	 *
 	 * @param privateKey
 	 *            the key from the key file
 	 * @param encryptedBytes
-	 *            the file's bytes
+	 *            the file's bytes, which do not start with the magic of the key envelope
 	 * @return the content
 	 * @throws Exception
 	 *             when the key file does not open the key, or the content cannot be read
@@ -876,11 +976,6 @@ public class ApplicationXmlFileReader
 	static String decryptedWithKeyFile(final PrivateKey privateKey, final byte[] encryptedBytes)
 		throws Exception
 	{
-		if (startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC))
-		{
-			return DecryptedVaultContent
-				.textBehindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes));
-		}
 		try
 		{
 			return decryptedWith(privateKey, MysticSymmetricAlgorithm.AES_GCM_NO_PADDING,

@@ -160,6 +160,9 @@ database is protected with a key file. Choose its key file as well." The sign-in
 four bytes every key-file database starts with, so a damaged or foreign file that starts with them
 gets this text too.
 
+A database in format 9.0 that needs its master password as well, opened with the key file alone, is
+refused with "This database is protected with a master password. Enter its master password as well."
+
 A database with a password alone whose content was cut or altered reads as a wrong password, because
 the cipher cannot tell the two apart. So when a backup lies beside the database, the message of all
 three rows goes on: "If the password is right, the file may be damaged. A backup with the extension
