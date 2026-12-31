@@ -53,6 +53,7 @@ import javax.swing.text.JTextComponent;
 
 import org.assertj.swing.edt.GuiActionRunner;
 import org.assertj.swing.finder.JFileChooserFinder;
+import org.assertj.swing.fixture.DialogFixture;
 import org.assertj.swing.fixture.FrameFixture;
 import org.assertj.swing.fixture.JInternalFrameFixture;
 import org.assertj.swing.fixture.JOptionPaneFixture;
@@ -93,6 +94,9 @@ class LethenonWalletUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	private static final String WALLET_MARKER = "lethenon.wallet";
+
+	/** The property that marks a recipient of the address book (#1281) */
+	private static final String CONTACT_MARKER = "lethenon.contact";
 
 	/** The property of the wallet's entry that holds the 24 words, when they are stored */
 	private static final String WORDS = "lethenon.mnemonic";
@@ -495,6 +499,115 @@ class LethenonWalletUiTest extends AbstractUiTest
 	}
 
 	/**
+	 * The address book from end to end: the plugin declares its second kind of entries, the host
+	 * connects it, and a recipient saved in one send window is chosen in the next (#1281)
+	 */
+	@Test
+	@DisplayName("a recipient saved from the send window is an entry of the vault, is offered when the window opens again and gets paid, and the KeePass export names it (#1281)")
+	void aSavedRecipient_isOfferedAgainAndPaid_andNamedByTheExport() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-address-book.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		String address = AddressText.of(Wallet.create().address(), Chain.TEST_IDENTIFIER);
+
+		JInternalFrameFixture first = openTheSendWindow(tool);
+		assertFalse(offersSavedRecipients(first), "nobody is saved yet");
+		saveTheRecipient(first, address, "Anna");
+
+		List<PluginEntry> contacts = entriesOfTheVault(CONTACT_MARKER);
+		assertEquals(1, contacts.size());
+		assertEquals("Anna", new String(contacts.getFirst().getTitle()));
+		assertEquals(address, contacts.getFirst().getProperty(ADDRESS).orElseThrow().value());
+		GuiActionRunner.execute(() -> first.target().doDefaultCloseAction());
+
+		JInternalFrameFixture second = openTheSendWindow(tool);
+		second.comboBox("cbxContact").selectItem(1);
+		assertEquals(address, textOf(second, "txtRecipient"));
+		assertEquals("saved as Anna: an address (paid privately)",
+			labelOf(second, "lblRecipientKind"));
+		payFrom(second, walletPassword, "1.25");
+		assertEquals(1, new ChainFile(chainFile.toPath()).readPending().size(),
+			"the transfer to the saved recipient waits next to the chain file");
+
+		DialogFixture export = application.openTheKeePassExport();
+		String notices = export.textBox("txtExportNotices").text();
+		assertTrue(
+			notices.contains("The file names 1 recipient of your lethenon address book: whoever "
+				+ "can open it sees whom you pay."),
+			notices);
+	}
+
+	@Test
+	@DisplayName("a recipient saved from the send window whose entry changes in the vault while it is open is not paid at the old address, and an empty list closes without a failure (#1281)")
+	void aRecipientChangedInTheVault_hasToBeChosenAgain() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-changed-recipient.mcrdb");
+		restore(tool, wallet);
+		JInternalFrameFixture send = openTheSendWindow(tool);
+		saveTheRecipient(send, AddressText.of(Wallet.create().address(), Chain.TEST_IDENTIFIER),
+			"Anna");
+		assertEquals("saved as Anna: an address (paid privately)",
+			labelOf(send, "lblRecipientKind"));
+		String other = AddressText.of(Wallet.create().address(), Chain.TEST_IDENTIFIER);
+		PluginEntry anna = entriesOfTheVault(CONTACT_MARKER).getFirst();
+		anna.setProperty(new EntryProperty(ADDRESS, other, false));
+		GuiActionRunner.execute(() -> accessTo(CONTACT_MARKER).change(anna));
+
+		GuiActionRunner.execute(() -> send.textBox("txtAmount").target().setText("1.25"));
+		click(send, "btnSend");
+		assertTrue(
+			labelOf(send, "lblResult").endsWith(
+				"Anna has another address in your address book now: choose the recipient again"),
+			labelOf(send, "lblResult"));
+		assertEquals("", textOf(send, "txtRecipient"));
+		assertEquals(0, new ChainFile(chainFile.toPath()).readPending().size(), "nothing was sent");
+
+		send.comboBox("cbxContact").selectItem(1);
+		assertEquals(other, textOf(send, "txtRecipient"));
+		GuiActionRunner.execute(() -> accessTo(CONTACT_MARKER).remove(anna.getId()));
+		GuiActionRunner.execute(() -> send.comboBox("cbxContact").target().showPopup());
+		robot.waitForIdle();
+		assertFalse(offersSavedRecipients(send), "nobody is saved any more");
+		assertEquals("Anna is no longer in your address book: choose the recipient again",
+			labelOf(send, "lblRecipientKind"));
+	}
+
+	/** Whether the send window shows the list of saved recipients */
+	private boolean offersSavedRecipients(final JInternalFrameFixture send)
+	{
+		return GuiActionRunner.execute(() -> robot.finder()
+			.findByName(send.target(), "cbxContact", JComboBox.class, false).isShowing());
+	}
+
+	private void saveTheRecipient(final JInternalFrameFixture send, final String address,
+		final String name)
+	{
+		GuiActionRunner.execute(() -> send.textBox("txtRecipient").target().setText(address));
+		click(send, "btnSaveRecipient");
+		JOptionPaneFixture question = awaitOptionPane();
+		question.requireTitle("Save the recipient");
+		GuiActionRunner.execute(() -> robot.finder()
+			.findByName(question.target(), "txtContactName", JTextComponent.class, false)
+			.setText(name));
+		question.buttonWithText("Save").click();
+		Pause.pause(new Condition("the recipient is saved")
+		{
+			@Override
+			public boolean test()
+			{
+				return labelOf(send, "lblResult")
+					.startsWith(name + " is in your address book now.");
+			}
+		}, 10000);
+	}
+
+	/**
 	 * A node outside this program that serves the same chain file takes a transfer it does not know
 	 * out of the waiting list with its next block. Nothing but the overview tells the person
 	 */
@@ -661,18 +774,29 @@ class LethenonWalletUiTest extends AbstractUiTest
 			TransactionSigner
 				.asBytes(TransactionSigner.newKeyPair(SignatureSuite.ED25519).getPublic()),
 			Chain.TEST_IDENTIFIER);
+		JInternalFrameFixture send = openTheSendWindow(tool);
+		GuiActionRunner.execute(() -> send.textBox("txtRecipient").target().setText(recipient));
+		payFrom(send, walletPassword, amount);
+		return recipient;
+	}
+
+	private JInternalFrameFixture openTheSendWindow(final JInternalFrameFixture tool)
+	{
 		click(tool, "btnSend");
-		JInternalFrameFixture send = new JInternalFrameFixture(robot,
-			application.requireInternalFrame("Send LETH"));
+		return new JInternalFrameFixture(robot, application.requireInternalFrame("Send LETH"));
+	}
+
+	/** Pays the recipient the send window holds */
+	private void payFrom(final JInternalFrameFixture send, final String walletPassword,
+		final String amount)
+	{
 		GuiActionRunner.execute(() -> {
-			send.textBox("txtRecipient").target().setText(recipient);
 			send.textBox("txtAmount").target().setText(amount);
 			send.textBox("txtMemo").target().setText("watching is not protecting");
 		});
 		click(send, "btnSend");
 		typeTheWalletPassword(walletPassword);
 		Pause.pause(containing(send, "txtAnswer", "Sent:"), 30000);
-		return recipient;
 	}
 
 	/** Answers the dialog that asks for the wallet password at the click (A2.2 of #804) */
@@ -1200,9 +1324,18 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 	private static List<PluginEntry> walletsOfTheVault()
 	{
-		return GuiActionRunner.execute(() -> new MarkedEntryAccess(WALLET_MARKER,
-			new ModelVaultState(MysticCryptApplicationFrame.getInstance().getModelObject()))
-				.entries());
+		return entriesOfTheVault(WALLET_MARKER);
+	}
+
+	private static List<PluginEntry> entriesOfTheVault(final String marker)
+	{
+		return GuiActionRunner.execute(() -> accessTo(marker).entries());
+	}
+
+	private static MarkedEntryAccess accessTo(final String marker)
+	{
+		return new MarkedEntryAccess(marker,
+			new ModelVaultState(MysticCryptApplicationFrame.getInstance().getModelObject()));
 	}
 
 	private void click(final JInternalFrameFixture tool, final String button)
