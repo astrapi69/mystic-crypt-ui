@@ -36,16 +36,13 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.random.SecureRandomValues;
-import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
 import io.github.astrapi69.swing.base.BasePanel;
-import io.github.astrapi69.swing.dialog.factory.JDialogFactory;
-import io.github.astrapi69.swing.listener.RequestFocusListener;
 import io.github.astrapi69.swing.model.combobox.GenericComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMBigIntegerTextField;
 import io.github.astrapi69.swing.model.component.JMComboBox;
@@ -545,32 +542,40 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 	protected void onCreateIssuer(java.awt.event.ActionEvent evt)
 	{
-		NewCertificateAttributesPanel panel = new NewCertificateAttributesPanel();
+		DistinguishedNameInfoModel issuer = askForAName(
+			Messages.getString("certificate.info.dialog.issuer.title", "Create issuer"));
+		if (issuer == null)
+		{
+			return;
+		}
+		// the field writes what it shows back into the model, so the issuer that was picked is
+		// set afterwards and is the one the model keeps
+		getTxtIssuer().setText(textOf(issuer));
+		getModelObject().setIssuer(issuer);
+	}
 
+	/**
+	 * Asks for a distinguished name, field by field, in a dialog over the window this panel is
+	 * shown in
+	 *
+	 * @param title
+	 *            the title of the dialog
+	 * @return the name, or {@code null} when the dialog was cancelled or closed
+	 */
+	private DistinguishedNameInfoModel askForAName(final String title)
+	{
+		NewCertificateAttributesPanel panel = new NewCertificateAttributesPanel();
 		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION);
+		Object answer = OwnedDialogs.answer(this, optionPane, title, panel.getTxtCommonName());
+		return Integer.valueOf(JOptionPane.OK_OPTION).equals(answer)
+			? panel.getModelObject()
+			: null;
+	}
 
-		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane,
-			Messages.getString("certificate.info.dialog.issuer.title", "Create issuer"));
-		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtCommonName()));
-		dialog.pack();
-		ScreenPlacement.centerOnScreenOf(dialog, this);
-		dialog.setVisible(true);
-
-		if (optionPane.getValue().equals(JOptionPane.OK_OPTION))
-		{
-			DistinguishedNameInfoModel newIssuerModelObject = panel.getModelObject();
-
-			String issuer = DistinguishedNameInfoModel.toDistinguishedNameInfo(newIssuerModelObject)
-				.toRepresentableString();
-			CertificateInfoModel modelObject = getModelObject();
-			// the field writes what it shows back into the model, so the issuer that was picked is
-			// set afterwards and is the one the model keeps
-			getTxtIssuer().setText(issuer);
-			modelObject.setIssuer(newIssuerModelObject);
-		}
-
+	private static String textOf(final DistinguishedNameInfoModel name)
+	{
+		return DistinguishedNameInfoModel.toDistinguishedNameInfo(name).toRepresentableString();
 	}
 
 	protected void onGenerateSerialNumber(java.awt.event.ActionEvent evt)
@@ -583,31 +588,16 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 	protected void onCreateSubject(java.awt.event.ActionEvent evt)
 	{
-		NewCertificateAttributesPanel panel = new NewCertificateAttributesPanel();
-
-		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
-			JOptionPane.OK_CANCEL_OPTION);
-
-		JDialog dialog = JDialogFactory.newJDialog(MysticCryptApplicationFrame.getInstance(),
-			optionPane,
+		DistinguishedNameInfoModel subject = askForAName(
 			Messages.getString("certificate.info.dialog.subject.title", "Create subject"));
-		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtCommonName()));
-		dialog.pack();
-		ScreenPlacement.centerOnScreenOf(dialog, this);
-		dialog.setVisible(true);
-
-		if (optionPane.getValue().equals(JOptionPane.OK_OPTION))
+		if (subject == null)
 		{
-			DistinguishedNameInfoModel newSubjectModelObject = panel.getModelObject();
-			CertificateInfoModel modelObject = getModelObject();
-
-			String subject = DistinguishedNameInfoModel
-				.toDistinguishedNameInfo(newSubjectModelObject).toRepresentableString();
-			// the field writes what it shows back into the model, so the subject that was picked is
-			// set afterwards and is the one the model keeps
-			getTxtSubject().setText(subject);
-			modelObject.setSubject(newSubjectModelObject);
+			return;
 		}
+		// the field writes what it shows back into the model, so the subject that was picked is
+		// set afterwards and is the one the model keeps
+		getTxtSubject().setText(textOf(subject));
+		getModelObject().setSubject(subject);
 	}
 
 	protected void onAddExtension(java.awt.event.ActionEvent evt)
