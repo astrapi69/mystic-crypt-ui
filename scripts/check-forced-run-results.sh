@@ -29,6 +29,10 @@ shift
 failed=0
 for directory in "$@"; do
   suite="$(basename "$directory")"
+  # another project of the build has a suite of the same name, so it is named by its project
+  case "$directory" in
+    */build/test-results/test) suite="$(basename "${directory%/build/test-results/test}")" ;;
+  esac
   files=0
   older=0
   if [ -d "$directory" ]; then

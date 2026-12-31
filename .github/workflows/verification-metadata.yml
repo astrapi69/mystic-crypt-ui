@@ -300,14 +300,14 @@ jobs:
             done
           }
 
-          # The tasks of a plugin build: help and spotlessCheck, and for the two builds that bundle jars (the configuration
+          # The tasks of a plugin build: help and spotlessCheck, and for the builds that bundle jars (the configuration
           # `bundled`) the SBOM task of the release too, with the init script that applies the CycloneDX plugin (#1110).
           # The plugin, the artifacts it needs and the POMs it reads for the licences are then in the files of these
           # builds; the other plugin builds never run it. A plugin build that gets a `bundled` configuration is named
           # here and in SBOM_PLUGINS of the Makefile, or scripts/sbom.py refuses its zip
           sbom_tasks() {
             case "$(basename "$1")" in
-              lethenon-plugin|wifi-qr-plugin) echo "-I $PWD/gradle/sbom.init.gradle help spotlessCheck cyclonedxDirectBom" ;;
+              certificate-plugin|keygen-plugin|lethenon-plugin|wifi-qr-plugin) echo "-I $PWD/gradle/sbom.init.gradle help spotlessCheck cyclonedxDirectBom" ;;
               *) echo "help spotlessCheck" ;;
             esac
           }
@@ -359,15 +359,15 @@ jobs:
         run: |
           source "$RUNNER_TEMP/verification.sh"
           write_until_complete . host help spotlessCheck cyclonedxDirectBom
-      - name: Publish the plugin API and the host to the local Maven repository
+      - name: Publish the host, the plugin API and the certificate wizard to the local Maven repository
         # A plugin build compiles against one of them from the local Maven repository (gradle/plugin-repositories.gradle),
         # as make plugins has it. This build is verified with the host's files just written, and with no key server:
         # it is the first build that shows they hold
         run: GITHUB_DEPENDENCY_GRAPH_ENABLED=false ./gradlew publishToMavenLocal -x test
       - name: Write the files of every plugin build, under the configuration its file has
         # As the host's above, one plugin build after the other, each with its own files under plugins/<name>/gradle/.
-        # Its <configuration> is written by hand: the host's, and the plugin API and the host themselves trusted by group
-        # and name, since they are built here and their checksums change with every build.
+        # Its <configuration> is written by hand: the host's, and what this repository builds, the host, the plugin API and
+        # the certificate wizard, trusted by group and name, since they are built here and their checksums change with every build.
         #
         # help resolves every configuration of a plugin build and spotlessCheck brings the formatter. Measured in run
         # 48597795109 on all 16 plugin builds: help, then spotlessCheck added 43 to 45 artifacts each, and buildHealth,

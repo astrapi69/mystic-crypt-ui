@@ -97,9 +97,11 @@ dependencies {
     implementation libs.tree.api
     implementation libs.awt.extensions
     implementation libs.swing.model.components
+    // the base classes of the wizards that the certificate, conversion, key generation and key store plugins show:
+    // no class of the host names them since the certificate wizard left it (#1092), the plugins get them from here.
     // swing-wizard 2.1 declares swingx-all (LGPL-2.1) at runtime scope; none of its classes names it, and
     // nothing here uses it (#1014)
-    implementation(libs.swing.wizard) {
+    runtimeOnly(libs.swing.wizard) {
         exclude group: "org.swinglabs.swingx", module: "swingx-all"
     }
     implementation libs.kee.pass.java2.jackson

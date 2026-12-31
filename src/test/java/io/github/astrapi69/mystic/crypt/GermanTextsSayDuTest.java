@@ -137,8 +137,7 @@ class GermanTextsSayDuTest
 
 	private static List<Path> germanBundles() throws IOException
 	{
-		List<Path> roots = new ArrayList<>(
-			List.of(Path.of("src/main/resources"), Path.of("plugin-api/src/main/resources")));
+		List<Path> roots = new ArrayList<>(ProjectsOfTheBuild.directories("src/main/resources"));
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src/main/resources")).filter(Files::isDirectory)

@@ -28,25 +28,25 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigInteger;
-import java.security.KeyPair;
 import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.time.ZonedDateTime;
+import java.util.Date;
 
 import javax.swing.JPanel;
 
 import org.assertj.swing.edt.GuiActionRunner;
+import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.crypt.data.factory.CertFactory;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.CertificateExtensions;
-import io.github.astrapi69.crypt.data.key.KeyInfoExtensions;
 import io.github.astrapi69.crypt.data.model.X509CertificateV3Info;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.panel.certificate.CertificatePanel;
-import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateAttributesPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.AttachmentPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryTabbedPanel;
@@ -56,11 +56,6 @@ import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesNewEntryPanel
 import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesPanel;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryModel;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryPanel;
-import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
-import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.KeyInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
 import io.github.astrapi69.swing.model.label.LabelModel;
 
 /**
@@ -142,35 +137,21 @@ class HostPanelConstructionSmokeTest
 	}
 
 	@Test
-	void newCertificateAttributesPanelConstructs()
-	{
-		assertConstructs(NewCertificateAttributesPanel::new);
-	}
-
-	@Test
 	void certificatePanelConstructs()
 	{
 		assertConstructs(() -> {
-			X509Certificate certificate = CertificateInfoModelToX509
-				.toX509Certificate(newCertificateInfoModel());
+			X509Certificate certificate = newCertificate();
 			X509CertificateV3Info info = CertificateExtensions.toX509CertificateV3Info(certificate);
 			return new CertificatePanel(BaseModel.of(info));
 		});
 	}
 
-	private static CertificateInfoModel newCertificateInfoModel() throws Exception
+	private static X509Certificate newCertificate() throws Exception
 	{
-		KeyPair keyPair = KeyPairFactory.newKeyPair("RSA");
+		X500Name name = new X500Name("CN=smoke");
 		ZonedDateTime now = ZonedDateTime.now();
-		return CertificateInfoModel.builder()
-			.privateKeyInfo(
-				KeyInfoModel.toKeyInfoModel(KeyInfoExtensions.toKeyInfo(keyPair.getPrivate())))
-			.publicKeyInfo(
-				KeyInfoModel.toKeyInfoModel(KeyInfoExtensions.toKeyInfo(keyPair.getPublic())))
-			.issuer(DistinguishedNameInfoModel.builder().commonName("smoke").build())
-			.subject(DistinguishedNameInfoModel.builder().commonName("smoke").build())
-			.validityModel(
-				ValidityModel.builder().notBefore(now).notAfter(now.plusYears(1)).build())
-			.serial(BigInteger.ONE).signatureAlgorithm("SHA256withRSA").build();
+		return CertFactory.newX509CertificateV3(KeyPairFactory.newKeyPair("RSA"), name,
+			BigInteger.ONE, Date.from(now.toInstant()), Date.from(now.plusYears(1).toInstant()),
+			name, "SHA256withRSA");
 	}
 }

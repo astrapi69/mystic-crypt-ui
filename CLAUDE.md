@@ -9,7 +9,7 @@ library family (mystic-crypt, crypt-data, crypt-api) and BouncyCastle. Gradle bu
 Swing UI delegates to support/worker classes; all crypto primitives come from the
 libraries, never hand-rolled. Features live in internal plugins under `plugins/`
 (canonical inventory: the `plugins:` target in the Makefile), each with its own submenu
-and settings; what they may use of the host is the subproject `plugin-api/`, an artifact of its own (#1092). `--cli` delegates to the mystic-crypt library's picocli root command;
+and settings; what they may use of the host is the subproject `plugin-api/`, an artifact of its own, and the certificate wizard two of them bundle is the subproject `certificate-wizard/` (#1092). `--cli` delegates to the mystic-crypt library's picocli root command;
 new CLI capability is built in the library first. Vault format: versioned
 `PasswordVaultFormat` (MCRDB2, AEAD + PBKDF2) with legacy migration.
 

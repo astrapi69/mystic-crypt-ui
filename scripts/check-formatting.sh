@@ -5,7 +5,8 @@
 # a gate run or a CI run later.
 #
 # Only what Spotless covers counts, and only when the commit stages it:
-#   src/**/*.java, plugin-api/src/**/*.java  spotlessJavaCheck, in the host's build, whose project the API is (#1092)
+#   src/**/*.java, plugin-api/src/**/*.java, certificate-wizard/src/**/*.java
+#                                            spotlessJavaCheck, in the host's build, whose projects these are (#1092)
 #   *.gradle, *.md, .gitignore at the top    spotlessMiscCheck, in the host's build
 #   plugins/<name>/src/**/*.java             spotlessJavaCheck, in that plugin's build
 # Every plugin build is a Gradle build of its own that checks its Java sources with the host's formatter and
@@ -30,7 +31,7 @@ misc=false
 plugins=()
 while IFS= read -r -d '' path; do
   case "$path" in
-    src/*.java | plugin-api/src/*.java) java=true ;;
+    src/*.java | plugin-api/src/*.java | certificate-wizard/src/*.java) java=true ;;
     plugins/*/src/*.java)
       plugin="${path#plugins/}"
       plugin="plugins/${plugin%%/*}"

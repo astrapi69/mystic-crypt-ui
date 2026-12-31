@@ -38,7 +38,6 @@ import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.util.encoders.Hex;
 
-import io.github.astrapi69.mystic.crypt.Messages;
 
 /**
  * Turns what someone types into a certificate extension that is actually valid.
@@ -96,16 +95,18 @@ public final class CertificateExtensionValues
 	{
 		if (BASIC_CONSTRAINTS.equals(extensionId))
 		{
-			return Messages.getString("wizard.certificate.extensions.kind.basic.constraints",
-				"Basic Constraints");
+			return CertificateWizardMessages.getString(
+				"wizard.certificate.extensions.kind.basic.constraints", "Basic Constraints");
 		}
 		if (KEY_USAGE.equals(extensionId))
 		{
-			return Messages.getString("wizard.certificate.extensions.kind.key.usage", "Key Usage");
+			return CertificateWizardMessages
+				.getString("wizard.certificate.extensions.kind.key.usage", "Key Usage");
 		}
 		if (SUBJECT_ALTERNATIVE_NAME.equals(extensionId))
 		{
-			return Messages.getString("wizard.certificate.extensions.kind.subject.alternative.name",
+			return CertificateWizardMessages.getString(
+				"wizard.certificate.extensions.kind.subject.alternative.name",
 				"Subject Alternative Name");
 		}
 		return extensionId;
@@ -122,7 +123,8 @@ public final class CertificateExtensionValues
 	{
 		if (BASIC_CONSTRAINTS.equals(extensionId))
 		{
-			return Messages.getString("wizard.certificate.extensions.hint.basic.constraints",
+			return CertificateWizardMessages.getString(
+				"wizard.certificate.extensions.hint.basic.constraints",
 				"CA:true or CA:true,pathlen:1 or CA:false");
 		}
 		if (KEY_USAGE.equals(extensionId))
@@ -133,7 +135,7 @@ public final class CertificateExtensionValues
 		{
 			return "DNS:example.com,IP:10.0.0.1,email:me@example.com";
 		}
-		return Messages.getString("wizard.certificate.extensions.hint.other",
+		return CertificateWizardMessages.getString("wizard.certificate.extensions.hint.other",
 			"the DER value as hex, for instance 30030101ff");
 	}
 
@@ -156,7 +158,7 @@ public final class CertificateExtensionValues
 		String trimmedId = extensionId == null ? "" : extensionId.trim();
 		if (trimmedId.isEmpty())
 		{
-			throw new IllegalArgumentException(Messages.getString(
+			throw new IllegalArgumentException(CertificateWizardMessages.getString(
 				"wizard.certificate.extensions.error.no.id", "an extension needs an object id"));
 		}
 		String trimmedValue = value == null ? "" : value.trim();
@@ -183,7 +185,7 @@ public final class CertificateExtensionValues
 		catch (IOException | IllegalArgumentException exception)
 		{
 			throw new IllegalArgumentException(String.format(
-				Messages.getString("wizard.certificate.extensions.error.value",
+				CertificateWizardMessages.getString("wizard.certificate.extensions.error.value",
 					"'%1$s' is not a usable value for %2$s - expected %3$s"),
 				trimmedValue, displayName(trimmedId), valueHint(trimmedId)), exception);
 		}

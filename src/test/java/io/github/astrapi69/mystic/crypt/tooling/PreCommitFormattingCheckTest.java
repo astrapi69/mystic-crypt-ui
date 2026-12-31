@@ -93,11 +93,13 @@ class PreCommitFormattingCheckTest
 		assertEquals(List.of(), run.gradleCalls());
 	}
 
-	@Test
-	@DisplayName("a staged Java source of the plugin API is checked with spotlessJavaCheck in the host's build, which the API is a project of")
-	void aStagedJavaSourceOfThePluginApi_isCheckedInTheHostsBuild() throws Exception
+	@ParameterizedTest(name = "{0}")
+	@ValueSource(strings = { "plugin-api", "certificate-wizard" })
+	@DisplayName("a staged Java source of another project of the host's build is checked with spotlessJavaCheck in the host's build")
+	void aStagedJavaSourceOfAnotherProjectOfTheBuild_isCheckedInTheHostsBuild(final String project)
+		throws Exception
 	{
-		stage("plugin-api/src/main/java/A.java");
+		stage(project + "/src/main/java/A.java");
 
 		Run run = check(0);
 

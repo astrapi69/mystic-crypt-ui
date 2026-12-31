@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate;
+package io.github.astrapi69.mystic.crypt.wizard;
 
 import java.math.BigInteger;
 import java.time.ZonedDateTime;
@@ -35,7 +35,6 @@ import io.github.astrapi69.crypt.data.model.DistinguishedNameInfo;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.secret.SecretRandom;
@@ -139,30 +138,34 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		btnAddExtension = new JButton();
 		btnGenerateSerialNumber = new JButton();
 
-		lblVersion.setText(Messages.getString("certificate.info.label.version", "Version:"));
+		lblVersion.setText(
+			CertificateWizardMessages.getString("certificate.info.label.version", "Version:"));
 
-		lblSerialNumber
-			.setText(Messages.getString("certificate.info.label.serial.number", "Serial Number:"));
+		lblSerialNumber.setText(CertificateWizardMessages
+			.getString("certificate.info.label.serial.number", "Serial Number:"));
 
 		txtSerialNumber.setText("");
 
-		lblIssuer.setText(Messages.getString("certificate.info.label.issuer", "Issuer:"));
+		lblIssuer.setText(
+			CertificateWizardMessages.getString("certificate.info.label.issuer", "Issuer:"));
 
-		lblSubject.setText(Messages.getString("certificate.info.label.subject", "Subject:"));
+		lblSubject.setText(
+			CertificateWizardMessages.getString("certificate.info.label.subject", "Subject:"));
 
 		txtIssuer.setText("");
 
 		txtSubject.setText("");
 
-		lblNotBefore
-			.setText(Messages.getString("certificate.info.label.not.before", "Not Before:"));
+		lblNotBefore.setText(CertificateWizardMessages
+			.getString("certificate.info.label.not.before", "Not Before:"));
 
 		txtNotBefore.setText("");
 
-		lblNotAfter.setText(Messages.getString("certificate.info.label.not.after", "Not After:"));
+		lblNotAfter.setText(
+			CertificateWizardMessages.getString("certificate.info.label.not.after", "Not After:"));
 
-		btnCreateIssuer
-			.setText(Messages.getString("certificate.info.button.create.issuer", "Create Issuer"));
+		btnCreateIssuer.setText(CertificateWizardMessages
+			.getString("certificate.info.button.create.issuer", "Create Issuer"));
 		btnCreateIssuer.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -171,8 +174,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			}
 		});
 
-		btnCreateSubject
-			.setText(Messages.getString("certificate.info.button.create.subject", "Create Subj."));
+		btnCreateSubject.setText(CertificateWizardMessages
+			.getString("certificate.info.button.create.subject", "Create Subj."));
 		btnCreateSubject.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -183,24 +186,25 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 		txtNotAfter.setText("");
 
-		lblPublicKey
-			.setText(Messages.getString("certificate.info.label.public.key", "Public Key:"));
+		lblPublicKey.setText(CertificateWizardMessages
+			.getString("certificate.info.label.public.key", "Public Key:"));
 
 		txtPublicKey.setColumns(20);
 		txtPublicKey.setRows(5);
 		scpPublicKey.setViewportView(txtPublicKey);
 
-		lblSignatureAlgorithm.setText(Messages
+		lblSignatureAlgorithm.setText(CertificateWizardMessages
 			.getString("certificate.info.label.signature.algorithm", "Signature Algorithm:"));
 
 		txtSignatureAlgorithm.setText("");
 
-		lblExtensions
-			.setText(Messages.getString("certificate.info.label.extensions", "Extensions:"));
+		lblExtensions.setText(CertificateWizardMessages
+			.getString("certificate.info.label.extensions", "Extensions:"));
 
 		srcExtensions.setModel(new DefaultTableModel(new Object[][] { { null, null } },
-			new String[] { Messages.getString("certificate.info.column.key", "Key"),
-					Messages.getString("certificate.info.column.value", "Value") })
+			new String[] {
+					CertificateWizardMessages.getString("certificate.info.column.key", "Key"),
+					CertificateWizardMessages.getString("certificate.info.column.value", "Value") })
 		{
 			Class[] types = new Class[] { java.lang.String.class, java.lang.String.class };
 
@@ -211,7 +215,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		});
 		scpExtensions.setViewportView(srcExtensions);
 
-		btnAddExtension.setText(Messages.getString("certificate.info.button.add.extension", "Add"));
+		btnAddExtension.setText(
+			CertificateWizardMessages.getString("certificate.info.button.add.extension", "Add"));
 		btnAddExtension.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -220,8 +225,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 			}
 		});
 
-		btnGenerateSerialNumber.setText(
-			Messages.getString("certificate.info.button.generate.serial.number", "Generate"));
+		btnGenerateSerialNumber.setText(CertificateWizardMessages
+			.getString("certificate.info.button.generate.serial.number", "Generate"));
 		btnGenerateSerialNumber.addActionListener(new java.awt.event.ActionListener()
 		{
 			public void actionPerformed(java.awt.event.ActionEvent evt)
@@ -235,35 +240,43 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 		// enable when functionality is given...
 		btnAddExtension.setEnabled(false);
 
-		cmbVersion.setToolTipText(Messages.getString("certificate.info.tooltip.version",
-			"the X.509 version this certificate is created in"));
-		txtSerialNumber.setToolTipText(Messages.getString("certificate.info.tooltip.serial.number",
-			"the certificate's unique serial number, assigned by whoever issues it"));
-		txtIssuer.setToolTipText(Messages.getString("certificate.info.tooltip.issuer",
+		cmbVersion
+			.setToolTipText(CertificateWizardMessages.getString("certificate.info.tooltip.version",
+				"the X.509 version this certificate is created in"));
+		txtSerialNumber.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.serial.number",
+				"the certificate's unique serial number, assigned by whoever issues it"));
+		txtIssuer.setToolTipText(CertificateWizardMessages.getString(
+			"certificate.info.tooltip.issuer",
 			"the distinguished name of whoever signs this certificate, for example CN=example.com"));
-		txtSubject.setToolTipText(Messages.getString("certificate.info.tooltip.subject",
-			"the distinguished name this certificate identifies, for example CN=example.com"));
-		txtNotBefore.setToolTipText(Messages.getString("certificate.info.tooltip.not.before",
-			"the date the certificate becomes valid, as a full ISO date and time, for example "
-				+ "2026-01-01T00:00:00Z - anything else is silently ignored while typing"));
-		txtNotAfter.setToolTipText(Messages.getString("certificate.info.tooltip.not.after",
-			"the date the certificate expires, as a full ISO date and time, for example "
-				+ "2027-01-01T00:00:00Z - anything else is silently ignored while typing"));
-		txtSignatureAlgorithm
-			.setToolTipText(Messages.getString("certificate.info.tooltip.signature.algorithm",
+		txtSubject
+			.setToolTipText(CertificateWizardMessages.getString("certificate.info.tooltip.subject",
+				"the distinguished name this certificate identifies, for example CN=example.com"));
+		txtNotBefore.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.not.before",
+				"the date the certificate becomes valid, as a full ISO date and time, for example "
+					+ "2026-01-01T00:00:00Z - anything else is silently ignored while typing"));
+		txtNotAfter.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.not.after",
+				"the date the certificate expires, as a full ISO date and time, for example "
+					+ "2027-01-01T00:00:00Z - anything else is silently ignored while typing"));
+		txtSignatureAlgorithm.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.signature.algorithm",
 				"the algorithm used to sign the certificate - it has to match what the private "
 					+ "key can produce"));
-		txtPublicKey.setToolTipText(Messages.getString("certificate.info.tooltip.public.key",
-			"the public key this certificate carries, in PEM format"));
-		btnCreateIssuer.setToolTipText(Messages.getString("certificate.info.tooltip.create.issuer",
-			"opens a dialog to fill in the issuer's name, organisation and location field by "
-				+ "field"));
-		btnCreateSubject
-			.setToolTipText(Messages.getString("certificate.info.tooltip.create.subject",
+		txtPublicKey.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.public.key",
+				"the public key this certificate carries, in PEM format"));
+		btnCreateIssuer.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.create.issuer",
+				"opens a dialog to fill in the issuer's name, organisation and location field by "
+					+ "field"));
+		btnCreateSubject.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.create.subject",
 				"opens a dialog to fill in the subject's name, organisation and location field by "
 					+ "field"));
-		btnGenerateSerialNumber
-			.setToolTipText(Messages.getString("certificate.info.tooltip.generate.serial.number",
+		btnGenerateSerialNumber.setToolTipText(
+			CertificateWizardMessages.getString("certificate.info.tooltip.generate.serial.number",
 				"fills the serial number with a fresh random value"));
 
 		bindComponents();
@@ -542,8 +555,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 	protected void onCreateIssuer(java.awt.event.ActionEvent evt)
 	{
-		DistinguishedNameInfoModel issuer = askForAName(
-			Messages.getString("certificate.info.dialog.issuer.title", "Create issuer"));
+		DistinguishedNameInfoModel issuer = askForAName(CertificateWizardMessages
+			.getString("certificate.info.dialog.issuer.title", "Create issuer"));
 		if (issuer == null)
 		{
 			return;
@@ -588,8 +601,8 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 	protected void onCreateSubject(java.awt.event.ActionEvent evt)
 	{
-		DistinguishedNameInfoModel subject = askForAName(
-			Messages.getString("certificate.info.dialog.subject.title", "Create subject"));
+		DistinguishedNameInfoModel subject = askForAName(CertificateWizardMessages
+			.getString("certificate.info.dialog.subject.title", "Create subject"));
 		if (subject == null)
 		{
 			return;

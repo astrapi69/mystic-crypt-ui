@@ -2,24 +2,8 @@
 # common start io.github.astrapi69.mystic.crypt. `make check-plugin-boundary` compares it with the built zips: a use that
 # is not listed is refused, and so is a line whose use is gone. So lines are only taken out, never added: what a plugin
 # needs from the host belongs into the plugin API (docs/plugin-development.md, "What a plugin may use of the host").
-certificate-plugin wizard.CertificateInfoModelToX509
-certificate-plugin wizard.CertificateWizardContentPanel
-certificate-plugin wizard.CertificateWizardPanel
-certificate-plugin wizard.ReviewPanel
-certificate-plugin wizard.ReviewPanelModel
-certificate-plugin wizard.model.CertificateInfoModel
-certificate-plugin wizard.model.DistinguishedNameInfoModel
-certificate-plugin wizard.model.KeyInfoModel
-certificate-plugin wizard.model.ValidityModel
-certificate-plugin wizard.state.CertificateWizardState
-keygen-plugin panel.certificate.NewCertificateInfoPanel
 keygen-plugin panel.keygen.EnDecryptPanel
 keygen-plugin panel.keygen.EnDecryptTexts
-keygen-plugin wizard.CertificateInfoModelToX509
-keygen-plugin wizard.model.CertificateInfoModel
-keygen-plugin wizard.model.DistinguishedNameInfoModel
-keygen-plugin wizard.model.KeyInfoModel
-keygen-plugin wizard.model.ValidityModel
 lethenon-plugin clipboard.ClipboardClearWatchdog
 obfuscation-plugin panel.keygen.EnDecryptPanel
 obfuscation-plugin panel.keygen.EnDecryptTexts

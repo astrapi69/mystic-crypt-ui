@@ -232,7 +232,8 @@ class PasswordLiteralInventoryTest
 	}
 
 	/**
-	 * Every Java file of the host's test source sets and of every plugin's tests
+	 * Every Java file of the host's test source sets, of its build's other projects' tests and of
+	 * every plugin's tests
 	 *
 	 * @return the files, relative to the module root this test runs in
 	 * @throws IOException
@@ -246,6 +247,9 @@ class PasswordLiteralInventoryTest
 			sourceSets.filter(Files::isDirectory)
 				.filter(path -> !path.getFileName().toString().equals("main")).forEach(roots::add);
 		}
+		// the application's own test sources are among the source sets above
+		ProjectsOfTheBuild.directories("src/test").stream()
+			.filter(tests -> !tests.equals(Path.of("src/test"))).forEach(roots::add);
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src").resolve("test")).filter(Files::isDirectory)

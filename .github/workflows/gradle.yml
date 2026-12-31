@@ -214,10 +214,12 @@ jobs:
         # the check of #630: every result file exists and is not older than the
         # forced run, so a result restored from the build cache cannot pass for a run
         if: ${{ inputs.force && !inputs.dependency-updates }}
-        run: scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" build/test-results/test
+        run: |
+          scripts/check-forced-run-results.sh "$(cat "$RUNNER_TEMP/forced-run-started")" \
+            build/test-results/test certificate-wizard/build/test-results/test
       - name: Build the SBOM of the release (release gate only)
         # What make izpack-installer ends with, without the installer a runner cannot build (#1110): the CycloneDX
-        # Gradle plugin, applied by gradle/sbom.init.gradle, writes the host's and the two bundling plugin builds'
+        # Gradle plugin, applied by gradle/sbom.init.gradle, writes the host's and the bundling plugin builds'
         # documents, and scripts/sbom.py joins them with the plugin zips make plugins built above. A jar no component
         # accounts for, or an input missing, fails the step, so a broken SBOM shows here and not at the release. The
         # file is uploaded and its numbers stand in the summary. The step after the upload checks it against the
@@ -286,6 +288,8 @@ jobs:
             build/reports/tests/test
             build/test-results/test
             build/own-display
+            certificate-wizard/build/reports/tests/test
+            certificate-wizard/build/test-results/test
             plugins/*/build/test-results
             plugins/*/build/reports/tests
           retention-days: 14

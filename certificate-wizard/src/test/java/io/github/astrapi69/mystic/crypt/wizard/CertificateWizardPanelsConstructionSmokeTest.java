@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.ui;
+package io.github.astrapi69.mystic.crypt.wizard;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,13 +41,6 @@ import io.github.astrapi69.crypt.data.key.KeyInfoExtensions;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardContentPanel;
-import io.github.astrapi69.mystic.crypt.wizard.CertificateWizardPanel;
-import io.github.astrapi69.mystic.crypt.wizard.DatesPanel;
-import io.github.astrapi69.mystic.crypt.wizard.ExtensionsPanel;
-import io.github.astrapi69.mystic.crypt.wizard.IssuerPanel;
-import io.github.astrapi69.mystic.crypt.wizard.ReviewPanel;
-import io.github.astrapi69.mystic.crypt.wizard.SubjectPanel;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.KeyInfoModel;
@@ -137,5 +130,11 @@ class CertificateWizardPanelsConstructionSmokeTest
 	void reviewPanelConstructs()
 	{
 		assertConstructs(() -> new ReviewPanel(stateMachineModel()));
+	}
+
+	@Test
+	void newCertificateAttributesPanelConstructs()
+	{
+		assertConstructs(NewCertificateAttributesPanel::new);
 	}
 }
