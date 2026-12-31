@@ -38,7 +38,7 @@ import io.github.astrapi69.model.api.IModel;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.random.SecureRandomValues;
+import io.github.astrapi69.mystic.crypt.secret.SecretRandom;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
@@ -575,7 +575,7 @@ public class NewCertificateInfoPanel extends BasePanel<CertificateInfoModel>
 
 	protected void onGenerateSerialNumber(java.awt.event.ActionEvent evt)
 	{
-		BigInteger serialNumber = SecureRandomValues.serialNumber();
+		BigInteger serialNumber = SecretRandom.certificateSerialNumber();
 		CertificateInfoModel modelObject = getModelObject();
 		modelObject.setSerial(serialNumber);
 		getTxtSerialNumber().setText(serialNumber.toString());
