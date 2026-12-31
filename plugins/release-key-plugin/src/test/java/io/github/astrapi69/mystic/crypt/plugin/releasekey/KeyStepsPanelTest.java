@@ -168,7 +168,7 @@ class KeyStepsPanelTest
 
 	@ParameterizedTest
 	@EnumSource(KeyOccasion.class)
-	@DisplayName("the button opens the window of the chosen step, and a copy is set to what the step is for")
+	@DisplayName("the button opens the window of the chosen step, and a copy and a revocation are set to what the step is for")
 	void theButton_opensTheWindowOfTheStep(final KeyOccasion occasion) throws Exception
 	{
 		choose(occasion);
@@ -189,6 +189,15 @@ class KeyStepsPanelTest
 			application.openedTools().stream().map(OpenedTool::tool)
 				.filter(KeyCopyPanel.class::isInstance)
 				.map(tool -> ((KeyCopyPanel)tool).getModelObject().getPurpose()).toList());
+		assertEquals(
+			occasion.steps().stream().filter(step -> step.title().equals("Revoke a Subkey"))
+				.map(step -> step == KeyStep.REVOKE_AT_ONCE
+					? RevocationReason.IN_OTHER_HANDS
+					: RevocationReason.REPLACED)
+				.toList(),
+			application.openedTools().stream().map(OpenedTool::tool)
+				.filter(RevokeSubkeyPanel.class::isInstance)
+				.map(tool -> ((RevokeSubkeyPanel)tool).getModelObject().getReason()).toList());
 	}
 
 	@Test

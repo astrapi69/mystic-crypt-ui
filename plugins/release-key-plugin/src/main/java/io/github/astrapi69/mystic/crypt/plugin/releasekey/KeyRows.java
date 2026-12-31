@@ -89,9 +89,26 @@ final class KeyRows
 				? ReleaseKeyMessages.getString("releasekey.key.primary", "primary")
 				: ReleaseKeyMessages.getString("releasekey.key.subkey", "subkey"),
 			grouped(key.fingerprint()), "[" + key.usage() + "]", key.algorithm(),
-			dayOf(key.created()).toString(), expiryOf(key.expires(), today), secretOf(key.secret()),
+			dayOf(key.created()).toString(), endOf(key, today), secretOf(key.secret()),
 			key.primary() ? revocationOf(ring.revocationCertificate()) : "",
 			key.primary() ? ring.userId() : "");
+	}
+
+	/**
+	 * Since when a key is revoked, as gpg says it in the place of the expiry, else when it expires
+	 */
+	private static String endOf(final KeyState key, final LocalDate today)
+	{
+		if (key.revoked() == null)
+		{
+			return expiryOf(key.expires(), today);
+		}
+		return String.format(
+			key.revokedForEverythingSigned()
+				? ReleaseKeyMessages.getString("releasekey.expires.revoked.nothing.counts",
+					"revoked %s, nothing it signed counts")
+				: ReleaseKeyMessages.getString("releasekey.expires.revoked", "revoked %s"),
+			dayOf(key.revoked()));
 	}
 
 	/** The fingerprint in groups of four, the way gpg prints it to be compared by eye */

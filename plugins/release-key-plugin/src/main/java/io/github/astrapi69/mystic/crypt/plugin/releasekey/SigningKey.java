@@ -45,9 +45,31 @@ import io.github.astrapi69.mystic.crypt.text.PrintableText;
  *            when it expires, null when it does not
  * @param userId
  *            the first user ID of its certificate, empty when it has none
+ * @param revoked
+ *            since when it is revoked, null when it is not
  */
 public record SigningKey(String fingerprint, boolean primary, String algorithm, Instant expires,
-	String userId) {
+	String userId, Instant revoked) {
+
+	/**
+	 * A key that is not revoked
+	 *
+	 * @param fingerprint
+	 *            the full fingerprint, upper case hex without spaces
+	 * @param primary
+	 *            whether it is the primary key of its certificate
+	 * @param algorithm
+	 *            the algorithm in the words gpg uses
+	 * @param expires
+	 *            when it expires, null when it does not
+	 * @param userId
+	 *            the first user ID of its certificate, empty when it has none
+	 */
+	SigningKey(final String fingerprint, final boolean primary, final String algorithm,
+		final Instant expires, final String userId)
+	{
+		this(fingerprint, primary, algorithm, expires, userId, null);
+	}
 
 	/**
 	 * The key of a certificate as one to choose
@@ -61,13 +83,13 @@ public record SigningKey(String fingerprint, boolean primary, String algorithm, 
 	static SigningKey of(final KeyRingState ring, final KeyState key)
 	{
 		return new SigningKey(key.fingerprint(), key.primary(), key.algorithm(), key.expires(),
-			ring.userId());
+			ring.userId(), key.revoked());
 	}
 
 	/**
-	 * The line the key is chosen by: its fingerprint in groups, what it is, when it expires and
-	 * whose it says it is. It starts with the fingerprint, so a user ID that begins like HTML is
-	 * shown as it is written
+	 * The line the key is chosen by: its fingerprint in groups, what it is, when it expires or
+	 * since when it is revoked, and whose it says it is. It starts with the fingerprint, so a user
+	 * ID that begins like HTML is shown as it is written
 	 *
 	 * @param today
 	 *            the day a key counts as expired after, in UTC
@@ -97,6 +119,12 @@ public record SigningKey(String fingerprint, boolean primary, String algorithm, 
 
 	private String expiry(final LocalDate today)
 	{
+		if (revoked != null)
+		{
+			return String.format(
+				ReleaseKeyMessages.getString("releasekey.sign.key.revoked", "revoked %s"),
+				KeyRows.dayOf(revoked));
+		}
 		if (expires == null)
 		{
 			return ReleaseKeyMessages.getString("releasekey.sign.key.never.expires",

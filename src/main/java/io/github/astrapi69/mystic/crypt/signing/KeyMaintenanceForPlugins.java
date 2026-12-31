@@ -31,6 +31,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.hardened.ChildAnswer;
@@ -121,12 +122,14 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 	public OpenPgpKeyMaintenanceAnswer revokeSubkey(final OpenPgpSubkeyRevocationRequest request,
 		final char[] passphrase) throws IOException
 	{
-		return answerOf(hardenedRun.run(
-			new ChildTask(List.of("release-key", "revoke-subkey", "--secret-key",
-				request.primaryKeyFile().toString(), "--certificate",
-				request.certificateFile().toString(), "--subkey", request.subkeyFingerprint(),
-				"--out", request.revokedFile().toString(), "--passphrase-stdin"), KEY_TIMEOUT),
-			passphrase));
+		return answerOf(
+			hardenedRun.run(
+				new ChildTask(List.of("release-key", "revoke-subkey", "--secret-key",
+					request.primaryKeyFile().toString(), "--certificate",
+					request.certificateFile().toString(), "--subkey", request.subkeyFingerprint(),
+					"--reason", request.reason().name().toLowerCase(Locale.ROOT), "--out",
+					request.revokedFile().toString(), "--passphrase-stdin"), KEY_TIMEOUT),
+				passphrase));
 	}
 
 	@Override

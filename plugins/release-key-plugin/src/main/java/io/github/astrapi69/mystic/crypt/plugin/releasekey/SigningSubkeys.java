@@ -42,8 +42,8 @@ import org.bouncycastle.openpgp.api.bc.BcOpenPGPImplementation;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
 
 /**
- * The subkeys of a release key that sign and are not revoked, one of which may be the one another
- * one has taken the place of, and the line that says what was read. Nothing secret is read
+ * The subkeys of a release key that sign and can be revoked, and the line that says what was read.
+ * Nothing secret is read
  *
  * @param keys
  *            the subkeys to choose from; an expired one is among them, since a revocation says more
@@ -76,7 +76,7 @@ public record SigningSubkeys(List<SigningKey> keys, Set<String> signing, String 
 	}
 
 	/**
-	 * Reads the subkeys of a release key
+	 * Reads the subkeys of a release key that sign and are not revoked
 	 *
 	 * @param home
 	 *            the GnuPG home that knows the release key
@@ -86,13 +86,30 @@ public record SigningSubkeys(List<SigningKey> keys, Set<String> signing, String 
 	 */
 	static SigningSubkeys of(final Path home, final SigningKey primaryKey)
 	{
+		return of(home, primaryKey, RevocationReason.REPLACED);
+	}
+
+	/**
+	 * Reads the subkeys of a release key that sign and can be revoked for a reason
+	 *
+	 * @param home
+	 *            the GnuPG home that knows the release key
+	 * @param primaryKey
+	 *            its primary key, null when none is chosen
+	 * @param reason
+	 *            why one of them is to be revoked
+	 * @return what to show
+	 */
+	static SigningSubkeys of(final Path home, final SigningKey primaryKey,
+		final RevocationReason reason)
+	{
 		if (primaryKey == null)
 		{
 			return noneBecause("");
 		}
 		try
 		{
-			return read(home, primaryKey.fingerprint());
+			return read(home, primaryKey.fingerprint(), reason);
 		}
 		// a key box that is damaged or being written ends in an unchecked one (mystic-crypt#440)
 		catch (IOException | RuntimeException exception)
@@ -106,23 +123,20 @@ public record SigningSubkeys(List<SigningKey> keys, Set<String> signing, String 
 		return new SigningSubkeys(List.of(), Set.of(), message);
 	}
 
-	private static SigningSubkeys read(final Path home, final String primaryKey) throws IOException
+	private static SigningSubkeys read(final Path home, final String primaryKey,
+		final RevocationReason reason) throws IOException
 	{
 		KeyRingState ring = PrimaryKeys.keyRingOf(home, primaryKey);
 		OpenPGPImplementation implementation = new BcOpenPGPImplementation();
 		OpenPGPCertificate certificate = new OpenPGPKeyReader(implementation,
 			implementation.policy()).parseCertificate(PrimaryKeys.certificateOf(home, primaryKey));
 		List<SigningKey> keys = ring.keys().stream()
-			.filter(key -> !key.primary() && key.usage().contains(SIGNS) && key.revoked() == null)
+			.filter(key -> !key.primary() && key.usage().contains(SIGNS) && reason.saysMoreOf(key))
 			.map(key -> SigningKey.of(ring, key)).toList();
 		return new SigningSubkeys(keys,
 			fingerprintsOf(
 				certificate.getSigningKeys(new Date()).stream().filter(key -> !key.isPrimaryKey())),
-			keys.isEmpty()
-				? ReleaseKeyMessages.getString("releasekey.revoke.subkeys.none",
-					"The key has no subkey that signs and is not revoked")
-				: String.format(ReleaseKeyMessages.getString("releasekey.revoke.subkeys.found",
-					"%d subkey(s) that sign and are not revoked"), keys.size()));
+			reason.lineAbout(keys.size()));
 	}
 
 	private static Set<String> fingerprintsOf(final Stream<OpenPGPComponentKey> keys)

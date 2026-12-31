@@ -100,6 +100,21 @@ class KeyRowsTest
 		assertEquals(expected, rows.get(1).get(5));
 	}
 
+	@ParameterizedTest(name = "nothing it signed counts: {0}")
+	@CsvSource({ "false, revoked 2026-10-27",
+			"true, 'revoked 2026-10-27, nothing it signed counts'" })
+	@DisplayName("a revoked key says since when in the place of its expiry, and how far that reaches")
+	void of_saysThatAKeyIsRevoked(final boolean nothingSignedCounts, final String expected)
+	{
+		KeyState revoked = new KeyState(SIGNING.fingerprint(), false, "rsa4096", "S",
+			SIGNING.created(), SIGNING.expires(), SecretPart.HERE,
+			Instant.parse("2026-10-27T09:22:23Z"), nothingSignedCounts);
+		KeyRingState ring = new KeyRingState(PRIMARY.fingerprint(), "", List.of(PRIMARY, revoked),
+			RevocationCertificate.ABSENT);
+
+		assertEquals(expected, KeyRows.of(List.of(ring), TODAY).get(1).get(5));
+	}
+
 	@ParameterizedTest(name = "{0}: {1}")
 	@CsvSource({ "HERE, here", "OFFLINE, offline", "UNKNOWN, unknown" })
 	@DisplayName("where the secret part is, in words")

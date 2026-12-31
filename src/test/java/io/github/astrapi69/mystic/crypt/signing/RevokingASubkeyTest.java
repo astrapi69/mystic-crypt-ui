@@ -41,6 +41,7 @@ import java.util.List;
 
 import org.bouncycastle.bcpg.PublicKeyPacket;
 import org.bouncycastle.openpgp.PGPException;
+import org.bouncycastle.openpgp.PGPSignature;
 import org.bouncycastle.openpgp.api.OpenPGPCertificate;
 import org.bouncycastle.openpgp.api.OpenPGPCertificate.OpenPGPComponentKey;
 import org.bouncycastle.openpgp.api.OpenPGPKey;
@@ -49,11 +50,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest.Reason;
 
 /**
  * A subkey revoked through the hardened child, the real one: this JVM's java starts the application
@@ -105,22 +109,33 @@ class RevokingASubkeyTest
 		return HexFormat.of().withUpperCase().formatHex(key.getKeyIdentifier().getFingerprint());
 	}
 
-	private OpenPgpKeyMaintenanceAnswer revoke(final char[] typed) throws IOException
+	private OpenPgpKeyMaintenanceAnswer revoke(final Reason reason, final char[] typed)
+		throws IOException
 	{
-		return new KeyMaintenanceForPlugins().revokeSubkey(
-			new OpenPgpSubkeyRevocationRequest(keyFile, certificateFile, replaced, revokedFile),
-			typed);
+		return new KeyMaintenanceForPlugins().revokeSubkey(new OpenPgpSubkeyRevocationRequest(
+			keyFile, certificateFile, replaced, reason, revokedFile), typed);
 	}
 
-	@Test
-	@DisplayName("the subkey is revoked in a new file with public keys only, the other one signs on, and the files read stay")
-	void theReplacedSubkeyIsRevoked() throws IOException
+	/** Whether nothing the revoked subkey signed counts any more, as the revocation says */
+	private static boolean nothingSignedCounts(final OpenPGPCertificate certificate,
+		final String subkey)
+	{
+		PGPSignature revocation = certificate.getKeys().stream()
+			.filter(key -> subkey.equals(fingerprintOf(key))).findFirst().orElseThrow()
+			.getPGPPublicKey().getSignaturesOfType(PGPSignature.SUBKEY_REVOCATION).next();
+		return revocation.isHardRevocation();
+	}
+
+	@ParameterizedTest
+	@EnumSource(Reason.class)
+	@DisplayName("the subkey is revoked for the reason in a new file with public keys only, the other one signs on, and the files read stay")
+	void theSubkeyIsRevoked(final Reason reason) throws IOException
 	{
 		byte[] keyBefore = Files.readAllBytes(keyFile);
 		byte[] certificateBefore = Files.readAllBytes(certificateFile);
 		char[] typed = passphrase.toCharArray();
 
-		OpenPgpKeyMaintenanceAnswer answer = revoke(typed);
+		OpenPgpKeyMaintenanceAnswer answer = revoke(reason, typed);
 
 		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertTrue(answer.detail().startsWith("revoked: " + revokedFile), answer.toString());
@@ -132,6 +147,7 @@ class RevokingASubkeyTest
 		assertEquals(List.of(replaced),
 			written.getKeys().stream().filter(key -> key.getRevocation() != null)
 				.map(RevokingASubkeyTest::fingerprintOf).toList());
+		assertEquals(reason == Reason.COMPROMISED, nothingSignedCounts(written, replaced));
 		assertTrue(written.getSigningKeys().stream().map(RevokingASubkeyTest::fingerprintOf)
 			.toList().contains(current), "the subkey that takes its place signs");
 		assertArrayEquals(keyBefore, Files.readAllBytes(keyFile));
@@ -142,7 +158,8 @@ class RevokingASubkeyTest
 	@DisplayName("a wrong passphrase is refused, and nothing is written")
 	void aWrongPassphraseRevokesNothing() throws IOException
 	{
-		OpenPgpKeyMaintenanceAnswer answer = revoke(TestPasswords.throwawayChars());
+		OpenPgpKeyMaintenanceAnswer answer = revoke(Reason.SUPERSEDED,
+			TestPasswords.throwawayChars());
 
 		assertEquals(Outcome.REFUSED, answer.outcome(), answer.toString());
 		assertFalse(Files.exists(revokedFile), "nothing is written");
@@ -154,7 +171,7 @@ class RevokingASubkeyTest
 	{
 		Files.writeString(revokedFile, "an earlier revocation");
 
-		OpenPgpKeyMaintenanceAnswer answer = revoke(passphrase.toCharArray());
+		OpenPgpKeyMaintenanceAnswer answer = revoke(Reason.SUPERSEDED, passphrase.toCharArray());
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertEquals("an earlier revocation", Files.readString(revokedFile));

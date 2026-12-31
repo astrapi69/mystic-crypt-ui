@@ -54,6 +54,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest.Reason;
 
 /**
  * What the window that revokes a subkey holds as a task, what the application is handed for it, and
@@ -64,6 +65,10 @@ class SubkeyRevokingTest
 
 	private static final String NEXT = "The revocation counts for nobody yet: import the file "
 		+ "into your GnuPG home and publish the public key.";
+
+	private static final String NEXT_AT_ONCE = "The revocation counts for nobody yet, and until it "
+		+ "does, what somebody else signs with the subkey counts: import the file into your GnuPG "
+		+ "home and publish the public key now.";
 
 	@TempDir
 	static Path homes;
@@ -114,7 +119,12 @@ class SubkeyRevokingTest
 
 	private RevocationTask filled(final boolean leavesNoneThatSigns)
 	{
-		return new RevocationTask(home.directory(), release, subkey, primaryKeyFile,
+		return filled(RevocationReason.REPLACED, leavesNoneThatSigns);
+	}
+
+	private RevocationTask filled(final RevocationReason reason, final boolean leavesNoneThatSigns)
+	{
+		return new RevocationTask(home.directory(), release, subkey, reason, primaryKeyFile,
 			medium.resolve("revoked.asc"), leavesNoneThatSigns);
 	}
 
@@ -128,6 +138,9 @@ class SubkeyRevokingTest
 		model.setSubkeys(new SigningSubkeys(List.of(model.getSubkey()),
 			Set.of(subkey, "0123456789ABCDEF0123456789ABCDEF01234567"), ""));
 		assertEquals(filled(false), SubkeyRevoking.taskFor(model));
+
+		model.setReason(RevocationReason.IN_OTHER_HANDS);
+		assertEquals(filled(RevocationReason.IN_OTHER_HANDS, false), SubkeyRevoking.taskFor(model));
 	}
 
 	static Stream<Arguments> whatIsMissing()
@@ -136,7 +149,7 @@ class SubkeyRevokingTest
 			refusal("no release key", (model, medium) -> model.setPrimaryKey(null),
 				"choose the release key the subkey belongs to"),
 			refusal("no subkey", (model, medium) -> model.setSubkey(null),
-				"choose the subkey another one has taken the place of"),
+				"choose the subkey to revoke"),
 			refusal("no file of the primary key", (model, medium) -> model.setPrimaryKeyFile(" "),
 				"choose the file with the secret part of the primary key"),
 			refusal("a file of the primary key that is not there",
@@ -195,6 +208,7 @@ class SubkeyRevokingTest
 			certificate.set(Files.readAllBytes(request.certificateFile()));
 			assertEquals(primaryKeyFile, request.primaryKeyFile());
 			assertEquals(subkey, request.subkeyFingerprint());
+			assertEquals(Reason.SUPERSEDED, request.reason());
 			assertEquals(medium.resolve("revoked.asc"), request.revokedFile());
 			assertSame(passphrase, given);
 			return new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, "revoked: the file",
@@ -212,6 +226,22 @@ class SubkeyRevokingTest
 			second.importKeys(certificate.get());
 			assertEquals(fingerprintsIn(home), fingerprintsIn(second), "gpg reads the same keys");
 		}
+	}
+
+	@Test
+	@DisplayName("a subkey somebody else may have is revoked for that, and the report says that it "
+		+ "is urgent")
+	void revoke_saysThatItIsUrgent_whenSomebodyElseMayHaveTheSubkey() throws IOException
+	{
+		KeyReport report = SubkeyRevoking.revoke(filled(RevocationReason.IN_OTHER_HANDS, false),
+			passphrase, (request, given) -> {
+				assertEquals(Reason.COMPROMISED, request.reason());
+				return new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, "revoked: the file",
+					List.of());
+			});
+
+		assertTrue(report.done());
+		assertEquals("revoked: the file\n" + NEXT_AT_ONCE, report.details());
 	}
 
 	private static List<String> fingerprintsIn(final ThrowawayGnuPgHome listed) throws IOException
@@ -255,8 +285,8 @@ class SubkeyRevokingTest
 	void revoke_refusesAKeyThatIsGone() throws IOException
 	{
 		Path empty = Files.createDirectory(medium.resolve("empty"));
-		RevocationTask task = new RevocationTask(empty, release, subkey, primaryKeyFile,
-			medium.resolve("revoked.asc"), false);
+		RevocationTask task = new RevocationTask(empty, release, subkey, RevocationReason.REPLACED,
+			primaryKeyFile, medium.resolve("revoked.asc"), false);
 
 		assertEquals("the key " + KeyRows.grouped(release) + " is not in " + empty + " any more",
 			assertThrows(IOException.class,

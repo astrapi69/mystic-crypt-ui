@@ -28,8 +28,9 @@ import java.util.List;
 
 /**
  * What the steps with a release key are taken for, and with it which ones are taken in which order.
- * The order keeps every signature checkable: gpg learns first what was made, everybody else before
- * anything is signed with it, and a subkey is revoked last
+ * The order keeps every signature that counts checkable: gpg learns first what was made, everybody
+ * else before anything is signed with it, and a subkey that was replaced is revoked last. One
+ * somebody else may have is revoked first, since until then what they sign with it counts
  */
 public enum KeyOccasion
 {
@@ -47,6 +48,14 @@ public enum KeyOccasion
 			"A new signing subkey, the first one or in place of another"),
 		KeyStep.CERTIFICATE, KeyStep.SUBKEY, KeyStep.IMPORT, KeyStep.PUBLISH, KeyStep.COPY_OFFLINE,
 		KeyStep.BUILD_SERVER, KeyStep.REVOKE, KeyStep.IMPORT, KeyStep.PUBLISH,
+		KeyStep.CHECK_THE_MEDIA),
+
+	/** The subkey that signs has to go at once, and with it everything it signed */
+	IN_OTHER_HANDS(
+		ReleaseKeyMessages.getString("releasekey.steps.occasion.other.hands",
+			"Somebody else has the signing subkey or may have it"),
+		KeyStep.REVOKE_AT_ONCE, KeyStep.IMPORT, KeyStep.PUBLISH, KeyStep.SUBKEY, KeyStep.IMPORT,
+		KeyStep.PUBLISH, KeyStep.COPY_OFFLINE, KeyStep.BUILD_SERVER, KeyStep.SIGN_AGAIN,
 		KeyStep.CHECK_THE_MEDIA);
 
 	private final String label;

@@ -37,11 +37,14 @@ import io.github.astrapi69.mystic.crypt.gnupg.KeyState;
  *            whether its secret part was not there before
  * @param revokedNow
  *            whether it is revoked and was not before
+ * @param nothingCountsNow
+ *            whether nothing it signed counts any more and something did before; one that was
+ *            revoked as replaced can turn out to be in other hands
  * @param expiryChanged
  *            whether the home knew it with another expiry before
  */
 record KeyChange(KeyState key, boolean added, boolean secretAdded, boolean revokedNow,
-	boolean expiryChanged) {
+	boolean nothingCountsNow, boolean expiryChanged) {
 
 	/**
 	 * Whether anything is different
@@ -50,7 +53,7 @@ record KeyChange(KeyState key, boolean added, boolean secretAdded, boolean revok
 	 */
 	boolean changed()
 	{
-		return added || secretAdded || revokedNow || expiryChanged;
+		return added || secretAdded || revokedNow || nothingCountsNow || expiryChanged;
 	}
 
 	/**
@@ -66,10 +69,11 @@ record KeyChange(KeyState key, boolean added, boolean secretAdded, boolean revok
 	/**
 	 * Whether a primary key is over with it, and every subkey of it
 	 *
-	 * @return true when the primary key is revoked and was not before
+	 * @return true when the primary key is revoked and was not before, or when now nothing it
+	 *         signed counts any more
 	 */
 	boolean endsAPrimaryKey()
 	{
-		return key.primary() && revokedNow;
+		return key.primary() && (revokedNow || nothingCountsNow);
 	}
 }

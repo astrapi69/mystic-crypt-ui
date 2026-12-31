@@ -103,6 +103,26 @@ enum KeyStep
 				+ "accepted. What the old one signed before still counts. Without an old one, the two "
 				+ "steps below fall away too.")),
 
+	/** Ends the time of a subkey somebody else may have */
+	REVOKE_AT_ONCE(ReleaseKeyTool.REVOKE,
+		hostWindow -> new RevokeSubkeyPanel(RevocationReason.IN_OTHER_HANDS),
+		ReleaseKeyMessages.getString("releasekey.steps.revoke.at.once",
+			"Revoke the subkey somebody else has or may have"),
+		ReleaseKeyMessages.getString("releasekey.steps.revoke.at.once.why",
+			"First of all: until the key servers say so, what somebody else signs with it counts. The "
+				+ "primary key comes from an offline medium. Take the subkey off every build server "
+				+ "too. If somebody may have the primary key as well, this is not enough: then the "
+				+ "whole key has to go, with its revocation certificate and gpg --import.")),
+
+	/** Gives the files people still download a signature that counts */
+	SIGN_AGAIN(ReleaseKeyTool.SIGN,
+		ReleaseKeyMessages.getString("releasekey.steps.sign.again",
+			"Sign again what still has to count"),
+		ReleaseKeyMessages.getString("releasekey.steps.sign.again.why",
+			"Nothing the old subkey ever signed counts any more. Make sure first that the files are "
+				+ "still the ones you made, then sign them with the new subkey and publish the new "
+				+ "signatures beside them.")),
+
 	/** Looks whether the media hold what they should, and what is left on this computer */
 	CHECK_THE_MEDIA(ReleaseKeyTool.MEDIA,
 		ReleaseKeyMessages.getString("releasekey.steps.media",

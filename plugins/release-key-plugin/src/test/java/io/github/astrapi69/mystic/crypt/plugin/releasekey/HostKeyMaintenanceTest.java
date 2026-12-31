@@ -48,6 +48,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyExtensionRequest
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest.Reason;
 
 /**
  * The work with keys the application hands this plugin, before and after it does
@@ -67,7 +68,7 @@ class HostKeyMaintenanceTest
 		Path.of("extended.asc"));
 
 	private final OpenPgpSubkeyRevocationRequest revocationRequest = new OpenPgpSubkeyRevocationRequest(
-		KEYS, Path.of("public.asc"), FINGERPRINT, Path.of("revoked.asc"));
+		KEYS, Path.of("public.asc"), FINGERPRINT, Reason.SUPERSEDED, Path.of("revoked.asc"));
 
 	private final OpenPgpRevocationCertificateRequest certificateRequest = new OpenPgpRevocationCertificateRequest(
 		KEYS, FINGERPRINT, Path.of("revoke.asc"));

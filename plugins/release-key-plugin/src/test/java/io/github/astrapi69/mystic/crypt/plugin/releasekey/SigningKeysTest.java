@@ -204,6 +204,15 @@ class SigningKeysTest
 				GROUPED + ", rsa4096 subkey, never expires, <html><b>x"));
 	}
 
+	@Test
+	void label_saysSinceWhenAKeyIsRevoked_inThePlaceOfItsExpiry()
+	{
+		SigningKey key = new SigningKey(FINGERPRINT, false, "rsa4096",
+			Instant.parse("2028-12-31T00:00:00Z"), "", Instant.parse("2026-12-24T23:59:59Z"));
+
+		assertEquals(GROUPED + ", rsa4096 subkey, revoked 2026-12-24", key.label(TODAY));
+	}
+
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("labels")
 	void label_startsWithTheFingerprint(final String description, final boolean primary,

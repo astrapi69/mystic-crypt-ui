@@ -34,7 +34,9 @@ import java.nio.file.Path;
  * @param primaryKey
  *            the fingerprint of its primary key
  * @param subkey
- *            the fingerprint of the subkey another one has taken the place of
+ *            the fingerprint of the subkey
+ * @param reason
+ *            why it is revoked
  * @param primaryKeyFile
  *            the file with the secret part of the primary key
  * @param revokedFile
@@ -42,6 +44,6 @@ import java.nio.file.Path;
  * @param leavesNoneThatSigns
  *            whether no other subkey of the release key can sign once this one is revoked
  */
-record RevocationTask(Path home, String primaryKey, String subkey, Path primaryKeyFile,
-	Path revokedFile, boolean leavesNoneThatSigns) {
+record RevocationTask(Path home, String primaryKey, String subkey, RevocationReason reason,
+	Path primaryKeyFile, Path revokedFile, boolean leavesNoneThatSigns) {
 }

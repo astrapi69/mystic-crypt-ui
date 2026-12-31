@@ -51,13 +51,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
+import io.github.astrapi69.mystic.crypt.openpgp.signing.OpenPgpSubkeyRevocations;
+import io.github.astrapi69.mystic.crypt.openpgp.signing.SubkeyRevocationReason;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyRevoking.SubkeyRevoker;
 
 /**
- * The window that revokes a replaced subkey: what it offers, what it asks and when, and what it
- * says. The last test revokes one in the hardened process of the application, and gpg takes the
- * revocation
+ * The window that revokes a subkey: what it offers for which reason, what it asks and when, and
+ * what it says. The last two tests revoke one in the hardened process of the application, and gpg
+ * takes the revocation
  */
 class RevokeSubkeyPanelTest
 {
@@ -134,7 +137,7 @@ class RevokeSubkeyPanelTest
 	@SuppressWarnings("unchecked")
 	private static JComboBox<SigningKey> subkeysOf(final RevokeSubkeyPanel panel)
 	{
-		return named(panel, "cmbReplacedSubkey", JComboBox.class);
+		return named(panel, "cmbRevokedSubkey", JComboBox.class);
 	}
 
 	private static List<String> offeredIn(final RevokeSubkeyPanel panel) throws Exception
@@ -155,6 +158,21 @@ class RevokeSubkeyPanelTest
 		SwingUtilities.invokeAndWait(() -> subkeysOf(panel).setSelectedIndex(index));
 	}
 
+	private static void choose(final RevokeSubkeyPanel panel, final RevocationReason reason)
+		throws Exception
+	{
+		SwingUtilities.invokeAndWait(
+			() -> named(panel, "cmbRevocationReason", JComboBox.class).setSelectedItem(reason));
+	}
+
+	/** How far the revocation of a subkey reaches, as the home says it now */
+	private boolean nothingSignedCounts(final String subkey) throws IOException
+	{
+		return GnuPgHome.read(home.directory()).stream().flatMap(ring -> ring.keys().stream())
+			.filter(key -> subkey.equals(key.fingerprint())).findFirst().orElseThrow()
+			.revokedForEverythingSigned();
+	}
+
 	@Test
 	@DisplayName("the window opens with the configured release key and its subkeys, and chooses none "
 		+ "of them")
@@ -168,14 +186,54 @@ class RevokeSubkeyPanelTest
 		assertEquals(List.of(replaced, current), offeredIn(panel));
 		assertNull(EventThread.get(() -> subkeysOf(panel).getSelectedItem()));
 		assertNull(model.getSubkey());
+		assertEquals(RevocationReason.REPLACED, model.getReason());
+		assertEquals(RevocationReason.REPLACED, EventThread
+			.get(() -> named(panel, "cmbRevocationReason", JComboBox.class).getSelectedItem()));
 		assertEquals("2 subkey(s) that sign and are not revoked",
-			EventThread.textOf(panel, "lblReplacedSubkeys"));
+			EventThread.textOf(panel, "lblRevokedSubkeys"));
 
 		EventThread.press(panel, "btnRevokeSubkey");
 		assertEquals("No subkey was revoked", EventThread.textOf(panel, "lblRevocationResult"));
-		assertEquals("choose the subkey another one has taken the place of",
+		assertEquals("choose the subkey to revoke",
 			EventThread.textOf(panel, "txtRevocationDetails"));
 		assertEquals(List.of(), asked);
+	}
+
+	@Test
+	@DisplayName("the reason decides which subkeys are offered, and the chosen one stays as long as it "
+		+ "is among them")
+	void theReason_decidesWhichSubkeysAreOffered() throws Exception
+	{
+		revokeInTheHome(replaced);
+		RevokeSubkeyPanel panel = window(revokingNothing(), null);
+		assertEquals(List.of(current), offeredIn(panel));
+		choose(panel, 0);
+
+		choose(panel, RevocationReason.IN_OTHER_HANDS);
+
+		assertEquals(RevocationReason.IN_OTHER_HANDS, panel.getModelObject().getReason());
+		assertEquals(List.of(replaced, current), offeredIn(panel));
+		assertEquals("2 subkey(s) that sign and whose signatures still count",
+			EventThread.textOf(panel, "lblRevokedSubkeys"));
+		assertEquals(current, panel.getModelObject().getSubkey().fingerprint());
+		assertEquals(1, EventThread.get(() -> subkeysOf(panel).getSelectedIndex()));
+
+		choose(panel, 0);
+		choose(panel, RevocationReason.REPLACED);
+
+		assertEquals(List.of(current), offeredIn(panel));
+		assertNull(panel.getModelObject().getSubkey(), "it is revoked for that reason already");
+	}
+
+	/** Revokes a subkey as replaced in the home, which holds only a stub of the primary key */
+	private void revokeInTheHome(final String subkey) throws Exception
+	{
+		Path certificate = Files.write(directory.resolve("public.gpg"),
+			home.exportPublicKey(release));
+		Path revoked = directory.resolve("revoked-before.asc");
+		OpenPgpSubkeyRevocations.revoke(primaryKeyFile, certificate, subkey,
+			SubkeyRevocationReason.SUPERSEDED, revoked, home.passphrase());
+		home.importKeys(Files.readAllBytes(revoked));
 	}
 
 	@Test
@@ -295,7 +353,33 @@ class RevokeSubkeyPanelTest
 		assertEquals("r", home.validityOf(replaced));
 		assertFalse("r".equals(home.validityOf(current)), "the other subkey stays");
 		assertFalse("r".equals(home.validityOf(release)), "the primary key stays");
+		assertFalse(nothingSignedCounts(replaced), "what it signed before still counts");
 		EventThread.press(panel, "btnReadPrimaryKeys");
 		assertEquals(List.of(current), offeredIn(panel), "a revoked subkey is not offered again");
+	}
+
+	@Test
+	@DisplayName("a replaced subkey that turns out to be in other hands is revoked once more, and "
+		+ "then nothing it signed counts any more")
+	void revokingOnceMore_reachesEverythingSigned() throws Exception
+	{
+		revokeInTheHome(replaced);
+		RevokeSubkeyPanel panel = window(KeyMaintenanceOfTheApplication.load()::revokeSubkey,
+			home.passphrase());
+		EventThread.type(panel, "txtPrimaryKeyFile", primaryKeyFile.toString());
+		choose(panel, RevocationReason.IN_OTHER_HANDS);
+		choose(panel, 0);
+
+		EventThread.press(panel, "btnRevokeSubkey");
+		EventThread.awaitEnabled(panel, "btnRevokeSubkey");
+
+		assertTrue(panel.getModelObject().getReport().done(),
+			EventThread.textOf(panel, "txtRevocationDetails"));
+		assertFalse(nothingSignedCounts(replaced), "the home is not written to");
+		home.importKeys(Files.readAllBytes(primaryKeyFile.resolveSibling(PROPOSED)));
+		assertEquals("r", home.validityOf(replaced));
+		assertTrue(nothingSignedCounts(replaced));
+		EventThread.press(panel, "btnReadPrimaryKeys");
+		assertEquals(List.of(current), offeredIn(panel), "there is nothing left to say of it");
 	}
 }

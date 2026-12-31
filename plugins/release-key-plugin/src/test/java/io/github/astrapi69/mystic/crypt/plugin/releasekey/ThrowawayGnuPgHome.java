@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import io.github.astrapi69.mystic.crypt.openpgp.signing.OpenPgpSubkeyRevocations;
+import io.github.astrapi69.mystic.crypt.openpgp.signing.SubkeyRevocationReason;
 
 /**
  * A GnuPG home in a temporary directory, written by gpg itself: the keys the reader is tested on
@@ -135,14 +136,24 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 	 */
 	void revokeSubkey(final String primaryKey, final String subkey) throws IOException
 	{
+		revokeSubkey(primaryKey, subkey, SubkeyRevocationReason.SUPERSEDED);
+	}
+
+	/**
+	 * Revokes a subkey for a reason, with the library, and lets gpg take the revocation. The secret
+	 * part of the primary key has to be in this home
+	 */
+	void revokeSubkey(final String primaryKey, final String subkey,
+		final SubkeyRevocationReason reason) throws IOException
+	{
 		Path folder = writeMedium(primaryKey,
 			Files.createTempDirectory(directory.getParent(), "revoking-"));
 		String keyId = primaryKey.substring(primaryKey.length() - 16);
 		Path revoked = folder.resolve("revoked.asc");
 		try
 		{
-			OpenPgpSubkeyRevocations.revokeSuperseded(folder.resolve(keyId + "-secret.asc"),
-				folder.resolve(keyId + "-public.asc"), subkey, revoked, passphrase());
+			OpenPgpSubkeyRevocations.revoke(folder.resolve(keyId + "-secret.asc"),
+				folder.resolve(keyId + "-public.asc"), subkey, reason, revoked, passphrase());
 		}
 		catch (GeneralSecurityException refused)
 		{

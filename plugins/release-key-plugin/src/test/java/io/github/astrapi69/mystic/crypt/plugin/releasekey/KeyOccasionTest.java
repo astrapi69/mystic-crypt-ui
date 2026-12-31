@@ -25,10 +25,12 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +45,7 @@ class KeyOccasionTest
 
 	/** The steps after which there is a file gpg does not know yet */
 	private static final Set<KeyStep> WRITES_WHAT_GPG_HAS_TO_KNOW = Set.of(KeyStep.SUBKEY,
-		KeyStep.EXTEND, KeyStep.REVOKE);
+		KeyStep.EXTEND, KeyStep.REVOKE, KeyStep.REVOKE_AT_ONCE);
 
 	@ParameterizedTest
 	@EnumSource(KeyOccasion.class)
@@ -94,14 +96,37 @@ class KeyOccasionTest
 	}
 
 	@Test
+	@DisplayName("a subkey somebody else may have is revoked and published before anything else is done")
+	void aSubkeyInOtherHands_goesFirst()
+	{
+		List<KeyStep> steps = KeyOccasion.IN_OTHER_HANDS.steps();
+
+		assertEquals(List.of(KeyStep.REVOKE_AT_ONCE, KeyStep.IMPORT, KeyStep.PUBLISH),
+			steps.subList(0, 3));
+		assertFalse(steps.contains(KeyStep.REVOKE), "there is no second one to revoke");
+	}
+
+	@Test
+	@DisplayName("what still has to count is signed again once the key servers have the new subkey")
+	void whatHasToCount_isSignedAgainWithThePublishedSubkey()
+	{
+		List<KeyStep> steps = KeyOccasion.IN_OTHER_HANDS.steps();
+
+		assertTrue(steps.indexOf(KeyStep.SUBKEY) < steps.lastIndexOf(KeyStep.PUBLISH),
+			steps.toString());
+		assertTrue(steps.lastIndexOf(KeyStep.PUBLISH) < steps.indexOf(KeyStep.SIGN_AGAIN),
+			steps.toString());
+		assertEquals(List.of(KeyOccasion.IN_OTHER_HANDS), Stream.of(KeyOccasion.values())
+			.filter(occasion -> occasion.steps().contains(KeyStep.SIGN_AGAIN)).toList());
+	}
+
+	@Test
 	@DisplayName("a later expiry makes no new key, so nothing is revoked and a build server gets nothing")
 	void aLaterExpiry_leavesTheBuildServerAlone()
 	{
 		List<KeyStep> steps = KeyOccasion.LATER_EXPIRY.steps();
 
-		assertEquals(List.of(),
-			steps.stream()
-				.filter(Set.of(KeyStep.SUBKEY, KeyStep.BUILD_SERVER, KeyStep.REVOKE)::contains)
-				.toList());
+		assertEquals(List.of(), steps.stream().filter(Set.of(KeyStep.SUBKEY, KeyStep.BUILD_SERVER,
+			KeyStep.REVOKE, KeyStep.REVOKE_AT_ONCE)::contains).toList());
 	}
 }

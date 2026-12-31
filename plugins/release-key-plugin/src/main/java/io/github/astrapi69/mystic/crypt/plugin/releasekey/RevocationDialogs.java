@@ -46,19 +46,18 @@ final class RevocationDialogs implements RevocationQuestions
 
 	private static List<String> question(final RevocationTask task)
 	{
-		List<String> lines = new ArrayList<>(List.of(
-			String.format(ReleaseKeyMessages.getString("releasekey.revoke.passphrase.subkey",
-				"The subkey %s is revoked as superseded."), KeyRows.grouped(task.subkey())),
-			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.meaning",
-				"What it signed before still counts, and nothing it signs from now on does."),
-			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.leaked",
-				"If somebody else may have its secret part, this is the wrong reason: cancel."),
-			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.final",
-				"Once the new file is imported or published, it cannot be taken back.")));
+		boolean inOtherHands = task.reason() == RevocationReason.IN_OTHER_HANDS;
+		List<String> lines = new ArrayList<>(
+			inOtherHands ? whatOtherHandsMean(task) : whatReplacedMeans(task));
+		lines.add(ReleaseKeyMessages.getString("releasekey.revoke.passphrase.final",
+			"Once the new file is imported or published, it cannot be taken back."));
 		if (task.leavesNoneThatSigns())
 		{
-			lines.add(ReleaseKeyMessages.getString("releasekey.revoke.passphrase.last",
-				"No other subkey of this key can sign now: make a new one first."));
+			lines.add(inOtherHands
+				? ReleaseKeyMessages.getString("releasekey.revoke.passphrase.other.hands.last",
+					"No other subkey of this key can sign now: make a new one right afterwards.")
+				: ReleaseKeyMessages.getString("releasekey.revoke.passphrase.last",
+					"No other subkey of this key can sign now: make a new one first."));
 		}
 		lines
 			.add(String.format(
@@ -66,5 +65,31 @@ final class RevocationDialogs implements RevocationQuestions
 					"Type the passphrase of the primary key %s"),
 				KeyRows.grouped(task.primaryKey())));
 		return lines;
+	}
+
+	private static List<String> whatReplacedMeans(final RevocationTask task)
+	{
+		return List.of(
+			String.format(ReleaseKeyMessages.getString("releasekey.revoke.passphrase.subkey",
+				"The subkey %s is revoked as superseded."), KeyRows.grouped(task.subkey())),
+			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.meaning",
+				"What it signed before still counts, and nothing it signs from now on does."),
+			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.leaked",
+				"If somebody else may have its secret part, this is the wrong reason: cancel and "
+					+ "choose the other one."));
+	}
+
+	private static List<String> whatOtherHandsMean(final RevocationTask task)
+	{
+		return List.of(
+			String.format(
+				ReleaseKeyMessages.getString("releasekey.revoke.passphrase.other.hands.subkey",
+					"The subkey %s is revoked because somebody else has it or may have it."),
+				KeyRows.grouped(task.subkey())),
+			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.other.hands.meaning",
+				"Nothing it ever signed counts any more, the releases you published among them."),
+			ReleaseKeyMessages.getString("releasekey.revoke.passphrase.other.hands.replaced",
+				"If it was only replaced, this is the wrong reason: cancel and choose the other "
+					+ "one."));
 	}
 }

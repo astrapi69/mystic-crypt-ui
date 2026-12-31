@@ -70,7 +70,8 @@ class ExpiryWarningTest
 	private static KeyState revoked(final KeyState key)
 	{
 		return new KeyState(key.fingerprint(), key.primary(), key.algorithm(), key.usage(),
-			key.created(), key.expires(), key.secret(), Instant.parse("2028-08-01T09:00:00Z"));
+			key.created(), key.expires(), key.secret(), Instant.parse("2028-08-01T09:00:00Z"),
+			false);
 	}
 
 	private static Optional<ExpiryWarning> warningOn(final String today, final KeyState... keys)

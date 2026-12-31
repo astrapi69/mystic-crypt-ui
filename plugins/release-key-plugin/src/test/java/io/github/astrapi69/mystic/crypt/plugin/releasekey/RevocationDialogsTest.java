@@ -51,7 +51,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * The dialog before a revocation: it says what cannot be taken back, before the passphrase is typed
@@ -82,10 +83,11 @@ class RevocationDialogsTest
 		window.close();
 	}
 
-	private FutureTask<Optional<char[]>> askForThePassphrase(final boolean leavesNoneThatSigns)
+	private FutureTask<Optional<char[]>> askForThePassphrase(final RevocationReason reason,
+		final boolean leavesNoneThatSigns)
 	{
 		return OpenToolWindow.asking(() -> new RevocationDialogs().passphrase(window.panel(),
-			new RevocationTask(Path.of("/home/gnupg"), PRIMARY_KEY, SUBKEY,
+			new RevocationTask(Path.of("/home/gnupg"), PRIMARY_KEY, SUBKEY, reason,
 				Path.of("/medium/primary.asc"), Path.of("/medium/revoked.asc"),
 				leavesNoneThatSigns)));
 	}
@@ -101,23 +103,42 @@ class RevocationDialogsTest
 			: Stream.empty();
 	}
 
-	@ParameterizedTest(name = "no other subkey can sign: {0}")
-	@ValueSource(booleans = { false, true })
-	@DisplayName("the dialog says what the revocation means, and warns when no other subkey can sign")
-	void passphrase_saysWhatCannotBeTakenBack(final boolean leavesNoneThatSigns) throws Exception
+	private static Stream<Arguments> revocations()
 	{
-		List<String> expected = new ArrayList<>(
-			List.of("The subkey " + KeyRows.grouped(SUBKEY) + " is revoked as superseded.",
-				"What it signed before still counts, and nothing it signs from now on does.",
-				"If somebody else may have its secret part, this is the wrong reason: cancel.",
-				"Once the new file is imported or published, it cannot be taken back."));
-		if (leavesNoneThatSigns)
-		{
-			expected.add("No other subkey of this key can sign now: make a new one first.");
-		}
+		String subkey = "The subkey " + KeyRows.grouped(SUBKEY);
+		List<String> replaced = List.of(subkey + " is revoked as superseded.",
+			"What it signed before still counts, and nothing it signs from now on does.",
+			"If somebody else may have its secret part, this is the wrong reason: cancel and choose "
+				+ "the other one.",
+			"Once the new file is imported or published, it cannot be taken back.");
+		List<String> inOtherHands = List.of(
+			subkey + " is revoked because somebody else has it or may have it.",
+			"Nothing it ever signed counts any more, the releases you published among them.",
+			"If it was only replaced, this is the wrong reason: cancel and choose the other one.",
+			"Once the new file is imported or published, it cannot be taken back.");
+		return Stream.of(Arguments.of(RevocationReason.REPLACED, false, replaced),
+			Arguments.of(RevocationReason.REPLACED, true,
+				and(replaced, "No other subkey of this key can sign now: make a new one first.")),
+			Arguments.of(RevocationReason.IN_OTHER_HANDS, false, inOtherHands),
+			Arguments.of(RevocationReason.IN_OTHER_HANDS, true, and(inOtherHands,
+				"No other subkey of this key can sign now: make a new one right afterwards.")));
+	}
+
+	private static List<String> and(final List<String> lines, final String last)
+	{
+		return Stream.concat(lines.stream(), Stream.of(last)).toList();
+	}
+
+	@ParameterizedTest(name = "{0}, no other subkey can sign: {1}")
+	@MethodSource("revocations")
+	@DisplayName("the dialog says what the revocation means for its reason, and warns when no other subkey can sign")
+	void passphrase_saysWhatCannotBeTakenBack(final RevocationReason reason,
+		final boolean leavesNoneThatSigns, final List<String> meaning) throws Exception
+	{
+		List<String> expected = new ArrayList<>(meaning);
 		expected.add("Type the passphrase of the primary key " + KeyRows.grouped(PRIMARY_KEY));
 		expected.add("It is used for this one step and not kept.");
-		FutureTask<Optional<char[]>> asking = askForThePassphrase(leavesNoneThatSigns);
+		FutureTask<Optional<char[]>> asking = askForThePassphrase(reason, leavesNoneThatSigns);
 		JDialog dialog = OpenToolWindow.shown(TITLE);
 
 		assertEquals(expected, EventThread.get(() -> linesOf(dialog).toList()));
@@ -133,7 +154,7 @@ class RevocationDialogsTest
 	@DisplayName("Cancel gives nothing")
 	void passphrase_isEmptyWhenCancelled() throws Exception
 	{
-		FutureTask<Optional<char[]>> asking = askForThePassphrase(true);
+		FutureTask<Optional<char[]>> asking = askForThePassphrase(RevocationReason.REPLACED, true);
 
 		OpenToolWindow.press(OpenToolWindow.shown(TITLE), "Cancel");
 

@@ -59,11 +59,12 @@ class ReleaseKeyMenuContributionTest
 		List<JMenuItem> items = contribution.getMenuItems();
 
 		assertEquals("Release Key", contribution.getMenuName());
-		assertEquals(List.of("Key Status", "Offline Media", "The steps in their order...",
-			"Sign a file...", "Make a revocation certificate...", "New signing subkey...",
-			"Extend the expiry of a subkey...", "Copy secret keys...",
-			"Import a file into GnuPG...", "Revoke a replaced subkey...",
-			"Publish the public key..."), items.stream().map(JMenuItem::getText).toList());
+		assertEquals(
+			List.of("Key Status", "Offline Media", "The steps in their order...", "Sign a file...",
+				"Make a revocation certificate...", "New signing subkey...",
+				"Extend the expiry of a subkey...", "Copy secret keys...",
+				"Import a file into GnuPG...", "Revoke a subkey...", "Publish the public key..."),
+			items.stream().map(JMenuItem::getText).toList());
 		assertNotNull(contribution.getMenuIcon(), "the plugin's menu carries the plugin's icon");
 		assertTrue(items.stream().noneMatch(item -> item.getIcon() == contribution.getMenuIcon()),
 			"no item repeats the plugin's icon, its menu shows it once");
@@ -93,7 +94,7 @@ class ReleaseKeyMenuContributionTest
 				List.of("Release Key Status", "Release Key Offline Media", "Release Key Steps",
 					"Sign a File", "Make a Revocation Certificate", "New Signing Subkey",
 					"Extend the Expiry of a Subkey", "Copy Secret Keys", "Import a File into GnuPG",
-					"Revoke a Replaced Subkey", "Publish the Public Key"),
+					"Revoke a Subkey", "Publish the Public Key"),
 				application.openedTools().stream().map(OpenedTool::title).toList());
 			assertEquals(
 				List.of(ReleaseKeyStatusPanel.class, OfflineMediaPanel.class, KeyStepsPanel.class,

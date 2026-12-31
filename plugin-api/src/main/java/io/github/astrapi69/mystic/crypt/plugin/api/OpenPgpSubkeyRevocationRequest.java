@@ -37,12 +37,24 @@ import java.util.Objects;
  *            the file with the public key that holds the subkey; it is only read
  * @param subkeyFingerprint
  *            the full fingerprint of the subkey
+ * @param reason
+ *            why it is revoked, which decides whether what it signed before still counts
  * @param revokedFile
  *            the new file for the public key with the revocation; one that is there is never
  *            overwritten
  */
 public record OpenPgpSubkeyRevocationRequest(Path primaryKeyFile, Path certificateFile,
-	String subkeyFingerprint, Path revokedFile) {
+	String subkeyFingerprint, Reason reason, Path revokedFile) {
+
+	/** Why a subkey is revoked, in the words of the standard (RFC 9580, 5.2.3.31) */
+	public enum Reason
+	{
+		/** Another subkey took its place: what it signed before still counts */
+		SUPERSEDED,
+
+		/** Somebody else has its secret part or may have it: nothing it ever signed counts */
+		COMPROMISED
+	}
 
 	/**
 	 * Checks that every part is given
@@ -53,6 +65,8 @@ public record OpenPgpSubkeyRevocationRequest(Path primaryKeyFile, Path certifica
 	 *            the file with the public key that holds the subkey
 	 * @param subkeyFingerprint
 	 *            the full fingerprint of the subkey
+	 * @param reason
+	 *            why it is revoked
 	 * @param revokedFile
 	 *            the new file for the public key with the revocation
 	 */
@@ -60,6 +74,7 @@ public record OpenPgpSubkeyRevocationRequest(Path primaryKeyFile, Path certifica
 		Objects.requireNonNull(primaryKeyFile, "primaryKeyFile");
 		Objects.requireNonNull(certificateFile, "certificateFile");
 		Objects.requireNonNull(subkeyFingerprint, "subkeyFingerprint");
+		Objects.requireNonNull(reason, "reason");
 		Objects.requireNonNull(revokedFile, "revokedFile");
 	}
 }

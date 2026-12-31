@@ -33,10 +33,10 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationReques
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
- * Revokes a subkey another one has taken the place of (#642): what the window holds becomes a task,
- * and the answer becomes what the window says. The public key with the revocation goes into a file
- * of its own, which {@code gpg --import} and the key servers take; the file of the primary key and
- * every GnuPG home stay as they are
+ * Revokes a subkey another one has taken the place of, or one somebody else may have (#642): what
+ * the window holds becomes a task, and the answer becomes what the window says. The public key with
+ * the revocation goes into a file of its own, which {@code gpg --import} and the key servers take;
+ * the file of the primary key and every GnuPG home stay as they are
  */
 final class SubkeyRevoking
 {
@@ -103,15 +103,15 @@ final class SubkeyRevoking
 		}
 		if (model.getSubkey() == null)
 		{
-			throw new IllegalArgumentException(
-				ReleaseKeyMessages.getString("releasekey.revoke.refusal.subkey",
-					"choose the subkey another one has taken the place of"));
+			throw new IllegalArgumentException(ReleaseKeyMessages
+				.getString("releasekey.revoke.refusal.subkey", "choose the subkey to revoke"));
 		}
 		Path primaryKeyFile = KeyFiles.existing(model.getPrimaryKeyFile(),
 			ReleaseKeyMessages.getString("releasekey.subkey.refusal.primary.file",
 				"choose the file with the secret part of the primary key"));
 		return new RevocationTask(ReleaseKeySettingsContribution.homeOf(model.getGnuPgHomePath()),
-			model.getPrimaryKey().fingerprint(), model.getSubkey().fingerprint(), primaryKeyFile,
+			model.getPrimaryKey().fingerprint(), model.getSubkey().fingerprint(), model.getReason(),
+			primaryKeyFile,
 			KeyFiles.inAFolderThatIsThere(KeyFiles.unused(model.getRevokedFile(),
 				ReleaseKeyMessages.getString("releasekey.revoke.refusal.new.file",
 					"choose the new file for the public key with the revocation"))),
@@ -138,9 +138,10 @@ final class SubkeyRevoking
 	{
 		return reportOf(task,
 			PublicKeyHandover.run(task.home(), task.primaryKey(), passphrase,
-				certificateFile -> revoker
-					.revoke(new OpenPgpSubkeyRevocationRequest(task.primaryKeyFile(),
-						certificateFile, task.subkey(), task.revokedFile()), passphrase)));
+				certificateFile -> revoker.revoke(
+					new OpenPgpSubkeyRevocationRequest(task.primaryKeyFile(), certificateFile,
+						task.subkey(), task.reason().requested(), task.revokedFile()),
+					passphrase)));
 	}
 
 	private static KeyReport reportOf(final RevocationTask task,
@@ -156,9 +157,19 @@ final class SubkeyRevoking
 					"The public key with the revocation is in %s"),
 				PrintableText.neutralize(task.revokedFile().toString())),
 			KeyAnswerText.withNotes(KeyAnswerText.printable(answer.detail()), answer.notes()) + "\n"
-				+ ReleaseKeyMessages.getString("releasekey.revoke.result.next",
-					"The revocation counts for nobody yet: import the file into your GnuPG home and "
-						+ "publish the public key."));
+				+ nextAfter(task.reason()));
+	}
+
+	private static String nextAfter(final RevocationReason reason)
+	{
+		return reason == RevocationReason.IN_OTHER_HANDS
+			? ReleaseKeyMessages.getString("releasekey.revoke.result.next.at.once",
+				"The revocation counts for nobody yet, and until it does, what somebody else signs "
+					+ "with the subkey counts: import the file into your GnuPG home and publish the "
+					+ "public key now.")
+			: ReleaseKeyMessages.getString("releasekey.revoke.result.next",
+				"The revocation counts for nobody yet: import the file into your GnuPG home and "
+					+ "publish the public key.");
 	}
 
 	/**

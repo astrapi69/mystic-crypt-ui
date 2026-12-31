@@ -53,7 +53,7 @@ final class ExtensionDialogs implements ExtensionQuestions
 					"expires on %s from now on, no longer on %s. It stays the same key."),
 				task.expires(), KeyRows.dayOf(task.subkey().expires())),
 			ReleaseKeyMessages.getString("releasekey.extend.passphrase.leaked",
-				"If somebody else may have its secret part, do not extend it: cancel."),
+				"If somebody else may have its secret part, do not extend it: cancel and revoke it."),
 			String.format(
 				ReleaseKeyMessages.getString("releasekey.subkey.passphrase.question",
 					"Type the passphrase of the primary key %s"),

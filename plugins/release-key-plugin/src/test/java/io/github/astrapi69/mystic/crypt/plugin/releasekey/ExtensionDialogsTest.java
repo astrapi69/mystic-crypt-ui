@@ -98,7 +98,7 @@ class ExtensionDialogsTest
 
 		assertEquals(List.of("The subkey " + KeyRows.grouped(SUBKEY),
 			"expires on 2030-10-09 from now on, no longer on 2028-10-09. It stays the same key.",
-			"If somebody else may have its secret part, do not extend it: cancel.",
+			"If somebody else may have its secret part, do not extend it: cancel and revoke it.",
 			"Type the passphrase of the primary key " + KeyRows.grouped(PRIMARY_KEY),
 			"It is used for this one step and not kept."),
 			EventThread.get(() -> OpenToolWindow.linesOf(dialog).toList()));

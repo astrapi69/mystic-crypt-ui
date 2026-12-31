@@ -147,8 +147,8 @@ public class KeyStepsPanel extends JPanel
 	private void layoutComponents()
 	{
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.steps.intro",
-			"Leads through the steps with a release key, in the order in which every signature can "
-				+ "be checked all the time. Each step is done in a window of its own, which the "
+			"Leads through the steps with a release key, in the order in which every signature that "
+				+ "counts can be checked all the time. Each step is done in a window of its own, which the "
 				+ "button opens. This window reads your GnuPG home and changes nothing.")),
 			ToolForm.INTRO_ROW);
 		add(new JLabel(

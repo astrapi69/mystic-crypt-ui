@@ -61,13 +61,21 @@ class KeyChangesTest
 
 	private static KeyState primaryKey(final SecretPart secret, final Instant revoked)
 	{
-		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked);
+		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked, false);
 	}
 
 	private static KeyState subkey(final Instant expires, final SecretPart secret,
 		final Instant revoked)
 	{
-		return new KeyState(SUBKEY, false, "ed25519", "S", CREATED, expires, secret, revoked);
+		return new KeyState(SUBKEY, false, "ed25519", "S", CREATED, expires, secret, revoked,
+			false);
+	}
+
+	/** The same key, once somebody else may have it */
+	private static KeyState inOtherHands(final KeyState key)
+	{
+		return new KeyState(key.fingerprint(), key.primary(), key.algorithm(), key.usage(),
+			key.created(), key.expires(), key.secret(), LATER, true);
 	}
 
 	private static List<KeyRingState> ringOf(final KeyState... keys)
@@ -88,6 +96,15 @@ class KeyChangesTest
 			Arguments
 				.of("its secret part joins the public one", offline, here, "with its secret part"),
 			Arguments.of("it is revoked", here, revoked, "revoked"),
+			Arguments.of("it arrives in other hands", null, inOtherHands(offline),
+				"new, revoked, nothing it signed counts any more"),
+			Arguments.of("somebody else may have it", here, inOtherHands(here),
+				"revoked, nothing it signed counts any more"),
+			Arguments.of("somebody else may have it after all", revoked, inOtherHands(here),
+				"nothing it signed counts any more"),
+			Arguments.of("it was in other hands before", inOtherHands(here), inOtherHands(here),
+				"there already"),
+			Arguments.of("an older copy arrives", inOtherHands(here), revoked, "there already"),
 			Arguments.of("it expires later", here, subkey(LATER, SecretPart.HERE, null),
 				"expires on 2030-10-08"),
 			Arguments.of("it does not expire any more", here, subkey(null, SecretPart.HERE, null),
@@ -140,6 +157,8 @@ class KeyChangesTest
 		KeyChange subkeyArrivesRevoked = changeOf(null, subkey(EXPIRY, SecretPart.HERE, LATER));
 		KeyChange nothing = changeOf(primaryKey(SecretPart.HERE, LATER),
 			primaryKey(SecretPart.HERE, LATER));
+		KeyChange reachesFurther = changeOf(primaryKey(SecretPart.HERE, LATER),
+			inOtherHands(primaryKey(SecretPart.HERE, LATER)));
 
 		assertTrue(arrives.bringsAPrimaryKey());
 		assertFalse(arrives.endsAPrimaryKey());
@@ -148,6 +167,7 @@ class KeyChangesTest
 		assertFalse(
 			subkeyArrivesRevoked.bringsAPrimaryKey() || subkeyArrivesRevoked.endsAPrimaryKey());
 		assertFalse(nothing.bringsAPrimaryKey() || nothing.endsAPrimaryKey());
+		assertTrue(reachesFurther.endsAPrimaryKey());
 	}
 
 	private static KeyChange changeOf(final KeyState before, final KeyState after)

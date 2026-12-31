@@ -26,18 +26,22 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.util.Optional;
 
+import javax.swing.ComboBoxModel;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyRevoking.SubkeyRevoker;
+import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
+import io.github.astrapi69.swing.model.component.JMComboBox;
 
 /**
- * The window that revokes a subkey of a release key another one has taken the place of (#642): the
- * primary key is read from its offline copy, and the public key with the revocation is written into
- * a file of its own. A protected process of the application works with the keys; the passphrase is
- * asked for at the click and stays in no field
+ * The window that revokes a subkey of a release key, because another one has taken its place or
+ * because somebody else may have it (#642): the primary key is read from its offline copy, and the
+ * public key with the revocation is written into a file of its own. A protected process of the
+ * application works with the keys; the passphrase is asked for at the click and stays in no field
  */
 public class RevokeSubkeyPanel extends JPanel
 {
@@ -56,10 +60,11 @@ public class RevokeSubkeyPanel extends JPanel
 	/** Which release key the subkey belongs to */
 	private final transient PrimaryKeyRows primaryKeyRows;
 
+	private final JMComboBox<RevocationReason, ComboBoxModel<RevocationReason>> cmbRevocationReason = new JMComboBox<>();
 	private final transient SubkeyRow subkeyRow = new SubkeyRow(this,
-		LambdaModel.of(modelObject::getSubkey, modelObject::setSubkey), "ReplacedSubkey",
+		LambdaModel.of(modelObject::getSubkey, modelObject::setSubkey), "RevokedSubkey",
 		ReleaseKeyMessages.getString("releasekey.revoke.tooltip.subkey",
-			"the subkey another one has taken the place of; none is chosen for you"));
+			"the subkey to revoke; none is chosen for you"));
 	private final transient NewFileRow newFileRow = new NewFileRow(this,
 		LambdaModel.of(modelObject::getRevokedFile, modelObject::setRevokedFile), "RevokedFile",
 		SubkeyRevoking.PROPOSED_NAME,
@@ -79,12 +84,24 @@ public class RevokeSubkeyPanel extends JPanel
 				+ "revocation"));
 
 	/**
-	 * Builds the window, which revokes the subkey in the hardened process of the application, and
-	 * reads the configured home
+	 * Builds the window for a subkey another one has taken the place of, which revokes it in the
+	 * hardened process of the application, and reads the configured home
 	 */
 	public RevokeSubkeyPanel()
 	{
+		this(RevocationReason.REPLACED);
+	}
+
+	/**
+	 * Builds the window for one of the reasons, which can be changed in it
+	 *
+	 * @param reason
+	 *            the reason it starts with
+	 */
+	RevokeSubkeyPanel(final RevocationReason reason)
+	{
 		this(HostKeyMaintenance.current()::revokeSubkey, new RevocationDialogs());
+		cmbRevocationReason.setSelectedItem(reason);
 	}
 
 	/**
@@ -102,6 +119,7 @@ public class RevokeSubkeyPanel extends JPanel
 		this.questions = questions;
 		this.primaryKeyRows = new PrimaryKeyRows(this, modelObject, this::onReadSubkeys);
 		newFileRow.followThePrimaryKey(primaryKeyRows, SubkeyRevoking::proposedFileFor);
+		offerTheReasons();
 		layoutComponents();
 		primaryKeyRows.read();
 	}
@@ -116,18 +134,34 @@ public class RevokeSubkeyPanel extends JPanel
 		return modelObject;
 	}
 
+	private void offerTheReasons()
+	{
+		cmbRevocationReason.setName("cmbRevocationReason");
+		cmbRevocationReason
+			.setModel(new EnumComboBoxModel<>(RevocationReason.class, modelObject.getReason()));
+		cmbRevocationReason
+			.setToolTipText(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.reason",
+				"decides whether what the subkey signed before still counts"));
+		cmbRevocationReason
+			.setPropertyModel(LambdaModel.of(modelObject::getReason, modelObject::setReason));
+		cmbRevocationReason.addActionListener(event -> onReason());
+	}
+
 	private void layoutComponents()
 	{
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.revoke.intro",
-			"Revokes a subkey another one has taken the place of. The public key with the "
-				+ "revocation goes into a file of its own, which gpg --import and the key servers "
-				+ "take; the file of the primary key and every GnuPG home stay as they are. A "
-				+ "process of its own works with the keys, protected against other programs as "
-				+ "far as the system allows.")),
+			"Revokes a subkey another one has taken the place of, or one somebody else may have. "
+				+ "The public key with the revocation goes into a file of its own, which gpg "
+				+ "--import and the key servers take; the file of the primary key and every GnuPG "
+				+ "home stay as they are. A process of its own works with the keys, protected "
+				+ "against other programs as far as the system allows.")),
 			ToolForm.INTRO_ROW);
 		primaryKeyRows.addToTheWindow();
+		add(new JLabel(
+			ReleaseKeyMessages.getString("releasekey.revoke.label.reason", "What happened:")));
+		add(cmbRevocationReason, ToolForm.FIELD);
 		subkeyRow.addToTheWindow(
-			ReleaseKeyMessages.getString("releasekey.revoke.label.subkey", "Replaced subkey:"));
+			ReleaseKeyMessages.getString("releasekey.revoke.label.subkey", "Subkey to revoke:"));
 		newFileRow
 			.addToTheWindow(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.browse.new",
 				"choose where the public key with the revocation is written"));
@@ -138,11 +172,23 @@ public class RevokeSubkeyPanel extends JPanel
 	/** Reads the subkeys of the chosen release key and chooses none of them */
 	private void onReadSubkeys()
 	{
+		offerTheSubkeys(null);
+	}
+
+	/** Reads the subkeys that can be revoked for the reason, and keeps the chosen one among them */
+	private void onReason()
+	{
+		offerTheSubkeys(modelObject.getSubkey());
+	}
+
+	private void offerTheSubkeys(final SigningKey chosen)
+	{
 		SigningSubkeys subkeys = SigningSubkeys.of(
 			ReleaseKeySettingsContribution.homeOf(modelObject.getGnuPgHomePath()),
-			modelObject.getPrimaryKey());
+			modelObject.getPrimaryKey(), modelObject.getReason());
 		modelObject.setSubkeys(subkeys);
-		subkeyRow.offer(subkeys.keys(), null, subkeys.message());
+		subkeyRow.offer(subkeys.keys(), subkeys.keys().stream()
+			.filter(subkey -> subkey.equals(chosen)).findFirst().orElse(null), subkeys.message());
 	}
 
 	private void onRevoke()

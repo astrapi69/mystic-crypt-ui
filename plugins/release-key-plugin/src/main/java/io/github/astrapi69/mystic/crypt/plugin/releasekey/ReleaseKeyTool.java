@@ -86,9 +86,9 @@ enum ReleaseKeyTool
 		ReleaseKeyMessages.getString("releasekey.title.import", "Import a File into GnuPG"),
 		hostWindow -> new GnuPgImportPanel()),
 
-	/** Revokes a subkey another one has taken the place of */
-	REVOKE(ReleaseKeyMessages.getString("releasekey.menu.revoke", "Revoke a replaced subkey..."),
-		ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
+	/** Revokes a subkey another one has taken the place of, or one somebody else may have */
+	REVOKE(ReleaseKeyMessages.getString("releasekey.menu.revoke", "Revoke a subkey..."),
+		ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Subkey"),
 		hostWindow -> new RevokeSubkeyPanel()),
 
 	/** Publishes the public key */

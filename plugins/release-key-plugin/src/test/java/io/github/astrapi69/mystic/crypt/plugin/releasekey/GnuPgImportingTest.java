@@ -55,6 +55,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
 import io.github.astrapi69.mystic.crypt.openpgp.signing.OpenPgpSecretKeyCopies;
+import io.github.astrapi69.mystic.crypt.openpgp.signing.SubkeyRevocationReason;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.GnuPgImporting.Consent;
 
 /**
@@ -351,6 +352,28 @@ class GnuPgImportingTest
 		assertEquals("r", target.validityOf(replaced));
 		assertFalse("r".equals(target.validityOf(another)), "the primary key is not revoked");
 		assertFalse(asked.getFirst().changes().stream().anyMatch(KeyChange::endsAPrimaryKey));
+	}
+
+	@Test
+	@DisplayName("a second revocation, because somebody else may have the subkey after all, is said "
+		+ "before gpg takes it and afterwards")
+	void aWiderRevocation_isNoFileThatChangesNothing() throws IOException
+	{
+		String another = source.generate("Wider Test <wider@example.org>", "ed25519", "sign,cert",
+			"0");
+		source.addSubkey(another, "ed25519", "sign", "1y");
+		String subkey = subkeyOf(source, another);
+		source.revokeSubkey(another, subkey);
+		target.importKeys(source.exportPublicKey(another));
+		source.revokeSubkey(another, subkey, SubkeyRevocationReason.COMPROMISED);
+
+		KeyReport report = importing(
+			written("release-key-revoked-again.gpg", source.exportPublicKey(another)), true);
+
+		String said = "subkey " + KeyRows.grouped(subkey)
+			+ " [S]: nothing it signed counts any more";
+		assertEquals(said, KeyChanges.lineOf(asked.getFirst().changes().getLast()));
+		assertEquals(said, report.details());
 	}
 
 	@Test

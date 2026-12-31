@@ -66,9 +66,11 @@ final class KeyChanges
 		boolean secretHere = after.secret() == SecretPart.HERE;
 		boolean revoked = after.revoked() != null;
 		return before == null
-			? new KeyChange(after, true, secretHere, revoked, false)
+			? new KeyChange(after, true, secretHere, revoked, after.revokedForEverythingSigned(),
+				false)
 			: new KeyChange(after, false, secretHere && before.secret() != SecretPart.HERE,
 				revoked && before.revoked() == null,
+				after.revokedForEverythingSigned() && !before.revokedForEverythingSigned(),
 				!Objects.equals(before.expires(), after.expires()));
 	}
 
@@ -106,6 +108,10 @@ final class KeyChanges
 				change.expiryChanged() ? expiryOf(change.key()) : "",
 				change.revokedNow()
 					? ReleaseKeyMessages.getString("releasekey.import.change.revoked", "revoked")
+					: "",
+				change.nothingCountsNow()
+					? ReleaseKeyMessages.getString("releasekey.import.change.nothing.counts",
+						"nothing it signed counts any more")
 					: "")
 			.stream().filter(remark -> !remark.isEmpty()).collect(Collectors.joining(", "));
 	}

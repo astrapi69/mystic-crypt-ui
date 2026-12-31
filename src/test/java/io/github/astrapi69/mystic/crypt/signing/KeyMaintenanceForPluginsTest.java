@@ -60,6 +60,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyExtensionRequest
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest.Reason;
 
 /**
  * What a plugin asks to be made of a key reaches the hardened child as a command of the library,
@@ -182,18 +183,21 @@ class KeyMaintenanceForPluginsTest
 				FINGERPRINT, LocalDate.of(2030, 10, 9), extended), typed));
 	}
 
-	@Test
-	@DisplayName("the library is asked for the revocation, with the passphrase on standard input and in no argument")
-	void revokeSubkey_runsRevokeSubkey() throws IOException
+	@ParameterizedTest(name = "{0} is the library''s {1}")
+	@CsvSource({ "SUPERSEDED, superseded", "COMPROMISED, compromised" })
+	@DisplayName("the library is asked for the revocation and its reason, with the passphrase on standard input and in no argument")
+	void revokeSubkey_runsRevokeSubkey(final Reason reason, final String inTheCommand)
+		throws IOException
 	{
 		char[] typed = TestPasswords.throwawayChars();
 		Path publicKey = Path.of("/tmp/public-key.gpg");
 		Path revoked = Path.of("/media/stick/release-key-revoked-public.asc");
 		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
 			(task, passphrases) -> {
-				assertEquals(new ChildTask(List.of("release-key", "revoke-subkey", "--secret-key",
-					PRIMARY_KEY.toString(), "--certificate", publicKey.toString(), "--subkey",
-					FINGERPRINT, "--out", revoked.toString(), "--passphrase-stdin"),
+				assertEquals(new ChildTask(
+					List.of("release-key", "revoke-subkey", "--secret-key", PRIMARY_KEY.toString(),
+						"--certificate", publicKey.toString(), "--subkey", FINGERPRINT, "--reason",
+						inTheCommand, "--out", revoked.toString(), "--passphrase-stdin"),
 					Duration.ofMinutes(2)), task);
 				assertEquals(1, passphrases.length, "the command reads one line");
 				assertSame(typed, passphrases[0]);
@@ -203,9 +207,8 @@ class KeyMaintenanceForPluginsTest
 		assertEquals(
 			new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE, "revoked",
 				List.of()),
-			keyMaintenance.revokeSubkey(
-				new OpenPgpSubkeyRevocationRequest(PRIMARY_KEY, publicKey, FINGERPRINT, revoked),
-				typed));
+			keyMaintenance.revokeSubkey(new OpenPgpSubkeyRevocationRequest(PRIMARY_KEY, publicKey,
+				FINGERPRINT, reason, revoked), typed));
 	}
 
 	@Test

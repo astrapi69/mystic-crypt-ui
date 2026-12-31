@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What the window that revokes a replaced subkey holds. The passphrase is no part of it: it is
- * asked for at the click and goes straight to the process that revokes the subkey
+ * What the window that revokes a subkey holds. The passphrase is no part of it: it is asked for at
+ * the click and goes straight to the process that revokes the subkey
  */
 public class RevokeSubkeyPanelModel extends PrimaryKeyChoiceModel
 {
@@ -37,7 +37,10 @@ public class RevokeSubkeyPanelModel extends PrimaryKeyChoiceModel
 	/** The subkeys of the chosen release key */
 	private SigningSubkeys subkeys = new SigningSubkeys(List.of(), Set.of(), "");
 
-	/** The subkey another one has taken the place of, null when none is chosen */
+	/** Why the subkey is revoked */
+	private RevocationReason reason = RevocationReason.REPLACED;
+
+	/** The subkey to revoke, null when none is chosen */
 	private SigningKey subkey;
 
 	/** The new file for the public key with the revocation, as proposed, typed or chosen */
@@ -68,9 +71,30 @@ public class RevokeSubkeyPanelModel extends PrimaryKeyChoiceModel
 	}
 
 	/**
-	 * Gets the subkey another one has taken the place of, null when none is chosen
+	 * Gets why the subkey is revoked
 	 *
-	 * @return the subkey another one has taken the place of, null when none is chosen
+	 * @return why the subkey is revoked
+	 */
+	public RevocationReason getReason()
+	{
+		return reason;
+	}
+
+	/**
+	 * Sets why the subkey is revoked
+	 *
+	 * @param reason
+	 *            why the subkey is revoked
+	 */
+	public void setReason(final RevocationReason reason)
+	{
+		this.reason = reason;
+	}
+
+	/**
+	 * Gets the subkey to revoke, null when none is chosen
+	 *
+	 * @return the subkey to revoke, null when none is chosen
 	 */
 	public SigningKey getSubkey()
 	{
@@ -78,10 +102,10 @@ public class RevokeSubkeyPanelModel extends PrimaryKeyChoiceModel
 	}
 
 	/**
-	 * Sets the subkey another one has taken the place of, null when none is chosen
+	 * Sets the subkey to revoke, null when none is chosen
 	 *
 	 * @param subkey
-	 *            the subkey another one has taken the place of, null when none is chosen
+	 *            the subkey to revoke, null when none is chosen
 	 */
 	public void setSubkey(final SigningKey subkey)
 	{

@@ -40,11 +40,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import io.github.astrapi69.mystic.crypt.openpgp.signing.SubkeyRevocationReason;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.ThrowawayGnuPgHome.ListedKey;
 
 /**
- * Which subkeys of a release key are offered to be revoked, and which of them can sign, read from a
- * home gpg wrote
+ * Which subkeys of a release key are offered to be revoked for which reason, and which of them can
+ * sign, read from a home gpg wrote
  */
 class SigningSubkeysTest
 {
@@ -59,7 +60,11 @@ class SigningSubkeysTest
 	/** A subkey that signs, the one another one takes the place of */
 	private static String replaced;
 
+	/** One that was revoked because another one took its place */
 	private static String revoked;
+
+	/** One that was revoked because somebody else may have it */
+	private static String inOtherHands;
 
 	private static String expired;
 
@@ -79,6 +84,8 @@ class SigningSubkeysTest
 		replaced = addSubkey("ed25519", "sign", "1y");
 		revoked = addSubkey("ed25519", "sign", "1y");
 		home.revokeSubkey(release, revoked);
+		inOtherHands = addSubkey("ed25519", "sign", "1y");
+		home.revokeSubkey(release, inOtherHands, SubkeyRevocationReason.COMPROMISED);
 		addSubkey("cv25519", "encr", "1y");
 		expired = addSubkey("ed25519", "sign", "seconds=1");
 		current = addSubkey("ed25519", "sign", "1y");
@@ -119,6 +126,22 @@ class SigningSubkeysTest
 	}
 
 	@Test
+	@DisplayName("one that was only replaced is offered again once somebody else may have it, one that "
+		+ "was in other hands already is not")
+	void of_offersAReplacedSubkeyOnceMore()
+	{
+		SigningSubkeys subkeys = SigningSubkeys.of(home.directory(), primaryKey(release),
+			RevocationReason.IN_OTHER_HANDS);
+
+		assertEquals(List.of(replaced, revoked, expired, current),
+			subkeys.keys().stream().map(SigningKey::fingerprint).toList());
+		assertEquals(List.of(revoked), subkeys.keys().stream().filter(key -> key.revoked() != null)
+			.map(SigningKey::fingerprint).toList());
+		assertEquals(Set.of(replaced, current), subkeys.signing());
+		assertEquals("4 subkey(s) that sign and whose signatures still count", subkeys.message());
+	}
+
+	@Test
 	@DisplayName("neither an expired subkey nor a revoked one can sign, and the primary key does not "
 		+ "count")
 	void of_saysWhichCanSign()
@@ -153,6 +176,10 @@ class SigningSubkeysTest
 
 		assertEquals(List.of(), subkeys.keys());
 		assertEquals("The key has no subkey that signs and is not revoked", subkeys.message());
+		assertEquals("The key has no subkey that signs and whose signatures still count",
+			SigningSubkeys
+				.of(home.directory(), primaryKey(withoutASubkey), RevocationReason.IN_OTHER_HANDS)
+				.message());
 	}
 
 	@Test
