@@ -400,9 +400,10 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   (required), the full fingerprint of the subkey; `--expires` (required), the day it expires from now
   on, at 00:00 UTC, which has to be later than the day it expires now; `--out` (required), the new file
   for the public key with the new expiry; `--passphrase-stdin`, without which it asks. The subkey stays
-  the same key, so a copy of its secret part goes on signing, and one that has expired already can be
-  extended too. Exit code 0 = written, 1 = the subkey cannot be extended, one that is revoked or never
-  expires for one, 2 = error.
+  the same key, so a GnuPG home that has its secret part goes on signing once it has imported the file,
+  while a secret key file keeps the old expiry until `copy-secret --certificate` copies it with the new
+  one. One that has expired already can be extended too. Exit code 0 = written, 1 = the subkey cannot be
+  extended, one that is revoked or never expires for one, 2 = error.
 - **`release-key revoke-subkey`**: `--secret-key` (required), as above; `--certificate` and
   `--subkey` (both required), as above; `--reason`, why it is revoked: `superseded` (default), when
   another subkey has taken its place and what it signed before still counts, or `compromised`, when
@@ -430,8 +431,9 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   `gpg --armor --export` writes it. Exit code 0 = written, 1 = the key is not in the home, 2 = error.
 - **`release-key check-public`**: `--home` and `--key` (required), as above; `--published` (required),
   the copy others get, a file downloaded from a key server for one, or `-` for standard input. It says
-  which subkeys, expiries, revocations and user IDs differ, and connects to nothing itself. Exit code
-  0 = the copy is up to date, 1 = it differs or the key is not in the home, 2 = error.
+  which subkeys, expiries and revocations differ and which user IDs the copy lacks, and connects to
+  nothing itself. Exit code 0 = the copy is up to date, 1 = it differs or the key is not in the home,
+  2 = error.
 
   Those that write put their result into a new file and never overwrite one that is there. The files
   they read stay as they are. `gpg --import` takes what `add-subkey`, `extend-subkey`, `revoke-subkey`
