@@ -47,6 +47,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
@@ -59,6 +60,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * End-to-end test of the release key plugin (#644): with a vault open, the status view reads a
@@ -70,7 +72,8 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
  * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
- * the place of, and gpg reads the revocation.
+ * the place of, and gpg reads the revocation. While a key of the release key is about to expire, a
+ * strip in the main window says so (stage 3).
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -531,6 +534,77 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			.map(line -> line.split(":", -1))
 			.filter(fields -> List.of("sec", "ssb").contains(fields[0]))
 			.map(fields -> fields[0] + ":" + fields[14]).toList();
+	}
+
+	/**
+	 * A subkey that expires within the days of the settings is named in the strip at the lower edge
+	 * of the main window, not while the workspace is locked, and again after it was unlocked. Its
+	 * button opens the window with the state of the key, and the strip goes when it is dismissed
+	 */
+	@Test
+	void saysThatTheReleaseKeyIsAboutToExpire() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "30d");
+			String expiring = gpg(home, null, "--with-colons", "--with-subkey-fingerprint",
+				"--list-keys").lines().filter(line -> line.startsWith("fpr:")).toList().getLast()
+					.split(":", -1)[9];
+			Map<String, String> before = contentOf(home);
+			Map<String, String> settings = Map.of("gnupg.home", home.toString(), "release.key",
+				key.fingerprint());
+			PluginSettingsStore.save(new File(tempHome, ".config/mystic-crypt-ui"),
+				"release-key-plugin", settings, settings);
+
+			File databaseFile = new File(tempHome, "expiring-key-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+
+			awaitTheNotices(frame, true);
+			String notice = label(frame, "lblNotice1");
+			assertTrue(notice.matches("The release key: the subkey "
+				+ expiring.replaceAll("(.{4})(?!$)", "$1 ") + " expires on \\d{4}-\\d{2}-\\d{2}"),
+				notice);
+
+			application.lockWorkspace();
+			awaitTheNotices(frame, false);
+			application.unlockWorkspace(MASTER_PASSWORD);
+			awaitTheNotices(frame, true);
+			assertEquals(notice, label(frame, "lblNotice1"));
+
+			GuiActionRunner.execute(() -> frame.button("btnNotice1").target().doClick());
+			robot.waitForIdle();
+			application.internalFrame("Release Key Status");
+			assertEquals(3, rowCount(frame, "tblKeys"), "the primary key and both subkeys");
+
+			GuiActionRunner.execute(() -> frame.button("btnDismissNotice1").target().doClick());
+			awaitTheNotices(frame, false);
+			assertEquals(before, contentOf(home), "nothing was written into the GnuPG home");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** Waits until the strip with the notices of the plugins is there, or gone */
+	private void awaitTheNotices(final FrameFixture frame, final boolean there)
+	{
+		JPanel strip = robot.finder().findByName(frame.target(), "pnlNotices", JPanel.class, false);
+		Pause.pause(new Condition("the notices are " + (there ? "there" : "gone"))
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(strip::isVisible) == there;
+			}
+		}, TimeUnit.SECONDS.toMillis(20));
 	}
 
 	/**

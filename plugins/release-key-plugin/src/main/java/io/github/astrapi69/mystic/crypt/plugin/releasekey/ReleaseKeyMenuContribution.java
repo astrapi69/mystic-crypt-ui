@@ -71,9 +71,7 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	{
 		JMenuItem status = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.status", "Key Status"));
-		status.addActionListener(event -> hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-			new ReleaseKeyStatusPanel()));
+		status.addActionListener(event -> openTheStatus(hostWindow));
 		JMenuItem offlineMedia = new JMenuItem(
 			ReleaseKeyMessages.getString("releasekey.menu.media", "Offline Media"));
 		offlineMedia.addActionListener(event -> hostWindow.openTool(
@@ -100,6 +98,19 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 			ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
 			new RevokeSubkeyPanel()));
 		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys, revokeSubkey);
+	}
+
+	/**
+	 * Opens the window with the state of the release key
+	 *
+	 * @param hostWindow
+	 *            the window it opens in
+	 */
+	static void openTheStatus(final HostWindow hostWindow)
+	{
+		hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
+			new ReleaseKeyStatusPanel());
 	}
 
 	@Override

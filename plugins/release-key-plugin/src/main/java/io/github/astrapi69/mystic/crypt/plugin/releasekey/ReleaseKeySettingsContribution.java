@@ -35,9 +35,9 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
- * The configuration of this plugin: which GnuPG home the status view reads, and which certificate
- * in it is the release key. Both start blank, which means the home gpg itself uses and every
- * certificate of it.
+ * The configuration of this plugin: which GnuPG home the status view reads, which certificate in it
+ * is the release key, and how long before it expires the user is told. The first two start blank,
+ * which means the home gpg itself uses and every certificate of it.
  */
 @Extension
 public class ReleaseKeySettingsContribution implements PluginSettingsContribution
@@ -51,6 +51,12 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 
 	/** The fingerprint or long key id of the release key */
 	public static final String KEY_RELEASE_KEY = "release.key";
+
+	/** How many days before its last day the release key is named after a database was opened */
+	public static final String KEY_EXPIRY_WARNING_DAYS = "expiry.warning.days";
+
+	/** Two months: enough to get at the offline media and to publish the renewed key */
+	private static final int DEFAULT_EXPIRY_WARNING_DAYS = 60;
 
 	@Override
 	public String getPluginId()
@@ -71,6 +77,7 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 		Map<String, String> defaults = new LinkedHashMap<>();
 		defaults.put(KEY_GNUPG_HOME, "");
 		defaults.put(KEY_RELEASE_KEY, "");
+		defaults.put(KEY_EXPIRY_WARNING_DAYS, String.valueOf(DEFAULT_EXPIRY_WARNING_DAYS));
 		return defaults;
 	}
 
@@ -86,6 +93,10 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 				"releasekey.settings.description.release.key",
 				"the fingerprint or long key id of the release key; blank shows every "
 					+ "certificate of the home");
+			case KEY_EXPIRY_WARNING_DAYS -> ReleaseKeyMessages.getString(
+				"releasekey.settings.description.expiry",
+				"how many days before the release key expires you are told so after opening a "
+					+ "database; 0 for never, and never without a release key above");
 			default -> null;
 		};
 	}
@@ -121,6 +132,19 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 	{
 		String releaseKey = current().get(KEY_RELEASE_KEY);
 		return releaseKey == null ? "" : releaseKey.trim();
+	}
+
+	/**
+	 * How many days before and after its last day the release key is named
+	 *
+	 * @return the configured number, 0 for never, the default for anything that is no such number
+	 */
+	public static int expiryWarningDays()
+	{
+		String configured = current().get(KEY_EXPIRY_WARNING_DAYS);
+		return configured != null && configured.strip().matches("\\d{1,5}")
+			? Integer.parseInt(configured.strip())
+			: DEFAULT_EXPIRY_WARNING_DAYS;
 	}
 
 	/**
