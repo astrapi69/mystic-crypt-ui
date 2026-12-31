@@ -32,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -42,7 +43,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
-import javax.swing.event.DocumentEvent;
+import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.lethenon.AddressText;
 import io.github.astrapi69.lethenon.Amount;
@@ -52,7 +53,6 @@ import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.swing.listener.document.DocumentListenerAdapter;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -96,9 +96,6 @@ public class LethenonSendPanel extends JPanel
 	/** Something that keeps its own width instead of growing with the cell */
 	private static final String OWN_WIDTH = "alignx left, width pref!";
 
-	/** What the line under the recipient shows for an empty field; the row keeps its height */
-	private static final String NOTHING_TYPED = " ";
-
 	private final LethenonSendPanelModel modelObject = new LethenonSendPanelModel();
 
 	/** Whom to ask before a chain file of lethenon 0.5.0 or earlier is converted (#581) */
@@ -115,9 +112,6 @@ public class LethenonSendPanel extends JPanel
 		new EnumComboBoxModel<>(SignatureSuite.class, SignatureSuite.ED25519, Set.of()));
 
 	private final JMTextField txtRecipient = new JMTextField(34);
-
-	/** What was recognised in {@link #txtRecipient}: an account or an address (A3 of #804) */
-	private final JLabel lblRecipientKind = TextAsWritten.label(NOTHING_TYPED);
 
 	private final JMTextField txtAmount = new JMTextField(12);
 
@@ -143,6 +137,9 @@ public class LethenonSendPanel extends JPanel
 
 	/** The wallet the window signs with: the vault's, or a wallet file (#706) */
 	private final transient WalletRow walletRow;
+
+	/** Whom the window pays: a recipient of the address book, or what the field holds (#1281) */
+	private final transient RecipientRow recipientRow;
 
 	/** The chain file the window works on: the settings', or the field (#804, A2) */
 	private final transient ChainFileRow chainFileRow;
@@ -209,7 +206,8 @@ public class LethenonSendPanel extends JPanel
 	 */
 	LethenonSendPanel(final ChainConversionConsent consent)
 	{
-		this(consent, LethenonVault.current(), SendConfirmation.ASK, Locale.getDefault());
+		this(consent, LethenonVault.current(), AddressBook.current(), SendConfirmation.ASK,
+			Locale.getDefault(), SwingUtilities::invokeLater);
 	}
 
 	/**
@@ -227,6 +225,50 @@ public class LethenonSendPanel extends JPanel
 	LethenonSendPanel(final ChainConversionConsent consent, final LethenonVault vault,
 		final SendConfirmation confirmation, final Locale locale)
 	{
+		this(consent, vault, AddressBook.current(), confirmation, locale);
+	}
+
+	/**
+	 * Instantiates a new {@link LethenonSendPanel} over the given vault and address book
+	 *
+	 * @param consent
+	 *            whom to ask before a chain file is converted
+	 * @param vault
+	 *            the plugin's view of the vault; its wallet is the one sent from
+	 * @param book
+	 *            the saved recipients of the open vault
+	 * @param confirmation
+	 *            whom to ask before a send on the main network or an unknown one
+	 * @param locale
+	 *            the language of the window
+	 */
+	LethenonSendPanel(final ChainConversionConsent consent, final LethenonVault vault,
+		final AddressBook book, final SendConfirmation confirmation, final Locale locale)
+	{
+		this(consent, vault, book, confirmation, locale, Runnable::run);
+	}
+
+	/**
+	 * Instantiates a new {@link LethenonSendPanel} that reads the address book again where it is
+	 * told to
+	 *
+	 * @param consent
+	 *            whom to ask before a chain file is converted
+	 * @param vault
+	 *            the plugin's view of the vault; its wallet is the one sent from
+	 * @param book
+	 *            the saved recipients of the open vault
+	 * @param confirmation
+	 *            whom to ask before a send on the main network or an unknown one
+	 * @param locale
+	 *            the language of the window
+	 * @param ui
+	 *            runs what follows a change of the wallet once the change is over
+	 */
+	LethenonSendPanel(final ChainConversionConsent consent, final LethenonVault vault,
+		final AddressBook book, final SendConfirmation confirmation, final Locale locale,
+		final Executor ui)
+	{
 		super(ToolForm.newLayout());
 		this.consent = consent;
 		this.vault = vault;
@@ -236,6 +278,8 @@ public class LethenonSendPanel extends JPanel
 			.chooseFile(this, modelObject.getWalletFile()).ifPresent(txtWalletFile::setText));
 		chainFileRow = new ChainFileRow(locale, txtChainFile, () -> LethenonSwing
 			.chooseFile(this, modelObject.getChainFile()).ifPresent(txtChainFile::setText));
+		recipientRow = new RecipientRow(book, vault, locale, txtRecipient,
+			LambdaModel.of(modelObject::getContact, modelObject::setContact), this::setResult, ui);
 		btnDetails = LethenonSwing.button("btnDetails",
 			AnswerFields.detailsButtonText(false, locale), event -> onDetails(),
 			text("lethenon.send.tooltip.details",
@@ -243,7 +287,6 @@ public class LethenonSendPanel extends JPanel
 		nameTheComponents();
 		explainTheComponents();
 		bindToTheModel();
-		followTheRecipient();
 		layOutTheInputs();
 		int answerStarts = getComponentCount();
 		layOutTheAnswer();
@@ -255,6 +298,13 @@ public class LethenonSendPanel extends JPanel
 		txtChainFile.setText(LethenonSettingsContribution.chainFile());
 		txtWalletFile.setText(LethenonSettingsContribution.walletFile());
 		txtNode.setText(LethenonSettingsContribution.node());
+	}
+
+	@Override
+	public void addNotify()
+	{
+		super.addNotify();
+		recipientRow.followTheWindow();
 	}
 
 	/**
@@ -280,6 +330,18 @@ public class LethenonSendPanel extends JPanel
 	}
 
 	/**
+	 * Asks for the name of a recipient that is saved through the given question instead of the
+	 * dialog; a test answers it itself
+	 *
+	 * @param question
+	 *            whom to ask at the click
+	 */
+	void askTheNameWith(final ContactNameQuestion question)
+	{
+		recipientRow.askTheNameWith(question);
+	}
+
+	/**
 	 * Signs the transfer. The password is asked at the click and used once: it is overwritten
 	 * afterwards, whether the transfer was signed or not. A failure leaves no value of an earlier
 	 * transfer on the screen.
@@ -289,6 +351,12 @@ public class LethenonSendPanel extends JPanel
 		String failure = text("lethenon.send.result.failed", "the transfer was not signed");
 		try
 		{
+			Optional<String> outdated = recipientRow.whyToChooseAgain();
+			if (outdated.isPresent())
+			{
+				showStatus(failure + ": " + outdated.get());
+				return;
+			}
 			TransferOrder order = orderFromTheModel();
 			if (!ChainConversion.convertedIfAgreed(this, consent, order.chainFile()))
 			{
@@ -525,7 +593,6 @@ public class LethenonSendPanel extends JPanel
 		txtWalletFile.setName("txtWalletFile");
 		cbxSuite.setName("cbxSuite");
 		txtRecipient.setName("txtRecipient");
-		lblRecipientKind.setName("lblRecipientKind");
 		txtAmount.setName("txtAmount");
 		txtFee.setName("txtFee");
 		txtMemo.setName("txtMemo");
@@ -545,35 +612,6 @@ public class LethenonSendPanel extends JPanel
 				return super.getListCellRendererComponent(list, shown, index, selected, focused);
 			}
 		});
-	}
-
-	/**
-	 * Says under the recipient what was recognised in it, with every change of the text: which of
-	 * the two it is decides whether the chain names the recipient, and the person sending sees that
-	 * before the click (A3 of #804)
-	 */
-	private void followTheRecipient()
-	{
-		txtRecipient.getDocument().addDocumentListener(new DocumentListenerAdapter()
-		{
-			@Override
-			public void onDocumentChanged(final DocumentEvent event)
-			{
-				lblRecipientKind.setText(recognisedIn(txtRecipient.getText()));
-			}
-		});
-	}
-
-	private String recognisedIn(final String recipient)
-	{
-		if (recipient.isBlank())
-		{
-			return NOTHING_TYPED;
-		}
-		return RecipientKind.recognisedIn(recipient).map(kind -> kind.description(locale))
-			.orElseGet(() -> text("lethenon.recipient.unrecognised",
-				"neither an account nor an address so far: compare it with what the recipient "
-					+ "gave you"));
 	}
 
 	/**
@@ -602,11 +640,6 @@ public class LethenonSendPanel extends JPanel
 			"your wallet file; the money is paid from one of its accounts"));
 		cbxSuite.setToolTipText(text("lethenon.send.tooltip.suite",
 			"which of your accounts pays: your wallet has one for each kind of signature"));
-		lblRecipientKind.setToolTipText(text("lethenon.send.tooltip.recipient.kind",
-			"an account is named on the chain as it is; an address is paid at a "
-				+ "one-time destination that a reader of the chain cannot connect to the address, "
-				+ "while its holder and the sender can; the sender and the amount are on the chain "
-				+ "either way"));
 		txtRecipient.setToolTipText(text("lethenon.send.tooltip.recipient",
 			"paste what the recipient gave you, an account or an address: on the test network it "
 				+ "starts with tleth1:, on the main network with leth1:; the older form without "
@@ -636,9 +669,7 @@ public class LethenonSendPanel extends JPanel
 		walletRow.addTo(this);
 		add(new JLabel(text("lethenon.send.label.suite", "Pay from:")));
 		add(cbxSuite, OWN_WIDTH);
-		add(new JLabel(text("lethenon.send.label.recipient", "To:")));
-		add(txtRecipient, ToolForm.FIELD);
-		add(lblRecipientKind, "skip 1, growx, wmin 0");
+		recipientRow.addTo(this);
 		add(new JLabel(text("lethenon.send.label.amount", "Amount (LETH):")));
 		add(txtAmount, OWN_WIDTH);
 		add(new JLabel(text("lethenon.send.label.fee", "Fee (LETH):")));

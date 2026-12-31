@@ -52,7 +52,6 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
-import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JMenuItem;
@@ -60,8 +59,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
-import javax.swing.event.InternalFrameAdapter;
-import javax.swing.event.InternalFrameEvent;
 
 import io.github.astrapi69.lethenon.Amount;
 import io.github.astrapi69.lethenon.TransactionBody;
@@ -197,8 +194,9 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	private final transient AtomicLong newestReading = new AtomicLong();
 
-	/** Whether this panel hears when its window comes back to the front */
-	private boolean followsItsWindow;
+	/** Tells when the window comes back to the front, and when it is closed */
+	private final transient WindowWatch windowWatch = new WindowWatch(this::readTheBalanceAgain,
+		this::onWindowClosed);
 
 	/** The balance of the wallet shown, null until it is read */
 	private transient AccountsBalance balance;
@@ -499,39 +497,7 @@ public class LethenonWalletPanel extends JPanel
 		super.addNotify();
 		followTheVault();
 		showAChangeOfTheEntry(vault.chosen());
-		JInternalFrame window = (JInternalFrame)SwingUtilities
-			.getAncestorOfClass(JInternalFrame.class, this);
-		if (window == null || followsItsWindow)
-		{
-			return;
-		}
-		followsItsWindow = true;
-		window.addInternalFrameListener(new InternalFrameAdapter()
-		{
-			private boolean wasBehind;
-
-			@Override
-			public void internalFrameDeactivated(final InternalFrameEvent event)
-			{
-				wasBehind = true;
-			}
-
-			@Override
-			public void internalFrameActivated(final InternalFrameEvent event)
-			{
-				if (wasBehind)
-				{
-					wasBehind = false;
-					readTheBalanceAgain();
-				}
-			}
-
-			@Override
-			public void internalFrameClosed(final InternalFrameEvent event)
-			{
-				onWindowClosed();
-			}
-		});
+		windowWatch.watchTheWindowOf(this);
 	}
 
 	@Override

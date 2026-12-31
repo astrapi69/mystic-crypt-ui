@@ -35,6 +35,9 @@ import org.pf4j.ExtensionPoint;
  * {@link VaultAccess} bound to its marker, but only when the marker lies in the plugin's own
  * namespace: the plugin's id without the {@code -plugin} suffix, then a dot. A plugin with id
  * {@code lethenon-plugin} may mark {@code lethenon.wallet}, never another plugin's entries.
+ * <p>
+ * A plugin that keeps two kinds of entries brings two contributions, each with a marker of its own:
+ * the host connects each with an access that reaches the entries of that marker alone
  */
 public interface VaultAccessContribution extends ExtensionPoint
 {

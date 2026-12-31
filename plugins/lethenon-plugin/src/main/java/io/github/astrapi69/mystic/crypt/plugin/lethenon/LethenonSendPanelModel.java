@@ -45,6 +45,8 @@ public class LethenonSendPanelModel
 
 	private SignatureSuite suite = SignatureSuite.ED25519;
 
+	private Contact contact = Contact.NOBODY;
+
 	private String recipient = "";
 
 	private String amount = "";
@@ -102,6 +104,20 @@ public class LethenonSendPanelModel
 	public void setSuite(SignatureSuite suite)
 	{
 		this.suite = suite;
+	}
+
+	/**
+	 * @return the saved recipient whose address the recipient is, {@link Contact#NOBODY} when it is
+	 *         none of those the window offers
+	 */
+	Contact getContact()
+	{
+		return contact;
+	}
+
+	void setContact(final Contact contact)
+	{
+		this.contact = contact;
 	}
 
 	public String getRecipient()
