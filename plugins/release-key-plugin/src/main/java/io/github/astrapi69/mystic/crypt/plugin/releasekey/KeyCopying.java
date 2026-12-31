@@ -76,13 +76,17 @@ final class KeyCopying
 	/** The name of the copy for a build server, as the release-key steps name it */
 	private static final String BUILD_SERVER_COPY = "ci-subkey.asc";
 
+	/** The name of the copy for this computer, as the release-key steps name it */
+	private static final String THIS_COMPUTER_COPY = "daily-subkeys.asc";
+
 	private KeyCopying()
 	{
 	}
 
 	/**
-	 * The keys a purpose starts with: everything the file holds the secret part of for the offline
-	 * media, and the last subkey that signs, which is the newest one, for a build server
+	 * The keys a purpose starts with, of those the file holds the secret part of: all of them for
+	 * the offline media, the subkeys for this computer, and the last subkey that signs, which is
+	 * the newest one, for a build server
 	 *
 	 * @param purpose
 	 *            what the copy is for
@@ -93,8 +97,12 @@ final class KeyCopying
 	static Set<String> proposedKeys(final CopyPurpose purpose, final List<SecretKeyInFile> keys)
 	{
 		List<String> proposed = keys.stream().filter(SecretKeyInFile::secretHere)
-			.filter(key -> purpose == CopyPurpose.OFFLINE_MEDIA || isASigningSubkey(key))
-			.map(SecretKeyInFile::fingerprint).toList();
+			.filter(key -> switch (purpose)
+			{
+			case OFFLINE_MEDIA -> true;
+			case BUILD_SERVER -> isASigningSubkey(key);
+			case THIS_COMPUTER -> !key.primary();
+			}).map(SecretKeyInFile::fingerprint).toList();
 		return new LinkedHashSet<>(purpose == CopyPurpose.BUILD_SERVER && proposed.size() > 1
 			? List.of(proposed.getLast())
 			: proposed);
@@ -106,8 +114,9 @@ final class KeyCopying
 	}
 
 	/**
-	 * The file a purpose starts with: the working folder of the release-key steps for a build
-	 * server, and nothing for the offline media, whose folders only the user knows
+	 * The file a purpose starts with: one in the working folder of the release-key steps for a
+	 * build server and for this computer, and nothing for the offline media, whose folders only the
+	 * user knows
 	 *
 	 * @param purpose
 	 *            what the copy is for
@@ -117,14 +126,19 @@ final class KeyCopying
 	 */
 	static String proposedFile(final CopyPurpose purpose, final Path userHome)
 	{
-		return purpose == CopyPurpose.BUILD_SERVER
-			? buildServerFolder(userHome).resolve(BUILD_SERVER_COPY).toString()
-			: "";
+		return switch (purpose)
+		{
+			case OFFLINE_MEDIA -> "";
+			case BUILD_SERVER -> inTheHome(userHome, WorkingCopies.BUILD_SERVER_FOLDER,
+				BUILD_SERVER_COPY);
+			case THIS_COMPUTER -> inTheHome(userHome, WorkingCopies.THIS_COMPUTER_FOLDER,
+				THIS_COMPUTER_COPY);
+		};
 	}
 
-	private static Path buildServerFolder(final Path userHome)
+	private static String inTheHome(final Path userHome, final String folder, final String name)
 	{
-		return userHome.resolve(WorkingCopies.BUILD_SERVER_FOLDER).toAbsolutePath();
+		return userHome.resolve(folder).resolve(name).toAbsolutePath().toString();
 	}
 
 	/**
@@ -164,8 +178,8 @@ final class KeyCopying
 	 * @param model
 	 *            what the window holds
 	 * @param userHome
-	 *            the home of the user, whose working folder for a build server is made when it is
-	 *            not there
+	 *            the home of the user, whose working folder of the release-key steps is made when
+	 *            it is not there
 	 * @return the task
 	 * @throws IllegalArgumentException
 	 *             when something is missing or cannot be, with a message that says so
@@ -207,15 +221,24 @@ final class KeyCopying
 					"a build server gets one subkey that signs, nothing else and never the "
 						+ "primary key"));
 		}
+		if (purpose == CopyPurpose.THIS_COMPUTER
+			&& keys.stream().anyMatch(SecretKeyInFile::primary))
+		{
+			throw new IllegalArgumentException(
+				ReleaseKeyMessages.getString("releasekey.copy.refusal.computer",
+					"a copy for this computer is without the primary key, which stays on the "
+						+ "offline media: tick subkeys only"));
+		}
 	}
 
 	private static List<Path> copiesOf(final KeyCopyPanelModel model, final Path userHome)
 	{
 		Path first = KeyFiles.unused(model.getFirstCopy(), ReleaseKeyMessages
 			.getString("releasekey.copy.refusal.new.file", "choose the new file for the copy"));
-		if (model.getPurpose() == CopyPurpose.BUILD_SERVER)
+		if (model.getPurpose() != CopyPurpose.OFFLINE_MEDIA)
 		{
-			return List.of(first.getParent().equals(buildServerFolder(userHome))
+			Path ofTheSteps = Path.of(proposedFile(model.getPurpose(), userHome)).getParent();
+			return List.of(first.getParent().equals(ofTheSteps)
 				? first
 				: KeyFiles.inAFolderThatIsThere(first));
 		}
@@ -270,6 +293,11 @@ final class KeyCopying
 			boolean onBoth = isOnTheSecondMedium(task, lines);
 			TrialResult tried = trial.of(first, task.keys(), forTheTrial);
 			lines.addAll(tried.lines());
+			if (tried.passed() && task.purpose() == CopyPurpose.THIS_COMPUTER)
+			{
+				lines.add(ReleaseKeyMessages.getString("releasekey.copy.next.computer",
+					"gpg does not know the copy yet: import the file, then delete it"));
+			}
 			return new KeyReport(onBoth && tried.passed(), messageFor(task, onBoth, tried.passed()),
 				KeyAnswerText.withNotes(String.join("\n", lines), answer.notes()));
 		}

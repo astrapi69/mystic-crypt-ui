@@ -89,6 +89,9 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	/** The mail address in the user ID of the throwaway key */
 	private static final String MAIL_ADDRESS = "release@example.org";
 
+	/** The next step of a copy for this computer */
+	private static final String IMPORT_IT = "gpg does not know the copy yet: import the file, then delete it";
+
 	@Test
 	void showsTheStateOfAKeyThatGpgWrote() throws Exception
 	{
@@ -401,17 +404,36 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	@Test
 	void copiesTheSubkeyAloneForABuildServer() throws Exception
 	{
+		String details = copiesTheSubkeyWithoutThePrimaryKey(1,
+			Path.of("release-key-ci", "ci-subkey.asc"));
+
+		assertFalse(details.contains(IMPORT_IT), details);
+	}
+
+	@Test
+	void copiesTheSubkeysForThisComputer() throws Exception
+	{
+		String details = copiesTheSubkeyWithoutThePrimaryKey(2,
+			Path.of("release-key-step9", "daily-subkeys.asc"));
+
+		assertTrue(details.lines().anyMatch(IMPORT_IT::equals), details);
+	}
+
+	/** Copies for a purpose, lets a gpg that never had the key sign with it, returns the details */
+	private String copiesTheSubkeyWithoutThePrimaryKey(final int purpose, final Path proposed)
+		throws Exception
+	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
 		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
-		Path buildServer = emptyGnuPgHome("build-server");
+		Path takesTheCopy = emptyGnuPgHome("takes-the-copy");
 		String ownPassphrase = TestPasswords.throwaway();
 		try
 		{
 			Path medium = mediumWrittenByGpg(key);
-			Path copy = tempHome.toPath().resolve("release-key-ci").resolve("ci-subkey.asc");
+			Path copy = tempHome.toPath().resolve(proposed);
 			FrameFixture frame = copyingWindowWithTheKeysOf(key, medium);
 			GuiActionRunner
-				.execute(() -> frame.comboBox("cmbCopyPurpose").target().setSelectedIndex(1));
+				.execute(() -> frame.comboBox("cmbCopyPurpose").target().setSelectedIndex(purpose));
 			robot.waitForIdle();
 			assertEquals(copy.toString(), frame.textBox("txtFirstCopy").text(),
 				"proposed in the folder of the release-key steps");
@@ -427,21 +449,22 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			question.buttonWithText("Copy the Keys").click();
 			awaitTheAnswer(frame, "lblCopyResult", "Copying", "btnCopyKeys");
 
-			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"),
-				frame.textBox("txtCopyDetails").text());
-			gpg(buildServer, null, "--import", copy.toString());
-			assertEquals(List.of("sec:#", "ssb:+"), secretPartsIn(buildServer),
+			String details = frame.textBox("txtCopyDetails").text();
+			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"), details);
+			gpg(takesTheCopy, null, "--import", copy.toString());
+			assertEquals(List.of("sec:#", "ssb:+"), secretPartsIn(takesTheCopy),
 				"the primary key is not in the copy");
 			Path file = Files.writeString(tempHome.toPath().resolve("notes.txt"),
 				"what is signed\n");
-			gpg(buildServer, (ownPassphrase + "\n").getBytes(StandardCharsets.UTF_8),
+			gpg(takesTheCopy, (ownPassphrase + "\n").getBytes(StandardCharsets.UTF_8),
 				"--pinentry-mode", "loopback", "--passphrase-fd", "0", "--armor", "--detach-sign",
 				file.toString());
-			gpg(buildServer, null, "--verify", file + ".asc", file.toString());
+			gpg(takesTheCopy, null, "--verify", file + ".asc", file.toString());
+			return details;
 		}
 		finally
 		{
-			run(null, "gpgconf", "--homedir", buildServer.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", takesTheCopy.toString(), "--kill", "gpg-agent");
 			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
 		}
 	}

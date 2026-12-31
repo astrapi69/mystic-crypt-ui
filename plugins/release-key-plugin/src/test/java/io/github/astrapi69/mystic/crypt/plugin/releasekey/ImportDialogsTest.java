@@ -78,7 +78,7 @@ class ImportDialogsTest
 
 	private static KeyState primaryKey(final SecretPart secret, final Instant revoked)
 	{
-		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked);
+		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked, false);
 	}
 
 	private static KeyRingState ringOf(final KeyState key)

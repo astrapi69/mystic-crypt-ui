@@ -84,12 +84,14 @@ class CopyPassphrasesTest
 	}
 
 	@Test
-	@DisplayName("the passphrase of the key protects a copy for the offline media, never the one "
-		+ "for a build server")
+	@DisplayName("the passphrase of the key may protect a copy for the offline media and for this "
+		+ "computer, never the one for a build server")
 	void theSamePassphrase_isRefusedForABuildServer()
 	{
 		assertEquals(Optional.empty(),
 			refusal(CopyPurpose.OFFLINE_MEDIA, opening, opening.clone(), opening.clone()));
+		assertEquals(Optional.empty(),
+			refusal(CopyPurpose.THIS_COMPUTER, opening, opening.clone(), opening.clone()));
 		assertEquals(
 			Optional.of("The copy of a build server needs a passphrase of its own, not the one of "
 				+ "the key."),
