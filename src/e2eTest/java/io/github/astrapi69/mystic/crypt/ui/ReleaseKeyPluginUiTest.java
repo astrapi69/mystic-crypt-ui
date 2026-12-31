@@ -499,7 +499,6 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	}
 
 	@Test
-	@DisplayName("the running application makes the revocation certificate of a key gpg made, and gpg revokes the key with it once the colon is gone")
 	void makesARevocationCertificateGpgRevokesTheKeyWith() throws Exception
 	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
