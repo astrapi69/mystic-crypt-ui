@@ -79,6 +79,7 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
@@ -90,6 +91,7 @@ import io.github.astrapi69.mystic.crypt.settings.FlatLafTheme;
 import io.github.astrapi69.mystic.crypt.settings.GeneralSettingsPanel;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.PluginStartNotice;
+import io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
 import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
@@ -994,7 +996,8 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 * access bound to the marker in its own namespace (#675,
 	 * docs/decisions/plugin-vault-access-2026-10-31.md), and every one that declares a
 	 * {@link VaultKeyCryptContribution} with the encryption by the signed-in vault's key file,
-	 * which never hands it the key (#678)
+	 * which never hands it the key (#678). A plugin that declares an
+	 * {@link OpenPgpKeyMaintenanceContribution} is handed the making of OpenPGP keys (#642)
 	 */
 	private void connectVaultPlugins()
 	{
@@ -1012,6 +1015,12 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			{
 				PluginVaultConnections.connect(plugin.getPluginId(), contribution,
 					new SignedInKeyCrypt(this::getModelObject));
+			}
+			for (OpenPgpKeyMaintenanceContribution contribution : pluginManager
+				.getExtensions(OpenPgpKeyMaintenanceContribution.class, plugin.getPluginId()))
+			{
+				PluginVaultConnections.connect(plugin.getPluginId(), contribution,
+					new KeyMaintenanceForPlugins());
 			}
 		}
 	}

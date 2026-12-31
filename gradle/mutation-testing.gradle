@@ -25,12 +25,13 @@
 // when PIT runs them in its own forked JVM. That is a real coupling in those tests, not a PIT
 // problem - PIT just makes it visible.
 //
-// Of the hardened child (#1447) seven classes are measured: Hardening, which decides whether the child may have the
+// Of the hardened child (#1447) eight classes are measured: Hardening, which decides whether the child may have the
 // passphrase, ProcessHardening, for the options that load an agent, HardenedChildCommand, the command that starts
-// the child, HardenedChild, ChildTask and HardenedChildSession, the parent's half, and HardenedSigning, what the child
-// is asked to do for a signing. HardenedChildConversationTest, HardenedChildSessionTest and HardenedSigningTaskTest are
-// target tests for these four and start no process. HardenedSigningTest is none: it starts a real JVM in each of its
-// tests, and PIT would repeat them for every mutant.
+// the child, HardenedChild, ChildTask and HardenedChildSession, the parent's half, and HardenedSigning and
+// KeyMaintenanceForPlugins, what the child is asked to do for a signing and for a key (#642).
+// HardenedChildConversationTest, HardenedChildSessionTest, HardenedSigningTaskTest and KeyMaintenanceForPluginsTest are
+// target tests for these five and start no process. HardenedSigningTest and MakingASigningSubkeyTest are none: they
+// start a real JVM in each of their tests, and PIT would repeat them for every mutant.
 // What runs only inside the child's JVM is out of PIT's reach, since PIT
 // mutates the test JVM and not a process it starts: LinuxProcessCalls is left out for that, and the mutants of
 // ProcessHardening.applyToThisProcess and its helpers show as not covered. HardenedSigningTest and
@@ -83,7 +84,8 @@ pitest {
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChild",
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChildCommand",
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChildSession",
-            "io.github.astrapi69.mystic.crypt.signing.HardenedSigning"
+            "io.github.astrapi69.mystic.crypt.signing.HardenedSigning",
+            "io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins"
     ]
     // only the headless tests - excludes the whole ...crypt.ui package with its Swing tests, and
     // excludes the root-package PluginMenuOrderTest, which is deliberately a DesktopMenu/JMenu
@@ -103,7 +105,8 @@ pitest {
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChildCommandTest",
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChildConversationTest",
             "io.github.astrapi69.mystic.crypt.hardened.HardenedChildSessionTest",
-            "io.github.astrapi69.mystic.crypt.signing.HardenedSigningTaskTest"
+            "io.github.astrapi69.mystic.crypt.signing.HardenedSigningTaskTest",
+            "io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPluginsTest"
     ]
     threads = 4
     // the set is named, not left to PIT, because a run that does not say which set it used cannot be

@@ -44,8 +44,8 @@ import org.junit.jupiter.api.Test;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
 
 /**
- * The three windows of the release key plugin, their menu items and what they answer, in a German
- * run (#150). None of the cases needs gpg: an empty directory is a GnuPG home without a key.
+ * The windows of the release key plugin, their menu items and what they answer, in a German run
+ * (#150). None of the cases needs gpg: an empty directory is a GnuPG home without a key.
  */
 class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 {
@@ -127,6 +127,27 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		assertEquals("Nicht signiert", label(tool, "lblSigningResult"));
 		assertEquals("wähle die Datei, die signiert wird",
 			GuiActionRunner.execute(() -> tool.textBox("txtSigningDetails").target().getText()));
+		assertNothingIsCutOff(tool);
+	}
+
+	@Test
+	@DisplayName("making a signing subkey is offered and refused in German")
+	void theSubkeyWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Neuer Signier-Unterschlüssel...",
+			"Neuer Signier-Unterschlüssel");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
+				"Datei des Hauptschlüssels:", "Algorithmus:", "Läuft ab:", "Neue Datei:",
+				"Einzelheiten:", "Unterschlüssel erzeugen", "Lesen"));
+		type(tool, "txtSubkeyHome", emptyHome.toString());
+		click(tool, "btnReadPrimaryKeys");
+		assertEquals("In " + emptyHome + " ist kein Schlüssel", label(tool, "lblPrimaryKeys"));
+		click(tool, "btnMakeSubkey");
+		assertEquals("Es wurde kein Unterschlüssel erzeugt", label(tool, "lblSubkeyResult"));
+		assertEquals("wähle den Release-Schlüssel, der den Unterschlüssel bekommt",
+			GuiActionRunner.execute(() -> tool.textBox("txtSubkeyDetails").target().getText()));
 		assertNothingIsCutOff(tool);
 	}
 

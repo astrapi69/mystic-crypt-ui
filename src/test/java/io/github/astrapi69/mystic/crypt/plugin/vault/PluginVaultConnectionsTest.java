@@ -51,11 +51,14 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportField;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
+import io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins;
 
 /**
  * How the host hands a plugin its access (docs/decisions/plugin-vault-access-2026-10-31.md): only
@@ -217,6 +220,29 @@ class PluginVaultConnectionsTest
 		assertTrue(PluginVaultConnections.connect("obfuscation-plugin", handed::add, keyCrypt));
 
 		assertEquals(List.of(keyCrypt), handed);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is handed the maintenance of keys is reported as not connected")
+	void aPluginThatFailsWithTheKeyMaintenance_isNotConnected(final Runnable failure)
+	{
+		assertFalse(PluginVaultConnections.connect("failing-plugin",
+			(OpenPgpKeyMaintenanceContribution)keyMaintenance -> failure.run(),
+			new KeyMaintenanceForPlugins()));
+	}
+
+	@Test
+	@DisplayName("a plugin that asks for the maintenance of keys is handed it")
+	void aPluginThatAsksForTheKeyMaintenance_isHandedIt()
+	{
+		List<OpenPgpKeyMaintenance> handed = new ArrayList<>();
+		OpenPgpKeyMaintenance keyMaintenance = new KeyMaintenanceForPlugins();
+
+		assertTrue(PluginVaultConnections.connect("release-key-plugin",
+			(OpenPgpKeyMaintenanceContribution)handed::add, keyMaintenance));
+
+		assertEquals(List.of(keyMaintenance), handed);
 	}
 
 	@Test

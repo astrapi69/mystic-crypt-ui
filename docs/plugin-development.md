@@ -1340,6 +1340,7 @@ What the API has beside the extension points:
 | `TextAsWritten` | a name from outside in a label, a table or a file dialog, shown as it is written |
 | `OverwriteConfirmation`, `OverwriteDecision`, `DataClass` | the question before a file is replaced |
 | `OwnersFile` | a file only its owner may read |
+| `OpenPgpKeyMaintenance`, `OpenPgpSubkeyRequest`, `OpenPgpKeyMaintenanceAnswer` | making a signing subkey for an OpenPGP key in a hardened process of the host, handed to an `OpenPgpKeyMaintenanceContribution` |
 
 A new type goes to `plugin-api/src/main/java`, its texts to `plugin-api/src/main/resources/pluginapi`, and its tests to
 the host's `src/test/java` under the same package, since they use the host's test support. The Javadoc is what the author of

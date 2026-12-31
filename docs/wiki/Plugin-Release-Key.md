@@ -8,8 +8,9 @@ expired and a revocation certificate is at hand. It is just as useful for any ot
 keep with gpg.
 
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
-for, and gpg itself is never run. The same plugin signs a file with such a key, in a window of its
-own that does ask for the passphrase: see [Sign a file](#sign-a-file).
+for, and gpg itself is never run. Two other windows of the same plugin do ask for a passphrase: one
+signs a file with such a key, see [Sign a file](#sign-a-file), and one makes a new signing subkey
+for it, see [New signing subkey](#new-signing-subkey).
 
 ## Where to find it
 
@@ -22,7 +23,8 @@ locked, it is greyed out. Locking the workspace closes an open **Release Key Sta
 
 A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
-for a file; it is described [below](#sign-a-file) as well.
+for a file ([below](#sign-a-file)), and the fourth, **New signing subkey...**, makes a new subkey for
+a release key ([below](#new-signing-subkey)).
 
 The windows speak German when the system does. This page quotes the English texts.
 
@@ -113,7 +115,9 @@ primary key, named after the key's fingerprint with `.rev` appended:
 Media** shows what the folder of a mounted offline medium holds of a key, in the layout the
 release-key steps of the lethenon project write (`docs/launch/release-key.md` in its repository):
 per key `<keyid>-secret.asc`, `<keyid>-public.asc` and `<keyid>-revoke.asc`, the key id being the
-long id of the primary key, and `ownertrust.txt` beside them. It answers the question those steps
+long id of the primary key, and `ownertrust.txt` beside them. `release-key` may stand in the place of
+the key id, also with a word on what the copy is for, as in `release-key-signing-secret.asc`. It
+answers the question those steps
 ask before the primary key leaves the computer: does this medium hold the primary key itself, or
 only a stub of it?
 
@@ -129,9 +133,9 @@ The table has one row per key that has a copy in the folder:
 
 | Column | What it shows |
 |---|---|
-| **key id** | The long key id the file names start with, in upper case. |
+| **key id** | The long key id the file names start with, or that of the key in a `release-key` copy, in upper case. |
 | **fingerprint** | The primary key's fingerprint in groups of four characters, read from the secret copy, else from the public copy; `(unreadable)` when neither could be read. |
-| **secret copy** | What `<keyid>-secret.asc` holds for the primary key, see below. |
+| **secret copy** | What `<keyid>-secret.asc` holds for the primary key, see below; of several secret copies of a key the one that holds the most counts. |
 | **public copy** | `present` or `missing`: whether `<keyid>-public.asc` is there. |
 | **revocation certificate** | `valid`, `absent` or `not valid` for `<keyid>-revoke.asc`, judged against the primary key the same way as in the status window. |
 | **expires** | When the primary key expires: `never`, a day, or `expired` followed by the day; `unknown` when no copy of the key could be read. |
@@ -222,21 +226,70 @@ dialog: what was typed is discarded and nothing is signed. A signing that alread
 Closing the application ends it, and the process with it; only an application that is killed leaves
 its process to finish the signature.
 
+## New signing subkey
+
+**Plugins** menu, submenu **Release Key**, item **New signing subkey...**. The window **New Signing
+Subkey** makes a new subkey that signs, for a release key whose primary key is offline: the step that
+replaces a signing subkey before it expires. It writes the subkey into a new file of its own. The
+file of the primary key is read and never changed, and nothing is written into a GnuPG home: gpg
+gets the subkey when you import that file.
+
+1. **GnuPG home:** is the home that knows the release key. It is only read, to offer its keys by name.
+   **Read** reads the keys of another home.
+2. **Release key:** offers the primary keys of the home, wherever their secret part is. The one named
+   in the settings is chosen at once, or the only key of the home when the settings name none.
+3. **File of the primary key:** is the file with the primary key's secret part, on the mounted offline
+   medium: `<keyid>-secret.asc` of the release-key steps, or what `gpg --armor --export-secret-keys`
+   wrote while the primary key was still in the home.
+4. **Algorithm:** `rsa4096`, which every OpenPGP program reads, or `ed25519`, which makes short
+   signatures.
+5. **Expires:** is the day the subkey expires, at 00:00 UTC, written as year-month-day. It starts with
+   the day in two years.
+6. **New file:** is proposed as `release-key-signing-secret.asc` beside the file of the primary key, so
+   the new secret stays on the medium. The proposal follows the file of the primary key until you
+   type or choose a name yourself. A file that is already there is never overwritten.
+7. **Make the Subkey** checks what is filled in, asks for the passphrase of the primary key and makes
+   the subkey. The subkey gets the same passphrase as the primary key.
+
+The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `The new signing subkey is in /media/you/stick/release-key-signing-secret.asc` | The file was written. Details name the subkey's fingerprint, its algorithm, the primary key it belongs to and the two days, and below that a note for everything you should know, for example that other accounts of this computer can read the file of the primary key, with the command that changes it. |
+| `No subkey was made` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
+
+The new file holds the subkey and only a stub of the primary key, the form
+`gpg --export-secret-subkeys` writes too. To sign with the subkey on this computer, import the file:
+
+```
+gpg --import /media/you/stick/release-key-signing-secret.asc
+```
+
+gpg then knows the subkey and its secret part, and the primary key stays offline. **Key Status** shows
+the new row with the secret part `here`. Others can check its signatures only once they have the
+public key with the new subkey in it, so publish the public key again before the first release you
+sign with it.
+
+The passphrase goes to a process of its own, protected in the same way as the one that signs: see
+[How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
+window and the passphrase dialog, and nothing is made; a subkey that is already being made is
+finished.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
 left. Change the value cell in the table and press **Apply**. A window that is already open keeps
-what it started with; the next **Key Status** or **Sign a File** window starts with the new values.
+what it started with; the next **Key Status**, **Sign a File** or **New Signing Subkey** window starts with the new values.
 
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a new signing subkey you then choose the key yourself when the home has several. |
 
 ## On the command line
 
-Signing is the command `sign-openpgp` of the mystic-crypt library, and the window runs exactly that;
-see [[The-Command-Line]].
+Signing is the command `sign-openpgp` of the mystic-crypt library, and making a subkey is its
+`release-key add-subkey`. The windows run exactly these; see [[The-Command-Line]].
 
 Reading the state of a key is a command of the same library, `release-key status`. It is there
 whether or not the plugin is installed, and it needs no open database. Reach it through the
@@ -270,11 +323,12 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
   looked at.
 - **A key on a smartcard is not offered for signing.** Signing needs the secret part in the home's
   `private-keys-v1.d`; neither gpg's agent nor a card is asked.
-- **Nothing here changes a key.** Extending an expiry, moving a subkey or revoking a key is done with
-  gpg. Reading the home again with **Read** shows the result.
+- **No window writes into a GnuPG home.** A new subkey is a file until you import it with gpg, and
+  extending an expiry or revoking a key is done with gpg or with the command line's `release-key`.
+  Reading the home again with **Read** shows the result.
 - **A medium is read by its file names.** Only `<keyid>-secret.asc`, `<keyid>-public.asc`,
   `<keyid>-revoke.asc` and `ownertrust.txt` directly in the named folder are looked at, the key id
-  being 16 hexadecimal characters. Copies under other names, such as the `-secret-before.asc` of the
+  being 16 hexadecimal characters or the word `release-key` (see [Offline media](#offline-media)). Copies under other names, such as the `-secret-before.asc` of the
   release-key steps' first safety copy, and files in subfolders are passed over.
 - **The medium folder is not remembered.** The window starts blank every time; there is no setting
   for it.
@@ -284,7 +338,8 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
 The reading is done by the mystic-crypt library (`io.github.astrapi69.mystic.crypt.gnupg`), with
 Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns, for a GnuPG home
 (`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
-library's `sign-openpgp` and checked with its `OpenPgpSignatures`. That is the line
+library's `sign-openpgp` and checked with its `OpenPgpSignatures`, and a signing subkey is made by its
+`release-key add-subkey`. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
 and the stages that are planned, is
@@ -292,7 +347,7 @@ and the stages that are planned, is
 
 ## See also
 
-- [[The-Command-Line]] - `release-key status` and `sign-openpgp` with their options and exit codes
+- [[The-Command-Line]] - `release-key` and `sign-openpgp` with their options and exit codes
 - [[Plugin-Verify-OpenPGP-Signature]] - checking the OpenPGP signature of a file somebody else signed
 - [[Plugin-Signatures]] - signing and verifying files with keys of your own
 - [[Settings-And-Plugins]] - where the plugin settings are edited
