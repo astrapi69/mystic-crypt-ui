@@ -77,14 +77,15 @@ class ReleaseKeySettingsContributionTest
 	}
 
 	@Test
-	@DisplayName("the home and the key are declared blank, the key servers with their usual "
-		+ "addresses, and each has a description")
+	@DisplayName("the home and the key are declared blank, the warning with sixty days, the key "
+		+ "servers with their usual addresses, and each has a description")
 	void declaresItsPluginIdAndItsDefaults()
 	{
 		assertEquals("release-key-plugin", CONTRIBUTION.getPluginId());
 		assertEquals(
 			Map.of(ReleaseKeySettingsContribution.KEY_GNUPG_HOME, "",
 				ReleaseKeySettingsContribution.KEY_RELEASE_KEY, "",
+				ReleaseKeySettingsContribution.KEY_EXPIRY_WARNING_DAYS, "60",
 				ReleaseKeySettingsContribution.KEY_HKP_SERVER, "https://keyserver.ubuntu.com",
 				ReleaseKeySettingsContribution.KEY_VKS_SERVER, "https://keys.openpgp.org"),
 			CONTRIBUTION.getDefaults());
@@ -109,6 +110,18 @@ class ReleaseKeySettingsContributionTest
 		store(ReleaseKeySettingsContribution.KEY_GNUPG_HOME, "  /somewhere/gnupg  ");
 
 		assertEquals(Path.of("/somewhere/gnupg"), ReleaseKeySettingsContribution.gnuPgHome());
+	}
+
+	@ParameterizedTest(name = "stored \"{0}\": {1}")
+	@CsvSource({ "0, 0", "' 14 ', 14", "99999, 99999", "'', 60", "soon, 60", "-3, 60",
+			"100000, 60" })
+	@DisplayName("the stored number of days is read back, and anything else is the default")
+	void expiryWarningDays_isTheStoredNumber(final String stored, final int expected)
+		throws Exception
+	{
+		store(ReleaseKeySettingsContribution.KEY_EXPIRY_WARNING_DAYS, stored);
+
+		assertEquals(expected, ReleaseKeySettingsContribution.expiryWarningDays());
 	}
 
 	@ParameterizedTest(name = "stored \"{0}\": \"{1}\"")

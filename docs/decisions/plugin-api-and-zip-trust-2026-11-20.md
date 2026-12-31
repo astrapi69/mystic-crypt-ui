@@ -69,7 +69,8 @@ since a zip that lost its jar would then go unnoticed. What the closure in 1.5 l
 panels ask for a name through `OwnedDialogs`, the serial number comes from the mystic-crypt library, and the navigation event of
 the dates step from the event library itself. The wizard's version is `certificateWizardVersion` in `gradle.properties`; nobody
 outside the two zips sees it, and it is published nowhere but in the local Maven repository of a build. The three-step skeleton in
-`panel.certificate.wizard` and `CertificatePanel`, which no plugin and no window of the application uses, stay in the host.
+`panel.certificate.wizard` and `CertificatePanel`, which no plugin and no window of the application used, stayed in the host at
+first and were removed on 2026-12-31.
 
 **The last three uses went into the API, each in another shape.**
 

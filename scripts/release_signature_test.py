@@ -7,7 +7,8 @@ script is run as verify-installer.sh runs it, in a subprocess with python3 -I, a
 no test reaches a key server.
 
 ReleaseSigningCommandTest measures the gpg command the release workflow signs the installer and the SBOM with
-(release-workflow.md step 5), on a key of the real key's shape once a second signing subkey joins it (#1093).
+(release-workflow.md step 5), on a key of the real key's shape once a second signing subkey joins it (#1093), and the
+git command that tags a release, taken from gradle/tagging.gradle.
 
 Run: python3 scripts/release_signature_test.py
 """
@@ -23,6 +24,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "release-signature.py"
+TAGGING = SCRIPT.parent.parent / "gradle" / "tagging.gradle"
 DAY = 86400
 
 
@@ -310,6 +312,42 @@ class ReleaseSigningCommandTest(unittest.TestCase):
         self.assertNotEqual(0, answer.returncode, answer.stderr)
         self.assertIn("No secret key", answer.stderr)
         self.assertFalse(signature.exists() and signature.stat().st_size > 0)
+
+    def tag(self, home):
+        """Runs the command of the task tagRelease in a new repository whose configuration signs with SSH, as a
+        maintainer's own may, and returns git's answer and the repository"""
+        command = re.search(r"commandLine (.+?)\n}", TAGGING.read_text(encoding="utf-8"), re.S).group(1)
+        words = [plain or quoted.replace("${project.version}", "1.0") or self.release_subkey + "!"
+                 for plain, quoted, _ in re.findall(r"""'([^']*)'|"([^"]*)"|(releaseKey\.get\(\))""", command)]
+        repository = Path(tempfile.mkdtemp(dir=self.directory))
+        environment = {**os.environ, "LC_ALL": "C", "GNUPGHOME": str(home), "GIT_CONFIG_GLOBAL": os.devnull,
+                       "GIT_CONFIG_NOSYSTEM": "1"}
+
+        def git(*arguments):
+            return subprocess.run(["git", "-C", str(repository), *arguments], capture_output=True, text=True,
+                                  env=environment)
+        for arguments in (["init", "--quiet"], ["config", "user.name", "Throwaway"],
+                          ["config", "user.email", "release@example.invalid"], ["config", "gpg.format", "ssh"],
+                          ["commit", "--quiet", "--allow-empty", "--no-gpg-sign", "--message", "released"]):
+            self.assertEqual(0, git(*arguments).returncode, arguments)
+        self.assertEqual("git", words[0])
+        return git(*words[1:]), git
+
+    def test_theTagOfARelease_isSignedWithTheReleaseSubkey(self):
+        answer, git = self.tag(self.home)
+
+        self.assertEqual(0, answer.returncode, answer.stderr)
+        status = git("-c", "gpg.format=openpgp", "verify-tag", "--raw", "RELEASE-1.0").stderr
+        self.assertIn("[GNUPG:] VALIDSIG " + self.release_subkey, status)
+
+    def test_theTagOfARelease_isNotMade_whereTheReleaseSubkeyIsMissing(self):
+        empty = self.directory / "empty"
+        empty.mkdir(mode=0o700)
+        answer, git = self.tag(empty)
+        subprocess.run(["gpgconf", "--homedir", str(empty), "--kill", "all"], capture_output=True)
+
+        self.assertNotEqual(0, answer.returncode, answer.stdout)
+        self.assertEqual("", git("tag", "--list").stdout)
 
 
 if __name__ == "__main__":

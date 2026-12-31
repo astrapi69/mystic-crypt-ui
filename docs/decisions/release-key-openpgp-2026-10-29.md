@@ -18,8 +18,9 @@ it yet. Every copy is tried: its keys sign a probe in the hardened process, and 
 file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
 is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
 public key with the library's `PublicKeys` (since 14.2), sends it to the two key servers its settings name and
-compares what they hand out with the key in the home. Stage 1c, the rest of stage 2 and stage 3 do not exist
-yet.
+compares what they hand out with the key in the home. Stage 3, the warning before a key expires, exists: while
+the release key named in the plugin's settings has a key within 60 days of its last day, a strip in the main
+window says so after a database was opened. Stage 1c and the rest of stage 2 do not exist yet.
 
 ## The decision
 

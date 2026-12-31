@@ -217,6 +217,21 @@ The canonical inventory is the `plugins:` target in the Makefile.
       sends too much), `KeyServerAddressTest` (which addresses are taken) and `PublishingDialogsTest`
       (what the dialog says). Manual only: the installed application and the two real servers. No test and
       no manual case uploads a throwaway key to a real server, which would keep it for good
+- [ ] TC-0197 The warning before a key expires, in the installed application, with a key made for this
+      case, never the real release key (#642): make a key with a subkey of 30 days
+      (`gpg --homedir <new directory> --quick-gen-key`, then
+      `--quick-add-key <fingerprint> ed25519 sign 30d`), enter the directory as `gnupg.home` and the
+      fingerprint as `release.key` under File > Settings..., Plugin settings, Release Key, close the
+      database and open it again. Expected: a strip at the lower edge of the main window names the
+      subkey and its last day, the whole line readable, and the cursor stays where it was; Show the
+      Key opens Release Key Status; File > Lock workspace takes the strip away and unlocking brings it
+      back; Dismiss takes it away, and it stays away after the next lock and unlock. Blank
+      `release.key` afterwards: after opening the database again no strip comes. - with keys gpg makes
+      at run time automated by `ReleaseKeyPluginUiTest#saysThatTheReleaseKeyIsAboutToExpire` (the
+      line, the lock, the button, the dismissal), `ExpiryWarningTest` (the days before and after,
+      several keys), `ReleaseKeyNoticeContributionTest` (what the settings turn off),
+      `PluginNoticesTest` (a dismissed notice stays away, a plugin that fails is left out) and
+      `NoticeStripTest`. Manual only: the installed application and the look of the strip
 
 ## TS-0016 The command line
 
