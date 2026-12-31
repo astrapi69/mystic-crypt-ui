@@ -179,7 +179,8 @@ public class LethenonWalletPanel extends JPanel
 	private final transient Executor ui;
 
 	/** Stops following the vault's wallet, when the window closes */
-	private final transient Runnable unfollow;
+	private transient Runnable unfollow = () -> {
+	};
 
 	/**
 	 * Opens the window of a tool beside this one: Send, Mine, Sync and every "More ..." (#804 A1)
@@ -297,8 +298,7 @@ public class LethenonWalletPanel extends JPanel
 		add(pnlViews, "wmin 0");
 		add(messages(), "wmin 0");
 		vault.whenClosing(this::onVaultClosing);
-		unfollow = vault.whenTheWalletChanges(
-			wallet -> wallet.ifPresent(changed -> ui.execute(() -> followTheEntry(changed))));
+		followTheVault();
 		refresh(null);
 	}
 
@@ -486,12 +486,15 @@ public class LethenonWalletPanel extends JPanel
 
 	/**
 	 * Reads the balance again whenever the window comes back to the front, since the window used
-	 * meanwhile may have sent a transfer, mined a block or synchronised the chain (#921)
+	 * meanwhile may have sent a transfer, mined a block or synchronised the chain (#921). A window
+	 * that is restored follows the vault again, which it left when it was minimised
 	 */
 	@Override
 	public void addNotify()
 	{
 		super.addNotify();
+		followTheVault();
+		showAChangeOfTheEntry(vault.chosen());
 		JInternalFrame window = (JInternalFrame)SwingUtilities
 			.getAncestorOfClass(JInternalFrame.class, this);
 		if (window == null || followsItsWindow)
@@ -526,6 +529,17 @@ public class LethenonWalletPanel extends JPanel
 	{
 		unfollow.run();
 		super.removeNotify();
+	}
+
+	private void followTheVault()
+	{
+		unfollow.run();
+		unfollow = vault.whenTheWalletChanges(this::showAChangeOfTheEntry);
+	}
+
+	private void showAChangeOfTheEntry(final Optional<VaultWallet> wallet)
+	{
+		wallet.ifPresent(changed -> ui.execute(() -> followTheEntry(changed)));
 	}
 
 	/**

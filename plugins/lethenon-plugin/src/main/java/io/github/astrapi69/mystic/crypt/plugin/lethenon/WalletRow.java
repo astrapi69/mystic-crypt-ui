@@ -57,7 +57,7 @@ final class WalletRow
 
 	private final JMTextField txtFromWallet;
 
-	private final JLabel lblFromWallet = new JLabel();
+	private final WalletFollowingLabel lblFromWallet;
 
 	private final JLabel lblWalletFile = new JLabel();
 
@@ -69,9 +69,6 @@ final class WalletRow
 		false);
 
 	private final JButton btnBrowseWalletFile;
-
-	private Runnable unfollow = () -> {
-	};
 
 	/**
 	 * Instantiates a new {@link WalletRow}
@@ -94,6 +91,7 @@ final class WalletRow
 		txtFromWallet = AnswerFields.readOnly("txtFromWallet", text(
 			"lethenon.send.tooltip.from.wallet",
 			"the wallet in the vault the overview shows; its password is asked for this action only"));
+		lblFromWallet = new WalletFollowingLabel(vault, this::show);
 		lblFromWallet.setText(text("lethenon.send.label.from.wallet", "Wallet:"));
 		lblWalletFile.setText(text("lethenon.input.label.wallet.file", "Wallet file:"));
 		txtWalletFileNote.setText(text("lethenon.input.wallet.file.note",
@@ -106,7 +104,7 @@ final class WalletRow
 	}
 
 	/**
-	 * Adds the row to a window's form, following the vault's wallet until {@link #stop()}
+	 * Adds the row to a window's form, where it follows the vault's wallet
 	 *
 	 * @param form
 	 *            the form, laid out by {@link ToolForm}
@@ -119,8 +117,7 @@ final class WalletRow
 		form.add(txtWalletFile, "growx, split 2, hidemode 3");
 		form.add(btnBrowseWalletFile, "alignx left, width pref!, hidemode 3");
 		form.add(txtWalletFileNote, "skip, growx, wmin 0, hidemode 3");
-		unfollow = vault.whenTheWalletChanges(wallet -> show());
-		show();
+		lblFromWallet.follow();
 	}
 
 	/**
@@ -228,15 +225,8 @@ final class WalletRow
 		txtFromWallet.setEnabled(enabled);
 	}
 
-	/** Stops following the vault's wallet, when the window closes */
-	void stop()
+	private void show(final Optional<VaultWallet> chosen)
 	{
-		unfollow.run();
-	}
-
-	private void show()
-	{
-		Optional<VaultWallet> chosen = vault.chosen();
 		boolean fromTheVault = chosen.isPresent();
 		chosen.ifPresent(wallet -> AnswerFields.setText(txtFromWallet, LethenonMessages
 			.format("lethenon.send.from.wallet", "{0}, from the vault", locale, wallet.title())));

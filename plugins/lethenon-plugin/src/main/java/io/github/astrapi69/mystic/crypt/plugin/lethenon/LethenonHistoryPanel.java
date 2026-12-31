@@ -469,11 +469,4 @@ public class LethenonHistoryPanel extends JPanel
 		answerArea.show(!modelObject.getAnswer().isBlank(), modelObject.isDetailsShown());
 		revalidate();
 	}
-
-	@Override
-	public void removeNotify()
-	{
-		walletRow.stop();
-		super.removeNotify();
-	}
 }
