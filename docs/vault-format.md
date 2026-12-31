@@ -313,9 +313,15 @@ database saved with a key file by 8.19 opens in no release before it.
 
 Differences that matter when working on these paths:
 
-- **The public key is derived, not stored.** Both write paths take the private key from the key file
-  (or from `modelObject.getPrivateKeyInfo()` when the session already holds one) and compute the
-  public key with `PrivateKeyExtensions.generatePublicKey(privateKey)`.
+- **The public key is derived, not stored.** Both write paths compute it from the private key with
+  `PrivateKeyExtensions.generatePublicKey(privateKey)`. With the key file alone the private key is the
+  one the session holds (`getPrivateKeyInfo()`), and is read from the key file only when it holds none.
+  With a password as well it is read from the key file at every save.
+- **A database stays with its key.** The first write of a new database keeps the key it was written for
+  where opening puts it (`rememberTheKey`), since the lock makes the verifier of the key file from it.
+  A save with a password and a key file is refused, and nothing is written, when the key at the path of
+  the key file is by now another one than the session holds (`refuseAnotherKey`): the database would
+  not open any more with the key file that opened it.
 - **Password plus key file is two layers, and the inner one is not this format.** The XML is first
   run through `PasswordStringEncryptor` (library `pw` package: NFC-normalized password, an 8-byte
   random salt per call, an AES-CBC based PBE at 65,536 iterations, Base64-encoded, salt

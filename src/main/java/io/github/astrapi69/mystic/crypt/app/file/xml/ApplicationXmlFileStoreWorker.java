@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 import java.io.File;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.util.Arrays;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
@@ -142,6 +143,7 @@ public final class ApplicationXmlFileStoreWorker
 		encrypt = RuntimeExceptionDecorator.decorate(() -> genericEncryptor.encrypt(xml));
 
 		RuntimeExceptionDecorator.decorate(() -> VaultFileWriter.write(applicationFile, encrypt));
+		rememberTheKey(modelObject, privateKey);
 		return applicationFile;
 	}
 
@@ -170,6 +172,7 @@ public final class ApplicationXmlFileStoreWorker
 
 		publicKey = RuntimeExceptionDecorator
 			.decorate(() -> PrivateKeyExtensions.generatePublicKey(privateKey));
+		refuseAnotherKey(modelObject, keyFile, publicKey);
 
 		encryptionModel = CryptModel.<Cipher, PublicKey, byte[]> builder().key(publicKey).build();
 
@@ -200,7 +203,58 @@ public final class ApplicationXmlFileStoreWorker
 			.decorate(() -> genericEncryptor.encrypt(encryptedJson));
 
 		RuntimeExceptionDecorator.decorate(() -> VaultFileWriter.write(applicationFile, encrypt));
+		rememberTheKey(modelObject, privateKey);
 		return applicationFile;
+	}
+
+	/**
+	 * Refuses to write a database for another key than the one it was opened or created with. The
+	 * file at the path of its key file may have been replaced since: written for the key that lies
+	 * there now, the database would not open any more with the key file that opened it
+	 *
+	 * @param credentials
+	 *            the credentials to write with
+	 * @param keyFile
+	 *            the key file the key was read from
+	 * @param publicKeyOfTheFile
+	 *            the public key of the key read from it
+	 */
+	private static void refuseAnotherKey(final MasterPwFileModelBean credentials,
+		final File keyFile, final PublicKey publicKeyOfTheFile)
+	{
+		if (credentials.getPrivateKeyInfo() == null)
+		{
+			return;
+		}
+		PublicKey publicKeyOfTheDatabase = RuntimeExceptionDecorator
+			.decorate(() -> PrivateKeyExtensions.generatePublicKey(
+				KeyModelExtensions.toPrivateKey(credentials.getPrivateKeyInfo())));
+		if (!Arrays.equals(publicKeyOfTheDatabase.getEncoded(), publicKeyOfTheFile.getEncoded()))
+		{
+			throw KeyFileOnDisk.holdsAnotherKey(keyFile);
+		}
+	}
+
+	/**
+	 * Keeps the key a database was just written for where opening puts it. The lock makes the
+	 * verifier from it that recognises the key file at the unlock: without it a new database, which
+	 * is used without being read back, refuses its own key file after the first lock.
+	 * <p>
+	 * It is kept after the write and not before: a creation that failed may be tried again with
+	 * another key at the same path
+	 *
+	 * @param credentials
+	 *            the credentials the database was written with
+	 * @param privateKey
+	 *            the key it was written for
+	 */
+	private static void rememberTheKey(final MasterPwFileModelBean credentials,
+		final PrivateKey privateKey)
+	{
+		if (credentials.getPrivateKeyInfo() == null)
+		{
+			credentials.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
+		}
 	}
 
 	/**
