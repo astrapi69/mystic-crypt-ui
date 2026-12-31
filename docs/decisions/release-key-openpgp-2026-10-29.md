@@ -22,7 +22,9 @@ compares what they hand out with the key in the home. A sixth part makes the rev
 primary key: the Make a Revocation Certificate window runs `release-key revocation-certificate` (since 14.2) in
 the hardened process. It proposes no file, since the folder of the primary key is the one place the certificate
 does not belong, and the file is written with gpg's colon in front of the armour, so that it is not imported by
-accident. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
+accident. Stage 3, the warning before a key expires, exists: while the release key named in the plugin's
+settings has a key within 60 days of its last day, a strip in the main window says so after a database was
+opened. Stage 1c and the rest of stage 2 do not exist yet.
 
 ## The decision
 

@@ -364,7 +364,6 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `eventbus` | `ApplicationEventBus`: the process-wide event source for save state. |
 | `keepass` | Conversion between a KeePassJava2 `SimpleDatabase` and this application's own tree model, including the KeePass metadata that has no dedicated field on the library's tree types. |
 | `menu` | `MenuLayoutSupport`: exports the menu bar to xml with an explicit action id per item and rebuilds it from such a layout, disabling items whose action id is unknown instead of failing the whole menu. |
-| `panel.certificate` (+ `.wizard`) | The certificate panels and the older three-step certificate creation wizard. |
 | `panel.dbtree` | The vault's tree-with-content view: the tree panel, the entry panel and tabbed panel, the table models and the attachment panel. |
 | `panel.keepass` | The import and export panels for KeePass databases. |
 | `panel.privatekey` | Creating, saving and viewing a private key, together with the button state machine that decides when saving is possible; `PrivateKeyModelBean` carries the library's `PrivateKeyHexDecryptor` and `PublicKeyHexEncryptor`. |
@@ -375,9 +374,6 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`, `OpenPgpSignerContribution`, `OpenPgpKeyMaintenanceContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`, `OpenPgpSigner`, `OpenPgpKeyMaintenance`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation`, `ClipboardSecret` and `EnDecryptPanel`, the two text areas for encrypting and decrypting a text, which holds no crypto of its own. |
 | `settings` | `MysticCryptSettings` (application settings as JSON) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | In the subproject `certificate-wizard/`, not in `src/main` and not in the application: the certificate and the key generation plugin bring it in their zips (#1092). The certificate wizard: the wizard panels, the one page forms `NewCertificateInfoPanel` and `NewCertificateAttributesPanel`, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
-
-A note on that table: `panel.certificate.wizard` and `wizard` both contain a
-`CertificateWizardContentPanel`; check the package before assuming which one an import means.
 
 ---
 

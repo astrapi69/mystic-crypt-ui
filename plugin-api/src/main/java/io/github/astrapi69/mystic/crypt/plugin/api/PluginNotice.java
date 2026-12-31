@@ -22,33 +22,35 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.signin;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
-import java.io.IOException;
+import java.util.Objects;
 
-import javax.swing.*;
+/**
+ * One sentence a plugin says without being asked, with the one thing the user can do about it. The
+ * host shows it as it is written, without markup.
+ *
+ * @param text
+ *            the sentence, in the user's language
+ * @param actionName
+ *            the text of the button that runs the action
+ * @param action
+ *            what the button does, run on the event dispatch thread; to open a tool window for
+ *            example
+ */
+public record PluginNotice(String text, String actionName, Runnable action) {
 
-import io.github.astrapi69.awt.window.adapter.CloseWindow;
-
-public class MasterPwFilePanelTest
-{
 	/**
-	 * The main method.
+	 * A notice
 	 *
-	 * @param args
-	 *            the arguments
-	 * @throws IOException
+	 * @throws IllegalArgumentException
+	 *             when the sentence or the text of the button is blank
 	 */
-	public static void main(final String[] args) throws IOException
-	{
-		final JFrame frame = new JFrame();
-		frame.addWindowListener(new CloseWindow());
-		frame.setTitle("MasterPwFilePanel");
-
-		final MasterPwFilePanel panel = new MasterPwFilePanel();
-		frame.add(panel);
-		frame.setBounds(0, 0, 820, 380);
-		frame.setVisible(true);
+	public PluginNotice {
+		Objects.requireNonNull(action, "action");
+		if (text.isBlank() || actionName.isBlank())
+		{
+			throw new IllegalArgumentException("a notice needs a sentence and a button");
+		}
 	}
-
 }

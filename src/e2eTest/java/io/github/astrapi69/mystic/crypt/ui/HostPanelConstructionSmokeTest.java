@@ -27,26 +27,16 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.math.BigInteger;
 import java.security.Security;
-import java.security.cert.X509Certificate;
-import java.time.ZonedDateTime;
-import java.util.Date;
 
 import javax.swing.JPanel;
 
 import org.assertj.swing.edt.GuiActionRunner;
-import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import io.github.astrapi69.crypt.data.factory.CertFactory;
-import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
-import io.github.astrapi69.crypt.data.key.CertificateExtensions;
-import io.github.astrapi69.crypt.data.model.X509CertificateV3Info;
 import io.github.astrapi69.model.BaseModel;
-import io.github.astrapi69.mystic.crypt.panel.certificate.CertificatePanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.AttachmentPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryTabbedPanel;
@@ -134,24 +124,5 @@ class HostPanelConstructionSmokeTest
 	void privateKeyViewPanelConstructs()
 	{
 		assertConstructs(PrivateKeyViewPanel::new);
-	}
-
-	@Test
-	void certificatePanelConstructs()
-	{
-		assertConstructs(() -> {
-			X509Certificate certificate = newCertificate();
-			X509CertificateV3Info info = CertificateExtensions.toX509CertificateV3Info(certificate);
-			return new CertificatePanel(BaseModel.of(info));
-		});
-	}
-
-	private static X509Certificate newCertificate() throws Exception
-	{
-		X500Name name = new X500Name("CN=smoke");
-		ZonedDateTime now = ZonedDateTime.now();
-		return CertFactory.newX509CertificateV3(KeyPairFactory.newKeyPair("RSA"), name,
-			BigInteger.ONE, Date.from(now.toInstant()), Date.from(now.plusYears(1).toInstant()),
-			name, "SHA256withRSA");
 	}
 }

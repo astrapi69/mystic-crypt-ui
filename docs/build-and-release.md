@@ -585,9 +585,10 @@ downloaded from the draft passed `verify-installer` again (release-workflow.md, 
 ### Two things to know before you tag
 
 - **Tag name.** `make tag-release` runs the `tagRelease` task in `gradle/tagging.gradle`, which
-  creates the annotated tag `RELEASE-${project.version}` with the message `New release in version
-  ${project.version}` locally; pushing it is a step of its own. Every release tag of this
-  repository has that shape (#291).
+  creates the tag `RELEASE-${project.version}` with the message `New release in version
+  ${project.version}` locally, signed with the release key's signing subkey, so only the maintainer can run it;
+  without that subkey there is no tag. Pushing it is a step of its own. Every release tag of this
+  repository has that name (#291).
 - **Signing and the installer.** As soon as `projectVersion` no longer ends in `SNAPSHOT`,
   the `jar` task wants to sign; without the keystore it says so and leaves the jar unsigned. An
   installer build refuses instead: it needs the `release.mystic-crypt.*` properties for the
