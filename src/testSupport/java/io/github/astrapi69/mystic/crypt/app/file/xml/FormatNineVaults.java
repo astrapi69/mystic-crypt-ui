@@ -128,4 +128,27 @@ public final class FormatNineVaults
 		Files.write(vault.toPath(), new PublicKeyEncryptor(publicKey).encrypt(container));
 		return vault;
 	}
+
+	/**
+	 * Writes a container the way a database with a master password and a key file holds it: in the
+	 * layer of the password, and that in the envelope of the key file
+	 *
+	 * @param vault
+	 *            the file to write
+	 * @param container
+	 *            the container
+	 * @param password
+	 *            the master password; read, not modified
+	 * @param publicKey
+	 *            the public half of the key in the key file
+	 * @return the file written
+	 * @throws Exception
+	 *             if it cannot be written
+	 */
+	public static File withBoth(final File vault, final byte[] container, final char[] password,
+		final PublicKey publicKey) throws Exception
+	{
+		return withTheKeyFile(vault,
+			PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC, container, password), publicKey);
+	}
 }

@@ -29,12 +29,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyPair;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -64,6 +67,7 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.SignInType;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
+import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 
 /**
@@ -79,6 +83,12 @@ class AVaultOfFormatNineOpensReadOnlyTest
 
 	private static final String READ_ONLY = "This database is in format version %1$s, which this version of the application reads and does not write. It is open read-only. Open it with a version that writes format version %1$s to change it.";
 
+	private static final String NEEDS_ITS_KEY_FILE = "This database is protected with a key file. Choose its key file as well.";
+
+	private static final String NEEDS_ITS_PASSWORD = "This database is protected with a master password. Enter its master password as well.";
+
+	private static final String NO_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+
 	private static final String OPENS_WITH_THE_KEY_FILE_ALONE = "This database opens with its key file alone, without a master password. It was not opened, and the file is unchanged.";
 
 	@TempDir
@@ -86,10 +96,23 @@ class AVaultOfFormatNineOpensReadOnlyTest
 
 	private final char[] passwordOfTheVault = TestPasswords.throwawayChars();
 
-	/** What a database is protected with, of the two variants that hold the container as it is */
+	/** What a database is protected with */
 	enum Protection
 	{
-		PASSWORD, KEY_FILE
+		PASSWORD(SignInType.PASSWORD, true, false), KEY_FILE(SignInType.PRIVATE_KEY, false,
+			true), BOTH(SignInType.PASSWORD_AND_PRIVATE_KEY, true, true);
+
+		private final SignInType signInType;
+		private final boolean withAPassword;
+		private final boolean withAKeyFile;
+
+		Protection(final SignInType signInType, final boolean withAPassword,
+			final boolean withAKeyFile)
+		{
+			this.signInType = signInType;
+			this.withAPassword = withAPassword;
+			this.withAKeyFile = withAKeyFile;
+		}
 	}
 
 	@BeforeAll
@@ -125,13 +148,12 @@ class AVaultOfFormatNineOpensReadOnlyTest
 
 		MasterPwFileModelBean signedInWith = vault.open().getMasterPwFileModelBean();
 
-		boolean withTheKeyFile = protection == Protection.KEY_FILE;
 		assertEquals(vault.file().getAbsolutePath(), signedInWith.getSelectedApplicationFilePath());
-		assertEquals(withTheKeyFile ? SignInType.PRIVATE_KEY : SignInType.PASSWORD,
-			SignInType.toSignInType(signedInWith));
-		assertArrayEquals(withTheKeyFile ? null : passwordOfTheVault, signedInWith.getMasterPw());
-		assertEquals(withTheKeyFile, signedInWith.getPrivateKeyInfo() != null);
-		assertEquals(withTheKeyFile ? vault.keyFile().getAbsolutePath() : null,
+		assertEquals(protection.signInType, SignInType.toSignInType(signedInWith));
+		assertArrayEquals(protection.withAPassword ? passwordOfTheVault : null,
+			signedInWith.getMasterPw());
+		assertEquals(protection.withAKeyFile, signedInWith.getPrivateKeyInfo() != null);
+		assertEquals(protection.withAKeyFile ? vault.keyFile().getAbsolutePath() : null,
 			signedInWith.getSelectedKeyFilePath());
 	}
 
@@ -177,10 +199,14 @@ class AVaultOfFormatNineOpensReadOnlyTest
 			(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::storeApplicationFile),
 			Arguments.of("the save of the application", Protection.KEY_FILE,
 				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::storeApplicationFile),
+			Arguments.of("the save of the application", Protection.BOTH,
+				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::storeApplicationFile),
 			Arguments.of("the writer of the password alone", Protection.PASSWORD,
 				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::saveToFileWithPassword),
 			Arguments.of("the writer of the key file alone", Protection.KEY_FILE,
-				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::saveToFileWithPrivateKey));
+				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::saveToFileWithPrivateKey),
+			Arguments.of("the writer of both", Protection.BOTH,
+				(Consumer<ApplicationModelBean>)ApplicationXmlFileStoreWorker::saveToFileWithPasswordAndPrivateKey));
 	}
 
 	@ParameterizedTest(name = "{1}: {0} refuses it, and the file is as it was")
@@ -269,9 +295,93 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		Vault vault = saved(Protection.KEY_FILE, sampleContainer());
 		File anotherKeyFile = pem("another.pem", rsa());
 
-		new Vault(vault.file(), anotherKeyFile, credentials(vault.file(), anotherKeyFile, false))
+		new Vault(vault.file(), anotherKeyFile, credentials(vault.file(), anotherKeyFile, null))
 			.assertRefusedWith("Authentication with key file",
 				"This key file does not unlock this database.");
+	}
+
+	@Test
+	@DisplayName("a database of both, opened with a wrong password or with a wrong key file, is told as one of the two")
+	void aWrongFactor_ofADatabaseWithBoth_staysAWrongFactor() throws Exception
+	{
+		Vault vault = saved(Protection.BOTH, sampleContainer());
+		String title = "Authentication with Password or key file";
+		String eitherIsWrong = "The master password or the key file is wrong.";
+		File anotherKeyFile = pem("another.pem", rsa());
+
+		new Vault(vault.file(), vault.keyFile(),
+			credentials(vault.file(), vault.keyFile(), TestPasswords.throwawayChars()))
+				.assertRefusedWith(title, eitherIsWrong);
+		new Vault(vault.file(), anotherKeyFile,
+			credentials(vault.file(), anotherKeyFile, passwordOfTheVault.clone()))
+				.assertRefusedWith(title, eitherIsWrong);
+	}
+
+	@Test
+	@DisplayName("a database of both, opened with one factor alone, names the other one")
+	void aDatabaseOfBoth_openedWithOneFactorAlone_namesTheOther() throws Exception
+	{
+		Vault vault = saved(Protection.BOTH, sampleContainer());
+
+		new Vault(vault.file(), vault.keyFile(), credentials(vault.file(), vault.keyFile(), null))
+			.assertRefusedWith("Database not opened", NEEDS_ITS_PASSWORD);
+		new Vault(vault.file(), null, credentials(vault.file(), null, passwordOfTheVault.clone()))
+			.assertRefusedWith("Database not opened", NEEDS_ITS_KEY_FILE);
+	}
+
+	@Test
+	@DisplayName("a database of the password alone, opened with a key file as well, is no database with both")
+	void aDatabaseOfThePasswordAlone_openedWithAKeyFileAsWell() throws Exception
+	{
+		Vault vault = saved(Protection.PASSWORD, sampleContainer());
+		File keyFile = pem("key.pem", rsa());
+
+		new Vault(vault.file(), keyFile,
+			credentials(vault.file(), keyFile, passwordOfTheVault.clone()))
+				.assertRefusedWith("Database not opened", NO_DATABASE);
+	}
+
+	@Test
+	@DisplayName("a password layer that holds no container is in no format this version reads: no version wrote one behind a key file")
+	void aPasswordLayerWithoutAContainer_isInNoFormatThisVersionReads() throws Exception
+	{
+		byte[] xml = new String(VaultXmlCodec.toXml(SampleVaults.aVaultWith(entry -> {
+		}))).getBytes(StandardCharsets.UTF_8);
+
+		assertInNoFormat(saved(Protection.BOTH, xml));
+	}
+
+	@Test
+	@DisplayName("the password layer in the layer of a key file that 8 wrote is in no format this version reads: no version wrote one there")
+	void thePasswordLayerInTheLayerOfEight_isInNoFormatThisVersionReads() throws Exception
+	{
+		KeyPair key = rsa();
+		File keyFile = pem("key.pem", key);
+		File file = new File(directory, "vault.mcrdb");
+		Files.write(file.toPath(),
+			UnauthenticatedVaults.keyFileLayerAsEightWroteIt(key.getPublic(), PassphraseEnvelope
+				.encrypt(PasswordVaultFormat.MAGIC, sampleContainer(), passwordOfTheVault)));
+
+		assertInNoFormat(
+			new Vault(file, keyFile, credentials(file, keyFile, passwordOfTheVault.clone())));
+	}
+
+	@Test
+	@DisplayName("a password layer that asks for more rounds than this application derives a key with is no database, and is refused fast")
+	void aPasswordLayerWithTooManyRounds_isRefusedBeforeAKeyIsDerived() throws Exception
+	{
+		KeyPair key = rsa();
+		File keyFile = pem("key.pem", key);
+		byte[] passwordLayer = PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC,
+			sampleContainer(), passwordOfTheVault);
+		ByteBuffer.wrap(passwordLayer).putInt(
+			PasswordVaultFormat.MAGIC.length + PasswordVaultFormat.SALT_LENGTH, Integer.MAX_VALUE);
+		File file = FormatNineVaults.withTheKeyFile(new File(directory, "vault.mcrdb"),
+			passwordLayer, key.getPublic());
+
+		assertTimeoutPreemptively(Duration.ofSeconds(20),
+			() -> new Vault(file, keyFile, credentials(file, keyFile, passwordOfTheVault.clone()))
+				.assertRefusedWith("Database not opened", NO_DATABASE));
 	}
 
 	@Test
@@ -280,8 +390,9 @@ class AVaultOfFormatNineOpensReadOnlyTest
 	{
 		Vault vault = saved(Protection.KEY_FILE, sampleContainer());
 
-		new Vault(vault.file(), vault.keyFile(), credentials(vault.file(), vault.keyFile(), true))
-			.assertRefusedWith("Database not opened", OPENS_WITH_THE_KEY_FILE_ALONE);
+		new Vault(vault.file(), vault.keyFile(),
+			credentials(vault.file(), vault.keyFile(), passwordOfTheVault.clone()))
+				.assertRefusedWith("Database not opened", OPENS_WITH_THE_KEY_FILE_ALONE);
 	}
 
 	@Test
@@ -294,11 +405,7 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		Files.write(file.toPath(),
 			UnauthenticatedVaults.keyFileLayerAsEightWroteIt(key.getPublic(), sampleContainer()));
 
-		SignInRefusedException refused = assertThrows(SignInRefusedException.class,
-			() -> ApplicationXmlFileReader.read(credentials(file, keyFile, false)));
-		assertTrue(refused.getHtml().startsWith(html("Database not opened",
-			"The key file opened the key of this database, but its content is in no format this version reads (")),
-			refused.getHtml());
+		assertInNoFormat(new Vault(file, keyFile, credentials(file, keyFile, null)));
 	}
 
 	@Test
@@ -339,6 +446,11 @@ class AVaultOfFormatNineOpensReadOnlyTest
 			german.getString("dialog.vault.container.newer.message"));
 		assertEquals("Datenbank nicht geöffnet",
 			german.getString("dialog.vault.container.newer.title"));
+		assertEquals(
+			"Diese Datenbank ist mit einem Master-Passwort geschützt. Gib zusätzlich ihr Master-Passwort ein.",
+			german.getString("dialog.vault.needs.password.message"));
+		assertEquals("Datenbank nicht geöffnet",
+			german.getString("dialog.vault.needs.password.title"));
 	}
 
 	/** A database of format 9.0 and the credentials that open it */
@@ -360,33 +472,45 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		}
 	}
 
+	private static void assertInNoFormat(final Vault vault)
+	{
+		SignInRefusedException refused = assertThrows(SignInRefusedException.class, vault::open);
+
+		assertTrue(refused.getHtml().startsWith(html("Database not opened",
+			"The key file opened the key of this database, but its content is in no format this version reads (")),
+			refused.getHtml());
+	}
+
 	private Vault saved(final Protection protection, final byte[] container) throws Exception
 	{
 		File file = new File(directory, "vault.mcrdb");
 		if (protection == Protection.PASSWORD)
 		{
 			FormatNineVaults.withThePassword(file, container, passwordOfTheVault);
-			return new Vault(file, null,
-				MasterPwFileModelBean.builder().applicationFileInfo(FileInfo.toFileInfo(file))
-					.selectedApplicationFilePath(file.getAbsolutePath())
-					.masterPw(passwordOfTheVault.clone()).withMasterPw(true).minPasswordLength(6)
-					.build());
+			return new Vault(file, null, credentials(file, null, passwordOfTheVault.clone()));
 		}
 		KeyPair key = rsa();
 		File keyFile = pem("key.pem", key);
+		if (protection == Protection.BOTH)
+		{
+			FormatNineVaults.withBoth(file, container, passwordOfTheVault, key.getPublic());
+			return new Vault(file, keyFile, credentials(file, keyFile, passwordOfTheVault.clone()));
+		}
 		FormatNineVaults.withTheKeyFile(file, container, key.getPublic());
-		return new Vault(file, keyFile, credentials(file, keyFile, false));
+		return new Vault(file, keyFile, credentials(file, keyFile, null));
 	}
 
-	private MasterPwFileModelBean credentials(final File file, final File keyFile,
-		final boolean withThePassword)
+	private static MasterPwFileModelBean credentials(final File file, final File keyFile,
+		final char[] password)
 	{
-		return MasterPwFileModelBean.builder().applicationFileInfo(FileInfo.toFileInfo(file))
-			.selectedApplicationFilePath(file.getAbsolutePath())
-			.keyFileInfo(FileInfo.toFileInfo(keyFile))
-			.selectedKeyFilePath(keyFile.getAbsolutePath())
-			.masterPw(withThePassword ? passwordOfTheVault.clone() : null)
-			.withMasterPw(withThePassword).withKeyFile(true).minPasswordLength(6).build();
+		MasterPwFileModelBean.MasterPwFileModelBeanBuilder credentials = MasterPwFileModelBean
+			.builder().applicationFileInfo(FileInfo.toFileInfo(file))
+			.selectedApplicationFilePath(file.getAbsolutePath()).masterPw(password)
+			.withMasterPw(password != null).withKeyFile(keyFile != null).minPasswordLength(6);
+		return keyFile == null
+			? credentials.build()
+			: credentials.keyFileInfo(FileInfo.toFileInfo(keyFile))
+				.selectedKeyFilePath(keyFile.getAbsolutePath()).build();
 	}
 
 	private static byte[] sampleContainer()
