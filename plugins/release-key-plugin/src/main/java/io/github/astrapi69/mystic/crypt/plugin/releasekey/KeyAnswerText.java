@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -89,6 +90,23 @@ final class KeyAnswerText
 		return printable(failure.getMessage() == null
 			? failure.getClass().getSimpleName()
 			: failure.getMessage());
+	}
+
+	/**
+	 * What is said about a GnuPG home that could not be read
+	 *
+	 * @param home
+	 *            the GnuPG home
+	 * @param failure
+	 *            what went wrong
+	 * @return the line, safe to show
+	 */
+	static String unreadable(final Path home, final Throwable failure)
+	{
+		return String.format(
+			ReleaseKeyMessages.getString("releasekey.result.unreadable",
+				"Could not read the GnuPG home %s: %s"),
+			PrintableText.neutralize(home.toString()), reasonOf(failure));
 	}
 
 	/**

@@ -39,9 +39,7 @@ import org.bouncycastle.openpgp.api.OpenPGPImplementation;
 import org.bouncycastle.openpgp.api.OpenPGPKeyReader;
 import org.bouncycastle.openpgp.api.bc.BcOpenPGPImplementation;
 
-import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
-import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * The subkeys of a release key that sign and are not revoked, one of which may be the one another
@@ -99,10 +97,7 @@ public record SigningSubkeys(List<SigningKey> keys, Set<String> signing, String 
 		// a key box that is damaged or being written ends in an unchecked one (mystic-crypt#440)
 		catch (IOException | RuntimeException exception)
 		{
-			return noneBecause(String.format(
-				ReleaseKeyMessages.getString("releasekey.result.unreadable",
-					"Could not read the GnuPG home %s: %s"),
-				PrintableText.neutralize(home.toString()), KeyAnswerText.reasonOf(exception)));
+			return noneBecause(KeyAnswerText.unreadable(home, exception));
 		}
 	}
 
@@ -113,22 +108,16 @@ public record SigningSubkeys(List<SigningKey> keys, Set<String> signing, String 
 
 	private static SigningSubkeys read(final Path home, final String primaryKey) throws IOException
 	{
-		KeyRingState ring = GnuPgHome.find(GnuPgHome.read(home), primaryKey)
-			.orElseThrow(() -> PrimaryKeys.notThereAnyMore(home, primaryKey));
+		KeyRingState ring = PrimaryKeys.keyRingOf(home, primaryKey);
 		OpenPGPImplementation implementation = new BcOpenPGPImplementation();
 		OpenPGPCertificate certificate = new OpenPGPKeyReader(implementation,
 			implementation.policy()).parseCertificate(PrimaryKeys.certificateOf(home, primaryKey));
-		Date now = new Date();
-		// the state of a key ring says what a key was made for, not that it is revoked
-		Set<String> revoked = fingerprintsOf(
-			certificate.getKeys().stream().filter(key -> key.getRevocation(now) != null));
 		List<SigningKey> keys = ring.keys().stream()
-			.filter(key -> !key.primary() && key.usage().contains(SIGNS)
-				&& !revoked.contains(key.fingerprint()))
+			.filter(key -> !key.primary() && key.usage().contains(SIGNS) && key.revoked() == null)
 			.map(key -> SigningKey.of(ring, key)).toList();
 		return new SigningSubkeys(keys,
 			fingerprintsOf(
-				certificate.getSigningKeys(now).stream().filter(key -> !key.isPrimaryKey())),
+				certificate.getSigningKeys(new Date()).stream().filter(key -> !key.isPrimaryKey())),
 			keys.isEmpty()
 				? ReleaseKeyMessages.getString("releasekey.revoke.subkeys.none",
 					"The key has no subkey that signs and is not revoked")

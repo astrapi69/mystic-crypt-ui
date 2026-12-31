@@ -76,11 +76,7 @@ public record PrimaryKeys(List<SigningKey> keys, SigningKey preferred, String me
 		// a key box that is damaged or being written ends in an unchecked one (mystic-crypt#440)
 		catch (IOException | RuntimeException exception)
 		{
-			return new PrimaryKeys(List.of(), null,
-				String.format(
-					ReleaseKeyMessages.getString("releasekey.result.unreadable",
-						"Could not read the GnuPG home %s: %s"),
-					shownHome, KeyAnswerText.reasonOf(exception)));
+			return new PrimaryKeys(List.of(), null, KeyAnswerText.unreadable(home, exception));
 		}
 		List<SigningKey> keys = rings.stream().flatMap(PrimaryKeys::primaryKeyOf).toList();
 		return new PrimaryKeys(keys, preferredOf(rings, keys, releaseKey),
@@ -90,6 +86,23 @@ public record PrimaryKeys(List<SigningKey> keys, SigningKey preferred, String me
 					shownHome)
 				: String.format(ReleaseKeyMessages.getString("releasekey.subkey.keys.found",
 					"%d primary key(s) in %s"), keys.size(), shownHome));
+	}
+
+	/**
+	 * A primary key and its subkeys, as the home holds them now
+	 *
+	 * @param home
+	 *            the GnuPG home
+	 * @param fingerprint
+	 *            the fingerprint of the primary key
+	 * @return the state of the keys
+	 * @throws IOException
+	 *             if the home cannot be read or does not hold the key any more
+	 */
+	static KeyRingState keyRingOf(final Path home, final String fingerprint) throws IOException
+	{
+		return GnuPgHome.find(GnuPgHome.read(home), fingerprint)
+			.orElseThrow(() -> notThereAnyMore(home, fingerprint));
 	}
 
 	/**

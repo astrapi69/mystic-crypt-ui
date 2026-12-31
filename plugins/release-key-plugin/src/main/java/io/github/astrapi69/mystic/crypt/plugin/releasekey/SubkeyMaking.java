@@ -49,7 +49,7 @@ final class SubkeyMaking
 	 * The name the new file is proposed with. The reader of an offline medium knows a copy of a
 	 * release key by it
 	 */
-	private static final String PROPOSED_NAME = "release-key-signing-secret.asc";
+	static final String PROPOSED_NAME = "release-key-signing-secret.asc";
 
 	/**
 	 * Makes the subkey, {@code OpenPgpKeyMaintenance::makeSigningSubkey} in the application
@@ -119,7 +119,18 @@ final class SubkeyMaking
 					"releasekey.subkey.refusal.new.file", "choose the new file for the subkey"))));
 	}
 
-	private static LocalDate expiryOf(final String typed, final LocalDate today)
+	/**
+	 * The day a subkey expires, as typed
+	 *
+	 * @param typed
+	 *            the day as typed
+	 * @param today
+	 *            the day of today in UTC
+	 * @return the day
+	 * @throws IllegalArgumentException
+	 *             when it is no day or not after today, with a message that says so
+	 */
+	static LocalDate expiryOf(final String typed, final LocalDate today)
 	{
 		LocalDate expires;
 		try

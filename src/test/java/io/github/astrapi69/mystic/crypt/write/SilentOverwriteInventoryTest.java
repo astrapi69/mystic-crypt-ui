@@ -118,9 +118,9 @@ class SilentOverwriteInventoryTest
 		Map.entry("KeyMaintenanceForPlugins.java",
 			"a temporary file of its own, made for one call and deleted after it: the probe a copied "
 				+ "key signs (#642)"),
-		Map.entry("SubkeyRevoking.java",
-			"a temporary file of its own, made for one call and deleted after it: the public key the "
-				+ "revocation is written into (#642)"));
+		Map.entry("PublicKeyHandover.java",
+			"a temporary file of its own, made for one call and deleted after it: the public key a "
+				+ "revocation or a later expiry is written into (#642)"));
 
 	@Test
 	@DisplayName("every file that can overwrite is either behind the question or named with its reason")

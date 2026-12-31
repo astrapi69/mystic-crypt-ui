@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Component;
-import java.awt.Font;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
@@ -34,7 +33,6 @@ import java.util.Optional;
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -42,12 +40,10 @@ import javax.swing.JPanel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyMaking.SubkeyMaker;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
-import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
@@ -60,9 +56,6 @@ public class NewSubkeyPanel extends JPanel
 {
 
 	private static final long serialVersionUID = 1L;
-
-	/** The label of a text area stands at its top */
-	private static final String LABEL_OF_AN_AREA = "aligny top";
 
 	/** Everything this window holds; every component below writes into it */
 	private final transient NewSubkeyPanelModel modelObject = new NewSubkeyPanelModel();
@@ -78,9 +71,15 @@ public class NewSubkeyPanel extends JPanel
 
 	private final JMComboBox<Algorithm, ComboBoxModel<Algorithm>> cmbSubkeyAlgorithm = new JMComboBox<>();
 	private final JMTextField txtSubkeyExpires = new JMTextField(12);
-	private final JMTextField txtSubkeyFile = new JMTextField(40);
-	private final JLabel lblSubkeyResult = TextAsWritten.label(" ");
-	private final JMTextArea txtSubkeyDetails = new JMTextArea(5, 40);
+	private final transient NewFileRow newFileRow = new NewFileRow(this,
+		LambdaModel.of(modelObject::getSubkeyFile, modelObject::setSubkeyFile), "SubkeyFile",
+		SubkeyMaking.PROPOSED_NAME,
+		ReleaseKeyMessages.getString("releasekey.subkey.tooltip.new.file",
+			"the new file for the subkey, readable for you alone; a file that is there is never "
+				+ "overwritten"));
+	private final transient AnswerRows answerRows = new AnswerRows(this, "Subkey", 5,
+		ReleaseKeyMessages.getString("releasekey.subkey.tooltip.details",
+			"which subkey was made, or why none was, and what you should know beside it"));
 
 	/** Held as a field, because it is off while the subkey is made */
 	private final JButton btnMakeSubkey = ReleaseKeyForms.button("btnMakeSubkey",
@@ -136,12 +135,6 @@ public class NewSubkeyPanel extends JPanel
 
 	private void describeComponents()
 	{
-		describeTheSubkey();
-		describeTheAnswer();
-	}
-
-	private void describeTheSubkey()
-	{
 		cmbSubkeyAlgorithm.setName("cmbSubkeyAlgorithm");
 		cmbSubkeyAlgorithm.setModel(new EnumComboBoxModel<>(Algorithm.class, Algorithm.RSA4096));
 		cmbSubkeyAlgorithm.setRenderer(new AlgorithmRenderer());
@@ -152,24 +145,6 @@ public class NewSubkeyPanel extends JPanel
 		txtSubkeyExpires
 			.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.expires",
 				"the day the subkey expires, at 00:00 UTC, as year-month-day"));
-		txtSubkeyFile.setName("txtSubkeyFile");
-		txtSubkeyFile
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.new.file",
-				"the new file for the subkey, readable for you alone; a file that is there is "
-					+ "never overwritten"));
-	}
-
-	private void describeTheAnswer()
-	{
-		lblSubkeyResult.setName("lblSubkeyResult");
-		lblSubkeyResult.setFont(lblSubkeyResult.getFont().deriveFont(Font.BOLD));
-		txtSubkeyDetails.setName("txtSubkeyDetails");
-		txtSubkeyDetails.setEditable(false);
-		txtSubkeyDetails.setLineWrap(true);
-		txtSubkeyDetails.setWrapStyleWord(true);
-		txtSubkeyDetails
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.details",
-				"which subkey was made, or why none was, and what you should know beside it"));
 	}
 
 	private void bindComponents()
@@ -178,16 +153,12 @@ public class NewSubkeyPanel extends JPanel
 			.setPropertyModel(LambdaModel.of(modelObject::getAlgorithm, modelObject::setAlgorithm));
 		txtSubkeyExpires
 			.setPropertyModel(LambdaModel.of(modelObject::getExpires, modelObject::setExpires));
-		txtSubkeyFile.setPropertyModel(
-			LambdaModel.of(modelObject::getSubkeyFile, modelObject::setSubkeyFile));
-		primaryKeyRows.proposeBesideThePrimaryKey(new ProposedFile(txtSubkeyFile),
-			SubkeyMaking::proposedFileFor);
+		newFileRow.followThePrimaryKey(primaryKeyRows, SubkeyMaking::proposedFileFor);
 	}
 
 	private void layoutComponents()
 	{
 		ToolForm.sized(txtSubkeyExpires);
-		ToolForm.sized(txtSubkeyFile);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.subkey.intro",
 			"Makes a new subkey that signs and binds it to the primary key. The subkey goes into a "
 				+ "file of its own, which gpg --import takes; the file of the primary key and "
@@ -197,10 +168,7 @@ public class NewSubkeyPanel extends JPanel
 		primaryKeyRows.addToTheWindow();
 		layoutTheSubkey();
 		add(ToolForm.buttons(btnMakeSubkey), ToolForm.BUTTON_ROW);
-		add(lblSubkeyResult, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
-			LABEL_OF_AN_AREA);
-		add(ToolForm.scrolled(txtSubkeyDetails), ToolForm.KEY_AREA);
+		answerRows.addToTheWindow();
 	}
 
 	private void layoutTheSubkey()
@@ -211,22 +179,8 @@ public class NewSubkeyPanel extends JPanel
 		add(new JLabel(
 			ReleaseKeyMessages.getString("releasekey.subkey.label.expires", "Expires:")));
 		add(txtSubkeyExpires, ToolForm.FIELD);
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.subkey.label.new.file", "New file:")));
-		add(txtSubkeyFile, ToolForm.FIELD + ", split 2");
-		add(ReleaseKeyForms.button("btnBrowseSubkeyFile", "...", event -> onBrowseSubkeyFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.tooltip.browse.new",
-				"choose where the subkey is written")));
-	}
-
-	private void onBrowseSubkeyFile()
-	{
-		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getSubkeyFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.chooser.new", "New file"));
-		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			txtSubkeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
-		}
+		newFileRow.addToTheWindow(ReleaseKeyMessages.getString(
+			"releasekey.subkey.tooltip.browse.new", "choose where the subkey is written"));
 	}
 
 	private void onMake()
@@ -264,9 +218,7 @@ public class NewSubkeyPanel extends JPanel
 	private void show(final KeyReport report)
 	{
 		modelObject.setReport(report);
-		lblSubkeyResult.setText(report.message());
-		txtSubkeyDetails.setText(report.details());
-		txtSubkeyDetails.setCaretPosition(0);
+		answerRows.show(report);
 	}
 
 	/** Shows an algorithm in the words of gpg and of the command line */

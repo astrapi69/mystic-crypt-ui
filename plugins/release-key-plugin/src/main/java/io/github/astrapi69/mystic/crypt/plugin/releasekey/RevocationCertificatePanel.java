@@ -24,21 +24,15 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.awt.Font;
 import java.util.Optional;
 
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.RevocationCertificateMaking.CertificateMaker;
-import io.github.astrapi69.swing.model.component.JMTextArea;
-import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
  * The window that makes the revocation certificate of a release key (#642, step 2 of the
@@ -64,9 +58,15 @@ public class RevocationCertificatePanel extends JPanel
 	/** Which release key gets the certificate */
 	private final transient PrimaryKeyRows primaryKeyRows;
 
-	private final JMTextField txtCertificateFile = new JMTextField(40);
-	private final JLabel lblCertificateResult = TextAsWritten.label(" ");
-	private final JMTextArea txtCertificateDetails = new JMTextArea(5, 40);
+	private final transient NewFileRow newFileRow = new NewFileRow(this,
+		LambdaModel.of(modelObject::getCertificateFile, modelObject::setCertificateFile),
+		"CertificateFile", RevocationCertificateMaking.PROPOSED_NAME,
+		ReleaseKeyMessages.getString("releasekey.certificate.tooltip.new.file",
+			"the new file for the certificate, best not on a medium that holds the key; a file "
+				+ "that is there is never overwritten"));
+	private final transient AnswerRows answerRows = new AnswerRows(this, "Certificate", 5,
+		ReleaseKeyMessages.getString("releasekey.certificate.tooltip.details",
+			"what the certificate is for and where it belongs, or why none was made"));
 
 	/** Held as a field, because it is off while the certificate is made */
 	private final JButton btnMakeCertificate = ReleaseKeyForms.button("btnMakeCertificate",
@@ -100,9 +100,6 @@ public class RevocationCertificatePanel extends JPanel
 		this.questions = questions;
 		this.primaryKeyRows = new PrimaryKeyRows(this, modelObject, () -> {
 		});
-		describeComponents();
-		txtCertificateFile.setPropertyModel(
-			LambdaModel.of(modelObject::getCertificateFile, modelObject::setCertificateFile));
 		layoutComponents();
 		primaryKeyRows.read();
 	}
@@ -117,27 +114,8 @@ public class RevocationCertificatePanel extends JPanel
 		return modelObject;
 	}
 
-	private void describeComponents()
-	{
-		txtCertificateFile.setName("txtCertificateFile");
-		txtCertificateFile
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.certificate.tooltip.new.file",
-				"the new file for the certificate, best not on a medium that holds the key; a file "
-					+ "that is there is never overwritten"));
-		lblCertificateResult.setName("lblCertificateResult");
-		lblCertificateResult.setFont(lblCertificateResult.getFont().deriveFont(Font.BOLD));
-		txtCertificateDetails.setName("txtCertificateDetails");
-		txtCertificateDetails.setEditable(false);
-		txtCertificateDetails.setLineWrap(true);
-		txtCertificateDetails.setWrapStyleWord(true);
-		txtCertificateDetails
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.certificate.tooltip.details",
-				"what the certificate is for and where it belongs, or why none was made"));
-	}
-
 	private void layoutComponents()
 	{
-		ToolForm.sized(txtCertificateFile);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.certificate.intro",
 			"Makes the revocation certificate of the release key, for the day its secret part is "
 				+ "lost or somebody else has it. The key is not revoked by this: whoever imports "
@@ -145,31 +123,11 @@ public class RevocationCertificatePanel extends JPanel
 				+ "The file of the primary key and every GnuPG home stay as they are.")),
 			ToolForm.INTRO_ROW);
 		primaryKeyRows.addToTheWindow();
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.subkey.label.new.file", "New file:")));
-		add(txtCertificateFile, ToolForm.FIELD + ", split 2");
-		add(ReleaseKeyForms.button("btnBrowseCertificateFile", "...",
-			event -> onBrowseCertificateFile(),
+		newFileRow.addToTheWindow(
 			ReleaseKeyMessages.getString("releasekey.certificate.tooltip.browse.new",
-				"choose where the certificate is written")));
+				"choose where the certificate is written"));
 		add(ToolForm.buttons(btnMakeCertificate), ToolForm.BUTTON_ROW);
-		add(lblCertificateResult, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
-			"aligny top");
-		add(ToolForm.scrolled(txtCertificateDetails), ToolForm.KEY_AREA);
-	}
-
-	private void onBrowseCertificateFile()
-	{
-		JFileChooser chooser = ReleaseKeyForms.fileChooser(
-			modelObject.getCertificateFile().isBlank()
-				? RevocationCertificateMaking.PROPOSED_NAME
-				: modelObject.getCertificateFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.chooser.new", "New file"));
-		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			txtCertificateFile.setText(chooser.getSelectedFile().getAbsolutePath());
-		}
+		answerRows.addToTheWindow();
 	}
 
 	private void onMake()
@@ -207,8 +165,6 @@ public class RevocationCertificatePanel extends JPanel
 	private void show(final KeyReport report)
 	{
 		modelObject.setReport(report);
-		lblCertificateResult.setText(report.message());
-		txtCertificateDetails.setText(report.details());
-		txtCertificateDetails.setCaretPosition(0);
+		answerRows.show(report);
 	}
 }

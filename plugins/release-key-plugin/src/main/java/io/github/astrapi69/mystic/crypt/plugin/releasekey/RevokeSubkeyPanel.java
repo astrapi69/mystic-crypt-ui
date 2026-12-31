@@ -24,23 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.awt.Font;
 import java.util.Optional;
 
-import javax.swing.ComboBoxModel;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyRevoking.SubkeyRevoker;
-import io.github.astrapi69.swing.model.component.JMComboBox;
-import io.github.astrapi69.swing.model.component.JMTextArea;
-import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
  * The window that revokes a subkey of a release key another one has taken the place of (#642): the
@@ -52,9 +43,6 @@ public class RevokeSubkeyPanel extends JPanel
 {
 
 	private static final long serialVersionUID = 1L;
-
-	/** The label of a text area stands at its top */
-	private static final String LABEL_OF_AN_AREA = "aligny top";
 
 	/** Everything this window holds; every component below writes into it */
 	private final transient RevokeSubkeyPanelModel modelObject = new RevokeSubkeyPanelModel();
@@ -68,11 +56,19 @@ public class RevokeSubkeyPanel extends JPanel
 	/** Which release key the subkey belongs to */
 	private final transient PrimaryKeyRows primaryKeyRows;
 
-	private final JMComboBox<SigningKey, ComboBoxModel<SigningKey>> cmbReplacedSubkey = new JMComboBox<>();
-	private final JLabel lblReplacedSubkeys = TextAsWritten.label(" ");
-	private final JMTextField txtRevokedFile = new JMTextField(40);
-	private final JLabel lblRevocationResult = TextAsWritten.label(" ");
-	private final JMTextArea txtRevocationDetails = new JMTextArea(5, 40);
+	private final transient SubkeyRow subkeyRow = new SubkeyRow(this,
+		LambdaModel.of(modelObject::getSubkey, modelObject::setSubkey), "ReplacedSubkey",
+		ReleaseKeyMessages.getString("releasekey.revoke.tooltip.subkey",
+			"the subkey another one has taken the place of; none is chosen for you"));
+	private final transient NewFileRow newFileRow = new NewFileRow(this,
+		LambdaModel.of(modelObject::getRevokedFile, modelObject::setRevokedFile), "RevokedFile",
+		SubkeyRevoking.PROPOSED_NAME,
+		ReleaseKeyMessages.getString("releasekey.revoke.tooltip.new.file",
+			"the new file for the public key with the revocation; a file that is there is never "
+				+ "overwritten"));
+	private final transient AnswerRows answerRows = new AnswerRows(this, "Revocation", 5,
+		ReleaseKeyMessages.getString("releasekey.revoke.tooltip.details",
+			"which subkey was revoked, or why none was, and what is to be done next"));
 
 	/** Held as a field, because it is off while the subkey is revoked */
 	private final JButton btnRevokeSubkey = ReleaseKeyForms.button("btnRevokeSubkey",
@@ -105,8 +101,7 @@ public class RevokeSubkeyPanel extends JPanel
 		this.revoker = revoker;
 		this.questions = questions;
 		this.primaryKeyRows = new PrimaryKeyRows(this, modelObject, this::onReadSubkeys);
-		describeComponents();
-		bindComponents();
+		newFileRow.followThePrimaryKey(primaryKeyRows, SubkeyRevoking::proposedFileFor);
 		layoutComponents();
 		primaryKeyRows.read();
 	}
@@ -121,43 +116,8 @@ public class RevokeSubkeyPanel extends JPanel
 		return modelObject;
 	}
 
-	private void describeComponents()
-	{
-		cmbReplacedSubkey.setName("cmbReplacedSubkey");
-		cmbReplacedSubkey.setRenderer(TextAsWritten.on(new KeyChoiceRenderer()));
-		cmbReplacedSubkey
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.subkey",
-				"the subkey another one has taken the place of; none is chosen for you"));
-		lblReplacedSubkeys.setName("lblReplacedSubkeys");
-		txtRevokedFile.setName("txtRevokedFile");
-		txtRevokedFile
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.new.file",
-				"the new file for the public key with the revocation; a file that is there is "
-					+ "never overwritten"));
-		lblRevocationResult.setName("lblRevocationResult");
-		lblRevocationResult.setFont(lblRevocationResult.getFont().deriveFont(Font.BOLD));
-		txtRevocationDetails.setName("txtRevocationDetails");
-		txtRevocationDetails.setEditable(false);
-		txtRevocationDetails.setLineWrap(true);
-		txtRevocationDetails.setWrapStyleWord(true);
-		txtRevocationDetails
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.details",
-				"which subkey was revoked, or why none was, and what is to be done next"));
-	}
-
-	private void bindComponents()
-	{
-		cmbReplacedSubkey
-			.setPropertyModel(LambdaModel.of(modelObject::getSubkey, modelObject::setSubkey));
-		txtRevokedFile.setPropertyModel(
-			LambdaModel.of(modelObject::getRevokedFile, modelObject::setRevokedFile));
-		primaryKeyRows.proposeBesideThePrimaryKey(new ProposedFile(txtRevokedFile),
-			SubkeyRevoking::proposedFileFor);
-	}
-
 	private void layoutComponents()
 	{
-		ToolForm.sized(txtRevokedFile);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.revoke.intro",
 			"Revokes a subkey another one has taken the place of. The public key with the "
 				+ "revocation goes into a file of its own, which gpg --import and the key servers "
@@ -166,31 +126,13 @@ public class RevokeSubkeyPanel extends JPanel
 				+ "far as the system allows.")),
 			ToolForm.INTRO_ROW);
 		primaryKeyRows.addToTheWindow();
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.revoke.label.subkey", "Replaced subkey:")));
-		add(cmbReplacedSubkey, ToolForm.FIELD);
-		add(lblReplacedSubkeys, ToolForm.RESULT_LINE);
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.subkey.label.new.file", "New file:")));
-		add(txtRevokedFile, ToolForm.FIELD + ", split 2");
-		add(ReleaseKeyForms.button("btnBrowseRevokedFile", "...", event -> onBrowseRevokedFile(),
-			ReleaseKeyMessages.getString("releasekey.revoke.tooltip.browse.new",
-				"choose where the public key with the revocation is written")));
+		subkeyRow.addToTheWindow(
+			ReleaseKeyMessages.getString("releasekey.revoke.label.subkey", "Replaced subkey:"));
+		newFileRow
+			.addToTheWindow(ReleaseKeyMessages.getString("releasekey.revoke.tooltip.browse.new",
+				"choose where the public key with the revocation is written"));
 		add(ToolForm.buttons(btnRevokeSubkey), ToolForm.BUTTON_ROW);
-		add(lblRevocationResult, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
-			LABEL_OF_AN_AREA);
-		add(ToolForm.scrolled(txtRevocationDetails), ToolForm.KEY_AREA);
-	}
-
-	private void onBrowseRevokedFile()
-	{
-		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getRevokedFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.chooser.new", "New file"));
-		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			txtRevokedFile.setText(chooser.getSelectedFile().getAbsolutePath());
-		}
+		answerRows.addToTheWindow();
 	}
 
 	/** Reads the subkeys of the chosen release key and chooses none of them */
@@ -200,11 +142,7 @@ public class RevokeSubkeyPanel extends JPanel
 			ReleaseKeySettingsContribution.homeOf(modelObject.getGnuPgHomePath()),
 			modelObject.getPrimaryKey());
 		modelObject.setSubkeys(subkeys);
-		cmbReplacedSubkey
-			.setModel(new DefaultComboBoxModel<>(subkeys.keys().toArray(SigningKey[]::new)));
-		cmbReplacedSubkey.setSelectedItem(null);
-		modelObject.setSubkey(null);
-		lblReplacedSubkeys.setText(subkeys.message());
+		subkeyRow.offer(subkeys.keys(), null, subkeys.message());
 	}
 
 	private void onRevoke()
@@ -242,8 +180,6 @@ public class RevokeSubkeyPanel extends JPanel
 	private void show(final KeyReport report)
 	{
 		modelObject.setReport(report);
-		lblRevocationResult.setText(report.message());
-		txtRevocationDetails.setText(report.details());
-		txtRevocationDetails.setCaretPosition(0);
+		answerRows.show(report);
 	}
 }

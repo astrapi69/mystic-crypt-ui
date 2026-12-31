@@ -25,9 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
@@ -47,7 +45,7 @@ final class SubkeyRevoking
 	 * The name the new file is proposed with. The reader of an offline medium knows a public copy
 	 * of a release key by it
 	 */
-	private static final String PROPOSED_NAME = "release-key-revoked-public.asc";
+	static final String PROPOSED_NAME = "release-key-revoked-public.asc";
 
 	/**
 	 * Revokes the subkey, {@code OpenPgpKeyMaintenance::revokeSubkey} in the application
@@ -138,28 +136,11 @@ final class SubkeyRevoking
 	static KeyReport revoke(final RevocationTask task, final char[] passphrase,
 		final SubkeyRevoker revoker) throws IOException
 	{
-		try
-		{
-			byte[] certificate = PrimaryKeys.certificateOf(task.home(), task.primaryKey());
-			Path folder = Files.createTempDirectory("release-key-revocation-");
-			Path certificateFile = folder.resolve("public-key.gpg");
-			try
-			{
-				Files.write(certificateFile, certificate);
-				return reportOf(task,
-					revoker.revoke(new OpenPgpSubkeyRevocationRequest(task.primaryKeyFile(),
-						certificateFile, task.subkey(), task.revokedFile()), passphrase));
-			}
-			finally
-			{
-				Files.deleteIfExists(certificateFile);
-				Files.delete(folder);
-			}
-		}
-		finally
-		{
-			Arrays.fill(passphrase, '\0');
-		}
+		return reportOf(task,
+			PublicKeyHandover.run(task.home(), task.primaryKey(), passphrase,
+				certificateFile -> revoker
+					.revoke(new OpenPgpSubkeyRevocationRequest(task.primaryKeyFile(),
+						certificateFile, task.subkey(), task.revokedFile()), passphrase)));
 	}
 
 	private static KeyReport reportOf(final RevocationTask task,

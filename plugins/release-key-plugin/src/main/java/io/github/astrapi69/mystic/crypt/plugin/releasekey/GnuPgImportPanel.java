@@ -24,7 +24,6 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.awt.Font;
 import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.util.concurrent.ExecutionException;
@@ -37,9 +36,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
@@ -63,8 +60,9 @@ public class GnuPgImportPanel extends JPanel
 
 	private final JMTextField txtImportHome = new JMTextField(40);
 	private final JMTextField txtImportFile = new JMTextField(40);
-	private final JLabel lblImportResult = TextAsWritten.label(" ");
-	private final JMTextArea txtImportDetails = new JMTextArea(6, 40);
+	private final transient AnswerRows answerRows = new AnswerRows(this, "Import", 6,
+		ReleaseKeyMessages.getString("releasekey.import.tooltip.details",
+			"what changed in the GnuPG home, or why nothing was imported"));
 
 	/** Held as a field, because it is off while gpg reads the file */
 	private final JButton btnImportFile = ReleaseKeyForms.button("btnImportFile",
@@ -116,15 +114,6 @@ public class GnuPgImportPanel extends JPanel
 		txtImportFile.setToolTipText(ReleaseKeyMessages.getString("releasekey.import.tooltip.file",
 			"a file with keys, for example a new signing subkey or a public key with a revocation; "
 				+ "it stays as it is"));
-		lblImportResult.setName("lblImportResult");
-		lblImportResult.setFont(lblImportResult.getFont().deriveFont(Font.BOLD));
-		txtImportDetails.setName("txtImportDetails");
-		txtImportDetails.setEditable(false);
-		txtImportDetails.setLineWrap(true);
-		txtImportDetails.setWrapStyleWord(true);
-		txtImportDetails
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.import.tooltip.details",
-				"what changed in the GnuPG home, or why nothing was imported"));
 	}
 
 	private void bindComponents()
@@ -156,10 +145,7 @@ public class GnuPgImportPanel extends JPanel
 			ReleaseKeyMessages.getString("releasekey.import.tooltip.browse.file",
 				"choose the file with the keys")));
 		add(ToolForm.buttons(btnImportFile), ToolForm.BUTTON_ROW);
-		add(lblImportResult, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
-			"aligny top");
-		add(ToolForm.scrolled(txtImportDetails), ToolForm.KEY_AREA);
+		answerRows.addToTheWindow();
 	}
 
 	private void onBrowseFile()
@@ -215,8 +201,6 @@ public class GnuPgImportPanel extends JPanel
 	private void show(final KeyReport report)
 	{
 		modelObject.setReport(report);
-		lblImportResult.setText(report.message());
-		txtImportDetails.setText(report.details());
-		txtImportDetails.setCaretPosition(0);
+		answerRows.show(report);
 	}
 }

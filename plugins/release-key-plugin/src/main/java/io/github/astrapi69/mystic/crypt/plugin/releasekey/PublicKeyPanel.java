@@ -24,21 +24,15 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JButton;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.swing.model.component.JMTextArea;
-import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
  * The window that brings the public key of a release key to others (#642): it writes it into a
@@ -49,9 +43,6 @@ public class PublicKeyPanel extends JPanel
 
 	private static final long serialVersionUID = 1L;
 
-	/** The label of a text area stands at its top */
-	private static final String LABEL_OF_AN_AREA = "aligny top";
-
 	/** Everything this window holds; every component below writes into it */
 	private final transient PublicKeyPanelModel modelObject = new PublicKeyPanelModel();
 
@@ -61,9 +52,15 @@ public class PublicKeyPanel extends JPanel
 	/** Which release key is published */
 	private final transient ReleaseKeyRows releaseKeyRows;
 
-	private final JMTextField txtPublicKeyFile = new JMTextField(40);
-	private final JLabel lblPublishingResult = TextAsWritten.label(" ");
-	private final JMTextArea txtPublishingDetails = new JMTextArea(8, 40);
+	private final transient NewFileRow newFileRow = new NewFileRow(this,
+		LambdaModel.of(modelObject::getPublicKeyFile, modelObject::setPublicKeyFile),
+		"PublicKeyFile", PublicKeyPublishing.PROPOSED_NAME,
+		ReleaseKeyMessages.getString("releasekey.publish.tooltip.new.file",
+			"the new file for the public key, on an offline medium for one; a file that is there "
+				+ "is never overwritten"));
+	private final transient AnswerRows answerRows = new AnswerRows(this, "Publishing", 8,
+		ReleaseKeyMessages.getString("releasekey.publish.tooltip.details",
+			"what each key server did and what it hands out, and what is to be done next"));
 
 	private final JButton btnWritePublicKey = ReleaseKeyForms.button("btnWritePublicKey",
 		ReleaseKeyMessages.getString("releasekey.publish.button.write", "Write the File"),
@@ -109,9 +106,6 @@ public class PublicKeyPanel extends JPanel
 		this.releaseKeyRows = new ReleaseKeyRows(this, modelObject, () -> {
 			// another key changes nothing else in this window
 		});
-		describeComponents();
-		txtPublicKeyFile.setPropertyModel(
-			LambdaModel.of(modelObject::getPublicKeyFile, modelObject::setPublicKeyFile));
 		layoutComponents();
 		releaseKeyRows.read();
 	}
@@ -126,27 +120,8 @@ public class PublicKeyPanel extends JPanel
 		return modelObject;
 	}
 
-	private void describeComponents()
-	{
-		txtPublicKeyFile.setName("txtPublicKeyFile");
-		txtPublicKeyFile
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.publish.tooltip.new.file",
-				"the new file for the public key, on an offline medium for one; a file that is "
-					+ "there is never overwritten"));
-		lblPublishingResult.setName("lblPublishingResult");
-		lblPublishingResult.setFont(lblPublishingResult.getFont().deriveFont(Font.BOLD));
-		txtPublishingDetails.setName("txtPublishingDetails");
-		txtPublishingDetails.setEditable(false);
-		txtPublishingDetails.setLineWrap(true);
-		txtPublishingDetails.setWrapStyleWord(true);
-		txtPublishingDetails
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.publish.tooltip.details",
-				"what each key server did and what it hands out, and what is to be done next"));
-	}
-
 	private void layoutComponents()
 	{
-		ToolForm.sized(txtPublicKeyFile);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.publish.intro",
 			"Whoever checks a signature has the public key as a key server hands it out. A new "
 				+ "subkey, another expiry and a revocation count for them once they are "
@@ -154,32 +129,11 @@ public class PublicKeyPanel extends JPanel
 				+ "the key servers stand in the settings of this plugin.")),
 			ToolForm.INTRO_ROW);
 		releaseKeyRows.addToTheWindow();
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.subkey.label.new.file", "New file:")));
-		add(txtPublicKeyFile, ToolForm.FIELD + ", split 2");
-		add(ReleaseKeyForms.button("btnBrowsePublicKeyFile", "...",
-			event -> onBrowsePublicKeyFile(),
-			ReleaseKeyMessages.getString("releasekey.publish.tooltip.browse.new",
-				"choose where the public key is written")));
+		newFileRow.addToTheWindow(ReleaseKeyMessages.getString(
+			"releasekey.publish.tooltip.browse.new", "choose where the public key is written"));
 		add(ToolForm.buttons(btnWritePublicKey, btnComparePublicKey, btnPublishPublicKey),
 			ToolForm.BUTTON_ROW);
-		add(lblPublishingResult, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
-			LABEL_OF_AN_AREA);
-		add(ToolForm.scrolled(txtPublishingDetails), ToolForm.KEY_AREA);
-	}
-
-	private void onBrowsePublicKeyFile()
-	{
-		JFileChooser chooser = ReleaseKeyForms.fileChooser(
-			modelObject.getPublicKeyFile().isBlank()
-				? PublicKeyPublishing.PROPOSED_NAME
-				: modelObject.getPublicKeyFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.chooser.new", "New file"));
-		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			txtPublicKeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
-		}
+		answerRows.addToTheWindow();
 	}
 
 	private void onWrite()
@@ -251,8 +205,6 @@ public class PublicKeyPanel extends JPanel
 	private void show(final KeyReport report)
 	{
 		modelObject.setReport(report);
-		lblPublishingResult.setText(report.message());
-		txtPublishingDetails.setText(report.details());
-		txtPublishingDetails.setCaretPosition(0);
+		answerRows.show(report);
 	}
 }
