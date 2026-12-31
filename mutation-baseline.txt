@@ -387,6 +387,7 @@ io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKe
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | VoidMethodCallMutator | removed call to java/util/List::forEach
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | makeSigningSubkey | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::makeSigningSubkey
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | nameOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::nameOf
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | revokeSubkey | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::revokeSubkey
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::tryToSign
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | VoidMethodCallMutator | removed call to java/nio/file/Files::delete
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | VoidMethodCallMutator | removed call to java/util/Arrays::fill
