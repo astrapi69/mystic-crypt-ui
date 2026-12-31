@@ -123,7 +123,7 @@ class NewSubkeyPanelTest
 		configure(Map.of());
 	}
 
-	private void configure(final Map<String, String> more)
+	private void configure(final Map<String, String> more) throws IOException
 	{
 		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
