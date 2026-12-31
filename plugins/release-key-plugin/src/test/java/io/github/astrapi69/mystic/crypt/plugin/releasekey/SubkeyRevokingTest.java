@@ -188,14 +188,14 @@ class SubkeyRevokingTest
 	void revoke_handsOverThePublicKeyOfTheHome() throws IOException
 	{
 		AtomicReference<Path> certificateFile = new AtomicReference<>();
+		AtomicReference<byte[]> certificate = new AtomicReference<>();
 
 		KeyReport report = SubkeyRevoking.revoke(filled(false), passphrase, (request, given) -> {
 			certificateFile.set(request.certificateFile());
+			certificate.set(Files.readAllBytes(request.certificateFile()));
 			assertEquals(primaryKeyFile, request.primaryKeyFile());
 			assertEquals(subkey, request.subkeyFingerprint());
 			assertEquals(medium.resolve("revoked.asc"), request.revokedFile());
-			assertArrayEquals(home.exportPublicKey(release),
-				Files.readAllBytes(request.certificateFile()));
 			assertSame(passphrase, given);
 			return new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, "revoked: the file",
 				List.of("memory is not locked"));
@@ -207,6 +207,16 @@ class SubkeyRevokingTest
 		assertEquals("revoked: the file\nNote: memory is not locked\n" + NEXT, report.details());
 		assertFalse(Files.exists(certificateFile.get().getParent()), "the folder is gone");
 		assertArrayEquals(new char[passphrase.length], passphrase);
+		try (ThrowawayGnuPgHome second = ThrowawayGnuPgHome.create(homes.resolve("second")))
+		{
+			second.importKeys(certificate.get());
+			assertEquals(fingerprintsIn(home), fingerprintsIn(second), "gpg reads the same keys");
+		}
+	}
+
+	private static List<String> fingerprintsIn(final ThrowawayGnuPgHome listed) throws IOException
+	{
+		return listed.listKeys().stream().map(ThrowawayGnuPgHome.ListedKey::fingerprint).toList();
 	}
 
 	@Test
