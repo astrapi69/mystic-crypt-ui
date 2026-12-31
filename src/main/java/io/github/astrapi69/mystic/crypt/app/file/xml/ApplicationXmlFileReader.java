@@ -574,8 +574,8 @@ public class ApplicationXmlFileReader
 		// the marker in the file decides which of the two formats this is, and with it what a
 		// failure means: the format it names authenticates, the one before it does not (#1188)
 		return PasswordVaultFormat.isInCurrentFormat(applicationFile)
-			? DecryptedVaultContent
-				.behindThePassword(PasswordVaultFormat.decryptContent(applicationFile, password))
+			? DecryptedVaultContent.behindThePassword(PasswordLayerOpening
+				.contentOf(Files.readAllBytes(applicationFile.toPath()), password))
 			: writtenBeforeTheMarker(applicationFile, password);
 	}
 
@@ -747,7 +747,7 @@ public class ApplicationXmlFileReader
 	{
 		try
 		{
-			return PasswordVaultFormat.decryptContent(passwordLayer, password);
+			return PasswordLayerOpening.contentOf(passwordLayer, password);
 		}
 		catch (IllegalArgumentException | SecurityException refused)
 		{

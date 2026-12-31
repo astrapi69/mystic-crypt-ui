@@ -137,9 +137,8 @@ nothing of them is new:
 - **The password layer is `MCRDB2`**, as for the master password alone: PBKDF2 at 600,000 iterations, AES-GCM,
   key-committing. The layer it replaces authenticates nothing: AES-CBC at 65,536 iterations, and in 8 and earlier
   `PBEWithMD5AndDES` with a fixed salt ([the format of 8.x](vault-format.md)).
-- **The password goes into the key derivation as it was typed**, as for the master password alone. The layer it
-  replaces normalizes it to Unicode NFC first. Whether 9.0 does the same is open, and is decided before anything
-  writes this format (#866).
+- **The password goes into the key derivation in Unicode NFC**, as for the master password alone (next section). The
+  layer it replaces does the same.
 - Best practice would be one key made of both factors, as KeePass does it. That would be a cryptographic construction
   of our own, so it is not taken.
 
@@ -151,6 +150,32 @@ needs its master password (`VaultNeedsItsPasswordException`), and one opened wit
 that it needs its key file (`VaultNeedsItsKeyFileException`). A database of the master password alone starts with
 `MCRDB2` itself: opened with a key file, it is refused with the sentence that it opens without one
 (`VaultOpensWithThePasswordAloneException`).
+
+### The spelling of the master password
+
+Decided by the maintainer on 2026-12-31 (#866). A letter with an accent has two spellings: `U+00E9`, or `e` followed by
+`U+0301`. Which one reaches the application depends on the keyboard, the system and where the password was pasted from,
+and both look the same.
+
+- **Format 9.0 takes the master password in Unicode NFC** (RFC 8265, section 4.2.2), with and without a key file.
+  What writes the format normalizes the password first and derives the key from its UTF-8 bytes.
+- **NFC and nothing more.** What only NFKC would change stays as it is typed: a ligature, a full-width letter, a
+  no-break space. RFC 8265 also maps every other space to the ordinary one; 9.0 does not. NFC itself does replace a few
+  characters that look the same, the Angstrom sign by the letter with its ring for example.
+- **No Unicode version is named.** The normalization of an assigned character never changes (Unicode's stability
+  policy); a password with a character younger than the Unicode version of the writer is taken as it is.
+- **Half a character is refused when a password is chosen.** A lone surrogate has no UTF-8 form, and the key derivation
+  of the JDK takes it as `?`, so such a password would be the same as one with a question mark. A reader needs no rule
+  for it.
+- **An `MCRDB2` file of 8.x holds the password as it was typed.** Nothing outside the encryption says which version
+  wrote a file, so `PasswordLayerOpening` tries the password as it was typed and, when that does not open the layer and
+  NFC writes it differently, in NFC. A container that opens with the password as it was typed is taken, although only a
+  writer that forgot NFC makes one that NFC does not open; another reader need not do that.
+- **What NFC opens counts only when it is a container.** The xml of 8.x stays bound to the spelling it was encrypted
+  with, and the other spelling is a wrong password there: 8.21 saves it with the password as it was typed, so opening
+  it in the other spelling would give the database another password at the next save. A database of 8.x with both
+  factors is no such file: its password layer has always taken NFC (`vault-format.md`), and it opens in both.
+- A password of ASCII characters has one spelling, and is derived once.
 
 ## The test vectors
 
