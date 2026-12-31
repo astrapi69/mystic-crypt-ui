@@ -192,6 +192,28 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		assertNothingIsCutOff(tool);
 	}
 
+	@Test
+	@DisplayName("publishing the public key is offered and refused in German")
+	void thePublishingWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Öffentlichen Schlüssel veröffentlichen...",
+			"Öffentlichen Schlüssel veröffentlichen");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
+				"Neue Datei:", "Einzelheiten:", "Datei schreiben",
+				"Mit den Schlüsselservern vergleichen", "Auf den Schlüsselservern veröffentlichen",
+				"Lesen"));
+		type(tool, "txtSubkeyHome", emptyHome.toString());
+		click(tool, "btnReadPrimaryKeys");
+		assertEquals("In " + emptyHome + " ist kein Schlüssel", label(tool, "lblPrimaryKeys"));
+		click(tool, "btnPublishPublicKey");
+		assertEquals("Es wurde nichts getan", label(tool, "lblPublishingResult"));
+		assertEquals("wähle den Release-Schlüssel",
+			GuiActionRunner.execute(() -> tool.textBox("txtPublishingDetails").target().getText()));
+		assertNothingIsCutOff(tool);
+	}
+
 	/** Each window has a title of its own, so one an earlier case left open is never found here */
 	private JInternalFrameFixture open(final String menuItem, final String title)
 	{
