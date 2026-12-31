@@ -11,10 +11,10 @@ with the working folders of the release-key steps that are still in the user's h
 four parts exist: the plugin's Sign a file window runs the library's `sign-openpgp` in a hardened
 process of its own (#1447), and three windows run commands of the library that are there since 14.1 in the
 same kind of process: New Signing Subkey runs `release-key add-subkey`, Copy Secret Keys runs
-`release-key copy-secret`, for the two offline media and for the copy a build server gets, and Revoke a
-Replaced Subkey runs `release-key revoke-subkey`, whose reason is always "superseded". They read the
-secret keys from a file, normally the offline copy, and write a new file, and the vault takes no part in
-it yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
+`release-key copy-secret`, for the two offline media, for the copy a build server gets and for the
+subkeys this computer works with, and Revoke a Replaced Subkey runs `release-key revoke-subkey`, whose
+reason is always "superseded". They read the secret keys from a file, normally the offline copy, and
+write a new file, and the vault takes no part in it yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
 file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
 is given a file and never a passphrase. Stage 3, the warning before a key expires, exists: while the
 release key named in the plugin's settings has a key within 60 days of its last day, a strip in the main

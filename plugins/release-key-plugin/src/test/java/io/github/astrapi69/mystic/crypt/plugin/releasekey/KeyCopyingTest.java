@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
@@ -139,9 +140,22 @@ class KeyCopyingTest
 	}
 
 	@Test
-	@DisplayName("only the copy for a build server has a place the steps name")
+	@DisplayName("this computer starts with every subkey the file has the secret part of, and never "
+		+ "with the primary key")
+	void thisComputer_startsWithTheSubkeys()
+	{
+		assertEquals(fingerprintsOf(OLD, ENCRYPTS, NEW), KeyCopying
+			.proposedKeys(CopyPurpose.THIS_COMPUTER, List.of(PRIMARY, OLD, ENCRYPTS, NEW)));
+		assertEquals(Set.of(),
+			KeyCopying.proposedKeys(CopyPurpose.THIS_COMPUTER, List.of(PRIMARY)));
+	}
+
+	@Test
+	@DisplayName("the copies for a build server and for this computer have a place the steps name")
 	void proposedFile_isTheOneOfTheSteps()
 	{
+		assertEquals(userHome.resolve("release-key-step9").resolve("daily-subkeys.asc").toString(),
+			KeyCopying.proposedFile(CopyPurpose.THIS_COMPUTER, userHome));
 		assertEquals("", KeyCopying.proposedFile(CopyPurpose.OFFLINE_MEDIA, userHome));
 		assertEquals(userHome.resolve("release-key-ci").resolve("ci-subkey.asc").toString(),
 			KeyCopying.proposedFile(CopyPurpose.BUILD_SERVER, userHome));
@@ -194,21 +208,35 @@ class KeyCopyingTest
 			KeyCopying.taskFor(model, userHome).copies());
 	}
 
-	@Test
-	@DisplayName("a build server gets one file, and the folder of the steps need not be there")
-	void buildServer_getsOneFile()
+	@ParameterizedTest(name = "{0}: {1}")
+	@CsvSource({ "BUILD_SERVER, release-key-ci/ci-subkey.asc",
+			"THIS_COMPUTER, release-key-step9/daily-subkeys.asc" })
+	@DisplayName("a build server and this computer get one file, and the folder of the steps need not "
+		+ "be there")
+	void notOffline_getsOneFile(final CopyPurpose purpose, final String copy)
 	{
 		KeyCopyPanelModel model = filled();
-		model.setPurpose(CopyPurpose.BUILD_SERVER);
+		model.setPurpose(purpose);
 		model.setChosen(fingerprintsOf(NEW));
-		model.setFirstCopy(KeyCopying.proposedFile(CopyPurpose.BUILD_SERVER, userHome));
+		model.setFirstCopy(KeyCopying.proposedFile(purpose, userHome));
 
 		KeyCopyTask task = KeyCopying.taskFor(model, userHome);
 
-		assertEquals(List.of(userHome.resolve("release-key-ci").resolve("ci-subkey.asc")),
-			task.copies());
+		assertEquals(List.of(userHome.resolve(copy)), task.copies());
 		assertEquals(List.of(NEW), task.keys());
-		assertFalse(Files.exists(userHome.resolve("release-key-ci")), "nothing is made yet");
+		assertFalse(Files.exists(userHome.resolve(copy).getParent()), "nothing is made yet");
+	}
+
+	@Test
+	@DisplayName("this computer may get several subkeys, among them one that does not sign")
+	void thisComputer_getsSeveralSubkeys()
+	{
+		KeyCopyPanelModel model = filled();
+		model.setKeys(new SecretKeysInFile(List.of(PRIMARY, OLD, ENCRYPTS, NEW), ""));
+		model.setPurpose(CopyPurpose.THIS_COMPUTER);
+		model.setChosen(fingerprintsOf(NEW, ENCRYPTS));
+
+		assertEquals(List.of(ENCRYPTS, NEW), KeyCopying.taskFor(model, userHome).keys());
 	}
 
 	static Stream<Arguments> whatIsRefused()
@@ -235,6 +263,13 @@ class KeyCopyingTest
 				model -> {
 					model.setPurpose(CopyPurpose.BUILD_SERVER);
 					model.setChosen(fingerprintsOf(OLD, NEW));
+				}),
+			refused("the primary key for this computer",
+				"a copy for this computer is without the primary key, which stays on the offline "
+					+ "media: tick subkeys only",
+				model -> {
+					model.setPurpose(CopyPurpose.THIS_COMPUTER);
+					model.setChosen(fingerprintsOf(PRIMARY, NEW));
 				}),
 			refused("no new file", "choose the new file for the copy",
 				model -> model.setFirstCopy("")),
@@ -378,6 +413,26 @@ class KeyCopyingTest
 			writing("1 key copied", List.of()), trial(Outcome.DONE));
 
 		assertTrue(report.done(), report.details());
+		assertFalse(report.details().contains("This is one copy"), report.details());
+		assertEquals(PosixFilePermissions.fromString("rwx------"),
+			Files.getPosixFilePermissions(folder));
+	}
+
+	@ParameterizedTest(name = "{0}, what is said last: {1}")
+	@CsvSource({ "DONE, 'gpg does not know the copy yet: import the file, then delete it'",
+			"REFUSED, 'gpg is not on this computer, so whether it takes the copy was not tried'" })
+	@DisplayName("a copy for this computer that passed its trial comes with the next step, one that "
+		+ "did not comes without it")
+	void thisComputer_saysWhatIsNext(final Outcome probe, final String last) throws IOException
+	{
+		Path folder = userHome.resolve("release-key-step9");
+
+		KeyReport report = KeyCopying.copy(
+			task(CopyPurpose.THIS_COMPUTER, folder.resolve("daily-subkeys.asc")), passphrases,
+			writing("1 key copied", List.of()), trial(probe));
+
+		assertEquals(probe == Outcome.DONE, report.done(), report.details());
+		assertEquals(last, report.details().lines().toList().getLast());
 		assertFalse(report.details().contains("This is one copy"), report.details());
 		assertEquals(PosixFilePermissions.fromString("rwx------"),
 			Files.getPosixFilePermissions(folder));

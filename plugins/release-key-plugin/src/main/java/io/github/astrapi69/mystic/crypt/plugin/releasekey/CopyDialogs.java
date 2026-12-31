@@ -153,7 +153,7 @@ final class CopyDialogs implements CopyQuestions
 					"The copy goes into %s."),
 				task.copies().stream().map(copy -> PrintableText.neutralize(copy.toString()))
 					.collect(Collectors.joining(", "))));
-			if (task.purpose() == CopyPurpose.OFFLINE_MEDIA)
+			if (task.purpose() != CopyPurpose.BUILD_SERVER)
 			{
 				lines.add(chkSame);
 			}
