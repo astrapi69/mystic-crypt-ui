@@ -63,6 +63,8 @@ dependencies {
     // the tests read GnuPG homes that gpg itself wrote, in temporary directories
     testImplementation libs.junit.jupiter
     testImplementation libs.mystic.crypt
+    // KeyCopyingTest hands over a public key it makes itself
+    testImplementation libs.bcpg.jdk18on
     // VksServerTest answers in the JSON of keys.openpgp.org
     testImplementation libs.gson
     // the contribution classes implement the extension points of the plugin API, so it has to be on the test classpath to
