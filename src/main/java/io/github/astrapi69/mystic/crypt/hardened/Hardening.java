@@ -34,8 +34,8 @@ import java.util.stream.IntStream;
 /**
  * What a process that is about to hold a passphrase measured about its own protection, and which of
  * it is required (mystic-crypt-ui#1447, the maintainer's decision of 2026-12-25): without the
- * attach and core dump protections nothing is signed, the memory lock is best effort, and outside
- * Linux only the JVM switches apply
+ * attach and core dump protections no passphrase is sent, the memory lock is best effort, and
+ * outside Linux only the JVM switches apply
  *
  * @param attachMechanismDisabled
  *            the JVM runs with {@code -XX:+DisableAttachMechanism}

@@ -78,7 +78,7 @@ public final class HardenedCli
 		if (missing.isPresent())
 		{
 			System.err.println(
-				"error: " + missing.get() + "; nothing was signed and no passphrase was read");
+				"error: " + missing.get() + "; the command was not run and no passphrase was read");
 			return NOT_HARDENED_EXIT_CODE;
 		}
 		return run(MysticCryptUiCli.newCommandLine(List.of()), args);
