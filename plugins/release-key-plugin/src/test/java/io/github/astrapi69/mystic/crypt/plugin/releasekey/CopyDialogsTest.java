@@ -194,6 +194,27 @@ class CopyDialogsTest
 	}
 
 	@Test
+	@DisplayName("a copy for this computer starts with a passphrase of its own, and keeps the one of "
+		+ "the keys only when the user ticks it")
+	void thisComputer_startsWithItsOwnPassphrase() throws Exception
+	{
+		FutureTask<Optional<CopyPassphrases>> asking = askFor(CopyPurpose.THIS_COMPUTER, FIRST);
+		JDialog dialog = OpenToolWindow.shown(TITLE);
+		assertFalse(EventThread
+			.get(() -> named(dialog, "chkSamePassphrase", JCheckBox.class).isSelected()));
+		assertTrue(EventThread.get(() -> field(dialog, "txtCopyPassphrase").isEnabled()));
+		SwingUtilities
+			.invokeAndWait(() -> named(dialog, "chkSamePassphrase", JCheckBox.class).doClick());
+		assertFalse(EventThread.get(() -> field(dialog, "txtCopyPassphrase").isEnabled()));
+		type(dialog, opening, "", "");
+
+		OpenToolWindow.press(dialog, GO_ON);
+
+		assertArrayEquals(opening.toCharArray(),
+			asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).orElseThrow().ofTheCopy());
+	}
+
+	@Test
 	@DisplayName("the copy for a build server offers no passphrase of the key, and what cannot be "
 		+ "used is asked again with the reason and empty fields")
 	void buildServer_asksAgainUntilItHasItsOwn() throws Exception
