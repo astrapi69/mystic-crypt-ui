@@ -58,7 +58,6 @@ dependencies {
     compileOnly libs.swing.base.components
     // Pair (used by the host EnDecryptPanel this plugin's GenerateKeysPanel embeds)
     compileOnly libs.silly.bean
-    compileOnly libs.menu.action
     compileOnly libs.resourcebundle.core
     compileOnly libs.miglayout.swing
     compileOnly libs.lombok
