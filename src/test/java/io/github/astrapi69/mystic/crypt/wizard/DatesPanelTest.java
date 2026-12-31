@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
@@ -123,6 +124,20 @@ class DatesPanelTest
 			java.util.Arrays.stream(panel.getComponents()).noneMatch(
 				component -> component.getClass().getSimpleName().equals("CalendarPanel")),
 			"a CalendarPanel must not be embedded directly in the step");
+	}
+
+	@Test
+	void generateSerialNumberPutsANumberRfc5280AllowsIntoTheModelAndTheField()
+	{
+		ZonedDateTime now = ZonedDateTime.now();
+		DatesPanel panel = newPanel(now, now.plusYears(1));
+
+		panel.getBtnGenerateSerialNumber().doClick();
+
+		BigInteger generated = panel.getModelObject().getModelObject().getSerial();
+		assertEquals(1, generated.signum(), "positive: " + generated);
+		assertTrue(generated.toByteArray().length <= 20, "at most 20 octets: " + generated);
+		assertEquals(generated.toString(), panel.getTxtSerialNumber().getText());
 	}
 
 	private static void assertHasTooltip(JComponent component, String fieldName)

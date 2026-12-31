@@ -232,13 +232,11 @@ Castle, or from the libraries underneath - `mystic-crypt`, `crypt-data` and
 `crypt-api`, each with its own reporting path in its own repository. A flaw in a
 primitive belongs to whoever implements it.
 
-Two random values are drawn by the application itself: the characters of a
-generated password and the serial number of a new certificate. Up to 8.13 both came
-from randomizer, a library for test data (GHSA-qxx5-r8qx-vj98 above). Since 8.14
-they come from `java.security.SecureRandom` (#658). The code lives in
-`SecureRandomValues` until mystic-crypt ships the same building blocks
-(astrapi69/mystic-crypt#252, #253). Keys never came from randomizer: key pairs and
-symmetric keys come from the JDK's `SecureRandom`.
+The characters of a generated password and the serial number of a new certificate are
+drawn by `SecretRandom` of `mystic-crypt`, from `java.security.SecureRandom`. Up to 8.13
+both came from randomizer, a library for test data (GHSA-qxx5-r8qx-vj98 above); from 8.14
+to 8.20 a class of the application drew them from `SecureRandom` (#658). Keys never came
+from randomizer: key pairs and symmetric keys come from the JDK's `SecureRandom`.
 
 A flaw in *how this application uses* one of them - a vault written with weaker
 parameters than configured, a secret left readable after locking, a password

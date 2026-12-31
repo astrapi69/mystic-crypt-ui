@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -158,5 +159,47 @@ class GeneratePasswordExtensionsTest
 		assertEquals(16, password.length());
 		assertTrue(password.chars()
 			.allMatch(c -> Character.isDigit(c) || Character.isLowerCase(c) && c < 128), password);
+	}
+
+	@Test
+	@DisplayName("upper case letters are A to Z in every language of the system")
+	void generatePassword_drawsUppercaseFromAToZ_whenTheSystemIsTurkish()
+	{
+		Locale before = Locale.getDefault();
+		GeneratePasswordModelBean model = GeneratePasswordModelBean.builder().uppercase(true)
+			.passwordLength(DRAWS).build();
+		String password;
+		Locale.setDefault(Locale.of("tr", "TR"));
+		try
+		{
+			password = new String(GeneratePasswordExtensions.generatePassword(model));
+		}
+		finally
+		{
+			Locale.setDefault(before);
+		}
+
+		assertEquals("", password.replaceAll("[A-Z]", ""), "characters outside A to Z");
+		assertTrue(password.indexOf('I') >= 0, DRAWS + " draws without a single I: " + password);
+	}
+
+	@Test
+	@DisplayName("a character two chosen sets share is drawn as often as every other one")
+	void generatePassword_drawsASharedCharacterOnlyAsOftenAsTheOthers()
+	{
+		int distinctCharacters = 22;
+		int drawsPerCharacter = 10_000;
+		GeneratePasswordModelBean model = GeneratePasswordModelBean.builder().special(true)
+			.moreSpecial(true).passwordLength(distinctCharacters * drawsPerCharacter).build();
+
+		String password = new String(GeneratePasswordExtensions.generatePassword(model));
+
+		assertEquals(distinctCharacters, password.chars().distinct().count());
+		long carets = password.chars().filter(c -> c == '^').count();
+		// the standard deviation is about 98, so 1000 is ten of them; counted twice it would be
+		// about 19130
+		assertTrue(Math.abs(carets - drawsPerCharacter) < 1_000,
+			"^ stands in both sets and came up " + carets + " times, the others about "
+				+ drawsPerCharacter + " times each");
 	}
 }
