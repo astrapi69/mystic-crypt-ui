@@ -112,7 +112,7 @@ public class LockWorkspaceAction extends AbstractAction
 			LockSteps.runEach(frame::announceVaultClosing,
 				() -> persistPendingChanges(frame.getModelObject()),
 				() -> forgetTheKeyMaterial(frame.getModelObject().getMasterPwFileModelBean()),
-				() -> frame.getModelObject().setSignedIn(false),
+				() -> frame.getModelObject().setSignedIn(false), frame::hideTheNoticesOfThePlugins,
 				() -> WindowsBehindTheLock.cover(frame, () -> promptForUnlock(frame)),
 				() -> closeTheWindowsOnTheDesktop(frame), frame::switchToDesktopPane,
 				() -> ((DesktopMenu)frame.getMenu()).onEnableByPublic(),
@@ -384,6 +384,7 @@ public class LockWorkspaceAction extends AbstractAction
 		frame.applyViewMode(
 			MysticCryptSettings.load(frame.getConfigurationDirectory()).getViewMode());
 		((DesktopMenu)frame.getMenu()).onEnableBySignin();
+		frame.showTheNoticesOfThePlugins();
 	}
 
 	/**
