@@ -12,8 +12,9 @@ conventions are the maintainer's decision of 2026-11-24 on #862 (option a, those
 - offsets relative to the start of the blob area.
 
 The container is the plaintext of whichever envelope the sign-in variant uses: the `MCRDB2` envelope for the
-master password, the key-file envelope of #849 for the other two. Nothing in it is encrypted on its own; the
-envelope encrypts and authenticates all of it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
+master password, the key-file envelope of #849 for the key file, and for both the `MCRDB2` envelope, which itself
+lies in the key-file envelope. Nothing in it is encrypted on its own; the envelope encrypts and authenticates all of
+it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
 the package `io.github.astrapi69.mystic.crypt.vault.container` (#865). The application opens a database that holds a
 container, read-only (#866, see [How the application opens it](#how-the-application-opens-it)); no save writes one yet.
 
@@ -113,7 +114,25 @@ there.
 |---|---|
 | master password | the plaintext of the `MCRDB2` envelope |
 | key file | the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
-| both | not decided yet, so not opened yet |
+| both | the plaintext of an `MCRDB2` envelope, which is the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
+
+### Both factors
+
+Decided by the maintainer on 2026-12-31 (#866). The two layers are the ones of the other two variants, byte for byte;
+nothing of them is new:
+
+- **The key file is outside.** Without it there is no password layer to try a password on.
+- **The password layer is `MCRDB2`**, as for the master password alone: PBKDF2 at 600,000 iterations, AES-GCM,
+  key-committing. Up to 8.x it is AES-CBC at 65,536 iterations, and authenticates nothing.
+- Best practice would be one key made of both factors, as KeePass does it. That would be a cryptographic construction
+  of our own, so it is not taken.
+
+After the key envelope is opened, the marker of its content says what it is: `MCRDB2` is this password layer, and
+the password that does not open it is a wrong password; nothing else is tried. An object stream is a database of an
+earlier version, which is read as before. A password layer that opens and holds no container is refused, since no
+version wrote one. A database of both that is opened with the key file alone is refused with the sentence that it needs its master
+password (`VaultNeedsItsPasswordException`), and one opened with the password alone with the sentence that it needs
+its key file (`VaultNeedsItsKeyFileException`).
 
 The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
 every save with it. A container of a newer major is refused by the version its header names, any other refusal by the

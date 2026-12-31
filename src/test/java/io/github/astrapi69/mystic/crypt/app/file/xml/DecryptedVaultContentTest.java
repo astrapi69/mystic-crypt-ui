@@ -48,8 +48,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
+import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
+import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
 import io.github.astrapi69.mystic.crypt.vault.container.ContainerReader;
 import io.github.astrapi69.mystic.crypt.vault.container.ReadContainer;
 import io.github.astrapi69.mystic.crypt.vault.content.VaultContentLimits;
@@ -87,7 +89,9 @@ class DecryptedVaultContentTest
 				password),
 			Arguments.of("the container behind a password", container(), password),
 			Arguments.of("the xml behind a key file", serialized(xml()), keyFile),
-			Arguments.of("the container behind a key file", container(), keyFile));
+			Arguments.of("the container behind a key file", container(), keyFile),
+			Arguments.of("the container behind a password and a key file", container(),
+				(Reading)DecryptedVaultContent::behindBothFactors));
 	}
 
 	@ParameterizedTest(name = "{0} is overwritten, and the model holds the vault")
@@ -101,7 +105,7 @@ class DecryptedVaultContentTest
 		assertEquals(SampleVaults.entryLines(VAULT), SampleVaults.entryLines(opened));
 	}
 
-	static Stream<Arguments> everyContentThatIsRefused() throws IOException
+	static Stream<Arguments> everyContentThatIsRefused() throws Exception
 	{
 		Reading password = DecryptedVaultContent::behindThePassword;
 		Reading keyFile = DecryptedVaultContent::behindTheKeyFile;
@@ -120,6 +124,17 @@ class DecryptedVaultContentTest
 				keyFile, IOException.class),
 			Arguments.of("a list behind a key file", serialized(new ArrayList<>(List.of("a"))),
 				keyFile, IOException.class),
+			Arguments.of("a password layer behind a key file alone",
+				PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC, container(),
+					TestPasswords.throwawayChars()),
+				keyFile, VaultNeedsItsPasswordException.class),
+			Arguments.of("a container that was cut off, behind a password and a key file", cutOff(),
+				(Reading)DecryptedVaultContent::behindBothFactors,
+				VaultContentUnreadableException.class),
+			Arguments.of("an xml behind a password and a key file in the format of 9.0",
+				xml().getBytes(StandardCharsets.UTF_8),
+				(Reading)DecryptedVaultContent::behindBothFactors,
+				VaultFormatUnknownException.class),
 			Arguments.of("a list where the password layer is expected",
 				serialized(new ArrayList<>(List.of("a"))), text, IOException.class),
 			Arguments.of("a container where the password layer is expected", container(), text,

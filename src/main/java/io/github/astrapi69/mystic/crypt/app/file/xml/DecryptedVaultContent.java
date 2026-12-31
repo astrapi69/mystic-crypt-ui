@@ -74,6 +74,8 @@ final class DecryptedVaultContent
 	 * @param content
 	 *            what the envelope of the key file held; overwritten
 	 * @return the model
+	 * @throws VaultNeedsItsPasswordException
+	 *             if the content is the password layer of a database of format 9.0
 	 * @throws IOException
 	 *             if the content is neither a container nor a serialized text
 	 * @throws ClassNotFoundException
@@ -87,6 +89,11 @@ final class DecryptedVaultContent
 			return ofTheContainer(content,
 				MasterPwFileModelBean.builder().withKeyFile(true).build());
 		}
+		if (PasswordVaultFormat.isCurrentFormat(content))
+		{
+			SecretBuffers.wipe(content);
+			throw new VaultNeedsItsPasswordException();
+		}
 		String xml = serializedTextIn(content);
 		// not a leftover: the array has to be gone while the xml is parsed, see the class comment
 		content = null;
@@ -94,8 +101,31 @@ final class DecryptedVaultContent
 	}
 
 	/**
-	 * The text behind a key file where a password layer is expected. The container of format 9.0 is
-	 * none: only a database of the key file alone holds it right there, and says so
+	 * The model of a database of format 9.0 with a password and a key file: the container that its
+	 * password layer held, which lies in the envelope of the key file. No version wrote anything
+	 * else into that layer, so anything else is refused
+	 *
+	 * @param content
+	 *            what the password layer held; overwritten
+	 * @return the model
+	 * @throws VaultFormatUnknownException
+	 *             if it is no container
+	 */
+	static ApplicationModelBean behindBothFactors(final byte[] content)
+	{
+		if (!ContainerReader.isContainer(content))
+		{
+			SecretBuffers.wipe(content);
+			throw VaultFormatUnknownException.ofAPasswordLayerWithoutAContainer();
+		}
+		return ofTheContainer(content,
+			MasterPwFileModelBean.builder().withMasterPw(true).withKeyFile(true).build());
+	}
+
+	/**
+	 * The text behind a key file where a password layer of a release before 9.0 is expected. The
+	 * container of format 9.0 is none: only a database of the key file alone holds it right there,
+	 * and says so
 	 *
 	 * @param content
 	 *            what the envelope of the key file held; overwritten

@@ -251,8 +251,26 @@ public final class PasswordVaultFormat
 	static byte[] decryptContent(final File applicationFile, final char[] password)
 		throws IOException, GeneralSecurityException
 	{
-		return PassphraseEnvelope.decrypt(MAGIC, Files.readAllBytes(applicationFile.toPath()),
-			password);
+		return decryptContent(Files.readAllBytes(applicationFile.toPath()), password);
+	}
+
+	/**
+	 * Decrypts bytes in the current format to what they hold: those of a file, or the password
+	 * layer that a database of format 9.0 with a password and a key file has inside the envelope of
+	 * the key file (#866)
+	 *
+	 * @param encryptedBytes
+	 *            the bytes, which start with the marker
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the content, in an array the caller owns and is expected to overwrite
+	 * @throws GeneralSecurityException
+	 *             if the password is wrong or the bytes were tampered with
+	 */
+	static byte[] decryptContent(final byte[] encryptedBytes, final char[] password)
+		throws GeneralSecurityException
+	{
+		return PassphraseEnvelope.decrypt(MAGIC, encryptedBytes, password);
 	}
 
 	/**
