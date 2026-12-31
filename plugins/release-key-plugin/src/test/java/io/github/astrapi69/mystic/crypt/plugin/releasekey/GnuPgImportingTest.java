@@ -35,6 +35,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -357,7 +358,7 @@ class GnuPgImportingTest
 	@Test
 	@DisplayName("a second revocation, because somebody else may have the subkey after all, is said "
 		+ "before gpg takes it and afterwards")
-	void aWiderRevocation_isNoFileThatChangesNothing() throws IOException
+	void aWiderRevocation_isNoFileThatChangesNothing() throws Exception
 	{
 		String another = source.generate("Wider Test <wider@example.org>", "ed25519", "sign,cert",
 			"0");
@@ -365,6 +366,8 @@ class GnuPgImportingTest
 		String subkey = subkeyOf(source, another);
 		source.revokeSubkey(another, subkey);
 		target.importKeys(source.exportPublicKey(another));
+		// gpg takes a second revocation only when it is dated later than the first, by the second
+		Thread.sleep(Duration.ofSeconds(1));
 		source.revokeSubkey(another, subkey, SubkeyRevocationReason.COMPROMISED);
 
 		KeyReport report = importing(

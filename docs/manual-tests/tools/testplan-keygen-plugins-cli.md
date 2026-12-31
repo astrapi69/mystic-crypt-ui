@@ -327,7 +327,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       reads, the signature from before), `ReleaseKeyPluginUiTest#leadsThroughTheStepsAndOpensTheWindowOfOne` (the step
       opens the window with that reason), `SigningSubkeysTest` (a replaced subkey is offered again),
       `RevocationDialogsTest` (what the dialog says), `GnuPgImportingTest` and `KeyRowsTest` (what the import and the
-      state say), `KeyOccasionTest` (the order) and `RevokingASubkeyTest` (the second revocation). Manual only: the
+      state say), `KeyOccasionTest` (the order) and `RevokingASubkeyTest` (both reasons through the process that revokes). Manual only: the
       whole way in the installed application
 
 ## TS-0016 The command line

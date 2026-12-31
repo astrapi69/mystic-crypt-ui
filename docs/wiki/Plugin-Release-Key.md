@@ -576,7 +576,8 @@ through both.
 
 **The first reason can be corrected, the second cannot.** The window starts with `It was replaced`. When it turns out
 later that somebody else may have had the subkey, revoke it once more with the second reason: the window offers it
-again for that. The other way round nothing can be done once others have the file.
+again for that. The clock of the computer has to be right then, since gpg takes a second revocation only when it is
+dated later than the first; the window refuses to write one that is not. The other way round nothing can be done once others have the file.
 
 If somebody else may have the **primary key** as well, revoking a subkey is not enough, since whoever has the primary
 key makes new subkeys. Then the whole key has to go, with its
