@@ -86,7 +86,8 @@ dialogs field by field.
 1. Pick the file from the **Application File** dropdown, or click `Browse...` and select it.
 2. Check exactly the boxes that were checked when the database was created and fill them in:
    the password, the key file, or both. Checking a box that was not used at creation time, or
-   leaving one unchecked that was used, produces an authentication error, not a helpful hint.
+   leaving one unchecked that was used, does not open it; the message says which factors do, where
+   the file tells it (section 6).
 3. Click **OK**, or press Enter in the password field.
 
 ## 4. Password, key file, or both
@@ -133,8 +134,8 @@ characters as well.
 
 ## 6. When the credentials are wrong
 
-A wrong password (or a wrong key file, or the wrong combination of boxes) is reported as an
-error dialog after you click OK. Which one you get depends on the combination you tried:
+A wrong password or a wrong key file is reported as an error dialog after you click OK. Which one you
+get depends on the combination you tried:
 
 | You tried | Dialog title | Message |
 |---|---|---|
@@ -146,22 +147,27 @@ A file that could be decrypted but not read is not reported as a wrong password.
 titled **Database not opened** and says why: the file names a type no database of this
 application holds, its content could not be read (with the reason), or the key file opened the
 key of the database but the content is in no format this version reads, or the content holds no
-sign-in data. A database of the key file alone, opened with a password as well, gets the same title
-and says that it opens with its key file alone. A file that is not a database this application can
-open (cut off before its content, or not in a format this application reads) gets the same title and
-says so.
+sign-in data. A file that is not a database this application can open (cut off before its content, or
+not in a format this application reads) gets the same title and says so.
 
 A database saved with a key file by 8.19 or later whose content was cut off or altered is called
 damaged or incomplete, and the message names the backup when one lies beside it. One saved in a newer
 format than the installed version reads says that a newer version opens it.
 
-A database that needs its key file, opened with the master password alone, is refused with "This
-database is protected with a key file. Choose its key file as well." The sign-in recognises it by the
-four bytes every key-file database starts with, so a damaged or foreign file that starts with them
-gets this text too.
+A database opened with other factors than its own gets the title **Database not opened** as well, and
+the message says which ones open it:
 
-A database in format 9.0 that needs its master password as well, opened with the key file alone, is
-refused with "This database is protected with a master password. Enter its master password as well."
+| The database has | You tried | Message |
+|---|---|---|
+| a key file, with or without a password | the password alone | This database is protected with a key file. Choose its key file as well. |
+| a password and a key file | the key file alone | This database is protected with a master password. Enter its master password as well. |
+| a key file alone | a password as well | This database opens with its key file alone, without a master password. |
+| a password alone | a key file, with or without the password | This database opens with its master password alone, without a key file. |
+
+The sign-in recognises a database with a key file by the four bytes each of them starts with, so a
+damaged or foreign file that starts with them gets the text of the first row too. A database with a
+password alone is recognised by the marker it starts with, which the releases before 8.2 did not write:
+opened with a key file, one of those is called a file that is not a database.
 
 A database with a password alone whose content was cut or altered reads as a wrong password, because
 the cipher cannot tell the two apart. So when a backup lies beside the database, the message of all

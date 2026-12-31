@@ -25,9 +25,10 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 /**
- * A database of format 9.0 with a password and a key file was opened with its key file alone: the
- * key file opened its key, and behind it lies the layer of the master password (#866). The sign-in
- * says so, instead of calling the file no database. Its message is fixed, and it has no cause.
+ * A database with a password and a key file was opened with its key file alone: the key file opened
+ * its key, and behind it lies the layer of the master password, the one of format 9.0 (#866) or the
+ * one the releases before it wrote. The sign-in says so, instead of calling the content unreadable.
+ * Its message is fixed, and it has no cause.
  */
 public class VaultNeedsItsPasswordException extends IllegalStateException
 {
