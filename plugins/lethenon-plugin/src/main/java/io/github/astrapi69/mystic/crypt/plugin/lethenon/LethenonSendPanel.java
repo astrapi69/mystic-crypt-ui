@@ -257,13 +257,6 @@ public class LethenonSendPanel extends JPanel
 		txtNode.setText(LethenonSettingsContribution.node());
 	}
 
-	@Override
-	public void removeNotify()
-	{
-		walletRow.stop();
-		super.removeNotify();
-	}
-
 	/**
 	 * Gets the panel's state, which is what a test reads instead of the widgets
 	 *
