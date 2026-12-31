@@ -417,6 +417,33 @@ class LethenonWalletUiTest extends AbstractUiTest
 	}
 
 	/**
+	 * The wallet restored last is the one the overview shows; the person goes back to the first one
+	 * in the list and sends
+	 */
+	@Test
+	@DisplayName("with two wallets in the vault, \"Send\" pays from the one chosen in the list of the overview")
+	void aWalletChosenInTheList_isTheOneThatPays() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-two.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		restore(tool, Wallet.create(), "btnAnotherRestore");
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 0.00000000 LETH"), 20000);
+
+		tool.comboBox("cbxWallet").selectItem(0);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		sendFromTheOverview(tool, walletPassword, "1.25");
+		toTheFront(tool);
+
+		Pause.pause(containing(tool, "txtWaiting", "waits for a block"), 20000);
+		assertEquals("1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After "
+			+ "it, 1.75000000 LETH is spendable.", shownTextOf(tool, "txtWaiting"));
+	}
+
+	/**
 	 * A node outside this program that serves the same chain file takes a transfer it does not know
 	 * out of the waiting list with its next block. Nothing but the overview tells the person
 	 */
@@ -755,8 +782,14 @@ class LethenonWalletUiTest extends AbstractUiTest
 	 */
 	private String restore(final JInternalFrameFixture tool, final Wallet wallet)
 	{
+		return restore(tool, wallet, "btnRestore");
+	}
+
+	private String restore(final JInternalFrameFixture tool, final Wallet wallet,
+		final String button)
+	{
 		String walletPassword = TestPasswords.throwaway();
-		click(tool, "btnRestore");
+		click(tool, button);
 		GuiActionRunner.execute(() -> {
 			JTextComponent first = tool.textBox("txtWords1").target();
 			first.getTransferHandler().importData(
