@@ -560,7 +560,7 @@ spotless-java: ## [quality] formats the Java sources and their license headers, 
 spotless-misc: ## [quality] formats the Gradle files, the Markdown and .gitignore, gradlew spotlessMiscApply
 	JAVA_HOME=$(JAVA_HOME) ./gradlew spotlessMiscApply $(GRADLE_FLAGS)
 
-tag-release: ## [release] creates the annotated tag RELEASE-<version> locally, gradlew tagRelease; pushing it is a step of its own
+tag-release: ## [release] creates the tag RELEASE-<version> locally, signed with the release key, gradlew tagRelease; pushing it is a step of its own
 	JAVA_HOME=$(JAVA_HOME) ./gradlew tagRelease $(GRADLE_FLAGS)
 
 version-catalog-format: ## [quality] gradlew versionCatalogFormat
