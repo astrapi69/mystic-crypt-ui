@@ -85,6 +85,21 @@ class ForcedRunResultsCheckTest
 	}
 
 	@Test
+	@DisplayName("the unit suite of another project of the build is named by its project (#1092)")
+	void theSuiteOfAnotherProject_isNamedByItsProject() throws Exception
+	{
+		Path wizard = suite("certificate-wizard/build/test-results/test");
+		write(wizard, "TEST-DatesPanelTest.xml", "2026-10-27T15:45:02.115Z");
+
+		Run run = run(String.valueOf(FORCED_RUN.getEpochSecond()), wizard.toString());
+
+		assertEquals(0, run.exit(), run.output());
+		assertTrue(
+			run.output().contains("certificate-wizard: 1 result files, all from the forced run"),
+			run.output());
+	}
+
+	@Test
 	@DisplayName("a result file older than the forced run fails the gate and is named (#630)")
 	void aResultFileOlderThanTheForcedRun_failsTheGate() throws Exception
 	{

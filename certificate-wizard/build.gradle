@@ -1,0 +1,102 @@
+// The certificate wizard (#1092): the step by step window and the one page form that ask for an X.509 certificate, and the
+// generator that makes the certificate from what they were given. The certificate plugin and the key generation plugin
+// show it. The host does not know it, so each of the two brings this jar in its zip under lib/ (the configuration
+// `bundled` of their builds); the libraries it uses come from the application at run time.
+//
+// It is an artifact of the local Maven repository, where `make publish-local` puts it for the two plugin builds, and
+// published nowhere else. So it has neither a sources nor a javadoc jar.
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    alias(libs.plugins.lombok.plugin)
+    // the tests run on a display of the build's own (#505), and a test class that leaves no result fails the build (#699)
+    alias(libs.plugins.own.display)
+    alias(libs.plugins.spotless.plugin.gradle)
+    alias(libs.plugins.test.results.complete)
+}
+
+group = "$groupPackage"
+version = "$certificateWizardVersion"
+description = 'The certificate wizard of mystic-crypt-ui: the panels that ask for an X.509 certificate, and its generator'
+
+apply from: rootProject.file('gradle/repositories.gradle')
+// the host's formatter, import order and license header (#666)
+apply from: rootProject.file('gradle/plugin-formatting.gradle')
+// fixed entry times and order in every archive, as in the host build (#920)
+apply from: rootProject.file('gradle/reproducible-archives.gradle')
+apply from: rootProject.file('gradle/publication.gradle')
+// the bounds of every test JVM, the same as the host's (#580)
+apply from: rootProject.file('gradle/test-jvms.gradle')
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of("$projectSourceCompatibility")
+    }
+}
+
+dependencies {
+    compileOnly libs.lombok
+    annotationProcessor libs.lombok
+    testCompileOnly libs.lombok
+    testAnnotationProcessor libs.lombok
+
+    // the types the panels and their models are made of
+    api libs.crypt.data
+    api libs.model.data
+    api libs.observer
+    api libs.state.pattern
+    api libs.swing.base.components
+    api libs.swing.model.components
+    api libs.bcprov.jdk18on
+    api(libs.swing.wizard) {
+        // LGPL-2.1, at runtime scope, and used by none of its classes (#1014, gradle/dependencies.gradle)
+        exclude group: 'org.swinglabs.swingx', module: 'swingx-all'
+    }
+    // OwnedDialogs and TextAsWritten
+    implementation project(':mystic-crypt-ui-plugin-api')
+    // SecretRandom, which draws the serial number
+    implementation libs.mystic.crypt
+    // OperatorCreationException, which crypt-data's CertFactory throws
+    implementation libs.bcpkix.jdk18on
+    implementation libs.eventbus
+    implementation libs.lgood.date.picker
+    implementation libs.miglayout.swing
+    implementation libs.resourcebundle.core
+    implementation libs.silly.collection
+
+    testImplementation libs.assertj.swing
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes('Implementation-Title': project.name,
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': "$projectLeaderName",
+            'Build-Jdk-Spec': "$projectSourceCompatibility")
+    }
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
+
+test {
+    useJUnitPlatform()
+    // printed with the host's suites, and as there only when the suite ran in this build (gradle/testing.gradle)
+    finalizedBy ':testSummary'
+    doLast { logger.lifecycle('certificate-wizard: executed in this build') }
+}
+
+publishing {
+    publications {
+        certificateWizard(MavenPublication) {
+            from components.java
+            describeForMaven(pom, project.name, project.description)
+        }
+    }
+}

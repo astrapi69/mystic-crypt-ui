@@ -177,6 +177,8 @@ jobs:
             echo "the unit suite headless: $HEADLESS after ${HEADLESS_SECONDS:-?} s"
             echo "  test: $(counts build/test-results/test)"
             failed build/test-results/test
+            echo "  certificate-wizard: $(counts certificate-wizard/build/test-results/test)"
+            failed certificate-wizard/build/test-results/test
             echo "the selected end-to-end tests, counted: $E2E after ${E2E_SECONDS:-?} s"
             echo "  e2eTest: $(counts build/test-results/e2eTest)"
             failed build/test-results/e2eTest
@@ -188,8 +190,11 @@ jobs:
             fi
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          set -- build/test-results/test/TEST-*.xml
-          [ -f "$1" ] || { echo "the headless unit suite wrote no result: nothing was measured"; exit 1; }
+          # the host's unit suite and the certificate wizard's, a project of the same build (#1092)
+          for results in build/test-results/test certificate-wizard/build/test-results/test; do
+            set -- "$results"/TEST-*.xml
+            [ -f "$1" ] || { echo "the headless unit suite wrote no result in $results: nothing was measured"; exit 1; }
+          done
           for suite in e2eTest e2eLockTest; do
             set -- build/test-results/$suite/TEST-*.xml
             [ -f "$1" ] || { echo "the end-to-end suite $suite wrote no result: it counts, so that is red"; exit 1; }
@@ -202,6 +207,7 @@ jobs:
           name: host-tests-${{ matrix.os }}
           path: |
             build/test-results/test/
+            certificate-wizard/build/test-results/test/
             build/test-results/e2eTest/
             build/test-results/e2eLockTest/
             build/reports/tests/

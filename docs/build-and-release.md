@@ -145,8 +145,13 @@ The plugin API, `plugin-api/`, is a subproject of the host's build with an artif
 the application ([plugin-development.md](plugin-development.md), "What a plugin may use of the host"). The
 host depends on it, and the runnable jar holds its classes like those of every library.
 
-Both must be published locally first because the plugins compile `compileOnly` against the API, or the
-host, plus each library the moved panels use directly. `gradle/plugin-versions.gradle` reads both versions
+The certificate wizard, `certificate-wizard/`, is a second subproject,
+`io.github.astrapi69:mystic-crypt-ui-certificate-wizard:<certificateWizardVersion>`. The host does not depend on
+it: the certificate and the key generation plugin show it, and each brings its jar under `lib/` of its zip. Its
+tests are its own, and `./gradlew test` runs them with the host's.
+
+All three must be published locally first because the plugins compile `compileOnly` against the API, or the
+host, plus each library their panels use directly. `gradle/plugin-versions.gradle` reads the three versions
 from the root `gradle.properties`, and no plugin build repeats one as a literal (#217). From
 `plugins/checksum-plugin/build.gradle`:
 
@@ -514,8 +519,9 @@ and it has never been on Maven Central. `gradle/publishing.gradle` builds one pu
 `mavenJava`, with `artifactId` set to the root project name, the main component plus a
 `sourcesJar` and a `javadocJar`, and a full POM (name, description, url, organization, issue
 management, license, developer, scm), all assembled from `gradle.properties` values. Its only
-target is the local Maven repository, through `make publish-local`, which publishes the plugin API
-with it (`plugin-api/build.gradle`; `gradle/publication.gradle` holds what both POMs say alike).
+target is the local Maven repository, through `make publish-local`, which publishes the plugin API and the
+certificate wizard with it (`plugin-api/build.gradle`, `certificate-wizard/build.gradle`;
+`gradle/publication.gradle` holds what the three POMs say alike).
 
 Until #453 the file also declared a remote repository: the OSSRH staging endpoint for a release
 version, which was shut down, and the snapshot repository otherwise. No release ever went there.
@@ -528,7 +534,7 @@ Note also `gradle/repositories.gradle`, where `mavenLocal()` is **off unless ask
 Central, so a snapshot published hours ago becomes what the build compiles against - on that
 machine and nowhere else (#475). The handshake between the host and the plugin builds still
 works without the flag, because every plugin build takes its repositories from
-`gradle/plugin-repositories.gradle`, which keeps `mavenLocal()` scoped to the two modules it needs
+`gradle/plugin-repositories.gradle`, which keeps `mavenLocal()` scoped to the three modules it needs
 from there - and, with the same `-PuseMavenLocal`, admits the family's libraries as well (#508):
 
 ```groovy
@@ -539,6 +545,7 @@ mavenLocal {
         } else {
             includeModule('io.github.astrapi69', 'mystic-crypt-ui')
             includeModule('io.github.astrapi69', 'mystic-crypt-ui-plugin-api')
+            includeModule('io.github.astrapi69', 'mystic-crypt-ui-certificate-wizard')
         }
     }
 }

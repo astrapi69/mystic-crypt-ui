@@ -765,9 +765,12 @@ Three things to get right:
 - The archive name is `{plugin-id}-{version}.zip`. That exact name is repeated in the izpack
   configuration and in the test wiring, so pick it once.
 
-A `lib/` directory of jars would also be read by pf4j, but no plugin here ships one: everything comes
-from the host (see section 3). Adding a bundled jar means adding a dependency, which needs to be
-asked for first.
+The jars under a `lib/` directory of the zip are read by pf4j as well. A plugin brings a library this way only when the
+application does not have it, everything else comes from the host (see section 3): the configuration `bundled` of its
+build names it and `pluginZip` copies it, as in `plugins/lethenon-plugin/build.gradle`, and the build is added to
+`SBOM_PLUGINS` in the `Makefile` and to `sbom_tasks` in `verification-metadata.yml`. A foreign library is a new
+dependency, which needs to be asked for first. The certificate wizard is a library of this repository
+(`certificate-wizard/`): two plugins show it, so it is in the zips of both and in neither plugin's sources (#1092).
 
 ---
 
@@ -1321,7 +1324,8 @@ class of the host, and for a class of the API that the application's own jar hol
 `plugins/host-classes.txt`, the list of the uses that are left. CI runs it after `make plugins`.
 
 - **A use the list does not name fails.** Take the class from a library or write it in the plugin. What several plugins
-  need from the host goes into the plugin API, in a change of its own. The list gets no new line for it.
+  need from the host goes into the plugin API, in a change of its own; what several plugins share and the host does not use
+  is a library in their zips, as the certificate wizard is (section 11). The list gets no new line for it.
 - **A line whose use is gone fails as well**, so the list only gets shorter: take the line out in the same change.
 - **A copy of a host class in the zip fails.**
 

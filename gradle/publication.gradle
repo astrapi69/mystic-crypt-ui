@@ -1,5 +1,6 @@
-// What the POMs of the two artifacts of this repository say alike, the host's (gradle/publishing.gradle) and the plugin
-// API's (plugin-api/build.gradle): who makes it, under which licence, and where its sources and issues are.
+// What the POMs of the artifacts of this repository say alike, the host's (gradle/publishing.gradle), the plugin API's
+// (plugin-api/build.gradle) and the certificate wizard's (certificate-wizard/build.gradle): who makes it, under which
+// licence, and where its sources and issues are.
 def repositoryUrl = "${projectScmProviderUrl}${projectHolderUsername}${slash}${rootProject.name}".toString()
 def scmConnection = "${projectScmGitUrlPrefix}${projectScmProviderDomain}${colon}${projectHolderUsername}${slash}${rootProject.name}${projectScmGitUrlSuffix}".toString()
 

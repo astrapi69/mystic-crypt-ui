@@ -49,6 +49,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.ProjectsOfTheBuild;
+
 /**
  * Every page of the GitHub wiki the application links to exists in {@code docs/wiki/}, the wiki's
  * source in this repository, which a workflow mirrors into the wiki (#868, #869). The links are
@@ -273,7 +275,7 @@ class WikiLinksTest
 	}
 
 	/**
-	 * The Java sources of the host, of the plugin API and of every plugin, README.md,
+	 * The Java sources of the host, of its build's other projects and of every plugin, README.md,
 	 * DEPLOYMENT-INFO.md and the documents directly in docs/; the wiki source itself is not read
 	 * here
 	 */
@@ -281,9 +283,8 @@ class WikiLinksTest
 	{
 		List<Path> files = new ArrayList<>(
 			List.of(Path.of("README.md"), Path.of("DEPLOYMENT-INFO.md")));
-		files.addAll(filesUnder(Path.of("src", "main", "java"), ".java", Integer.MAX_VALUE));
-		files.addAll(
-			filesUnder(Path.of("plugin-api", "src", "main", "java"), ".java", Integer.MAX_VALUE));
+		ProjectsOfTheBuild.directories("src/main/java")
+			.forEach(sources -> files.addAll(filesUnder(sources, ".java", Integer.MAX_VALUE)));
 		files.addAll(filesUnder(Path.of("plugins"), ".java", Integer.MAX_VALUE).stream()
 			.filter(file -> file.toString().contains("/src/main/java/")).toList());
 		files.addAll(filesUnder(Path.of("docs"), ".md", 1));

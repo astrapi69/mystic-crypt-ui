@@ -41,6 +41,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import io.github.astrapi69.mystic.crypt.ProjectsOfTheBuild;
 import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
 
 /**
@@ -70,8 +71,10 @@ class SilentOverwriteInventoryTest
 			+ "KeePassExportFile\\.write|KeyStoreSupport\\.exportCertificate");
 
 	/** Where the sources live, relative to the module root this test runs in */
-	private static final List<String> SOURCE_ROOTS = List.of("src/main/java",
-		"plugin-api/src/main/java", "plugins");
+	private static final List<Path> SOURCE_ROOTS = Stream
+		.concat(ProjectsOfTheBuild.directories("src/main/java").stream(),
+			Stream.of(Path.of("plugins")))
+		.toList();
 
 	/**
 	 * The writers that replace a file without the question, each with the reason why that is right.
@@ -181,14 +184,9 @@ class SilentOverwriteInventoryTest
 	private static List<Path> collectMainSources() throws IOException
 	{
 		List<Path> sources = new ArrayList<>();
-		for (String root : SOURCE_ROOTS)
+		for (Path root : SOURCE_ROOTS)
 		{
-			Path start = Path.of(root);
-			if (!Files.isDirectory(start))
-			{
-				continue;
-			}
-			try (Stream<Path> walk = Files.walk(start))
+			try (Stream<Path> walk = Files.walk(root))
 			{
 				walk.filter(path -> path.toString().endsWith(".java"))
 					.filter(path -> path.toString().contains("main" + File.separator + "java"))

@@ -67,9 +67,9 @@ import io.github.astrapi69.mystic.crypt.wizard.state.CertificateWizardState;
 
 /**
  * Contributes the "Create Certificate" tool to the host's "Plugins" menu. The wizard panels and the
- * model-to-certificate generator live in the host (shared with the keygen plugin); this plugin only
- * opens the wizard in a modal dialog, keeps the wizard's Review step supplied with a preview of
- * what would be generated and, on Finish, generates the X.509 certificate and saves it.
+ * model-to-certificate generator are a library the zip brings (shared with the keygen plugin); this
+ * plugin only opens the wizard in a modal dialog, keeps the wizard's Review step supplied with a
+ * preview of what would be generated and, on Finish, generates the X.509 certificate and saves it.
  */
 @Extension
 public class CertificateMenuContribution implements PluginMenuContribution

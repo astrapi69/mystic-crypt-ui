@@ -48,6 +48,8 @@ import org.linguafranca.pwdb.kdbx.jackson.KdbxGroup;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxHistory;
 import org.linguafranca.pwdb.kdbx.jackson.model.Times;
 
+import io.github.astrapi69.mystic.crypt.ProjectsOfTheBuild;
+
 /**
  * The capsule's whole purpose is to fail loudly the day KeePassJava2 renames one of the five fields
  * it reaches into, instead of letting an export go quietly lossy. So the test that matters is the
@@ -205,8 +207,8 @@ class KeePassLibraryFieldsTest
 	void theCapsuleIsTheOnlyPlaceThatReflects() throws IOException
 	{
 		List<String> offenders = new ArrayList<>();
-		try (Stream<Path> sources = Stream.concat(Files.walk(Path.of("src", "main", "java")),
-			Files.walk(Path.of("plugin-api", "src", "main", "java"))))
+		try (Stream<Path> sources = ProjectsOfTheBuild.directories("src/main/java").stream()
+			.flatMap(ProjectsOfTheBuild::filesBelow))
 		{
 			sources.filter(path -> path.toString().endsWith(".java"))
 				.filter(path -> !path.getFileName().toString().equals("KeePassLibraryFields.java"))
