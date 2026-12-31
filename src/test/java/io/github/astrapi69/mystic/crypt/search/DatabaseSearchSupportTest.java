@@ -29,9 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.id.generate.LongIdGenerator;
@@ -97,6 +100,54 @@ class DatabaseSearchSupportTest
 				DatabaseSearchSupport.findFirstMatch(root, term).getValue().getName(),
 				"the term '" + term + "' did not find the entry that carries it");
 		}
+	}
+
+	/**
+	 * The lower case of a text depends on its end and on the language of the system: a capital
+	 * sigma becomes another letter at the end of a word, and a capital I becomes a dotless one in
+	 * Turkish
+	 */
+	@ParameterizedTest(name = "{3}: {2} finds {1} (system: {0})")
+	@CsvSource({ //
+			"en, ΤΡΑΠΕΖΑΣ, ΤΡΑΠΕΖΑΣ, a Greek word in capitals as it is written",
+			"en, ΤΡΑΠΕΖΑΣ, τραπεζας, a Greek word in capitals by its small letters",
+			"en, τραπεζας, ΤΡΑΠΕΖΑΣ, a Greek word in small letters by its capitals",
+			"en, ΛΟΓΑΡΙΑΣΜΟΣ, ΛΟΓΑΡΙΑΣ, a Greek word by its first letters",
+			"tr, PIN, PIN, a word with a capital I as it is written",
+			"tr, pin, PIN, a word with a small i by its capitals",
+			"tr, PIN, pin, a word with a capital I by its small letters",
+			"tr, İstanbul, istanbul, a dotted capital I by a small i",
+			"en, 5 µF, 5 µf, a micro sign" })
+	@DisplayName("a title and a group name are found in capitals and in small letters, in every language")
+	void aNameIsFound_whateverItsCaseAndTheSystemsLanguage(final String language,
+		final String written, final String term, final String example)
+	{
+		Locale before = Locale.getDefault();
+		Locale.setDefault(Locale.of(language));
+		try
+		{
+			assertEquals(1,
+				DatabaseSearchSupport.findMatches(aGroup(written, "entry"), term).size(),
+				"as the name of a group");
+			assertEquals(1,
+				DatabaseSearchSupport.findMatches(aGroup("group", written), term).size(),
+				"as the title of an entry");
+		}
+		finally
+		{
+			Locale.setDefault(before);
+		}
+	}
+
+	private static BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> aGroup(
+		final String name, final String titleOfItsEntry)
+	{
+		GenericTreeElement<List<MysticCryptEntryModelBean>> group = GenericTreeElement
+			.<List<MysticCryptEntryModelBean>> builder().name(name).build();
+		group.setDefaultContent(List
+			.of(MysticCryptEntryModelBean.builder().title(titleOfItsEntry.toCharArray()).build()));
+		return BaseTreeNode.<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> builder()
+			.id(1L).value(group).build();
 	}
 
 	@Test
