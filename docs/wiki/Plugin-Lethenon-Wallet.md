@@ -251,6 +251,27 @@ answer then says that a typing mistake in it would not have been noticed.
 the block (0 is allowed), and **Note:** goes with the transfer, readable by everyone who reads the
 chain: write nothing private.
 
+**The address book** keeps the recipients you pay more than once. Paste an address and press
+**Save ...** beside it: the window asks for a name, and the address becomes an entry of the
+database with that name as its title. From then on **Address book:** above **To:** lists the
+recipients of the wallet's network, each with its name and the end of its address; choosing one
+fills in the whole address, and the line under the field says `saved as ...`. An address you paste
+that is already saved is recognised the same way.
+
+- Only an address with its network and its checksum can be saved, so a typing mistake does not get
+  into the book. An account cannot, and neither can the older form without a checksum.
+- A recipient of the test network is never offered to a wallet of the main network, and the other
+  way round. A wallet whose network the entry does not record, and a wallet file, are offered
+  nobody.
+- To rename or delete a recipient, edit or delete its entry in the database. An entry without a
+  title, or whose address no longer fits its checksum or its network, is not offered.
+- If the entry of the recipient the window names gets another address or another name, or is
+  deleted, while the window is open, the window empties **To:** and asks you to choose the recipient
+  again. An address nobody is named for stays.
+- Save the database after saving a recipient, as after every change to it.
+- The list says whom you pay. When you export the database or chosen entries to a KeePass file, the
+  dialog says how many recipients the file names.
+
 Where the signed transfer goes depends on **Node (optional):**
 
 - **empty**: it waits next to your chain file until a miner that reads this file mines a block, or
@@ -347,7 +368,8 @@ application.
 - **The wallet password cannot be recovered.** It is not stored anywhere. Without it, the wallet in
   the database and every wallet file of it are closed; only the 24 words restore the wallet.
 - **Saving the database is part of every change to a wallet.** A wallet created, taken over or
-  restored, words kept or removed: none of it is in the database file until you save.
+  restored, words kept or removed, a recipient saved: none of it is in the database file until you
+  save.
 - **The balance is only as recent as your chain file.** The overview says when this program last
   synced and how old the last block is. **Synced: not by this program** means the chain file came
   from somewhere else.

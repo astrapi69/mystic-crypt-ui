@@ -54,6 +54,16 @@ privilege, instead of access through `MysticCryptApplicationFrame.getInstance()`
    it, also when the user changed it after the plugin had read. The host maps the type to its own model, whose class name is
    part of the vault format and stays.
 
+9. **A plugin with several kinds of entries brings one contribution for each (added 31 December 2026, #1281).** The marker and
+   the access of points 1 to 3 belong to a contribution, not to the plugin: the host connects every `VaultAccessContribution` it
+   finds in a plugin, checks each marker on its own, and gives each an access that reaches the entries of its marker alone. The
+   lethenon plugin has two, `lethenon.wallet` and `lethenon.contact`. Nothing in the interface had to change for it;
+   `PluginVaultConnectionsTest.aPluginWithTwoKindsOfEntries_getsAnAccessForEach` holds it. Each contribution gives its own line
+   of point 7, and its `vaultClosing()` is called as for any other. One thing changed in the host: an entry can carry both
+   markers, and before one of its attachments is saved the user now reads the line of each contribution that gives one. The host
+   used to ask the first alone, so a recipient's silence would have hidden the warning about a sealed wallet
+   (`attachmentExportNotice_ofAnEntryWithTwoMarkers_hasTheLineOfEach`).
+
 ## Why not `getInstance()`
 
 The plugins reach the host frame today through `MysticCryptApplicationFrame.getInstance()`, mostly
