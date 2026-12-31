@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -37,13 +37,13 @@ import java.util.stream.Stream;
 import lombok.extern.java.Log;
 
 /**
- * What one signing through the hardened child must not leave behind: the child itself and its work
+ * What one task of the hardened child must not leave behind: the child itself and its work
  * directory (mystic-crypt-ui#1447). Both are gone once this is closed, and also when the
- * application ends before that, since a child that signs on would write a signature nobody waits
- * for any more
+ * application ends before that, since a child that runs on would write a signature or a key nobody
+ * waits for any more
  */
 @Log
-final class SigningSession implements AutoCloseable
+final class HardenedChildSession implements AutoCloseable
 {
 
 	/** How long a child that was ended may take to be gone */
@@ -51,6 +51,10 @@ final class SigningSession implements AutoCloseable
 
 	/** Where the work directory goes when there is a file system in memory */
 	private static final Path SHARED_MEMORY = Path.of("/dev/shm");
+
+	/** Why no child is started any more */
+	private static final String APPLICATION_ENDS = "the application is ending, so it starts no "
+		+ "protected process any more";
 
 	private final Path workDirectory;
 
@@ -60,7 +64,7 @@ final class SigningSession implements AutoCloseable
 
 	private boolean ended;
 
-	private SigningSession(final Path workDirectory)
+	private HardenedChildSession(final Path workDirectory)
 	{
 		this.workDirectory = workDirectory;
 	}
@@ -72,9 +76,9 @@ final class SigningSession implements AutoCloseable
 	 * @throws IOException
 	 *             if the directory could not be made or the application is ending
 	 */
-	static SigningSession open() throws IOException
+	static HardenedChildSession open() throws IOException
 	{
-		SigningSession session = new SigningSession(newWorkDirectory());
+		HardenedChildSession session = new HardenedChildSession(newWorkDirectory());
 		try
 		{
 			Runtime.getRuntime().addShutdownHook(session.endsWithTheApplication);
@@ -82,8 +86,7 @@ final class SigningSession implements AutoCloseable
 		catch (IllegalStateException applicationEnds)
 		{
 			session.end();
-			throw new IOException("nothing is signed any more, the application is ending",
-				applicationEnds);
+			throw new IOException(APPLICATION_ENDS, applicationEnds);
 		}
 		return session;
 	}
@@ -94,7 +97,7 @@ final class SigningSession implements AutoCloseable
 	 */
 	private static Path newWorkDirectory() throws IOException
 	{
-		String prefix = "mystic-crypt-signing-";
+		String prefix = "mystic-crypt-child-";
 		if (Files.isDirectory(SHARED_MEMORY) && Files.isWritable(SHARED_MEMORY))
 		{
 			return Files.createTempDirectory(SHARED_MEMORY, prefix);
@@ -105,22 +108,22 @@ final class SigningSession implements AutoCloseable
 	/**
 	 * Starts the child of this session
 	 *
-	 * @param request
-	 *            what to sign with which key
+	 * @param task
+	 *            what the child is asked to do
 	 * @param childStart
 	 *            starts the child
 	 * @return the started child
 	 * @throws IOException
 	 *             if it could not be started or the application is ending
 	 */
-	synchronized Process start(final SigningRequest request,
-		final HardenedSigning.ChildStart childStart) throws IOException
+	synchronized Process start(final ChildTask task, final HardenedChild.ChildStart childStart)
+		throws IOException
 	{
 		if (ended)
 		{
-			throw new IOException("nothing is signed any more, the application is ending");
+			throw new IOException(APPLICATION_ENDS);
 		}
-		child = childStart.start(request, workDirectory);
+		child = childStart.start(task, workDirectory);
 		return child;
 	}
 
@@ -136,7 +139,7 @@ final class SigningSession implements AutoCloseable
 
 	/**
 	 * Ends the child if it still runs and deletes the work directory. What goes wrong here is
-	 * logged and never thrown: the child has given its answer, and a signature it has written stays
+	 * logged and never thrown: the child has given its answer, and what it has written stays
 	 * written
 	 */
 	@Override

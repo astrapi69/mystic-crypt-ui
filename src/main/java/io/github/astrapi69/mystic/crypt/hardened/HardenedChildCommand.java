@@ -22,10 +22,11 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,8 +40,8 @@ import io.github.astrapi69.mystic.crypt.ui.cli.MysticCryptUiCli;
 /**
  * The command the hardened child is started with (mystic-crypt-ui#1447): this JVM's own java,
  * without attach mechanism, crash core dump or a crash log outside the work directory, running the
- * application itself as {@code --cli sign-openpgp}, which reads the passphrase from standard input
- * and never from an argument
+ * application itself with {@code --cli} and a command of the mystic-crypt library, which reads the
+ * passphrase from standard input and never from an argument
  */
 final class HardenedChildCommand
 {
@@ -64,20 +65,19 @@ final class HardenedChildCommand
 	}
 
 	/**
-	 * The child that signs as the request says. It answers in UTF-8, which is what
-	 * {@link HardenedSigning} reads; without the two properties an output that is no terminal is
+	 * The child that runs the command of the task. It answers in UTF-8, which is what
+	 * {@link HardenedChild} reads; without the two properties an output that is no terminal is
 	 * written in the platform's encoding
 	 *
-	 * @param request
-	 *            what to sign with which key
+	 * @param task
+	 *            what the child is asked to do
 	 * @param workDirectory
-	 *            the private directory of this signing, for the child's error output and a crash
-	 *            log
+	 *            the private directory of this child, for its error output and a crash log
 	 * @return the process builder, not started
 	 */
-	static ProcessBuilder forSigning(final SigningRequest request, final Path workDirectory)
+	static ProcessBuilder forTask(final ChildTask task, final Path workDirectory)
 	{
-		List<String> command = List.of(
+		List<String> command = new ArrayList<>(List.of(
 			Path.of(System.getProperty("java.home"), "bin", "java").toString(),
 			"-XX:+DisableAttachMechanism", "-XX:-CreateCoredumpOnCrash",
 			"-XX:ErrorFile=" + workDirectory.resolve("hs_err_pid%p.log"),
@@ -85,10 +85,8 @@ final class HardenedChildCommand
 			WITHOUT_COLOUR_CODES, "-Dstdout.encoding=" + StandardCharsets.UTF_8,
 			"-Dstderr.encoding=" + StandardCharsets.UTF_8, "-cp",
 			System.getProperty("java.class.path"), StartMysticCryptApplication.class.getName(),
-			MysticCryptUiCli.CLI_ARGUMENT, "sign-openpgp", "--in", request.file().toString(),
-			request.keySource().kind().option(), request.keySource().path().toString(), "--key",
-			request.fingerprint(), "--signature", request.signature().toString(),
-			"--passphrase-stdin");
+			MysticCryptUiCli.CLI_ARGUMENT));
+		command.addAll(task.command());
 		return withChildEnvironment(new ProcessBuilder(command)
 			.redirectError(workDirectory.resolve(ERROR_OUTPUT).toFile()));
 	}

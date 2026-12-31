@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,6 +34,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -41,7 +42,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.ui.cli.HardenedCli;
 
 /**
@@ -49,7 +49,7 @@ import io.github.astrapi69.mystic.crypt.ui.cli.HardenedCli;
  * (mystic-crypt-ui#1447): it is started here without {@code -XX:+DisableAttachMechanism} and
  * nothing is ever written to its standard input
  */
-class HardenedChildTest
+class UnprotectedChildTest
 {
 
 	@TempDir
@@ -59,10 +59,13 @@ class HardenedChildTest
 	void withoutTheAttachSwitchTheChildEndsWithoutWaitingForAPassphrase()
 		throws IOException, InterruptedException
 	{
-		SigningRequest request = new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.secretKeyFile(directory.resolve("key-secret.asc")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
-		ProcessBuilder hardened = HardenedChildCommand.forSigning(request, directory);
+		ChildTask task = new ChildTask(
+			List.of("sign-openpgp", "--in", directory.resolve("notes.txt").toString(),
+				"--secret-key", directory.resolve("key-secret.asc").toString(), "--key",
+				"0123456789ABCDEF0123456789ABCDEF01234567", "--signature",
+				directory.resolve("notes.txt.asc").toString(), "--passphrase-stdin"),
+			Duration.ofMinutes(2));
+		ProcessBuilder hardened = HardenedChildCommand.forTask(task, directory);
 		List<String> withoutTheSwitch = new ArrayList<>(hardened.command());
 		assertTrue(withoutTheSwitch.remove("-XX:+DisableAttachMechanism"), "the switch was there");
 		Process child = hardened.command(withoutTheSwitch).start();

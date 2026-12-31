@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,25 +32,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
 /**
- * What a signing leaves behind (mystic-crypt-ui#1447): nothing, and no child is started once it is
- * over
+ * What a task of the hardened child leaves behind (mystic-crypt-ui#1447): nothing, and no child is
+ * started once it is over
  */
-class SigningSessionTest
+class HardenedChildSessionTest
 {
 
-	private static final SigningRequest REQUEST = new SigningRequest(Path.of("notes.txt"),
-		KeySource.secretKeyFile(Path.of("key-secret.asc")),
-		"0123456789ABCDEF0123456789ABCDEF01234567", Path.of("notes.txt.asc"));
+	private static final ChildTask TASK = new ChildTask(List.of("sign-openpgp"),
+		Duration.ofMinutes(2));
 
 	@Test
 	void aClosedSessionHasDeletedItsWorkDirectoryWithWhatIsInIt() throws IOException
 	{
-		SigningSession session = SigningSession.open();
+		HardenedChildSession session = HardenedChildSession.open();
 		Path workDirectory = session.workDirectory();
 		Files.writeString(workDirectory.resolve("hs_err_pid1.log"), "a crash log");
 		assertTrue(Files.isDirectory(workDirectory));
@@ -67,7 +68,7 @@ class SigningSessionTest
 		Path sharedMemory = Path.of("/dev/shm");
 		boolean inMemory = Files.isDirectory(sharedMemory) && Files.isWritable(sharedMemory);
 
-		try (SigningSession session = SigningSession.open())
+		try (HardenedChildSession session = HardenedChildSession.open())
 		{
 			assertEquals(inMemory, session.workDirectory().startsWith(sharedMemory),
 				session.workDirectory().toString());
@@ -77,10 +78,10 @@ class SigningSessionTest
 	@Test
 	void anInterruptWhileTheChildIsBeingEndedIsStillHeardAfterwards() throws IOException
 	{
-		SigningSession session = SigningSession.open();
+		HardenedChildSession session = HardenedChildSession.open();
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 0)
 			.thatNeverEndsByItself();
-		session.start(REQUEST, (request, workDirectory) -> child);
+		session.start(TASK, (task, workDirectory) -> child);
 
 		Thread.currentThread().interrupt();
 		session.close();
@@ -96,11 +97,11 @@ class SigningSessionTest
 	void anEndedSessionStartsNoChildAnyMore() throws IOException
 	{
 		AtomicInteger started = new AtomicInteger();
-		SigningSession session = SigningSession.open();
+		HardenedChildSession session = HardenedChildSession.open();
 		session.close();
 
 		IOException refused = assertThrows(IOException.class,
-			() -> session.start(REQUEST, (request, workDirectory) -> {
+			() -> session.start(TASK, (task, workDirectory) -> {
 				started.incrementAndGet();
 				return ScriptedChild.that(ScriptedChild.PROTECTED, "", 0);
 			}));
