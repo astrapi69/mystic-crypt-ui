@@ -211,6 +211,15 @@ From 8.19 on, an installed release can make the same check on the next one witho
 signature is valid and made by that key
 ([the wiki page](docs/wiki/Plugin-Verify-OpenPGP-Signature.md)).
 
+From 8.21 on, the tag of a release is signed as well, with the subkey that signs
+the installer. In a clone of this repository,
+
+```bash
+git verify-tag --raw RELEASE-<version>
+```
+
+prints a `VALIDSIG` line as above, whose last fingerprint is the release key.
+
 The application jar inside the installer is signed as well, with a self-signed
 certificate. Once installed, compare its fingerprint with the one published
 here:
