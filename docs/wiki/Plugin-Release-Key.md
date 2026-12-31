@@ -19,6 +19,9 @@ see [New signing subkey](#new-signing-subkey), one gives a subkey a later expiry
 [Revoke a replaced subkey](#revoke-a-replaced-subkey). And one hands a file to gpg, after you read what it
 holds: see [Import a file into GnuPG](#import-a-file-into-gnupg).
 
+If you name your release key in the settings, the application also tells you when one of its keys is about
+to expire, without being asked: see [The warning before a key expires](#the-warning-before-a-key-expires).
+
 ## Where to find it
 
 **Plugins** menu, submenu **Release Key**, item **Key Status**.
@@ -622,6 +625,28 @@ server hands out at least one user ID, its copy counts as the key you have.
 - The copy is compared by the key's full fingerprint. A subkey somebody else appended to your key on a server
   is not one of yours, and is not reported as one.
 
+## The warning before a key expires
+
+A signing subkey that expires unnoticed is found on the day of a release. So once a release key is named in
+the [settings](#settings), the application looks at it after you open a database and after you unlock
+the workspace. While the primary key or a subkey of it is within 60 days of its last day, a strip at the
+lower edge of the main window says so:
+
+| Line | Meaning |
+|---|---|
+| `The release key: the subkey 0123 4567 ... expires on 2028-10-09` | That key expires soon. A signing subkey can go on with a later day, see [Extend the expiry of a subkey](#extend-the-expiry-of-a-subkey), or a [new signing subkey](#new-signing-subkey) takes its place. |
+| `The release key: the subkey 0123 4567 ... expired on 2028-10-09` | Its last day has passed. It is named for as many days after that day as before it, and then no more: a subkey that expired long ago was replaced. |
+| `The release key: 2 of its keys expire soon or have expired, the first on 2028-10-09` | More than one key is meant; the status window shows which. |
+| `The release key 0123... is not in /home/you/.gnupg` or `Could not read the GnuPG home ...` | The key could not be looked at, so nothing is known about its expiry. Correct the settings. |
+
+**Show the Key** opens the **Release Key Status** window. **Dismiss** takes the line away until the
+application is started again or the line says something else. The strip never takes the focus, and it is
+gone while the workspace is locked.
+
+The warning only reads, like the status window. Without a release key in the settings, no GnuPG home is
+read for it. A key that was replaced before its last day is still named around that day, since it still
+expires; dismiss the line then.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
@@ -633,7 +658,8 @@ each time a button of the publishing window is pressed.
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a revocation certificate, a new signing subkey, a later expiry, a revocation and for publishing you then choose the key yourself when the home has several. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with, and of the one the [warning](#the-warning-before-a-key-expires) looks at. Blank shows every certificate of the home, and nothing is warned about; for a revocation certificate, a new signing subkey, a later expiry, a revocation and for publishing you then choose the key yourself when the home has several. |
+| `expiry.warning.days` | `60` | How many days before the last day of a key the [warning](#the-warning-before-a-key-expires) names it, and how many days after it. `0` turns the warning off; anything that is not a number from 0 to 99999 counts as 60. |
 | `keyserver.hkp` | `https://keyserver.ubuntu.com` | The key server that hands out a published key at once. Blank publishes on none of this kind. |
 | `keyserver.vks` | `https://keys.openpgp.org` | The key server that sends a mail to each address of a key first. Any server with the interface of keys.openpgp.org will do. Blank publishes on none of this kind. |
 

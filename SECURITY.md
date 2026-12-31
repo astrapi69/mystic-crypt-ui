@@ -186,14 +186,16 @@ gpg --verify mystic-crypt-ui-<version>-installer.jar.asc mystic-crypt-ui-<versio
 with the one above. The key that made the signature may be a subkey of it.
 
 The release key has two signing subkeys, each for its own purpose: one signs the
-installer and its SBOM, the other signs the plugin zips. The application trusts
+installer, its SBOM and, from 8.21 on, the tag of the release, the other signs the
+plugin zips. The application trusts
 a plugin zip only when the second one signed it:
 
 | | |
 |---|---|
+| release signing subkey | `6D67 F844 2A6F CC96 BD7C 1B5E 9FCF 7C97 10E2 BD8D`, valid until 2028-10-09 |
 | plugin signing subkey | `1FE4 73B1 B777 570A 73CA 8C37 22E9 BA0C D1F3 5C4D`, valid until 2028-12-22 |
 
-A copy of the release key fetched before 2026-12-23 does not hold this subkey;
+A copy of the release key fetched before 2026-12-23 does not hold the plugin subkey;
 fetch it again with the `--recv-keys` line above first. Then
 
 ```bash
@@ -210,6 +212,21 @@ From 8.19 on, an installed release can make the same check on the next one witho
 `.asc`, the release key as a file and the fingerprint above, and says whether the
 signature is valid and made by that key
 ([the wiki page](docs/wiki/Plugin-Verify-OpenPGP-Signature.md)).
+
+From 8.21 on, the tag of a release is signed as well, with the release signing
+subkey. In a clone of this repository, with the release key fetched as above,
+
+```bash
+git verify-tag --verbose --raw RELEASE-<version>
+```
+
+prints the content of the tag and the status of its signature. Trust the tag only
+when both are right:
+
+- the line `tag RELEASE-<version>` names the version you asked for. A signed tag
+  can be offered under the name of another version, and its signature stays valid
+- the `VALIDSIG` line begins with the release signing subkey and ends with the
+  release key, both written without spaces. No such line means no good signature
 
 The application jar inside the installer is signed as well, with a self-signed
 certificate. Once installed, compare its fingerprint with the one published
