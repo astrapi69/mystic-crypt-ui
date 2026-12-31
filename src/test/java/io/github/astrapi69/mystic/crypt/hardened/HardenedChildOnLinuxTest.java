@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.signing;
+package io.github.astrapi69.mystic.crypt.hardened;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -35,6 +35,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -48,8 +49,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.sun.tools.attach.AttachNotSupportedException;
 import com.sun.tools.attach.VirtualMachine;
-
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 
 /**
  * The hardened child measured from outside on Linux, while it waits for the passphrase on its
@@ -73,10 +72,13 @@ class HardenedChildOnLinuxTest
 	@BeforeEach
 	void startAChildThatWaitsForItsPassphrase() throws IOException
 	{
-		SigningRequest request = new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.secretKeyFile(directory.resolve("key-secret.asc")),
-			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
-		builder = HardenedChildCommand.forSigning(request, directory);
+		ChildTask task = new ChildTask(
+			List.of("sign-openpgp", "--in", directory.resolve("notes.txt").toString(),
+				"--secret-key", directory.resolve("key-secret.asc").toString(), "--key",
+				"0123456789ABCDEF0123456789ABCDEF01234567", "--signature",
+				directory.resolve("notes.txt.asc").toString(), "--passphrase-stdin"),
+			Duration.ofMinutes(2));
+		builder = HardenedChildCommand.forTask(task, directory);
 		child = builder.start();
 		String report = new BufferedReader(
 			new InputStreamReader(child.getInputStream(), StandardCharsets.UTF_8)).readLine();

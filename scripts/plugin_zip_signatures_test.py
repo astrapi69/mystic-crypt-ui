@@ -30,7 +30,7 @@ SCRIPTS = Path(__file__).resolve().parent
 SCRIPT = SCRIPTS / "plugin-zip-signatures.py"
 MAKEFILE = SCRIPTS.parent / "Makefile"
 HARDENED_CHILD = (SCRIPTS.parent / "src" / "main" / "java" / "io" / "github" / "astrapi69" / "mystic" / "crypt"
-                  / "signing" / "HardenedChildCommand.java")
+                  / "hardened" / "HardenedChildCommand.java")
 # stands in the place of java: writes down its arguments, its environment and its standard input, and ends as told
 SCRIPTED_JAVA = """#!/usr/bin/env python3
 import json, os, sys
