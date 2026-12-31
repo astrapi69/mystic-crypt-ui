@@ -25,7 +25,6 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -88,18 +87,7 @@ final class SubkeyMaking
 	 */
 	static String proposedFileFor(final String primaryKeyFile)
 	{
-		if (primaryKeyFile.isBlank())
-		{
-			return "";
-		}
-		try
-		{
-			return Path.of(primaryKeyFile.trim()).resolveSibling(PROPOSED_NAME).toString();
-		}
-		catch (InvalidPathException noNameHere)
-		{
-			return "";
-		}
+		return KeyFiles.beside(primaryKeyFile, PROPOSED_NAME);
 	}
 
 	/**

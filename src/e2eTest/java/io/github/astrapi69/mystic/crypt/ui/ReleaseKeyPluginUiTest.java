@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -68,7 +69,8 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * with the subkey, and gpg accepts the signature. The window for a new signing subkey (#642, stage
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
- * server, and gpg takes both.
+ * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
+ * the place of, and gpg reads the revocation.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -385,6 +387,106 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			run(null, "gpgconf", "--homedir", buildServer.toString(), "--kill", "gpg-agent");
 			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
 		}
+	}
+
+	@Test
+	void revokesAReplacedSubkeyAndGpgReadsTheRevocation() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			String replaced = subkeysIn(home).keySet().iterator().next();
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "1y");
+			Path medium = mediumWrittenByGpg(key);
+			takeThePrimaryKeyOffline(key);
+			Path revokedFile = medium.resolve("release-key-revoked-public.asc");
+			Map<String, String> homeBefore = contentOf(home);
+			Map<String, String> mediumBefore = contentOf(medium);
+			assertEquals(List.of("u", "u"), List.copyOf(subkeysIn(home).values()));
+
+			FrameFixture frame = revokingWindowWithTheKeysOf(key, medium);
+			assertEquals("2 subkey(s) that sign and are not revoked",
+				label(frame, "lblReplacedSubkeys"));
+			assertEquals(revokedFile.toString(), frame.textBox("txtRevokedFile").text(),
+				"proposed beside the primary key, on the medium");
+			assertEquals(-1,
+				GuiActionRunner
+					.execute(() -> frame.comboBox("cmbReplacedSubkey").target().getSelectedIndex()),
+				"nobody chooses for the user which subkey is revoked");
+			GuiActionRunner
+				.execute(() -> frame.comboBox("cmbReplacedSubkey").target().setSelectedIndex(0));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnRevokeSubkey").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Key passphrase");
+			typeInto(question, "txtAskedPassphrase", key.typedPassphrase());
+			question.buttonWithText("Revoke the Subkey").click();
+			awaitTheAnswer(frame, "lblRevocationResult", "Revoking", "btnRevokeSubkey");
+
+			String details = frame.textBox("txtRevocationDetails").text();
+			assertEquals("The public key with the revocation is in " + revokedFile,
+				label(frame, "lblRevocationResult"), details);
+			assertTrue(details.contains(replaced), details);
+			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
+			Map<String, String> mediumAfter = contentOf(medium);
+			mediumAfter.keySet().retainAll(mediumBefore.keySet());
+			assertEquals(mediumBefore, mediumAfter, "the copies on the medium stay as they are");
+
+			gpg(home, null, "--import", revokedFile.toString());
+			Map<String, String> imported = subkeysIn(home);
+			assertEquals("r", imported.remove(replaced), "gpg reads the revocation");
+			assertEquals(List.of("u"), List.copyOf(imported.values()), "and that of no other key");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** The window that revokes a subkey, after it read the home and was given the primary key */
+	private FrameFixture revokingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
+		throws Exception
+	{
+		File databaseFile = new File(tempHome, "revoke-a-subkey-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.openPluginTool("Revoke a replaced subkey...", "Revoke a Replaced Subkey");
+		Path primaryKeyFile = medium
+			.resolve(key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtSubkeyHome").target().setText(key.home().toString());
+			frame.button("btnReadPrimaryKeys").target().doClick();
+			frame.textBox("txtPrimaryKeyFile").target().setText(primaryKeyFile.toString());
+		});
+		robot.waitForIdle();
+		return frame;
+	}
+
+	/**
+	 * Each subkey gpg lists, in its order, with the validity gpg gives it: u when it counts, r when
+	 * it is revoked
+	 */
+	private Map<String, String> subkeysIn(final Path home) throws IOException
+	{
+		Map<String, String> subkeys = new LinkedHashMap<>();
+		String validity = null;
+		for (String line : gpg(home, null, "--with-colons", "--list-keys").lines().toList())
+		{
+			String[] fields = line.split(":", -1);
+			if ("sub".equals(fields[0]))
+			{
+				validity = fields[1];
+			}
+			else if ("fpr".equals(fields[0]) && validity != null)
+			{
+				subkeys.put(fields[9], validity);
+			}
+		}
+		return subkeys;
 	}
 
 	/** The window that copies keys, after it read the secret copy on a medium */

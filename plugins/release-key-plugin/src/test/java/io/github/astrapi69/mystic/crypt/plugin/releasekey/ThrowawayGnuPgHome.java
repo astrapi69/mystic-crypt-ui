@@ -248,6 +248,31 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		return keys;
 	}
 
+	/**
+	 * What gpg says of a key when it lists it
+	 *
+	 * @param fingerprint
+	 *            the fingerprint of a primary key or a subkey
+	 * @return gpg's letter for the validity, for one {@code r} for revoked and {@code e} for
+	 *         expired
+	 */
+	String validityOf(final String fingerprint) throws IOException
+	{
+		String validity = "";
+		for (String[] fields : colons("--with-subkey-fingerprint", "--list-keys"))
+		{
+			if (List.of("pub", "sub").contains(fields[0]))
+			{
+				validity = fields[1];
+			}
+			else if ("fpr".equals(fields[0]) && fingerprint.equals(fields[9]))
+			{
+				return validity;
+			}
+		}
+		throw new IOException("gpg lists no key " + fingerprint);
+	}
+
 	private List<ListedKey> listed(final String command) throws IOException
 	{
 		List<ListedKey> keys = new ArrayList<>();

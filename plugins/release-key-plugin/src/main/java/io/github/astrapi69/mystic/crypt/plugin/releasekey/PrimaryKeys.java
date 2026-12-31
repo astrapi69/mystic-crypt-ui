@@ -92,6 +92,40 @@ public record PrimaryKeys(List<SigningKey> keys, SigningKey preferred, String me
 					"%d primary key(s) in %s"), keys.size(), shownHome));
 	}
 
+	/**
+	 * The certificate of a primary key, its public part with the subkeys, as gpg keeps it now
+	 *
+	 * @param home
+	 *            the GnuPG home
+	 * @param fingerprint
+	 *            the fingerprint of the primary key
+	 * @return the encoded certificate
+	 * @throws IOException
+	 *             if the home cannot be read or does not hold the key any more
+	 */
+	static byte[] certificateOf(final Path home, final String fingerprint) throws IOException
+	{
+		return GnuPgHome.certificateOf(home, fingerprint)
+			.orElseThrow(() -> notThereAnyMore(home, fingerprint));
+	}
+
+	/**
+	 * What is said when a key that was offered is gone meanwhile
+	 *
+	 * @param home
+	 *            the GnuPG home
+	 * @param fingerprint
+	 *            the fingerprint of the primary key
+	 * @return the failure
+	 */
+	static IOException notThereAnyMore(final Path home, final String fingerprint)
+	{
+		return new IOException(String.format(
+			ReleaseKeyMessages.getString("releasekey.revoke.key.gone",
+				"the key %s is not in %s any more"),
+			KeyRows.grouped(fingerprint), PrintableText.neutralize(home.toString())));
+	}
+
 	private static SigningKey preferredOf(final List<KeyRingState> rings,
 		final List<SigningKey> keys, final String releaseKey)
 	{
