@@ -28,8 +28,17 @@ allowed it runs `gpg --import` on the home; what changed is read from the home b
 revocation certificate on its own. The two `gpg --import`, that of a trial and this one, are all the plugin runs
 gpg for. An eighth part renews a subkey: the Extend the Expiry of a Subkey window runs `release-key extend-subkey`
 (since 14.2) in the hardened process and writes the public key with the later expiry into a file of its own. It
-extends subkeys only, since the release key's primary key has no expiry. Stage 1c, the rest of stage 2 and
-stage 3 do not exist yet.
+extends subkeys only, since the release key's primary key has no expiry.
+
+A copy of the secret keys says of them what was true when it was made: after an expiry is extended, a copy made
+from the offline medium would go on naming the old day, and with it alone the subkey signs nothing once that day
+has passed. So the Copy Secret Keys window reads the public key from the GnuPG home of the settings, joins it with
+the one in the file and hands the result to `copy-secret` as `--certificate` (since 14.2). It does so without
+asking, and says it in the line under the table and in the details: a copy that names an old day on purpose helps
+nobody. A key the home does not know is copied as the file has it, and a home that cannot be read is said and does
+not stop the copy.
+
+Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
 
 ## The decision
 

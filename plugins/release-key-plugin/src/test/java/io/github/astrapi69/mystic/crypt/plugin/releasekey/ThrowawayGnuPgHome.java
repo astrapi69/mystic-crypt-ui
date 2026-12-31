@@ -122,6 +122,13 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		gpg(passphrase, "--quick-set-expire", fingerprint, expiry);
 	}
 
+	/** Gives a subkey another expiry, one that has expired already too */
+	void setExpiryOfSubkey(final String primaryKey, final String subkey, final String expiry)
+		throws IOException
+	{
+		gpg(passphrase, "--quick-set-expire", primaryKey, expiry, subkey);
+	}
+
 	/**
 	 * Revokes a subkey as superseded, with the library, and lets gpg take the revocation. The
 	 * secret part of the primary key has to be in this home

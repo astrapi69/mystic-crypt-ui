@@ -27,6 +27,8 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,11 +38,16 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import org.bouncycastle.openpgp.PGPException;
+import org.bouncycastle.openpgp.api.OpenPGPCertificate;
+import org.bouncycastle.openpgp.api.bc.BcOpenPGPApi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -192,9 +199,31 @@ class KeyCopyingTest
 	void aFilledWindow_isTheTask()
 	{
 		assertEquals(
-			new KeyCopyTask(CopyPurpose.OFFLINE_MEDIA, secretKeyFile, List.of(PRIMARY, NEW),
+			new KeyCopyTask(CopyPurpose.OFFLINE_MEDIA, secretKeyFile, null, List.of(PRIMARY, NEW),
 				List.of(firstMedium.resolve("copy.asc"), secondMedium.resolve("copy.asc"))),
 			KeyCopying.taskFor(filled(), userHome));
+	}
+
+	/** Some public key; which one makes no difference to what happens around the copying */
+	private static OpenPGPCertificate somePublicKey() throws PGPException
+	{
+		return new BcOpenPGPApi().generateKey().signOnlyKey().build().toCertificate();
+	}
+
+	@Test
+	@DisplayName("what the GnuPG home says of the ticked keys is part of the task, and what it says of "
+		+ "another key is not")
+	void whatTheHomeSays_isPartOfTheTask() throws PGPException
+	{
+		OpenPGPCertificate ofTheKey = somePublicKey();
+		KeyCopyPanelModel model = filled();
+		model.setKeys(new SecretKeysInFile(model.getKeys().keys(),
+			Map.of(PRIMARY.fingerprint(), ofTheKey, "E".repeat(40), somePublicKey()), ""));
+
+		assertSame(ofTheKey, KeyCopying.taskFor(model, userHome).publicKey());
+
+		model.setChosen(fingerprintsOf(OF_ANOTHER_KEY));
+		assertNull(KeyCopying.taskFor(model, userHome).publicKey());
 	}
 
 	@Test
@@ -331,6 +360,7 @@ class KeyCopyingTest
 	{
 		return (request, opening, ofTheCopy) -> {
 			assertEquals(secretKeyFile, request.secretKeyFile());
+			assertNull(request.certificateFile(), "the home knows nothing of the keys");
 			assertEquals(List.of(NEW.fingerprint()), request.fingerprints());
 			assertArrayEquals(passphrases.opening(), opening);
 			assertArrayEquals(passphrases.ofTheCopy(), ofTheCopy);
@@ -352,7 +382,7 @@ class KeyCopyingTest
 
 	private KeyCopyTask task(final CopyPurpose purpose, final Path... copies)
 	{
-		return new KeyCopyTask(purpose, secretKeyFile, List.of(NEW), List.of(copies));
+		return new KeyCopyTask(purpose, secretKeyFile, null, List.of(NEW), List.of(copies));
 	}
 
 	private void assertPassphrasesAreOverwritten()
@@ -383,6 +413,33 @@ class KeyCopyingTest
 		assertEquals(COPIED, Files.readString(second));
 		assertEquals(PosixFilePermissions.fromString("rw-------"),
 			Files.getPosixFilePermissions(second));
+		assertPassphrasesAreOverwritten();
+	}
+
+	@Test
+	@DisplayName("what the GnuPG home says of the keys is handed over in a file that is gone afterwards, "
+		+ "and Details say that the copy says it too")
+	void whatTheHomeSays_goesIntoTheCopy() throws IOException, PGPException
+	{
+		OpenPGPCertificate publicKey = somePublicKey();
+		AtomicReference<Path> handedOver = new AtomicReference<>();
+		KeyCopyTask task = new KeyCopyTask(CopyPurpose.BUILD_SERVER, secretKeyFile, publicKey,
+			List.of(NEW), List.of(firstMedium.resolve("copy.asc")));
+
+		KeyReport report = KeyCopying.copy(task, passphrases, (request, opening, ofTheCopy) -> {
+			handedOver.set(request.certificateFile());
+			assertArrayEquals(publicKey.getEncoded(),
+				Files.readAllBytes(request.certificateFile()));
+			Files.writeString(request.copyFile(), COPIED);
+			return new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, "1 key copied", List.of());
+		}, trial(Outcome.DONE));
+
+		assertTrue(report.done(), report.details());
+		assertEquals(
+			List.of("1 key copied",
+				"The copy also says what your GnuPG home says of the keys, a later expiry for one"),
+			report.details().lines().limit(2).toList());
+		assertFalse(Files.exists(handedOver.get().getParent()), "the file and its folder are gone");
 		assertPassphrasesAreOverwritten();
 	}
 

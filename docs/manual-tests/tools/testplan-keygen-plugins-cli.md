@@ -176,12 +176,18 @@ The canonical inventory is the `plugins:` target in the Makefile.
       with one, the copy is written. Then choose This computer: every subkey is ticked, the primary
       key is not, and the new file is `~/release-key-step9/daily-subkeys.asc`; press Copy the Keys:
       the tick for the same passphrase is there and not set; the last line of Details says to import
-      the file and delete it. Delete `~/release-key-ci` and `~/release-key-step9` afterwards. - with
-      keys gpg makes at run time automated by
+      the file and delete it. Delete `~/release-key-ci` and `~/release-key-step9` afterwards. Last,
+      give the subkey a later expiry in that directory
+      (`gpg --homedir <the directory> --quick-set-expire <fingerprint> 3y <fingerprint of the subkey>`),
+      name the directory as the GnuPG home in the settings of the plugin and read the exported file
+      again: the row of the subkey shows the new day, though the file does not name it, and a copy
+      names it too (`gpg --show-keys <the copy>`). - with keys gpg makes at run time automated by
       `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes`,
-      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` and
+      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer`,
       `ReleaseKeyPluginUiTest#copiesTheSubkeysForThisComputer` (the three copies, their import, a
-      signature by the subkey), `KeyCopyPanelTest` (the ticks, the proposed file, what is refused
+      signature by the subkey) and
+      `ReleaseKeyPluginUiTest#copiesWhatTheGnuPgHomeSaysOfTheKeysSince` (the new day),
+      `SecretKeysInFileTest` (what a file and a home say together), `KeyCopyPanelTest` (the ticks, the proposed file, what is refused
       before the passphrase), `CopyDialogsTest` (the dialog that comes back), `KeyCopyingTest` (every
       refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is
       deleted) and `CopyingSecretKeysTest` (a wrong passphrase, a file that is there). Manual only:

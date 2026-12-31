@@ -27,6 +27,8 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.bouncycastle.openpgp.api.OpenPGPCertificate;
+
 /**
  * A copy that was asked for, with everything checked that can be checked without a passphrase
  *
@@ -34,13 +36,16 @@ import java.util.List;
  *            what it is for
  * @param secretKeyFile
  *            the file the keys are read from
+ * @param publicKey
+ *            what the copy says of the keys beside the file, null when the GnuPG home does not know
+ *            them
  * @param keys
  *            the keys that are copied, at least one, all of one primary key
  * @param copies
  *            the new files, one or two
  */
-record KeyCopyTask(CopyPurpose purpose, Path secretKeyFile, List<SecretKeyInFile> keys,
-	List<Path> copies) {
+record KeyCopyTask(CopyPurpose purpose, Path secretKeyFile, OpenPGPCertificate publicKey,
+	List<SecretKeyInFile> keys, List<Path> copies) {
 
 	/**
 	 * Keeps copies of the lists
@@ -49,6 +54,8 @@ record KeyCopyTask(CopyPurpose purpose, Path secretKeyFile, List<SecretKeyInFile
 	 *            what it is for
 	 * @param secretKeyFile
 	 *            the file the keys are read from
+	 * @param publicKey
+	 *            what the copy says of the keys beside the file, or null
 	 * @param keys
 	 *            the keys that are copied
 	 * @param copies

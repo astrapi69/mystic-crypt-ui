@@ -73,7 +73,7 @@ class HostKeyMaintenanceTest
 		KEYS, FINGERPRINT, Path.of("revoke.asc"));
 
 	private final OpenPgpKeyCopyRequest copyRequest = new OpenPgpKeyCopyRequest(KEYS,
-		List.of(FINGERPRINT), Path.of("copy.asc"));
+		Path.of("public.asc"), List.of(FINGERPRINT), Path.of("copy.asc"));
 
 	private final char[] passphrase = ("throwaway-" + UUID.randomUUID()).toCharArray();
 

@@ -31,9 +31,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+import org.bouncycastle.openpgp.api.OpenPGPCertificate;
+import org.bouncycastle.openpgp.api.OpenPGPCertificate.OpenPGPComponentKey;
 import org.bouncycastle.openpgp.api.OpenPGPImplementation;
 import org.bouncycastle.openpgp.api.OpenPGPKey;
 import org.bouncycastle.openpgp.api.OpenPGPKey.OpenPGPSecretKey;
@@ -44,14 +48,19 @@ import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * What a file with secret keys holds, read without a passphrase: which keys, what they are for, and
- * which of them have their secret part in it. Nothing is decrypted here
+ * which of them have their secret part in it. What they are for and when they expire is said as a
+ * new copy will say it, with what the GnuPG home knows of them. Nothing is decrypted here
  *
  * @param keys
  *            the keys, each primary key before its subkeys
+ * @param publicKeys
+ *            what the file and the GnuPG home together say of them, by the fingerprint of the
+ *            primary key, and nothing for a key the home does not hold
  * @param message
  *            the line that says how many there are, or why none could be read
  */
-public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
+public record SecretKeysInFile(List<SecretKeyInFile> keys,
+	Map<String, OpenPGPCertificate> publicKeys, String message) {
 
 	/** The most a key file is read with, as the library reads one */
 	private static final long MAXIMUM_FILE_SIZE = 1024L * 1024L;
@@ -59,15 +68,31 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 	private static final HexFormat UPPER_CASE_HEX = HexFormat.of().withUpperCase();
 
 	/**
-	 * Keeps a copy of the list
+	 * Keeps copies of the list and the map
+	 *
+	 * @param keys
+	 *            the keys
+	 * @param publicKeys
+	 *            what the file and the GnuPG home together say of them
+	 * @param message
+	 *            the line about them
+	 */
+	public SecretKeysInFile {
+		keys = List.copyOf(keys);
+		publicKeys = Map.copyOf(publicKeys);
+	}
+
+	/**
+	 * Keys of which no GnuPG home knows anything
 	 *
 	 * @param keys
 	 *            the keys
 	 * @param message
 	 *            the line about them
 	 */
-	public SecretKeysInFile {
-		keys = List.copyOf(keys);
+	SecretKeysInFile(final List<SecretKeyInFile> keys, final String message)
+	{
+		this(keys, Map.of(), message);
 	}
 
 	/**
@@ -75,9 +100,11 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 	 *
 	 * @param fileAsTyped
 	 *            the file as typed or chosen; blank reads nothing
+	 * @param home
+	 *            the GnuPG home that may know something newer of the keys
 	 * @return what to show
 	 */
-	static SecretKeysInFile in(final String fileAsTyped)
+	static SecretKeysInFile in(final String fileAsTyped, final Path home)
 	{
 		if (fileAsTyped.isBlank())
 		{
@@ -87,12 +114,7 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 		String typed = fileAsTyped.trim();
 		try
 		{
-			List<SecretKeyInFile> keys = keysOf(Path.of(typed));
-			return new SecretKeysInFile(keys,
-				String.format(
-					ReleaseKeyMessages.getString("releasekey.copy.keys.found",
-						"%d key(s) in the file, %d with the secret part"),
-					keys.size(), keys.stream().filter(SecretKeyInFile::secretHere).count()));
+			return known(Path.of(typed), home);
 		}
 		catch (InvalidPathException noPath)
 		{
@@ -113,7 +135,25 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 				"Could not read %s: %s"), PrintableText.neutralize(typed), reason));
 	}
 
-	private static List<SecretKeyInFile> keysOf(final Path file) throws IOException
+	private static SecretKeysInFile known(final Path file, final Path home) throws IOException
+	{
+		OpenPGPImplementation implementation = new BcOpenPGPImplementation();
+		OpenPGPKeyReader reader = new OpenPGPKeyReader(implementation, implementation.policy());
+		Map<String, OpenPGPKey> keysOfTheFile = keysOf(file, reader);
+		PublicKeysInTheHome inTheHome = PublicKeysInTheHome.of(keysOfTheFile, home, reader);
+		List<SecretKeyInFile> keys = new ArrayList<>();
+		keysOfTheFile.forEach((primaryKey, key) -> keys
+			.addAll(keysOf(primaryKey, key, inTheHome.joined().getOrDefault(primaryKey, key))));
+		return new SecretKeysInFile(keys, inTheHome.joined(),
+			inTheHome.behind(String.format(
+				ReleaseKeyMessages.getString("releasekey.copy.keys.found",
+					"%d key(s) in the file, %d with the secret part"),
+				keys.size(), keys.stream().filter(SecretKeyInFile::secretHere).count())));
+	}
+
+	/** The keys of the file by the fingerprint of their primary key, in the order of the file */
+	private static Map<String, OpenPGPKey> keysOf(final Path file, final OpenPGPKeyReader reader)
+		throws IOException
 	{
 		if (!Files.isRegularFile(file))
 		{
@@ -125,11 +165,10 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 			throw new IOException(ReleaseKeyMessages.getString("releasekey.copy.keys.too.large",
 				"it is too large for a file of keys"));
 		}
-		OpenPGPImplementation implementation = new BcOpenPGPImplementation();
-		List<SecretKeyInFile> keys = new OpenPGPKeyReader(implementation, implementation.policy())
-			.parseKeysOrCertificates(Files.readAllBytes(file)).stream()
+		Map<String, OpenPGPKey> keys = new LinkedHashMap<>();
+		reader.parseKeysOrCertificates(Files.readAllBytes(file)).stream()
 			.filter(OpenPGPKey.class::isInstance).map(OpenPGPKey.class::cast)
-			.flatMap(key -> keysOf(key).stream()).toList();
+			.forEach(key -> keys.putIfAbsent(UPPER_CASE_HEX.formatHex(key.getFingerprint()), key));
 		if (keys.isEmpty())
 		{
 			throw new IOException(ReleaseKeyMessages.getString("releasekey.copy.keys.none",
@@ -138,18 +177,20 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 		return keys;
 	}
 
-	private static List<SecretKeyInFile> keysOf(final OpenPGPKey key)
+	private static List<SecretKeyInFile> keysOf(final String primaryKey, final OpenPGPKey key,
+		final OpenPGPCertificate publicKey)
 	{
-		String primaryKey = UPPER_CASE_HEX.formatHex(key.getFingerprint());
 		Date now = new Date();
 		List<SecretKeyInFile> keys = new ArrayList<>();
 		for (OpenPGPSecretKey secretKey : key.getSecretKeys().values())
 		{
-			keys.add(new SecretKeyInFile(
-				UPPER_CASE_HEX.formatHex(secretKey.getPGPPublicKey().getFingerprint()), primaryKey,
-				usageOf(secretKey, now), Optional.ofNullable(secretKey.getKeyExpirationDate())
-					.map(Date::toInstant).orElse(null),
-				!secretKey.getPGPSecretKey().isPrivateKeyEmpty()));
+			OpenPGPComponentKey known = publicKey.getKey(secretKey.getKeyIdentifier());
+			keys.add(
+				new SecretKeyInFile(
+					UPPER_CASE_HEX.formatHex(secretKey.getPGPPublicKey().getFingerprint()),
+					primaryKey, usageOf(known, now), Optional
+						.ofNullable(known.getKeyExpirationDate()).map(Date::toInstant).orElse(null),
+					!secretKey.getPGPSecretKey().isPrivateKeyEmpty()));
 		}
 		return keys;
 	}
@@ -158,7 +199,7 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 	 * In the letters and the order of gpg, and none for a key that has expired or is revoked: its
 	 * flags still say what it was made for
 	 */
-	private static String usageOf(final OpenPGPSecretKey key, final Date now)
+	private static String usageOf(final OpenPGPComponentKey key, final Date now)
 	{
 		if (!key.isBoundAt(now))
 		{

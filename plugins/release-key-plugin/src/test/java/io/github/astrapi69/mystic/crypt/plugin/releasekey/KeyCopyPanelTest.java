@@ -34,6 +34,7 @@ import java.awt.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -88,6 +89,9 @@ class KeyCopyPanelTest
 
 	private Path userHome;
 
+	/** The GnuPG home the window looks the keys up in; not there, unless a test names one */
+	private Path gnuPgHome;
+
 	/** What the window asked for, in the order it asked */
 	private final List<KeyCopyTask> asked = new ArrayList<>();
 
@@ -113,6 +117,7 @@ class KeyCopyPanelTest
 	void makeTheHomeOfTheUser() throws IOException
 	{
 		userHome = Files.createDirectory(directory.resolve("user"));
+		gnuPgHome = userHome.resolve(".gnupg");
 	}
 
 	private CopyQuestions answering(final CopyPassphrases passphrases)
@@ -142,8 +147,8 @@ class KeyCopyPanelTest
 	private KeyCopyPanel window(final KeyCopier copier, final CopyTrial trial,
 		final CopyPassphrases passphrases) throws Exception
 	{
-		return EventThread
-			.get(() -> new KeyCopyPanel(copier, trial, answering(passphrases), userHome));
+		return EventThread.get(
+			() -> new KeyCopyPanel(copier, trial, answering(passphrases), userHome, gnuPgHome));
 	}
 
 	/** The window as the application builds it, with the user's home and the answers replaced */
@@ -156,7 +161,12 @@ class KeyCopyPanelTest
 
 	private static void readTheKeys(final KeyCopyPanel panel) throws Exception
 	{
-		EventThread.type(panel, "txtSecretKeyFile", secretKeyFile.toString());
+		readTheKeys(panel, secretKeyFile);
+	}
+
+	private static void readTheKeys(final KeyCopyPanel panel, final Path file) throws Exception
+	{
+		EventThread.type(panel, "txtSecretKeyFile", file.toString());
 		EventThread.press(panel, "btnReadSecretKeys");
 	}
 
@@ -409,8 +419,8 @@ class KeyCopyPanelTest
 			details);
 		assertFalse(details.contains(KeyRows.grouped(release) + " signed"), details);
 		assertEquals(Set.of(subkey), importedByGpg(copy, "build-server"));
-		assertEquals(List.of(false, true), SecretKeysInFile.in(copy.toString()).keys().stream()
-			.map(SecretKeyInFile::secretHere).toList(), "the primary key is a stub");
+		assertEquals(List.of(false, true), SecretKeysInFile.in(copy.toString(), gnuPgHome).keys()
+			.stream().map(SecretKeyInFile::secretHere).toList(), "the primary key is a stub");
 	}
 
 	@Test
@@ -443,6 +453,48 @@ class KeyCopyPanelTest
 			Path another = userHome.resolve("notes.txt.another.asc");
 			home.detachSign(subkey, signed, another);
 			home.verify(another, signed);
+		}
+	}
+
+	@Test
+	@DisplayName("a copy made from an older one names the day the expiry was extended to since, and its "
+		+ "subkey, which the older one calls expired, signs the probe")
+	void anExpiryExtendedSince_isInTheCopy() throws Exception
+	{
+		try (ThrowawayGnuPgHome used = ThrowawayGnuPgHome.create(homes.resolve("extended")))
+		{
+			String key = used.generate("Used Test <used@example.org>", "ed25519", "sign,cert", "0");
+			used.addSubkey(key, "ed25519", "sign", "seconds=1");
+			String extended = used.listKeys().getLast().fingerprint();
+			Path olderCopy = used.writeMedium(key, directory.resolve("older"))
+				.resolve(key.substring(key.length() - 16) + "-secret.asc");
+			used.setExpiryOfSubkey(key, extended, "3y");
+			Instant newDay = used.listKeys().getLast().expires();
+			Thread.sleep(2000);
+			gnuPgHome = used.directory();
+			KeyCopyPanel panel = windowOfTheApplication(
+				new CopyPassphrases(used.passphrase(), used.passphrase()));
+			readTheKeys(panel, olderCopy);
+			Path copy = directory.resolve("copy.asc");
+			EventThread.type(panel, "txtFirstCopy", copy.toString());
+
+			copyAndWait(panel);
+
+			String details = EventThread.textOf(panel, "txtCopyDetails");
+			assertEquals("Copied into " + copy, EventThread.textOf(panel, "lblCopyResult"),
+				details);
+			assertTrue(
+				details.contains(
+					KeyRows.grouped(extended) + " signed a probe with the passphrase of the copy"),
+				details);
+			assertEquals(newDay, SecretKeysInFile.in(copy.toString(), userHome.resolve(".gnupg"))
+				.keys().getLast().expires());
+			try (ThrowawayGnuPgHome another = ThrowawayGnuPgHome
+				.create(directory.resolve("restored")))
+			{
+				another.importKeys(Files.readAllBytes(copy));
+				assertEquals(newDay, another.listKeys().getLast().expires(), "as gpg reads it");
+			}
 		}
 	}
 }

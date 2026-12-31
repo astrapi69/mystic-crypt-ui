@@ -95,7 +95,7 @@ class CopyDialogsTest
 		final Path... copies)
 	{
 		return OpenToolWindow.asking(() -> new CopyDialogs().passphrases(window.panel(),
-			new KeyCopyTask(purpose, Path.of("keys.asc"), List.of(KEY), List.of(copies))));
+			new KeyCopyTask(purpose, Path.of("keys.asc"), null, List.of(KEY), List.of(copies))));
 	}
 
 	private static void type(final JDialog dialog, final String opening, final String ofTheCopy,

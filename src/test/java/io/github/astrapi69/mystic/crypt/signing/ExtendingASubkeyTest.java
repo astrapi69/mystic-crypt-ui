@@ -40,6 +40,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.List;
 
 import org.bouncycastle.bcpg.PublicKeyPacket;
 import org.bouncycastle.openpgp.PGPException;
@@ -54,6 +55,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyExtensionRequest;
@@ -159,5 +161,28 @@ class ExtendingASubkeyTest
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertEquals("an earlier public key", Files.readString(extendedFile));
+	}
+
+	@Test
+	@DisplayName("a copy of the secret keys names the new day when it is made with the new public key, and the old one without it")
+	void aCopyMadeWithTheNewPublicKeyNamesTheNewDay() throws IOException
+	{
+		assertEquals(Outcome.DONE, extend(passphrase.toCharArray()).outcome());
+
+		assertEquals(NEW_DAY.atStartOfDay(ZoneOffset.UTC).toInstant(),
+			expiryInACopyMadeWith(extendedFile, directory.resolve("with.asc")));
+		assertEquals(expiryInACopyMadeWith(certificateFile, directory.resolve("with-the-old.asc")),
+			expiryInACopyMadeWith(null, directory.resolve("without.asc")));
+	}
+
+	private Instant expiryInACopyMadeWith(final Path publicKey, final Path copy) throws IOException
+	{
+		OpenPgpKeyMaintenanceAnswer answer = new KeyMaintenanceForPlugins().copySecretKeys(
+			new OpenPgpKeyCopyRequest(keyFile, publicKey, List.of(subkey), copy),
+			passphrase.toCharArray(), passphrase.toCharArray());
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
+		return subkeyOf(new BcOpenPGPApi().readKeyOrCertificate()
+			.parseKey(Files.readString(copy, StandardCharsets.US_ASCII)))
+				.getKeyExpirationDateAt(new Date()).toInstant();
 	}
 }

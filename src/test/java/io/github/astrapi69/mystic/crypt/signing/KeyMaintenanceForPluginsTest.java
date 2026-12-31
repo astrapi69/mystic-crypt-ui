@@ -256,8 +256,28 @@ class KeyMaintenanceForPluginsTest
 			new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE, "copied",
 				List.of()),
 			keyMaintenance.copySecretKeys(
-				new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(FINGERPRINT, subkey), COPY), opening,
-				ofTheCopy));
+				new OpenPgpKeyCopyRequest(PRIMARY_KEY, null, List.of(FINGERPRINT, subkey), COPY),
+				opening, ofTheCopy));
+	}
+
+	@Test
+	@DisplayName("the public key a copy takes over is handed to the library")
+	void copySecretKeys_handsThePublicKeyOver() throws IOException
+	{
+		Path publicKey = Path.of("release-key-public.asc");
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> {
+				assertEquals(List.of("release-key", "copy-secret", "--secret-key",
+					PRIMARY_KEY.toString(), "--out", COPY.toString(), "--certificate",
+					publicKey.toString(), "--key", FINGERPRINT, "--passphrase-stdin"),
+					task.command());
+				return new ChildAnswer(ChildAnswer.Outcome.DONE, "copied", Optional.empty());
+			});
+
+		assertEquals(OpenPgpKeyMaintenanceAnswer.Outcome.DONE,
+			keyMaintenance.copySecretKeys(
+				new OpenPgpKeyCopyRequest(PRIMARY_KEY, publicKey, List.of(FINGERPRINT), COPY),
+				TestPasswords.throwawayChars(), TestPasswords.throwawayChars()).outcome());
 	}
 
 	@Test
@@ -269,7 +289,7 @@ class KeyMaintenanceForPluginsTest
 			(task, passphrases) -> fail("no child is started"));
 
 		OpenPgpKeyMaintenanceAnswer answer = keyMaintenance.copySecretKeys(
-			new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(FINGERPRINT), COPY), opening,
+			new OpenPgpKeyCopyRequest(PRIMARY_KEY, null, List.of(FINGERPRINT), COPY), opening,
 			new char[0]);
 
 		assertEquals(OpenPgpKeyMaintenanceAnswer.Outcome.REFUSED, answer.outcome());
@@ -310,7 +330,7 @@ class KeyMaintenanceForPluginsTest
 	void aCopyOfNoKeyCannotBeAskedFor()
 	{
 		assertThrows(IllegalArgumentException.class,
-			() -> new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(), COPY));
+			() -> new OpenPgpKeyCopyRequest(PRIMARY_KEY, null, List.of(), COPY));
 	}
 
 	@Test

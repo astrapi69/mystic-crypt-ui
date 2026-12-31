@@ -83,6 +83,9 @@ public class KeyCopyPanel extends JPanel
 	/** The home with the working folders of the release-key steps */
 	private final transient Path userHome;
 
+	/** The GnuPG home that may know something newer of the keys than the file they are in */
+	private final transient Path gnuPgHome;
+
 	private final JMTextField txtSecretKeyFile = new JMTextField(40);
 	private final JLabel lblKeysInFile = TextAsWritten.label(" ");
 	private final KeyCopyTableModel keyTable = new KeyCopyTableModel(modelObject);
@@ -111,7 +114,8 @@ public class KeyCopyPanel extends JPanel
 	{
 		this(HostKeyMaintenance.current()::copySecretKeys,
 			new CopyTrial(HostKeyMaintenance.current()::tryToSign, new GnuPgProgram()),
-			new CopyDialogs(), Path.of(System.getProperty("user.home")));
+			new CopyDialogs(), Path.of(System.getProperty("user.home")),
+			ReleaseKeySettingsContribution.gnuPgHome());
 	}
 
 	/**
@@ -125,15 +129,18 @@ public class KeyCopyPanel extends JPanel
 	 *            asks what the window has to know at the click
 	 * @param userHome
 	 *            the home with the working folders of the release-key steps
+	 * @param gnuPgHome
+	 *            the GnuPG home that may know something newer of the keys than the file they are in
 	 */
 	KeyCopyPanel(final KeyCopier copier, final CopyTrial trial, final CopyQuestions questions,
-		final Path userHome)
+		final Path userHome, final Path gnuPgHome)
 	{
 		super(ToolForm.newLayout());
 		this.copier = copier;
 		this.trial = trial;
 		this.questions = questions;
 		this.userHome = userHome;
+		this.gnuPgHome = gnuPgHome;
 		describeComponents();
 		bindComponents();
 		layoutComponents();
@@ -248,7 +255,8 @@ public class KeyCopyPanel extends JPanel
 		add(ReleaseKeyForms.button("btnReadSecretKeys",
 			ReleaseKeyMessages.getString("releasekey.button.read", "Read"), event -> onRead(),
 			ReleaseKeyMessages.getString("releasekey.copy.tooltip.read",
-				"reads which keys the file holds, without a passphrase")));
+				"reads which keys the file holds and what your GnuPG home knows of them, without a "
+					+ "passphrase")));
 		JScrollPane tableScrollPane = new JScrollPane(tblKeysInFile);
 		tableScrollPane.setPreferredSize(PREFERRED_TABLE_SIZE);
 		tableScrollPane
@@ -300,7 +308,7 @@ public class KeyCopyPanel extends JPanel
 	/** Reads the keys of the file and ticks those the purpose starts with */
 	private void onRead()
 	{
-		SecretKeysInFile keys = SecretKeysInFile.in(modelObject.getSecretKeyFile());
+		SecretKeysInFile keys = SecretKeysInFile.in(modelObject.getSecretKeyFile(), gnuPgHome);
 		modelObject.setKeys(keys);
 		modelObject.setReadFile(modelObject.getSecretKeyFile());
 		lblKeysInFile.setText(keys.message());

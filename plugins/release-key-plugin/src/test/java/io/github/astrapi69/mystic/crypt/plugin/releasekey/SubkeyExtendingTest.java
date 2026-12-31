@@ -64,8 +64,9 @@ class SubkeyExtendingTest
 {
 
 	private static final String NEXT = "The new expiry counts for nobody yet: import the file into "
-		+ "your GnuPG home and publish the public key. Copies of the secret key, on the offline "
-		+ "media for one, go on naming the old day.";
+		+ "your GnuPG home and publish the public key. The copies of the secret key, on the "
+		+ "offline media for one, go on naming the old day: once the file is imported, copy the "
+		+ "secret keys again.";
 
 	private static final LocalDate TODAY = LocalDate.of(2026, 12, 31);
 

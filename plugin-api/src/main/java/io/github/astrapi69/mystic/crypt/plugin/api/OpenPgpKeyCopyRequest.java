@@ -34,19 +34,26 @@ import java.util.Objects;
  *
  * @param secretKeyFile
  *            the file with the secret keys, the offline copy for one; it is only read
+ * @param certificateFile
+ *            the file with the public key, whose newer signatures the copy takes over, a later
+ *            expiry for one; it holds every key named and is only read. Null for a copy that says
+ *            of the keys what the file with the secret keys says
  * @param fingerprints
  *            the full fingerprints of the keys to copy, a primary key and its subkeys or some of
  *            them; at least one
  * @param copyFile
  *            the new file for the copy; one that is there is never overwritten
  */
-public record OpenPgpKeyCopyRequest(Path secretKeyFile, List<String> fingerprints, Path copyFile) {
+public record OpenPgpKeyCopyRequest(Path secretKeyFile, Path certificateFile,
+	List<String> fingerprints, Path copyFile) {
 
 	/**
 	 * Checks that every part is given and keeps a copy of the list
 	 *
 	 * @param secretKeyFile
 	 *            the file with the secret keys
+	 * @param certificateFile
+	 *            the file with the public key, or null
 	 * @param fingerprints
 	 *            the full fingerprints of the keys to copy
 	 * @param copyFile

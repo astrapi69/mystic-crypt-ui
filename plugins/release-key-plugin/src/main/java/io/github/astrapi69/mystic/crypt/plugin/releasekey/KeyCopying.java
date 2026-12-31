@@ -43,8 +43,9 @@ import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * Copies secret keys of a release key into files of their own (#642): what the window holds becomes
- * a task, and the answer and the trial of the copy become what the window says. The file the keys
- * are read from and every GnuPG home stay as they are
+ * a task, and the answer and the trial of the copy become what the window says. What the GnuPG home
+ * knows of the keys beside the file, a later expiry for one, goes into the copy too. The file the
+ * keys are read from and every GnuPG home stay as they are
  */
 final class KeyCopying
 {
@@ -196,7 +197,9 @@ final class KeyCopying
 		}
 		List<SecretKeyInFile> keys = chosenKeys(model);
 		refuseWhatCannotBeCopied(model.getPurpose(), keys);
-		return new KeyCopyTask(model.getPurpose(), secretKeyFile, keys, copiesOf(model, userHome));
+		return new KeyCopyTask(model.getPurpose(), secretKeyFile,
+			model.getKeys().publicKeys().get(keys.getFirst().primaryKeyFingerprint()), keys,
+			copiesOf(model, userHome));
 	}
 
 	private static void refuseWhatCannotBeCopied(final CopyPurpose purpose,
@@ -280,16 +283,19 @@ final class KeyCopying
 		{
 			Path first = task.copies().getFirst();
 			KeyFiles.makeFolderOf(first);
-			OpenPgpKeyMaintenanceAnswer answer = copier.copy(
-				new OpenPgpKeyCopyRequest(task.secretKeyFile(),
-					task.keys().stream().map(SecretKeyInFile::fingerprint).toList(), first),
-				passphrases.opening(), passphrases.ofTheCopy());
+			OpenPgpKeyMaintenanceAnswer answer = firstCopyOf(task, passphrases, copier);
 			if (answer.outcome() != Outcome.DONE)
 			{
 				return notCopied(KeyAnswerText.whyNot(answer));
 			}
 			List<String> lines = new ArrayList<>();
 			lines.add(KeyAnswerText.printable(answer.detail()));
+			if (task.publicKey() != null)
+			{
+				lines.add(ReleaseKeyMessages.getString("releasekey.copy.public.key",
+					"The copy also says what your GnuPG home says of the keys, a later expiry for "
+						+ "one"));
+			}
 			boolean onBoth = isOnTheSecondMedium(task, lines);
 			TrialResult tried = trial.of(first, task.keys(), forTheTrial);
 			lines.addAll(tried.lines());
@@ -306,6 +312,28 @@ final class KeyCopying
 			Arrays.fill(forTheTrial, '\0');
 			passphrases.overwrite();
 		}
+	}
+
+	/** Lets the keys be copied, with the public key in a file for as long as that takes */
+	private static OpenPgpKeyMaintenanceAnswer firstCopyOf(final KeyCopyTask task,
+		final CopyPassphrases passphrases, final KeyCopier copier) throws IOException
+	{
+		if (task.publicKey() == null)
+		{
+			return copier.copy(requestOf(task, null), passphrases.opening(),
+				passphrases.ofTheCopy());
+		}
+		return PublicKeyHandover.inAFile(task.publicKey().getEncoded(),
+			certificateFile -> copier.copy(requestOf(task, certificateFile), passphrases.opening(),
+				passphrases.ofTheCopy()));
+	}
+
+	private static OpenPgpKeyCopyRequest requestOf(final KeyCopyTask task,
+		final Path certificateFile)
+	{
+		return new OpenPgpKeyCopyRequest(task.secretKeyFile(), certificateFile,
+			task.keys().stream().map(SecretKeyInFile::fingerprint).toList(),
+			task.copies().getFirst());
 	}
 
 	/** Writes the bytes of the first copy into the second file, which needs no passphrase */

@@ -32,8 +32,8 @@ import java.util.Arrays;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 
 /**
- * Hands the public key of a release key to the process that works with its primary key: the one the
- * GnuPG home holds now, in a temporary file that is gone afterwards
+ * Hands the public key of a release key to the process that works with its secret keys, in a
+ * temporary file that is gone afterwards
  */
 final class PublicKeyHandover
 {
@@ -62,7 +62,7 @@ final class PublicKeyHandover
 	}
 
 	/**
-	 * Hands the public key over
+	 * Hands over the public key the GnuPG home holds now
 	 *
 	 * @param home
 	 *            the GnuPG home that knows the release key
@@ -82,23 +82,39 @@ final class PublicKeyHandover
 	{
 		try
 		{
-			byte[] certificate = PrimaryKeys.certificateOf(home, primaryKey);
-			Path folder = Files.createTempDirectory("release-key-public-");
-			Path certificateFile = folder.resolve("public-key.gpg");
-			try
-			{
-				Files.write(certificateFile, certificate);
-				return step.with(certificateFile);
-			}
-			finally
-			{
-				Files.deleteIfExists(certificateFile);
-				Files.delete(folder);
-			}
+			return inAFile(PrimaryKeys.certificateOf(home, primaryKey), step);
 		}
 		finally
 		{
 			Arrays.fill(passphrase, '\0');
+		}
+	}
+
+	/**
+	 * Hands a public key over
+	 *
+	 * @param certificate
+	 *            the encoded public key
+	 * @param step
+	 *            what is done with it
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the process that works with it could not be started or talked to
+	 */
+	static OpenPgpKeyMaintenanceAnswer inAFile(final byte[] certificate, final PublicKeyStep step)
+		throws IOException
+	{
+		Path folder = Files.createTempDirectory("release-key-public-");
+		Path certificateFile = folder.resolve("public-key.gpg");
+		try
+		{
+			Files.write(certificateFile, certificate);
+			return step.with(certificateFile);
+		}
+		finally
+		{
+			Files.deleteIfExists(certificateFile);
+			Files.delete(folder);
 		}
 	}
 }

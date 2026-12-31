@@ -175,8 +175,9 @@ final class SubkeyExtending
 			KeyAnswerText.withNotes(KeyAnswerText.printable(answer.detail()), answer.notes()) + "\n"
 				+ ReleaseKeyMessages.getString("releasekey.extend.result.next",
 					"The new expiry counts for nobody yet: import the file into your GnuPG home and "
-						+ "publish the public key. Copies of the secret key, on the offline media for "
-						+ "one, go on naming the old day."));
+						+ "publish the public key. The copies of the secret key, on the offline media "
+						+ "for one, go on naming the old day: once the file is imported, copy the "
+						+ "secret keys again."));
 	}
 
 	/**

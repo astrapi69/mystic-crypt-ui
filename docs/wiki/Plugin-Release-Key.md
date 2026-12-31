@@ -385,8 +385,9 @@ gpg --import /media/you/stick/release-key-extended-public.asc
 
 **The copies of the secret key do not learn of it.** What a copy on an offline medium says about the subkey
 is from the day the copy was made, so it goes on naming the old expiry, and with that copy alone the subkey
-counts as expired once that day has passed. Keep the new public key beside each copy, and import both when
-you restore the key from a medium.
+counts as expired once that day has passed. So once your own home has the new public key, copy the secret keys
+for the offline media again, with [Copy secret keys](#copy-secret-keys) and the copy you have: the new one
+names the new day.
 
 The passphrase goes to a process of its own, protected in the same way as the one that signs: see
 [How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
@@ -402,7 +403,10 @@ is tried before you are told that it is one.
 
 1. **File with the keys:** is a file with secret keys, for example `<keyid>-secret.asc` on an offline
    medium, or what `gpg --armor --export-secret-keys` wrote. **Read** lists its keys. No passphrase is
-   needed for that, since a key file carries its public half in the clear.
+   needed for that, since a key file carries its public half in the clear. The file says of the keys what was
+   true when it was written; when the GnuPG home of the [settings](#settings) knows them too, the line under the
+   table reads `Use and expiry are as ... has them now`, and the copy says what the home says as well: a later
+   expiry, or a revocation. A key the home does not know is copied as the file has it.
 2. The table has one row per key, the primary key first. A tick in **copy** takes the key into the copy.
    **secret part** says whether the file has it: a key that is `not in the file` is only a stub, and there
    is nothing to copy. A primary key you do not tick is in the copy as a stub, without its secret part.
@@ -427,7 +431,8 @@ is tried before you are told that it is one.
    set: with a passphrase of its own, whoever learns the one you type every day still cannot open the
    offline copy. Passphrases that cannot be used are asked for again with the reason, and none is kept.
 
-A copy for this computer is a file, and gpg does not know it yet. Import it with
+A copy for this computer is a file, and gpg does not know it yet. Import it, with
+[Import a file into GnuPG](#import-a-file-into-gnupg) or with
 `gpg --import ~/release-key-step9/daily-subkeys.asc`, then delete the folder: the **Offline Media**
 window names it as long as it is there. gpg keeps the secret part of a key it already has, and with it the
 old passphrase, so the new passphrase counts only where the keys were not in the home before.

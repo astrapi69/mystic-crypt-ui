@@ -80,7 +80,7 @@ class CopyTrialTest
 		home.addSubkey(release, "cv25519", "encr", "1y");
 		copy = home.writeMedium(release, homes.resolve("medium"))
 			.resolve(release.substring(release.length() - 16) + "-secret.asc");
-		keys = SecretKeysInFile.in(copy.toString()).keys();
+		keys = SecretKeysInFile.in(copy.toString(), homes.resolve("no-home")).keys();
 	}
 
 	@AfterAll

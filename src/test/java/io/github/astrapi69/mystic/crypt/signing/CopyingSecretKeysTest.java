@@ -104,7 +104,7 @@ class CopyingSecretKeysTest
 		final char[] ofTheCopy) throws IOException
 	{
 		return new KeyMaintenanceForPlugins().copySecretKeys(
-			new OpenPgpKeyCopyRequest(keyFile, fingerprints, copyFile), opening, ofTheCopy);
+			new OpenPgpKeyCopyRequest(keyFile, null, fingerprints, copyFile), opening, ofTheCopy);
 	}
 
 	private static OpenPGPSecretKey secretKeyOf(final OpenPGPKey key, final String fingerprint)

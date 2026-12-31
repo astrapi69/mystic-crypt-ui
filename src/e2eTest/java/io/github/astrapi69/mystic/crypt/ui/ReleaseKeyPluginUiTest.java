@@ -37,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
@@ -77,7 +78,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * the place of, and gpg reads the revocation. The window that extends an expiry gives a subkey a
  * later day, and gpg reads it. The window that publishes sends the public key to two key servers of
  * the test's own, and gpg takes it from there. The window that makes a revocation certificate
- * writes one, and gpg revokes the key with it.
+ * writes one, and gpg revokes the key with it. A copy made after an expiry was extended names the
+ * new day, though the file it is made from does not.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -351,6 +353,54 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		{
 			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
 			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	@Test
+	void copiesWhatTheGnuPgHomeSaysOfTheKeysSince() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		Path another = emptyGnuPgHome("another-computer");
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			String oldExpiry = expiryOfTheSubkeyIn(home);
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-set-expire", key.fingerprint(), "3y",
+				subkeysIn(home).keySet().iterator().next());
+			String newExpiry = expiryOfTheSubkeyIn(home);
+			assertFalse(oldExpiry.equals(newExpiry), "gpg extended the expiry");
+			Map<String, String> settings = Map.of("gnupg.home", home.toString());
+			PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(),
+				"release-key-plugin", settings, settings);
+			Path copy = Files.createDirectories(tempHome.toPath().resolve("new-medium"))
+				.resolve("release-key-secret.asc");
+			FrameFixture frame = copyingWindowWithTheKeysOf(key, medium,
+				"2 key(s) in the file, 2 with the secret part. Use and expiry are as " + home
+					+ " has them now");
+			assertEquals(LocalDate
+				.ofInstant(Instant.ofEpochSecond(Long.parseLong(newExpiry)), ZoneOffset.UTC)
+				.toString(), cell(frame, "tblKeysInFile", 1, 4));
+			GuiActionRunner
+				.execute(() -> frame.textBox("txtFirstCopy").target().setText(copy.toString()));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnCopyKeys").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			typeInto(question, "txtOpeningPassphrase", key.typedPassphrase());
+			question.buttonWithText("Copy the Keys").click();
+			awaitTheAnswer(frame, "lblCopyResult", "Copying", "btnCopyKeys");
+
+			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"),
+				frame.textBox("txtCopyDetails").text());
+			gpg(another, null, "--import", copy.toString());
+			assertEquals(newExpiry, expiryOfTheSubkeyIn(another), "the copy names the new day");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
 		}
 	}
 
@@ -805,6 +855,13 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	private FrameFixture copyingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
 		throws Exception
 	{
+		return copyingWindowWithTheKeysOf(key, medium,
+			"2 key(s) in the file, 2 with the secret part");
+	}
+
+	private FrameFixture copyingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium,
+		final String whatWasRead) throws Exception
+	{
 		File databaseFile = new File(tempHome, "copy-keys-database.mcrdb");
 		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
 		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
@@ -817,7 +874,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			frame.button("btnReadSecretKeys").target().doClick();
 		});
 		robot.waitForIdle();
-		assertEquals("2 key(s) in the file, 2 with the secret part", label(frame, "lblKeysInFile"));
+		assertEquals(whatWasRead, label(frame, "lblKeysInFile"));
 		return frame;
 	}
 

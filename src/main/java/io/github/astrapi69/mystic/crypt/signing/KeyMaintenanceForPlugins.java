@@ -162,6 +162,10 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 		}
 		List<String> command = new ArrayList<>(List.of("release-key", "copy-secret", "--secret-key",
 			request.secretKeyFile().toString(), "--out", request.copyFile().toString()));
+		if (request.certificateFile() != null)
+		{
+			command.addAll(List.of("--certificate", request.certificateFile().toString()));
+		}
 		request.fingerprints()
 			.forEach(fingerprint -> command.addAll(List.of("--key", fingerprint)));
 		command.add("--passphrase-stdin");
