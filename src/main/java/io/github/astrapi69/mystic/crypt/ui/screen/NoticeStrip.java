@@ -91,7 +91,7 @@ public class NoticeStrip extends JPanel
 		lblNotice.setName("lblNotice" + number);
 		lblNotice
 			.setIcon(ImageIconFactory.newImageIcon("io/github/astrapi69/silk/icons/error.png"));
-		TextAsWritten.on(lblNotice).setToolTipText(notice.text());
+		lblNotice.setToolTipText(TextAsWritten.plain(notice.text()));
 		JButton btnNotice = new JButton(notice.actionName());
 		btnNotice.setName("btnNotice" + number);
 		btnNotice.addActionListener(event -> notice.action().run());
