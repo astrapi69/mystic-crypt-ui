@@ -61,13 +61,14 @@ class KeyChangesTest
 
 	private static KeyState primaryKey(final SecretPart secret, final Instant revoked)
 	{
-		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked);
+		return new KeyState(PRIMARY, true, "ed25519", "SC", CREATED, null, secret, revoked, false);
 	}
 
 	private static KeyState subkey(final Instant expires, final SecretPart secret,
 		final Instant revoked)
 	{
-		return new KeyState(SUBKEY, false, "ed25519", "S", CREATED, expires, secret, revoked);
+		return new KeyState(SUBKEY, false, "ed25519", "S", CREATED, expires, secret, revoked,
+			false);
 	}
 
 	private static List<KeyRingState> ringOf(final KeyState... keys)
