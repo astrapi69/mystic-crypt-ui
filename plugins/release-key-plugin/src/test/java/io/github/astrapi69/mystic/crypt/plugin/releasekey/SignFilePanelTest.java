@@ -45,6 +45,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
+import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -60,6 +61,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
@@ -215,6 +218,31 @@ class SignFilePanelTest
 			});
 			assertEquals(second, panel.getModelObject().getChosenKey().fingerprint());
 		}
+	}
+
+	@ParameterizedTest(name = "the key {0}")
+	@ValueSource(strings = { "B234", "7234" })
+	@DisplayName("a character typed in the list chooses the key whose fingerprint begins with it")
+	void aCharacterTypedInTheList_choosesTheKeyThatBeginsWithIt(final String start) throws Exception
+	{
+		SigningKey typed = aKeyWith(start);
+		SignFilePanel panel = onTheEventThread(
+			() -> new SignFilePanel(signingNothing(), answering(false, null)));
+
+		SwingUtilities.invokeAndWait(() -> {
+			@SuppressWarnings("unchecked")
+			JComboBox<SigningKey> keys = named(panel, "cmbSigningKey", JComboBox.class);
+			keys.setModel(new DefaultComboBoxModel<>(
+				new SigningKey[] { aKeyWith("5234"), aKeyWith("B234"), aKeyWith("7234") }));
+			keys.selectWithKeyChar(start.charAt(0));
+		});
+
+		assertEquals(typed, panel.getModelObject().getChosenKey());
+	}
+
+	private static SigningKey aKeyWith(final String start)
+	{
+		return new SigningKey(start.repeat(10), true, "ed25519", null, "");
 	}
 
 	@Test

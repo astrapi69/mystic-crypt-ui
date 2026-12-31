@@ -68,6 +68,8 @@ class TheChosenWalletIsTheOneThatPaysTest
 
 	private final char[] password = ThrowawayPasswords.next();
 
+	private final InMemoryVaultAccess entries = new InMemoryVaultAccess();
+
 	private LethenonVault vault;
 
 	private LethenonWalletPanel overview;
@@ -85,7 +87,7 @@ class TheChosenWalletIsTheOneThatPaysTest
 							TransactionSigner.newKeyPair(SignatureSuite.ED25519), first))
 					.toString()));
 		vault = new LethenonVault();
-		vault.connect(new InMemoryVaultAccess());
+		vault.connect(entries);
 		vault.restore(first.phrase().toCharArray(), password.clone(), WalletNetwork.TESTNET);
 		vault.restore(Wallet.create().phrase().toCharArray(), ThrowawayPasswords.next(),
 			WalletNetwork.MAINNET);
@@ -122,6 +124,20 @@ class TheChosenWalletIsTheOneThatPaysTest
 		assertEquals(listed(1), vault.chosen().orElseThrow());
 		assertEquals("lethenon wallet (mainnet), from the vault", textOf(send, "txtFromWallet"));
 		assertEquals("MAIN NETWORK", textOf(window, "lblNetworkBadge"));
+	}
+
+	@Test
+	@DisplayName("a letter typed in the list chooses the wallet whose name begins with it")
+	void aLetterTypedInTheList_choosesTheWalletOfThatName()
+	{
+		entries.stored.get(0).setTitle("Savings".toCharArray());
+		entries.stored.get(1).setTitle("Voyage".toCharArray());
+		overview = new LethenonWalletPanel(vault, Locale.ENGLISH);
+		chooseInTheList(1);
+
+		Windows.component(overview, "cbxWallet", JComboBox.class).selectWithKeyChar('s');
+
+		assertEquals("Savings", vault.chosen().orElseThrow().title());
 	}
 
 	@Test
