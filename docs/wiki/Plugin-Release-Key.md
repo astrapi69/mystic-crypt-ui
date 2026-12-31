@@ -10,10 +10,11 @@ keep with gpg.
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
 for, gpg itself is never run and nothing goes over the network. One window of the same plugin talks to
 key servers, and only when you press its buttons: it publishes the public key, see
-[Publish the public key](#publish-the-public-key). Five others ask for a passphrase: one
+[Publish the public key](#publish-the-public-key). Six others ask for a passphrase: one
 signs a file with such a key, see [Sign a file](#sign-a-file), one makes the certificate that can revoke it
 one day, see [Make a revocation certificate](#make-a-revocation-certificate), one makes a new signing subkey for it,
-see [New signing subkey](#new-signing-subkey), one copies its secret keys, see
+see [New signing subkey](#new-signing-subkey), one gives a subkey a later expiry, see
+[Extend the expiry of a subkey](#extend-the-expiry-of-a-subkey), one copies its secret keys, see
 [Copy secret keys](#copy-secret-keys), and one revokes a subkey a new one has replaced, see
 [Revoke a replaced subkey](#revoke-a-replaced-subkey). And one hands a file to gpg, after you read what it
 holds: see [Import a file into GnuPG](#import-a-file-into-gnupg).
@@ -31,11 +32,12 @@ A second item of the same submenu, **Offline Media**, shows what an offline medi
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
 for a file ([below](#sign-a-file)), the fourth, **Make a revocation certificate...**, prepares for the day
 the key is lost ([below](#make-a-revocation-certificate)), the fifth, **New signing subkey...**, makes a new
-subkey for a release key ([below](#new-signing-subkey)), the sixth, **Copy secret keys...**, copies secret
-keys for the offline media or for a build server ([below](#copy-secret-keys)), the seventh, **Import a file
-into GnuPG...**, lets gpg take what the others made ([below](#import-a-file-into-gnupg)), and the eighth,
+subkey for a release key ([below](#new-signing-subkey)), the sixth, **Extend the expiry of a subkey...**, lets
+one that is there expire later ([below](#extend-the-expiry-of-a-subkey)), the seventh, **Copy secret keys...**, copies secret
+keys for the offline media or for a build server ([below](#copy-secret-keys)), the eighth, **Import a file
+into GnuPG...**, lets gpg take what the others made ([below](#import-a-file-into-gnupg)), and the ninth,
 **Revoke a replaced subkey...**, revokes a subkey once another one signs in its place
-([below](#revoke-a-replaced-subkey)). The ninth, **Publish the public key...**, puts the public key
+([below](#revoke-a-replaced-subkey)). The tenth, **Publish the public key...**, puts the public key
 on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
 
 The windows speak German when the system does. This page quotes the English texts.
@@ -337,6 +339,59 @@ The passphrase goes to a process of its own, protected in the same way as the on
 window and the passphrase dialog, and nothing is made; a subkey that is already being made is
 finished.
 
+## Extend the expiry of a subkey
+
+**Plugins** menu, submenu **Release Key**, item **Extend the expiry of a subkey...**. The window **Extend
+the Expiry of a Subkey** lets a subkey of a release key expire later. It is the other way to get past the
+day a subkey expires: [a new signing subkey](#new-signing-subkey) takes its place, or the subkey itself
+goes on. The subkey stays the same key, with the same secret part and the same fingerprint, so a build
+server that signs with it needs no new copy.
+
+The window writes the public key with the new expiry into a new file of its own. The file of the primary
+key is read and never changed, and nothing is written into a GnuPG home.
+
+**Do not extend a subkey somebody else may have.** Revoke it instead, with `gpg --edit-key` and `revkey`,
+and make a new one.
+
+1. **GnuPG home:** is the home that knows the release key. Its public key is the one that gets the new
+   expiry. It is only read. **Read** reads the keys of another home.
+2. **Release key:** offers the primary keys of the home, wherever their secret part is.
+3. **File of the primary key:** is the file with the primary key's secret part, on the mounted offline
+   medium. Only the primary key can say when a subkey expires.
+4. **Subkey:** offers the subkeys that expire and are not revoked, with the day each one expires now. One
+   that has expired already is offered too, and so is one that encrypts. The only one there is comes
+   chosen; of several, you choose. The line below says how many there are.
+5. **New expiry:** is the day the subkey expires from now on, at 00:00 UTC, written as year-month-day. It
+   starts with the day in two years, and it has to be later than the day the subkey expires now.
+6. **New file:** is proposed as `release-key-extended-public.asc` beside the file of the primary key, a
+   name the **Offline Media** window knows. A file that is already there is never overwritten.
+7. **Extend the Expiry** checks what is filled in and asks for the passphrase of the primary key. The
+   dialog names the subkey and both days.
+
+The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `The public key with the new expiry is in /media/you/stick/release-key-extended-public.asc` | The file was written. Details name the subkey, the key it belongs to and both days. |
+| `No expiry was extended` | Nothing was written. Details say why: something not filled in, a day that is not later, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
+
+The new expiry counts for nobody until others have the file. Take it into your own home, with
+[Import a file into GnuPG](#import-a-file-into-gnupg) or in a terminal, and then
+[publish the public key](#publish-the-public-key):
+
+```
+gpg --import /media/you/stick/release-key-extended-public.asc
+```
+
+**The copies of the secret key do not learn of it.** What a copy on an offline medium says about the subkey
+is from the day the copy was made, so it goes on naming the old expiry, and with that copy alone the subkey
+counts as expired once that day has passed. Keep the new public key beside each copy, and import both when
+you restore the key from a medium.
+
+The passphrase goes to a process of its own, protected in the same way as the one that signs: see
+[How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
+window and the dialog, and nothing is extended; an extension that is already being written is finished.
+
 ## Copy secret keys
 
 **Plugins** menu, submenu **Release Key**, item **Copy secret keys...**. The window **Copy Secret Keys**
@@ -408,7 +463,8 @@ window and the dialog, and nothing is copied; a copying that already runs is fin
 
 **Plugins** menu, submenu **Release Key**, item **Import a file into GnuPG...**. The window **Import a File
 into GnuPG** hands a file with keys to gpg: the new subkey you made with [New signing subkey](#new-signing-subkey),
-the public key with a revocation from [Revoke a replaced subkey](#revoke-a-replaced-subkey), or any other
+the public key with a later expiry from [Extend the expiry of a subkey](#extend-the-expiry-of-a-subkey) or
+with a revocation from [Revoke a replaced subkey](#revoke-a-replaced-subkey), or any other
 file `gpg --import` takes. gpg itself writes into its home, the application never does, and only after you
 have read what the file holds.
 
@@ -557,20 +613,21 @@ server hands out at least one user ID, its copy counts as the key you have.
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
 left. Change the value cell in the table and press **Apply**. A window that is already open keeps
 what it started with; the next **Key Status**, **Sign a File**, **Make a Revocation Certificate**, **New
-Signing Subkey**, **Revoke a Replaced Subkey** or **Publish the Public Key** window starts with the new values. The key servers are read
+Signing Subkey**, **Extend the Expiry of a Subkey**, **Revoke a Replaced Subkey** or **Publish the Public Key** window starts with the new values. The key servers are read
 each time a button of the publishing window is pressed.
 
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a revocation certificate, a new signing subkey, a revocation and for publishing you then choose the key yourself when the home has several. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a revocation certificate, a new signing subkey, a later expiry, a revocation and for publishing you then choose the key yourself when the home has several. |
 | `keyserver.hkp` | `https://keyserver.ubuntu.com` | The key server that hands out a published key at once. Blank publishes on none of this kind. |
 | `keyserver.vks` | `https://keys.openpgp.org` | The key server that sends a mail to each address of a key first. Any server with the interface of keys.openpgp.org will do. Blank publishes on none of this kind. |
 
 ## On the command line
 
 Signing is the command `sign-openpgp` of the mystic-crypt library, making a revocation certificate is its
-`release-key revocation-certificate`, making a subkey is its `release-key add-subkey`, copying keys is its `release-key copy-secret`, and revoking a replaced subkey
+`release-key revocation-certificate`, making a subkey is its `release-key add-subkey`, giving one a later expiry is its `release-key extend-subkey`,
+copying keys is its `release-key copy-secret`, and revoking a replaced subkey
 is its `release-key revoke-subkey`. The windows run exactly these; see [[The-Command-Line]]. The trial of a copy belongs to the window: the command writes the copy
 and nothing more. The public key is written by `release-key export-public`, and `release-key check-public`
 compares it with a copy you fetched into a file. No command talks to a key server; that is the window's part.
@@ -609,9 +666,9 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
   medium you name.
 - **A key on a smartcard is not offered for signing.** Signing needs the secret part in the home's
   `private-keys-v1.d`; neither gpg's agent nor a card is asked.
-- **The application writes into no GnuPG home.** A new subkey and a revocation are files until gpg takes them,
-  which you allow in [Import a file into GnuPG](#import-a-file-into-gnupg). Extending an expiry, revoking the
-  whole key or revoking a stolen subkey is done with gpg in a terminal.
+- **The application writes into no GnuPG home.** A new subkey, a later expiry and a revocation are files until
+  gpg takes them, which you allow in [Import a file into GnuPG](#import-a-file-into-gnupg). Extending the expiry
+  of a primary key, revoking the whole key or revoking a stolen subkey is done with gpg in a terminal.
   Reading the home again with **Read** shows the result.
 - **A medium is read by its file names.** Only `<keyid>-secret.asc`, `<keyid>-public.asc`,
   `<keyid>-revoke.asc` and `ownertrust.txt` directly in the named folder are looked at, the key id
@@ -627,7 +684,8 @@ Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns,
 (`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
 library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a revocation certificate is made by its
 `release-key revocation-certificate`, a signing subkey is made by its
-`release-key add-subkey`, keys are copied by its `release-key copy-secret`, and a replaced subkey is
+`release-key add-subkey`, a later expiry by its `release-key extend-subkey`, keys are copied by its
+`release-key copy-secret`, and a replaced subkey is
 revoked by its `release-key revoke-subkey`. The public key is written and compared by the library's
 `PublicKeys`; the plugin itself talks to the key servers, through the JDK's HTTP client, one with the HKP
 interface and one with the interface of keys.openpgp.org. gpg itself is run for one thing only, `gpg --import`:

@@ -44,6 +44,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyExtensionRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
@@ -60,6 +61,10 @@ class HostKeyMaintenanceTest
 
 	private final OpenPgpSubkeyRequest subkeyRequest = new OpenPgpSubkeyRequest(KEYS, FINGERPRINT,
 		Algorithm.RSA4096, LocalDate.of(2028, 12, 31), Path.of("subkey.asc"));
+
+	private final OpenPgpSubkeyExtensionRequest extensionRequest = new OpenPgpSubkeyExtensionRequest(
+		KEYS, Path.of("public.asc"), FINGERPRINT, LocalDate.of(2030, 12, 31),
+		Path.of("extended.asc"));
 
 	private final OpenPgpSubkeyRevocationRequest revocationRequest = new OpenPgpSubkeyRevocationRequest(
 		KEYS, Path.of("public.asc"), FINGERPRINT, Path.of("revoked.asc"));
@@ -85,6 +90,15 @@ class HostKeyMaintenanceTest
 			assertSame(subkeyRequest, request);
 			assertSame(passphrase, given);
 			return answer("made");
+		}
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer extendSubkey(final OpenPgpSubkeyExtensionRequest request,
+			final char[] given)
+		{
+			assertSame(extensionRequest, request);
+			assertSame(passphrase, given);
+			return answer("extended");
 		}
 
 		@Override
@@ -149,6 +163,17 @@ class HostKeyMaintenanceTest
 	}
 
 	@Test
+	@DisplayName("before the application connects it no expiry is extended, and the passphrase is "
+		+ "overwritten")
+	void notConnected_extendsNoSubkey()
+	{
+		assertNotConnected(
+			() -> new HostKeyMaintenance().extendSubkey(extensionRequest, passphrase));
+
+		assertArrayEquals(new char[passphrase.length], passphrase);
+	}
+
+	@Test
 	@DisplayName("before the application connects it no subkey is revoked, and the passphrase is "
 		+ "overwritten")
 	void notConnected_revokesNoSubkey()
@@ -201,6 +226,7 @@ class HostKeyMaintenanceTest
 		maintenance.connect(new Application());
 
 		assertEquals("made", maintenance.makeSigningSubkey(subkeyRequest, passphrase).detail());
+		assertEquals("extended", maintenance.extendSubkey(extensionRequest, passphrase).detail());
 		assertEquals("revoked", maintenance.revokeSubkey(revocationRequest, passphrase).detail());
 		assertEquals("certified",
 			maintenance.makeRevocationCertificate(certificateRequest, passphrase).detail());

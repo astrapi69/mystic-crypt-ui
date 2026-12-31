@@ -25,7 +25,10 @@ accident. A seventh part is the hand-over to gpg the decision below names: the I
 gpg take the file into an empty home first, shows each key with what it would bring, and only after the user
 allowed it runs `gpg --import` on the home; what changed is read from the home before and afterwards. It refuses a
 revocation certificate on its own. The two `gpg --import`, that of a trial and this one, are all the plugin runs
-gpg for. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
+gpg for. An eighth part renews a subkey: the Extend the Expiry of a Subkey window runs `release-key extend-subkey`
+(since 14.2) in the hardened process and writes the public key with the later expiry into a file of its own. It
+extends subkeys only, since the release key's primary key has no expiry. Stage 1c, the rest of stage 2 and
+stage 3 do not exist yet.
 
 ## The decision
 

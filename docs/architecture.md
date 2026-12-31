@@ -209,7 +209,7 @@ one exception, named with its reason in `plugins/host-classes.txt`.
 | `VaultKeyCryptContribution` | `connect(VaultKeyCrypt)` hands the plugin encryption with the key file of the signed-in database, never the key. |
 | `EntryActionContribution` | An action in the context menu of the entry table, `act(PickedEntry, Component)` with a copy of the entry. |
 | `OpenPgpSignerContribution` | `connect(OpenPgpSigner)` hands the plugin the signing of files with OpenPGP, which the host does in a hardened process of its own. |
-| `OpenPgpKeyMaintenanceContribution` | `connect(OpenPgpKeyMaintenance)` hands the plugin the work with OpenPGP keys: making the revocation certificate of a primary key, making a signing subkey, revoking a replaced one, copying secret keys and signing a probe with one. The host does it in a hardened process of its own. |
+| `OpenPgpKeyMaintenanceContribution` | `connect(OpenPgpKeyMaintenance)` hands the plugin the work with OpenPGP keys: making the revocation certificate of a primary key, making a signing subkey, giving a subkey a later expiry, revoking a replaced one, copying secret keys and signing a probe with one. The host does it in a hardened process of its own. |
 
 ### Plugin anatomy
 

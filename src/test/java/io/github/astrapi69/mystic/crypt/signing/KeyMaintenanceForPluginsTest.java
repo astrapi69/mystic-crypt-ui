@@ -56,6 +56,7 @@ import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpRevocationCertificateRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyExtensionRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
@@ -63,8 +64,9 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationReques
 /**
  * What a plugin asks to be made of a key reaches the hardened child as a command of the library,
  * and how it ended reaches the plugin (#642). That a subkey is made is
- * {@link MakingASigningSubkeyTest}'s, that keys are copied {@link CopyingSecretKeysTest}'s, and
- * that a subkey is revoked {@link RevokingASubkeyTest}'s
+ * {@link MakingASigningSubkeyTest}'s, that keys are copied {@link CopyingSecretKeysTest}'s, that a
+ * subkey gets a later expiry {@link ExtendingASubkeyTest}'s, and that one is revoked
+ * {@link RevokingASubkeyTest}'s
  */
 class KeyMaintenanceForPluginsTest
 {
@@ -152,6 +154,32 @@ class KeyMaintenanceForPluginsTest
 
 		assertEquals(new OpenPgpKeyMaintenanceAnswer(told, "why", notes), keyMaintenance
 			.makeSigningSubkey(askedWith(Algorithm.RSA4096), TestPasswords.throwawayChars()));
+	}
+
+	@Test
+	@DisplayName("the library is asked for the later expiry, with the passphrase on standard input and in no argument")
+	void extendSubkey_runsExtendSubkey() throws IOException
+	{
+		char[] typed = TestPasswords.throwawayChars();
+		Path publicKey = Path.of("/tmp/public-key.gpg");
+		Path extended = Path.of("/media/stick/release-key-extended-public.asc");
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> {
+				assertEquals(new ChildTask(
+					List.of("release-key", "extend-subkey", "--secret-key", PRIMARY_KEY.toString(),
+						"--certificate", publicKey.toString(), "--subkey", FINGERPRINT, "--expires",
+						"2030-10-09", "--out", extended.toString(), "--passphrase-stdin"),
+					Duration.ofMinutes(2)), task);
+				assertEquals(1, passphrases.length, "the command reads one line");
+				assertSame(typed, passphrases[0]);
+				return new ChildAnswer(ChildAnswer.Outcome.DONE, "extended", Optional.empty());
+			});
+
+		assertEquals(
+			new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE, "extended",
+				List.of()),
+			keyMaintenance.extendSubkey(new OpenPgpSubkeyExtensionRequest(PRIMARY_KEY, publicKey,
+				FINGERPRINT, LocalDate.of(2030, 10, 9), extended), typed));
 	}
 
 	@Test

@@ -152,6 +152,27 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 	}
 
 	@Test
+	@DisplayName("extending the expiry of a subkey is offered and refused in German")
+	void theExtensionWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Gültigkeit eines Unterschlüssels verlängern...",
+			"Gültigkeit eines Unterschlüssels verlängern");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
+				"Datei des Hauptschlüssels:", "Unterschlüssel:", "Neues Ablaufdatum:",
+				"Neue Datei:", "Einzelheiten:", "Gültigkeit verlängern", "Lesen"));
+		type(tool, "txtSubkeyHome", emptyHome.toString());
+		click(tool, "btnReadPrimaryKeys");
+		assertEquals("In " + emptyHome + " ist kein Schlüssel", label(tool, "lblPrimaryKeys"));
+		click(tool, "btnExtendSubkey");
+		assertEquals("Es wurde keine Gültigkeit verlängert", label(tool, "lblExtensionResult"));
+		assertEquals("wähle den Release-Schlüssel, zu dem der Unterschlüssel gehört",
+			GuiActionRunner.execute(() -> tool.textBox("txtExtensionDetails").target().getText()));
+		assertNothingIsCutOff(tool);
+	}
+
+	@Test
 	@DisplayName("copying secret keys is offered and refused in German")
 	void theCopyWindow_isShownInGerman()
 	{

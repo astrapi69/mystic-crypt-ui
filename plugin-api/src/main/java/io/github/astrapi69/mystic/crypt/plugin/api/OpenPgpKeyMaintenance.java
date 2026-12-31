@@ -54,6 +54,23 @@ public interface OpenPgpKeyMaintenance
 		throws IOException;
 
 	/**
+	 * Gives a subkey a later expiry, one that has expired already as well, and writes the public
+	 * key that says so into a new file, which {@code gpg --import} and the key servers take. The
+	 * subkey stays the same key. A copy of its secret part goes on naming the old day. It takes a
+	 * few seconds, since a process is started, so it does not belong on the event dispatch thread
+	 *
+	 * @param request
+	 *            which subkey expires when, with which files, and where the public key is written
+	 * @param passphrase
+	 *            the passphrase of the primary key, overwritten with zeros before this returns
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the process could not be started or talked to
+	 */
+	OpenPgpKeyMaintenanceAnswer extendSubkey(OpenPgpSubkeyExtensionRequest request,
+		char[] passphrase) throws IOException;
+
+	/**
 	 * Revokes a subkey another one has taken the place of and writes the public key with the
 	 * revocation into a new file, which {@code gpg --import} and the key servers take. The reason
 	 * is always "superseded": what the subkey signed before still counts, and nothing it signs

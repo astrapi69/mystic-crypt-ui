@@ -37,6 +37,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -72,9 +74,10 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
  * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
- * the place of, and gpg reads the revocation. The window that publishes sends the public key to two
- * key servers of the test's own, and gpg takes it from there. The window that makes a revocation
- * certificate writes one, and gpg revokes the key with it.
+ * the place of, and gpg reads the revocation. The window that extends an expiry gives a subkey a
+ * later day, and gpg reads it. The window that publishes sends the public key to two key servers of
+ * the test's own, and gpg takes it from there. The window that makes a revocation certificate
+ * writes one, and gpg revokes the key with it.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -439,6 +442,71 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			run(null, "gpgconf", "--homedir", buildServer.toString(), "--kill", "gpg-agent");
 			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
 		}
+	}
+
+	@Test
+	void extendsTheExpiryOfASubkeyAndGpgReadsTheNewDay() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			String subkey = subkeysIn(home).keySet().iterator().next();
+			Path medium = mediumWrittenByGpg(key);
+			takeThePrimaryKeyOffline(key);
+			Path extendedFile = medium.resolve("release-key-extended-public.asc");
+			String oldExpiry = expiryOfTheSubkeyIn(home);
+			LocalDate newDay = LocalDate.now(ZoneOffset.UTC).plusYears(3);
+			Map<String, String> homeBefore = contentOf(home);
+			Map<String, String> mediumBefore = contentOf(medium);
+
+			FrameFixture frame = windowWithThePrimaryKeyOf(key, medium,
+				"Extend the expiry of a subkey...", "Extend the Expiry of a Subkey");
+			assertEquals("1 subkey(s) that expire and are not revoked",
+				label(frame, "lblExtendedSubkeys"));
+			assertEquals(0,
+				GuiActionRunner
+					.execute(() -> frame.comboBox("cmbExtendedSubkey").target().getSelectedIndex()),
+				"the only subkey there is comes chosen");
+			assertEquals(extendedFile.toString(), frame.textBox("txtExtendedFile").text(),
+				"proposed beside the primary key, on the medium");
+			GuiActionRunner
+				.execute(() -> frame.textBox("txtNewExpiry").target().setText(newDay.toString()));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnExtendSubkey").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Key passphrase");
+			typeInto(question, "txtAskedPassphrase", key.typedPassphrase());
+			question.buttonWithText("Extend the Expiry").click();
+			awaitTheAnswer(frame, "lblExtensionResult", "Extending", "btnExtendSubkey");
+
+			String details = frame.textBox("txtExtensionDetails").text();
+			assertEquals("The public key with the new expiry is in " + extendedFile,
+				label(frame, "lblExtensionResult"), details);
+			assertTrue(details.contains(subkey), details);
+			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
+			Map<String, String> mediumAfter = contentOf(medium);
+			mediumAfter.keySet().retainAll(mediumBefore.keySet());
+			assertEquals(mediumBefore, mediumAfter, "the copies on the medium stay as they are");
+
+			assertEquals(oldExpiry, expiryOfTheSubkeyIn(home));
+			gpg(home, null, "--import", extendedFile.toString());
+			assertEquals(
+				Long.toString(newDay.atStartOfDay(ZoneOffset.UTC).toInstant().getEpochSecond()),
+				expiryOfTheSubkeyIn(home), "gpg reads the new day");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** When the first subkey of a home expires, as gpg lists it: in seconds since 1970 */
+	private String expiryOfTheSubkeyIn(final Path home) throws IOException
+	{
+		return gpg(home, null, "--with-colons", "--list-keys").lines()
+			.filter(line -> line.startsWith("sub:")).findFirst().orElseThrow().split(":", -1)[6];
 	}
 
 	@Test
