@@ -63,6 +63,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.releasekey.ThrowawayGnuPgHome.ListedKey;
 
 /**
  * The window that makes a new signing subkey: what it proposes, what it asks and when, and what it
