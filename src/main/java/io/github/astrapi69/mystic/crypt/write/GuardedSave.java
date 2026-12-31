@@ -24,8 +24,11 @@
  */
 package io.github.astrapi69.mystic.crypt.write;
 
+import java.io.File;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
+import io.github.astrapi69.file.create.model.FileInfo;
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.app.file.xml.ApplicationXmlFileStoreWorker;
@@ -53,7 +56,8 @@ public final class GuardedSave
 	 * Writes the vault and reports a failure to the user, naming the file and the reason. The
 	 * reason is for the user to act on: a full disk, a directory somebody else owns and a share
 	 * that went away are three different problems, and "Saving failed" tells them apart for none of
-	 * them
+	 * them. Too little memory is such a failure as well, although Java reports it as an error: what
+	 * the save had taken is free again, and the vault is as it was
 	 *
 	 * @param applicationModelBean
 	 *            the open vault
@@ -64,16 +68,50 @@ public final class GuardedSave
 	public static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
 		final FailedWriteReport report)
 	{
+		return writeOrTell(applicationModelBean, report, failure -> {
+		});
+	}
+
+	/**
+	 * Writes the vault to another file, which is the file of the vault from then on. When that
+	 * fails, the vault keeps the file it had and the user is told: the next save, and the lock that
+	 * may come while the user reads the message, go to a database that is there. An empty file the
+	 * failed write left behind is removed, as {@link GuardedCreate} does it
+	 *
+	 * @param applicationModelBean
+	 *            the open vault
+	 * @param chosenFile
+	 *            the file to write to
+	 * @param report
+	 *            tells the user when the write failed
+	 * @return true when the vault was written, false when it was not and the user has been told
+	 */
+	public static boolean writeToOrTell(final ApplicationModelBean applicationModelBean,
+		final File chosenFile, final FailedWriteReport report)
+	{
+		MasterPwFileModelBean signedInWith = applicationModelBean.getMasterPwFileModelBean();
+		FileInfo fileBefore = signedInWith.getApplicationFileInfo();
+		signedInWith.setApplicationFileInfo(FileInfo.toFileInfo(chosenFile));
+		return writeOrTell(applicationModelBean, report, failure -> {
+			GuardedCreate.removeWhenEmpty(signedInWith, failure);
+			signedInWith.setApplicationFileInfo(fileBefore);
+		});
+	}
+
+	private static boolean writeOrTell(final ApplicationModelBean applicationModelBean,
+		final FailedWriteReport report, final Consumer<Throwable> beforeTheUserIsTold)
+	{
 		try
 		{
 			ApplicationXmlFileStoreWorker.storeApplicationFile(applicationModelBean);
 			return true;
 		}
-		catch (RuntimeException exception)
+		catch (RuntimeException | OutOfMemoryError failure)
 		{
-			log.log(Level.SEVERE, "the vault could not be written", exception);
-			report.databaseNotSaved(whereItWouldHaveGone(applicationModelBean),
-				reasonOf(exception));
+			log.log(Level.SEVERE, "the vault could not be written", failure);
+			String notWritten = whereItWouldHaveGone(applicationModelBean);
+			beforeTheUserIsTold.accept(failure);
+			report.databaseNotSaved(notWritten, reasonOf(failure));
 			return false;
 		}
 	}
@@ -107,12 +145,18 @@ public final class GuardedSave
 	 * The innermost message, because the decorated ones on top of it say what wrapped the failure
 	 * rather than what it was. Shared with the report of a failed creation (#944)
 	 */
-	static String reasonOf(final RuntimeException exception)
+	static String reasonOf(final Throwable failure)
 	{
-		Throwable cause = exception;
+		Throwable cause = failure;
 		while (cause.getCause() != null)
 		{
 			cause = cause.getCause();
+		}
+		if (cause instanceof OutOfMemoryError)
+		{
+			return Messages.getString("dialog.save.failed.no.memory",
+				"not enough memory. Remove a large attachment, or start the application next time "
+					+ "with JDK_JAVA_OPTIONS=-Xmx4g");
 		}
 		String message = cause.getMessage();
 		return message == null || message.isBlank()

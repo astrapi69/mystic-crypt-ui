@@ -226,6 +226,13 @@ A double click on a row shows the attachment's content in a window of its own: a
 text, as a description when it is not. Only one attachment can be selected at a time, and `Remove`
 and `Save to` stay disabled until a row is selected.
 
+A save encrypts the whole database in memory, the attachments included, and needs several times
+their size: with an attachment of 32 MB, 250 MB were not enough and 300 MB were. By default Java
+gives the application a quarter of the memory of your computer. When that is not enough, a message
+says so, the database on the disk stays as it was, and your changes stay open. Remove a large
+attachment and save again. For more memory at the next start, set the environment variable
+`JDK_JAVA_OPTIONS` to `-Xmx4g`, for example.
+
 ### Properties
 
 Free key/value pairs of your own, shown in a table with the columns `Key` and `Value`:
@@ -318,7 +325,8 @@ Every change described on this page - adding, renaming, duplicating, deleting or
 adding, editing, duplicating or deleting an entry - happens in memory first and marks the database
 as modified. Use **File > Save** (`Ctrl+S`) or the toolbar's Save button to write it to disk;
 **File > Save As...** (`Ctrl+Shift+S`) writes it to another file, asking before it replaces one,
-and continues with that file. How a save writes the file is in [[The-Database-File]].
+and continues with that file. If it cannot be written, a message says why, and the database stays
+the file it was. How a save writes the file is in [[The-Database-File]].
 
 **File > Close Database** (`Ctrl+W`) and **File > Exit** ask before unsaved changes are lost, and
 so does the window's close button.

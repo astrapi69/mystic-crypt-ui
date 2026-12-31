@@ -419,6 +419,62 @@ class LethenonWalletUiTest extends AbstractUiTest
 	}
 
 	/**
+	 * The wallet restored last is the one the overview shows; the person goes back to the first one
+	 * in the list and sends
+	 */
+	@Test
+	@DisplayName("with two wallets in the vault, \"Send\" pays from the one chosen in the list of the overview")
+	void aWalletChosenInTheList_isTheOneThatPays() throws Exception
+	{
+		Wallet wallet = Wallet.create();
+		File chainFile = LethenonTestChains.payingTheWallet(wallet, tempHome);
+		setTheChainFileOfTheSettings(chainFile);
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-two.mcrdb");
+		String walletPassword = restore(tool, wallet);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		restore(tool, Wallet.create(), "btnAnotherRestore");
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 0.00000000 LETH"), 20000);
+
+		tool.comboBox("cbxWallet").selectItem(0);
+		Pause.pause(containing(tool, "txtBalanceExact", "exactly 3.00000000 LETH"), 20000);
+		sendFromTheOverview(tool, walletPassword, "1.25");
+		toTheFront(tool);
+
+		Pause.pause(containing(tool, "txtWaiting", "waits for a block"), 20000);
+		assertEquals("1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After "
+			+ "it, 1.75000000 LETH is spendable.", shownTextOf(tool, "txtWaiting"));
+	}
+
+	/**
+	 * Minimising a window takes its content off the screen, and restoring puts it back. The row
+	 * that says which wallet is sent from goes on following the wallet of the overview
+	 */
+	@Test
+	@DisplayName("a send window that was minimised names the wallet chosen since, once it is restored")
+	void aMinimisedSendWindow_namesTheWalletChosenSince() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-minimised.mcrdb");
+		restore(tool, Wallet.create());
+		click(tool, "btnSend");
+		JInternalFrameFixture send = new JInternalFrameFixture(robot,
+			application.requireInternalFrame("Send LETH"));
+		assertEquals("lethenon wallet (testnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+
+		send.iconify();
+		restoreOnTheMainNetwork(tool, Wallet.create());
+		send.deiconify();
+		robot.waitForIdle();
+		assertEquals("lethenon wallet (mainnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+
+		tool.comboBox("cbxWallet").selectItem(0);
+		robot.waitForIdle();
+		assertEquals("lethenon wallet (testnet), from the vault",
+			shownTextOf(send, "txtFromWallet"));
+	}
+
+	/**
 	 * A node outside this program that serves the same chain file takes a transfer it does not know
 	 * out of the waiting list with its next block. Nothing but the overview tells the person
 	 */
@@ -759,8 +815,26 @@ class LethenonWalletUiTest extends AbstractUiTest
 	 */
 	private String restore(final JInternalFrameFixture tool, final Wallet wallet)
 	{
+		return restore(tool, wallet, "btnRestore");
+	}
+
+	private String restore(final JInternalFrameFixture tool, final Wallet wallet,
+		final String button)
+	{
+		click(tool, button);
+		return typeTheWordsAndRestore(tool, wallet);
+	}
+
+	private void restoreOnTheMainNetwork(final JInternalFrameFixture tool, final Wallet wallet)
+	{
+		click(tool, "btnAnotherRestore");
+		tool.comboBox("cbxRestoreNetwork").selectItem(1);
+		typeTheWordsAndRestore(tool, wallet);
+	}
+
+	private String typeTheWordsAndRestore(final JInternalFrameFixture tool, final Wallet wallet)
+	{
 		String walletPassword = TestPasswords.throwaway();
-		click(tool, "btnRestore");
 		GuiActionRunner.execute(() -> {
 			JTextComponent first = tool.textBox("txtWords1").target();
 			first.getTransferHandler().importData(
@@ -1005,6 +1079,25 @@ class LethenonWalletUiTest extends AbstractUiTest
 
 		assertEquals(List.of(), walletsOfTheVault(),
 			"the wallet whose words were never confirmed is gone after the lock");
+	}
+
+	/**
+	 * A wallet left behind in the vault would be offered again, could be paid, and would be taken
+	 * out at the next lock
+	 */
+	@Test
+	@DisplayName("closing the window while the 24 words are shown takes the unconfirmed wallet back out of the vault at once")
+	void closingTheWindowOnTheWords_takesTheWalletBack() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-closed.mcrdb");
+		createAWalletUpToTheWords(tool);
+		assertEquals(1, walletsOfTheVault().size(),
+			"the wallet is in the vault while its words show");
+
+		tool.close();
+		robot.waitForIdle();
+
+		assertEquals(List.of(), walletsOfTheVault());
 	}
 
 	private ApplicationSteps application;

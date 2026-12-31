@@ -178,8 +178,13 @@ public class LethenonWalletPanel extends JPanel
 	/** Where the window shows a result, the event dispatch thread in the application */
 	private final transient Executor ui;
 
+	/** Ends being told that the vault closes, once the window is closed */
+	private transient Runnable leaveTheVault = () -> {
+	};
+
 	/** Stops following the vault's wallet, when the window closes */
-	private final transient Runnable unfollow;
+	private transient Runnable unfollow = () -> {
+	};
 
 	/**
 	 * Opens the window of a tool beside this one: Send, Mine, Sync and every "More ..." (#804 A1)
@@ -296,9 +301,8 @@ public class LethenonWalletPanel extends JPanel
 		pnlViews.add(removeWordsView(), WalletView.REMOVE_WORDS.name());
 		add(pnlViews, "wmin 0");
 		add(messages(), "wmin 0");
-		vault.whenClosing(this::onVaultClosing);
-		unfollow = vault.whenTheWalletChanges(
-			wallet -> wallet.ifPresent(changed -> ui.execute(() -> followTheEntry(changed))));
+		leaveTheVault = vault.whenClosing(this::onVaultClosing);
+		followTheVault();
 		refresh(null);
 	}
 
@@ -451,24 +455,50 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	void choose(final VaultWallet wallet)
 	{
-		if (wallet != modelObject.getChosen())
-		{
-			incoming = null;
-		}
 		modelObject.setChosen(wallet);
-		vault.choose(wallet);
+		useInEveryWindow(wallet);
 		walletChoices.setSelectedItem(wallet);
 		showChosen();
 	}
 
 	/**
+	 * Follows the choice in the list, which has set the model's wallet. A list that is emptied to
+	 * be filled again reports a change as well; it chooses no wallet
+	 */
+	private void followTheList()
+	{
+		if (walletChoices.getSelectedItem() != null)
+		{
+			useInEveryWindow(modelObject.getChosen());
+		}
+		showChosen();
+	}
+
+	/**
+	 * Makes a wallet the one the session uses, so that the other windows send from it and mine for
+	 * it; the payments found for the wallet before it are not this one's
+	 */
+	private void useInEveryWindow(final VaultWallet wallet)
+	{
+		if (wallet == vault.chosen().orElse(null))
+		{
+			return;
+		}
+		incoming = null;
+		vault.choose(wallet);
+	}
+
+	/**
 	 * Reads the balance again whenever the window comes back to the front, since the window used
-	 * meanwhile may have sent a transfer, mined a block or synchronised the chain (#921)
+	 * meanwhile may have sent a transfer, mined a block or synchronised the chain (#921). A window
+	 * that is restored follows the vault again, which it left when it was minimised
 	 */
 	@Override
 	public void addNotify()
 	{
 		super.addNotify();
+		followTheVault();
+		showAChangeOfTheEntry(vault.chosen());
 		JInternalFrame window = (JInternalFrame)SwingUtilities
 			.getAncestorOfClass(JInternalFrame.class, this);
 		if (window == null || followsItsWindow)
@@ -495,6 +525,12 @@ public class LethenonWalletPanel extends JPanel
 					readTheBalanceAgain();
 				}
 			}
+
+			@Override
+			public void internalFrameClosed(final InternalFrameEvent event)
+			{
+				onWindowClosed();
+			}
 		});
 	}
 
@@ -503,6 +539,17 @@ public class LethenonWalletPanel extends JPanel
 	{
 		unfollow.run();
 		super.removeNotify();
+	}
+
+	private void followTheVault()
+	{
+		unfollow.run();
+		unfollow = vault.whenTheWalletChanges(this::showAChangeOfTheEntry);
+	}
+
+	private void showAChangeOfTheEntry(final Optional<VaultWallet> wallet)
+	{
+		wallet.ifPresent(changed -> ui.execute(() -> followTheEntry(changed)));
 	}
 
 	/**
@@ -519,6 +566,28 @@ public class LethenonWalletPanel extends JPanel
 		}
 	}
 
+	/**
+	 * The window was closed, not minimised: it has nothing to do with the vault any more, and what
+	 * was typed or shown in it goes, as when the vault closes. A creation whose words were not
+	 * confirmed is taken back at once, or the vault would offer a wallet until it closes
+	 */
+	private void onWindowClosed()
+	{
+		leaveTheVault.run();
+		forgetWhatWasTyped();
+	}
+
+	/**
+	 * Overwrites the words and every typed secret, takes a creation back whose words were not
+	 * confirmed, and lets a reading of the chain that is under way go nowhere
+	 */
+	private void forgetWhatWasTyped()
+	{
+		backup.forget();
+		clearSecrets();
+		newestReading.incrementAndGet();
+	}
+
 	/** Reads the wallets of the vault again, after the vault was unlocked */
 	void onReload()
 	{
@@ -533,9 +602,7 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	void onVaultClosing()
 	{
-		backup.forget();
-		clearSecrets();
-		newestReading.incrementAndGet();
+		forgetWhatWasTyped();
 		vanishedTransfers.forget();
 		showWhatVanished(List.of());
 		modelObject.setWallets(List.of());
@@ -1243,7 +1310,7 @@ public class LethenonWalletPanel extends JPanel
 			"the wallets of this vault; choose the one to show"));
 		cbxWallet.setRenderer(walletRenderer());
 		cbxWallet.setPropertyModel(LambdaModel.of(modelObject::getChosen, modelObject::setChosen));
-		cbxWallet.addActionListener(event -> showChosen());
+		cbxWallet.addActionListener(event -> followTheList());
 		view.add(new JLabel(text("lethenon.wallet.label.choose", "Wallet:")));
 		view.add(cbxWallet, ToolForm.FIELD);
 		view.add(new JLabel(text("lethenon.wallet.label.address", "Your address (public):")));

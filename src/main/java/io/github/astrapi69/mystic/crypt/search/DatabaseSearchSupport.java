@@ -29,7 +29,6 @@ import java.util.List;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
 
 /**
@@ -68,7 +67,7 @@ public final class DatabaseSearchSupport
 		{
 			return matches;
 		}
-		collectMatches(root, term.toLowerCase(), matches);
+		collectMatches(root, term, matches);
 		return matches;
 	}
 
@@ -96,20 +95,20 @@ public final class DatabaseSearchSupport
 	 *
 	 * @param node
 	 *            the node to ask
-	 * @param lowerTerm
-	 *            the term, already lower case
+	 * @param term
+	 *            the term, in any case
 	 * @return true when the node matches
 	 */
 	public static boolean matches(
 		final BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> node,
-		final String lowerTerm)
+		final String term)
 	{
 		GenericTreeElement<List<MysticCryptEntryModelBean>> value = node.getValue();
 		if (value == null)
 		{
 			return false;
 		}
-		if (contains(value.getName(), lowerTerm))
+		if (contains(value.getName(), term))
 		{
 			return true;
 		}
@@ -118,9 +117,8 @@ public final class DatabaseSearchSupport
 		{
 			for (MysticCryptEntryModelBean entry : entries)
 			{
-				if (contains(entry.getTitle(), lowerTerm)
-					|| contains(entry.getUserName(), lowerTerm)
-					|| contains(entry.getUrl(), lowerTerm) || contains(entry.getNotes(), lowerTerm))
+				if (contains(entry.getTitle(), term) || contains(entry.getUserName(), term)
+					|| contains(entry.getUrl(), term) || contains(entry.getNotes(), term))
 				{
 					return true;
 				}
@@ -131,71 +129,47 @@ public final class DatabaseSearchSupport
 
 	private static void collectMatches(
 		final BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> node,
-		final String lowerTerm,
+		final String term,
 		final List<BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long>> matches)
 	{
-		if (matches(node, lowerTerm))
+		if (matches(node, term))
 		{
 			matches.add(node);
 		}
 		for (BaseTreeNode<GenericTreeElement<List<MysticCryptEntryModelBean>>, Long> child : node
 			.getChildren())
 		{
-			collectMatches(child, lowerTerm, matches);
+			collectMatches(child, term, matches);
 		}
 	}
 
-	private static boolean contains(final String value, final String lowerTerm)
+	private static boolean contains(final String value, final String term)
 	{
-		return value != null && value.toLowerCase().contains(lowerTerm);
+		return value != null && contains(value.toCharArray(), term);
 	}
 
 	/**
-	 * Whether the given characters contain the given already-lowercased term.
+	 * Whether the given characters contain the given term, whatever the case of either.
 	 * <p>
-	 * Deliberately not {@code new String(value).toLowerCase().contains(term)}: an entry's title,
-	 * user name, url and notes are characters so that they can be overwritten (#294), and searching
-	 * runs over every entry on every keystroke - that version would leave an unwipeable copy of the
-	 * entire database behind for every search. The lowercased copy made here is overwritten before
-	 * it is dropped.
-	 * <p>
-	 * It lowercases character by character, where {@link String#toLowerCase()} lowercases by locale
-	 * rules. The two differ only where a character's lower case is longer than itself or depends on
-	 * the locale - the German sharp s and the Turkish dotless i are the usual examples - and
-	 * neither matched a search term reliably before either
+	 * Compared where they stand, without a copy of them: an entry's title, user name, url and notes
+	 * are characters so that they can be overwritten (#294), and the search runs over every entry
+	 * on every keystroke
 	 *
 	 * @param value
 	 *            the characters to search in, may be null
-	 * @param lowerTerm
-	 *            the search term, already lowercased
+	 * @param term
+	 *            the search term
 	 * @return true if the term is in the characters
 	 */
-	private static boolean contains(final char[] value, final String lowerTerm)
+	private static boolean contains(final char[] value, final String term)
 	{
-		if (value == null || value.length < lowerTerm.length())
+		if (value == null)
 		{
 			return false;
 		}
-		char[] lowered = new char[value.length];
-		try
+		for (int start = 0; start <= value.length - term.length(); start++)
 		{
-			for (int i = 0; i < value.length; i++)
-			{
-				lowered[i] = Character.toLowerCase(value[i]);
-			}
-			return holds(lowered, lowerTerm);
-		}
-		finally
-		{
-			SecretBuffers.wipe(lowered);
-		}
-	}
-
-	private static boolean holds(final char[] lowered, final String lowerTerm)
-	{
-		for (int start = 0; start <= lowered.length - lowerTerm.length(); start++)
-		{
-			if (matchesAt(lowered, lowerTerm, start))
+			if (matchesAt(value, term, start))
 			{
 				return true;
 			}
@@ -203,16 +177,26 @@ public final class DatabaseSearchSupport
 		return false;
 	}
 
-	private static boolean matchesAt(final char[] lowered, final String lowerTerm, final int start)
+	private static boolean matchesAt(final char[] value, final String term, final int start)
 	{
-		for (int offset = 0; offset < lowerTerm.length(); offset++)
+		for (int offset = 0; offset < term.length(); offset++)
 		{
-			if (lowered[start + offset] != lowerTerm.charAt(offset))
+			if (withoutCase(value[start + offset]) != withoutCase(term.charAt(offset)))
 			{
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * The character as {@link String#equalsIgnoreCase(String)} compares it. Not the lower case of
+	 * the whole text: that depends on the language of the system, where a Turkish one turns I into
+	 * a dotless i, and on the end of the word, where a capital sigma turns into a final one
+	 */
+	private static char withoutCase(final char character)
+	{
+		return Character.toLowerCase(Character.toUpperCase(character));
 	}
 
 }
