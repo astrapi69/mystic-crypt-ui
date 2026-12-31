@@ -42,11 +42,8 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
-import io.github.astrapi69.swing.dialog.factory.JDialogFactory;
-import io.github.astrapi69.swing.listener.RequestFocusListener;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import lombok.Getter;
@@ -410,14 +407,10 @@ public class CryptographyPanel extends BasePanel<GenerateKeysModelBean>
 
 		JOptionPane optionPane = new JOptionPane(panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION);
-		JDialog dialog = JDialogFactory.newJDialog(this, optionPane,
-			KeygenMessages.getString("keygen.certificate.dialog.title", "Create certificate"));
-		dialog.addWindowFocusListener(new RequestFocusListener(panel.getTxtIssuer()));
-		dialog.pack();
-		ScreenPlacement.centerOnScreenOf(dialog, this);
-		dialog.setVisible(true);
-
-		if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(optionPane.getValue()))
+		Object answer = OwnedDialogs.answer(this, optionPane,
+			KeygenMessages.getString("keygen.certificate.dialog.title", "Create certificate"),
+			panel.getTxtIssuer());
+		if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(answer))
 		{
 			return;
 		}

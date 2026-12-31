@@ -15,7 +15,6 @@ certificate-plugin wizard.state.CertificateWizardState
 keygen-plugin panel.certificate.NewCertificateInfoPanel
 keygen-plugin panel.keygen.EnDecryptPanel
 keygen-plugin panel.keygen.EnDecryptTexts
-keygen-plugin ui.screen.ScreenPlacement
 keygen-plugin wizard.CertificateInfoModelToX509
 keygen-plugin wizard.model.CertificateInfoModel
 keygen-plugin wizard.model.DistinguishedNameInfoModel
