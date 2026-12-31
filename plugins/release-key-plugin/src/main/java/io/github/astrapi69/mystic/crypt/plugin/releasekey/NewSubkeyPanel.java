@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Component;
 import java.awt.Font;
-import java.io.File;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -49,11 +48,11 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
+import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyMaking.SubkeyMaker;
 import io.github.astrapi69.swing.model.combobox.EnumComboBoxModel;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
@@ -79,7 +78,7 @@ public class NewSubkeyPanel extends JPanel
 	private final transient NewSubkeyPanelModel modelObject = new NewSubkeyPanelModel();
 
 	/** Makes the subkey */
-	private final transient OpenPgpKeyMaintenance keyMaintenance;
+	private final transient SubkeyMaker maker;
 
 	/** Asks for the passphrase */
 	private final transient SubkeyQuestions questions;
@@ -109,21 +108,21 @@ public class NewSubkeyPanel extends JPanel
 	 */
 	public NewSubkeyPanel()
 	{
-		this(HostKeyMaintenance.current(), new SubkeyDialogs());
+		this(HostKeyMaintenance.current()::makeSigningSubkey, new SubkeyDialogs());
 	}
 
 	/**
 	 * Builds the window and reads the configured home
 	 *
-	 * @param keyMaintenance
+	 * @param maker
 	 *            makes the subkey
 	 * @param questions
 	 *            asks what the window has to know at the click
 	 */
-	NewSubkeyPanel(final OpenPgpKeyMaintenance keyMaintenance, final SubkeyQuestions questions)
+	NewSubkeyPanel(final SubkeyMaker maker, final SubkeyQuestions questions)
 	{
 		super(ToolForm.newLayout());
-		this.keyMaintenance = keyMaintenance;
+		this.maker = maker;
 		this.questions = questions;
 		modelObject.setGnuPgHomePath(ReleaseKeySettingsContribution.gnuPgHome().toString());
 		modelObject.setExpires(today().plusYears(SubkeyMaking.YEARS_VALID).toString());
@@ -323,8 +322,9 @@ public class NewSubkeyPanel extends JPanel
 
 	private void onBrowsePrimaryKeyFile()
 	{
-		JFileChooser chooser = chooserAt(modelObject.getPrimaryKeyFile(), ReleaseKeyMessages
-			.getString("releasekey.subkey.chooser.primary", "File of the primary key"));
+		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getPrimaryKeyFile(),
+			ReleaseKeyMessages.getString("releasekey.subkey.chooser.primary",
+				"File of the primary key"));
 		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
 		{
 			txtPrimaryKeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
@@ -333,23 +333,12 @@ public class NewSubkeyPanel extends JPanel
 
 	private void onBrowseSubkeyFile()
 	{
-		JFileChooser chooser = chooserAt(modelObject.getSubkeyFile(),
+		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getSubkeyFile(),
 			ReleaseKeyMessages.getString("releasekey.subkey.chooser.new", "New file"));
 		if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION)
 		{
 			txtSubkeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
 		}
-	}
-
-	private static JFileChooser chooserAt(final String named, final String title)
-	{
-		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
-		chooser.setDialogTitle(title);
-		if (!named.isBlank())
-		{
-			chooser.setSelectedFile(new File(named));
-		}
-		return chooser;
 	}
 
 	/** Reads the primary keys of the home and starts with the one that is preferred, if any */
@@ -440,7 +429,7 @@ public class NewSubkeyPanel extends JPanel
 		@Override
 		protected KeyReport doInBackground() throws IOException
 		{
-			return SubkeyMaking.make(request, passphrase, keyMaintenance);
+			return SubkeyMaking.make(request, passphrase, maker);
 		}
 
 		@Override

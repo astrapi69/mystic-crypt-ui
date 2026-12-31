@@ -88,7 +88,7 @@ class HardenedChildConversationTest
 
 	private ChildAnswer run(final char[] passphrase, final Process child) throws IOException
 	{
-		return HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
+		return HardenedChild.run(task(), List.of(passphrase), (task, madeForTheChild) -> {
 			workDirectory = madeForTheChild;
 			return child;
 		});
@@ -178,6 +178,53 @@ class HardenedChildConversationTest
 		assertTrue(child.inputClosed(), "the child's standard input was closed");
 	}
 
+	/**
+	 * A command that writes a protected copy reads the passphrase of the copy as its second line
+	 */
+	@Test
+	void twoPassphrasesAreTwoLinesInOneWriteAndBothAreOverwritten() throws IOException
+	{
+		String opening = TestPasswords.throwaway();
+		String ofTheCopy = TestPasswords.throwaway();
+		char[] openingTyped = opening.toCharArray();
+		char[] ofTheCopyTyped = ofTheCopy.toCharArray();
+		byte[] lines = (opening + "\n" + ofTheCopy + "\n").getBytes(StandardCharsets.UTF_8);
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "copied: key.asc", 0);
+
+		ChildAnswer answer = HardenedChild.run(task(), List.of(openingTyped, ofTheCopyTyped),
+			(task, madeForTheChild) -> child);
+
+		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
+		assertArrayEquals(lines, Arrays.copyOf(child.given(), lines.length));
+		assertArrayEquals(new byte[child.given().length - lines.length],
+			Arrays.copyOfRange(child.given(), lines.length, child.given().length),
+			"zeros only after the lines");
+		assertEquals(1, child.givenArrays().size(), "one write");
+		assertArrayEquals(new char[openingTyped.length], openingTyped);
+		assertArrayEquals(new char[ofTheCopyTyped.length], ofTheCopyTyped);
+	}
+
+	@Test
+	void aLineBreakInTheSecondPassphraseIsRefusedBeforeAChildIsStarted() throws IOException
+	{
+		AtomicInteger started = new AtomicInteger();
+		char[] opening = TestPasswords.throwawayChars();
+		char[] ofTheCopy = TestPasswords.throwawayChars();
+		ofTheCopy[ofTheCopy.length - 1] = '\n';
+
+		ChildAnswer answer = HardenedChild.run(task(), List.of(opening, ofTheCopy),
+			(task, madeForTheChild) -> {
+				started.incrementAndGet();
+				return ScriptedChild.that(ScriptedChild.PROTECTED, "copied: key.asc", 0);
+			});
+
+		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
+		assertTrue(answer.detail().contains("contains a line break"), answer.toString());
+		assertEquals(0, started.get(), "children started");
+		assertArrayEquals(new char[opening.length], opening);
+		assertArrayEquals(new char[ofTheCopy.length], ofTheCopy);
+	}
+
 	/** The child reads one line, so the rest would be left out without a word */
 	@ParameterizedTest(name = "the line break is character {0}")
 	@ValueSource(ints = { '\n', '\r' })
@@ -188,10 +235,11 @@ class HardenedChildConversationTest
 		char[] passphrase = TestPasswords.throwawayChars();
 		passphrase[passphrase.length / 2] = (char)lineBreak;
 
-		ChildAnswer answer = HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
-			started.incrementAndGet();
-			return ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
-		});
+		ChildAnswer answer = HardenedChild.run(task(), List.of(passphrase),
+			(task, madeForTheChild) -> {
+				started.incrementAndGet();
+				return ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
+			});
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());
 		assertTrue(answer.detail().contains("contains a line break"), answer.toString());
@@ -258,11 +306,12 @@ class HardenedChildConversationTest
 			.thatRefusesInput(new IOException("The pipe has been ended"));
 		char[] passphrase = TestPasswords.throwawayChars();
 
-		ChildAnswer answer = HardenedChild.run(task(), passphrase, (task, madeForTheChild) -> {
-			Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
-				"notes.txt is not a file\n", StandardCharsets.UTF_8);
-			return child;
-		});
+		ChildAnswer answer = HardenedChild.run(task(), List.of(passphrase),
+			(task, madeForTheChild) -> {
+				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+					"notes.txt is not a file\n", StandardCharsets.UTF_8);
+				return child;
+			});
 
 		assertEquals(expected, answer.outcome(), answer.toString());
 		assertEquals("notes.txt is not a file", answer.detail());
@@ -302,7 +351,7 @@ class HardenedChildConversationTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 1);
 
-		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(task(), List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> {
 				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					"the key has expired\n", StandardCharsets.UTF_8);
@@ -326,7 +375,7 @@ class HardenedChildConversationTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(task(), List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> {
 				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					withAByteThatIsNoUtf8("a warning of the JVM"));
@@ -356,7 +405,7 @@ class HardenedChildConversationTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "made: key.asc", 0);
 
-		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(task(), List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> {
 				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					errorOutput, StandardCharsets.UTF_8);
@@ -372,7 +421,7 @@ class HardenedChildConversationTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "", 1);
 
-		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(task(), List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> {
 				Files.write(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
 					withAByteThatIsNoUtf8("the key has expired"));
@@ -389,7 +438,7 @@ class HardenedChildConversationTest
 	{
 		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "signed: notes.txt", 0);
 
-		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(task(), List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> {
 				Files.delete(madeForTheChild);
 				return child;
@@ -414,7 +463,8 @@ class HardenedChildConversationTest
 		ChildTask withASubcommand = new ChildTask(
 			List.of("release-key", "add-subkey", "--passphrase-stdin"), Duration.ofMinutes(2));
 
-		ChildAnswer answer = HardenedChild.run(withASubcommand, TestPasswords.throwawayChars(),
+		ChildAnswer answer = HardenedChild.run(withASubcommand,
+			List.of(TestPasswords.throwawayChars()),
 			(task, madeForTheChild) -> ScriptedChild.that(ScriptedChild.PROTECTED, "", 7));
 
 		assertEquals(Outcome.FAILED, answer.outcome(), answer.toString());

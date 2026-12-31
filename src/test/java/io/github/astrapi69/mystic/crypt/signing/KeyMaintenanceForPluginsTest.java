@@ -24,16 +24,22 @@
  */
 package io.github.astrapi69.mystic.crypt.signing;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +53,7 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.hardened.ChildAnswer;
 import io.github.astrapi69.mystic.crypt.hardened.ChildTask;
 import io.github.astrapi69.mystic.crypt.hardened.Hardening;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
@@ -54,7 +61,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorith
 /**
  * What a plugin asks to be made of a key reaches the hardened child as a command of the library,
  * and how it ended reaches the plugin (#642). That a subkey is made is
- * {@link MakingASigningSubkeyTest}'s
+ * {@link MakingASigningSubkeyTest}'s, and that keys are copied {@link CopyingSecretKeysTest}'s
  */
 class KeyMaintenanceForPluginsTest
 {
@@ -62,6 +69,8 @@ class KeyMaintenanceForPluginsTest
 	private static final Path PRIMARY_KEY = Path.of("/media/stick/release-key-primary-secret.asc");
 
 	private static final Path SUBKEY = Path.of("/media/stick/release-key-signing-secret.asc");
+
+	private static final Path COPY = Path.of("/media/other-stick/release-key-secret.asc");
 
 	private static final String FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567";
 
@@ -85,7 +94,7 @@ class KeyMaintenanceForPluginsTest
 	{
 		char[] typed = TestPasswords.throwawayChars();
 		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
-			(task, passphrase) -> {
+			(task, passphrases) -> {
 				assertEquals(
 					new ChildTask(
 						List.of("release-key", "add-subkey", "--secret-key", PRIMARY_KEY.toString(),
@@ -93,7 +102,8 @@ class KeyMaintenanceForPluginsTest
 							"2028-12-31", "--algorithm", named, "--passphrase-stdin"),
 						Duration.ofMinutes(2)),
 					task);
-				assertSame(typed, passphrase,
+				assertEquals(1, passphrases.length, "the command reads one line");
+				assertSame(typed, passphrases[0],
 					"the plugin's own array is overwritten, so it has to be the one that is used");
 				return new ChildAnswer(ChildAnswer.Outcome.DONE, "made", Optional.empty());
 			});
@@ -135,10 +145,89 @@ class KeyMaintenanceForPluginsTest
 		final List<String> notes) throws IOException
 	{
 		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
-			(task, passphrase) -> answer);
+			(task, passphrases) -> answer);
 
 		assertEquals(new OpenPgpKeyMaintenanceAnswer(told, "why", notes), keyMaintenance
 			.makeSigningSubkey(askedWith(Algorithm.RSA4096), TestPasswords.throwawayChars()));
+	}
+
+	@Test
+	@DisplayName("the library is asked for a copy of the named keys, with the passphrase of the copy as the second line")
+	void copySecretKeys_runsCopySecret() throws IOException
+	{
+		char[] opening = TestPasswords.throwawayChars();
+		char[] ofTheCopy = TestPasswords.throwawayChars();
+		String subkey = "89ABCDEF0123456789ABCDEF0123456789ABCDEF";
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> {
+				assertEquals(new ChildTask(List.of("release-key", "copy-secret", "--secret-key",
+					PRIMARY_KEY.toString(), "--out", COPY.toString(), "--key", FINGERPRINT, "--key",
+					subkey, "--passphrase-stdin"), Duration.ofMinutes(2)), task);
+				assertEquals(2, passphrases.length, "the command reads two lines");
+				assertSame(opening, passphrases[0], "the first line opens the keys");
+				assertSame(ofTheCopy, passphrases[1], "the second one protects the copy");
+				return new ChildAnswer(ChildAnswer.Outcome.DONE, "copied", Optional.empty());
+			});
+
+		assertEquals(
+			new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE, "copied",
+				List.of()),
+			keyMaintenance.copySecretKeys(
+				new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(FINGERPRINT, subkey), COPY), opening,
+				ofTheCopy));
+	}
+
+	@Test
+	@DisplayName("a copy without a passphrase is refused before a child is started")
+	void copySecretKeys_refusesAnEmptyPassphraseOfTheCopy() throws IOException
+	{
+		char[] opening = TestPasswords.throwawayChars();
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> fail("no child is started"));
+
+		OpenPgpKeyMaintenanceAnswer answer = keyMaintenance.copySecretKeys(
+			new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(FINGERPRINT), COPY), opening,
+			new char[0]);
+
+		assertEquals(OpenPgpKeyMaintenanceAnswer.Outcome.REFUSED, answer.outcome());
+		assertTrue(answer.detail().contains("a passphrase of the copy is required"),
+			answer.toString());
+		assertArrayEquals(new char[opening.length], opening);
+	}
+
+	@Test
+	@DisplayName("the library is asked for a signature over a probe, and nothing of it stays")
+	void tryToSign_signsAProbeAndLeavesNothing() throws IOException
+	{
+		char[] typed = TestPasswords.throwawayChars();
+		AtomicReference<Path> probe = new AtomicReference<>();
+		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
+			(task, passphrases) -> {
+				probe.set(Path.of(task.command().get(2)));
+				Path signature = probe.get().resolveSibling("probe.txt.asc");
+				assertEquals(new ChildTask(List.of("sign-openpgp", "--in", probe.get().toString(),
+					"--secret-key", COPY.toString(), "--key", FINGERPRINT, "--signature",
+					signature.toString(), "--passphrase-stdin"), Duration.ofMinutes(2)), task);
+				assertEquals(1, passphrases.length, "the command reads one line");
+				assertSame(typed, passphrases[0]);
+				assertTrue(Files.isRegularFile(probe.get()), "there is something to sign");
+				Files.writeString(signature, "a signature");
+				return new ChildAnswer(ChildAnswer.Outcome.DONE, "signed", Optional.empty());
+			});
+
+		assertEquals(new OpenPgpKeyMaintenanceAnswer(OpenPgpKeyMaintenanceAnswer.Outcome.DONE,
+			"signed", List.of()), keyMaintenance.tryToSign(COPY, FINGERPRINT, typed));
+
+		assertFalse(Files.exists(probe.get().getParent()), "the folder of the probe is gone");
+		assertArrayEquals(new char[typed.length], typed);
+	}
+
+	@Test
+	@DisplayName("a request that names no key to copy is no request")
+	void aCopyOfNoKeyCannotBeAskedFor()
+	{
+		assertThrows(IllegalArgumentException.class,
+			() -> new OpenPgpKeyCopyRequest(PRIMARY_KEY, List.of(), COPY));
 	}
 
 	@Test
@@ -147,7 +236,7 @@ class KeyMaintenanceForPluginsTest
 	{
 		IOException notStarted = new IOException("no java there");
 		KeyMaintenanceForPlugins keyMaintenance = new KeyMaintenanceForPlugins(
-			(task, passphrase) -> {
+			(task, passphrases) -> {
 				throw notStarted;
 			});
 

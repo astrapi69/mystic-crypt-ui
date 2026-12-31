@@ -37,65 +37,137 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 
 /**
- * The making of keys the application hands this plugin, before and after it does
+ * The work with keys the application hands this plugin, before and after it does
  */
 class HostKeyMaintenanceTest
 {
 
-	private final OpenPgpSubkeyRequest request = new OpenPgpSubkeyRequest(Path.of("primary.asc"),
-		"0123456789ABCDEF0123456789ABCDEF01234567", Algorithm.RSA4096, LocalDate.of(2028, 12, 31),
-		Path.of("subkey.asc"));
+	private static final String FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567";
+
+	private static final Path KEYS = Path.of("primary.asc");
+
+	private final OpenPgpSubkeyRequest subkeyRequest = new OpenPgpSubkeyRequest(KEYS, FINGERPRINT,
+		Algorithm.RSA4096, LocalDate.of(2028, 12, 31), Path.of("subkey.asc"));
+
+	private final OpenPgpKeyCopyRequest copyRequest = new OpenPgpKeyCopyRequest(KEYS,
+		List.of(FINGERPRINT), Path.of("copy.asc"));
 
 	private final char[] passphrase = ("throwaway-" + UUID.randomUUID()).toCharArray();
 
-	@Test
-	@DisplayName("before the application connects it no key is made, and the passphrase is "
-		+ "overwritten")
-	void notConnected_refusesAndOverwritesThePassphrase()
-	{
-		IOException refusal = assertThrows(IOException.class,
-			() -> new HostKeyMaintenance().makeSigningSubkey(request, passphrase));
+	private final char[] copyPassphrase = ("throwaway-" + UUID.randomUUID()).toCharArray();
 
-		assertEquals("the application did not hand this plugin the making of keys",
-			refusal.getMessage());
+	/** Checks that it is given what the plugin gave, and answers with the name of the work */
+	private final class Application implements OpenPgpKeyMaintenance
+	{
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer makeSigningSubkey(final OpenPgpSubkeyRequest request,
+			final char[] given)
+		{
+			assertSame(subkeyRequest, request);
+			assertSame(passphrase, given);
+			return answer("made");
+		}
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer copySecretKeys(final OpenPgpKeyCopyRequest request,
+			final char[] given, final char[] givenForTheCopy)
+		{
+			assertSame(copyRequest, request);
+			assertSame(passphrase, given);
+			assertSame(copyPassphrase, givenForTheCopy);
+			return answer("copied");
+		}
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer tryToSign(final Path secretKeyFile,
+			final String fingerprint, final char[] given)
+		{
+			assertSame(KEYS, secretKeyFile);
+			assertEquals(FINGERPRINT, fingerprint);
+			assertSame(passphrase, given);
+			return answer("signed");
+		}
+
+		private static OpenPgpKeyMaintenanceAnswer answer(final String detail)
+		{
+			return new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, detail, List.of());
+		}
+	}
+
+	private static void assertNotConnected(final Executable work)
+	{
+		assertEquals("the application did not hand this plugin the work with keys",
+			assertThrows(IOException.class, work).getMessage());
+	}
+
+	@Test
+	@DisplayName("before the application connects it no subkey is made, and the passphrase is "
+		+ "overwritten")
+	void notConnected_makesNoSubkey()
+	{
+		assertNotConnected(
+			() -> new HostKeyMaintenance().makeSigningSubkey(subkeyRequest, passphrase));
+
 		assertArrayEquals(new char[passphrase.length], passphrase);
 	}
 
 	@Test
-	@DisplayName("what the application hands over gets the request and the passphrase, and its "
-		+ "answer comes back")
-	void connected_handsTheRequestOn() throws IOException
+	@DisplayName("before the application connects it no key is copied, and both passphrases are "
+		+ "overwritten")
+	void notConnected_copiesNoKey()
 	{
-		OpenPgpKeyMaintenanceAnswer answer = new OpenPgpKeyMaintenanceAnswer(Outcome.DONE, "made",
-			List.of());
-		HostKeyMaintenance maintenance = new HostKeyMaintenance();
-		maintenance.connect((asked, given) -> {
-			assertSame(request, asked);
-			assertSame(passphrase, given);
-			return answer;
-		});
+		assertNotConnected(
+			() -> new HostKeyMaintenance().copySecretKeys(copyRequest, passphrase, copyPassphrase));
 
-		assertSame(answer, maintenance.makeSigningSubkey(request, passphrase));
+		assertArrayEquals(new char[passphrase.length], passphrase);
+		assertArrayEquals(new char[copyPassphrase.length], copyPassphrase);
+	}
+
+	@Test
+	@DisplayName("before the application connects it nothing is signed, and the passphrase is "
+		+ "overwritten")
+	void notConnected_signsNoProbe()
+	{
+		assertNotConnected(() -> new HostKeyMaintenance().tryToSign(KEYS, FINGERPRINT, passphrase));
+
+		assertArrayEquals(new char[passphrase.length], passphrase);
+	}
+
+	@Test
+	@DisplayName("what the application hands over gets what the plugin asked, and its answer comes "
+		+ "back")
+	void connected_handsTheWorkOn() throws IOException
+	{
+		HostKeyMaintenance maintenance = new HostKeyMaintenance();
+		maintenance.connect(new Application());
+
+		assertEquals("made", maintenance.makeSigningSubkey(subkeyRequest, passphrase).detail());
+		assertEquals("copied",
+			maintenance.copySecretKeys(copyRequest, passphrase, copyPassphrase).detail());
+		assertEquals("signed", maintenance.tryToSign(KEYS, FINGERPRINT, passphrase).detail());
 	}
 
 	@Test
 	@DisplayName("the contribution connects the one the windows use")
 	void theContribution_connectsTheCurrentOne() throws IOException
 	{
-		OpenPgpKeyMaintenanceAnswer answer = new OpenPgpKeyMaintenanceAnswer(Outcome.REFUSED, "no",
-			List.of());
 		try
 		{
-			new ReleaseKeyMaintenanceContribution().connect((asked, given) -> answer);
+			new ReleaseKeyMaintenanceContribution().connect(new Application());
 
-			assertSame(answer, HostKeyMaintenance.current().makeSigningSubkey(request, passphrase));
+			assertEquals("made",
+				HostKeyMaintenance.current().makeSigningSubkey(subkeyRequest, passphrase).detail());
 		}
 		finally
 		{

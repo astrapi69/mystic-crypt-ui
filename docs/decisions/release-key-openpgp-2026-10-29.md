@@ -8,11 +8,14 @@ from it, stages 1a and 1b exist. For 1a the reader is
 what it returns. For 1b the reader is `OfflineMedium` in the same package since 13.12
 (astrapi69/mystic-crypt#344), and the plugin's Offline Media view shows what it returns, together
 with the working folders of the release-key steps that are still in the user's home. Of stage 2,
-two parts exist: the plugin's Sign a file window runs the library's `sign-openpgp` in a hardened
-process of its own (#1447), and its New Signing Subkey window runs the library's
-`release-key add-subkey` (since 14.1) in the same kind of process. That one reads the primary key from
-its offline copy and writes the subkey into a new file, and the vault takes no part in it yet. Stage
-1c, the rest of stage 2 and stage 3 do not exist yet.
+three parts exist: the plugin's Sign a file window runs the library's `sign-openpgp` in a hardened
+process of its own (#1447), and two windows run commands of the library that are there since 14.1 in the
+same kind of process: New Signing Subkey runs `release-key add-subkey`, and Copy Secret Keys runs
+`release-key copy-secret`, for the two offline media and for the copy a build server gets. Both read the
+keys from a file, normally the offline copy, and write a new file, and the vault takes no part in it
+yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
+file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
+is given a file and never a passphrase. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
 
 ## The decision
 

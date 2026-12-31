@@ -38,8 +38,11 @@ import java.util.stream.Collectors;
 final class WorkingCopies
 {
 
+	/** The working folder the copy for a build server is made in */
+	static final String BUILD_SERVER_FOLDER = "release-key-ci";
+
 	/** The names of the working folders, in the order the release-key steps make them */
-	static final List<String> FOLDER_NAMES = List.of("release-key-offline", "release-key-ci",
+	static final List<String> FOLDER_NAMES = List.of("release-key-offline", BUILD_SERVER_FOLDER,
 		"release-key-step9");
 
 	private WorkingCopies()

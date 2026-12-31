@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Component;
 import java.awt.event.ActionListener;
+import java.io.File;
 
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -64,6 +65,26 @@ final class ReleaseKeyForms
 		button.addActionListener(listener);
 		button.setToolTipText(tooltip);
 		return button;
+	}
+
+	/**
+	 * A chooser for one file
+	 *
+	 * @param named
+	 *            the file it starts with, blank for none
+	 * @param title
+	 *            the title of its dialog
+	 * @return the chooser
+	 */
+	static JFileChooser fileChooser(final String named, final String title)
+	{
+		JFileChooser chooser = TextAsWritten.inTheNamesOf(new JFileChooser());
+		chooser.setDialogTitle(title);
+		if (!named.isBlank())
+		{
+			chooser.setSelectedFile(new File(named));
+		}
+		return chooser;
 	}
 
 	/**

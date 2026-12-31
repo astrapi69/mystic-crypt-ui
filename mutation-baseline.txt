@@ -17,14 +17,20 @@ io.github.astrapi69.mystic.crypt.hardened.HardenedChild | firstLine | EmptyObjec
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$0 | BooleanFalseReturnValsMutator | replaced boolean return with false for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$0
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$0 | BooleanTrueReturnValsMutator | replaced boolean return with true for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$0
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$remarksIn$1 | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$remarksIn$1
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$run$1 | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$send$0 | MathMutator | Replaced integer addition with subtraction
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$send$0 | MathMutator | Replaced integer multiplication with division
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | lambda$send$0 | PrimitiveReturnsMutator | replaced int return with 0 for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::lambda$send$0
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | notDone | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | notDone | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::notDone
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | putLine | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | putLine | VoidMethodCallMutator | removed call to java/nio/charset/CoderResult::throwException
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | remarksIn | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyList for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::remarksIn
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::run
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::run
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | VoidMethodCallMutator | removed call to java/lang/Thread::interrupt
-io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | run | VoidMethodCallMutator | removed call to java/util/List::forEach
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NegateConditionalsMutator | negated conditional
@@ -35,11 +41,8 @@ io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NullRetu
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::runInAChild
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | runInAChild | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::runInAChild
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | EmptyObjectReturnValsMutator | replaced return value with Optional.empty for io/github/astrapi69/mystic/crypt/hardened/HardenedChild::send
-io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | MathMutator | Replaced integer addition with subtraction
-io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | MathMutator | Replaced integer multiplication with division
-io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | VoidMethodCallMutator | removed call to io/github/astrapi69/mystic/crypt/hardened/HardenedChild::putLine
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | VoidMethodCallMutator | removed call to java/io/OutputStream::write
-io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | VoidMethodCallMutator | removed call to java/nio/charset/CoderResult::throwException
 io.github.astrapi69.mystic.crypt.hardened.HardenedChild | send | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.hardened.HardenedChildCommand
 io.github.astrapi69.mystic.crypt.hardened.HardenedChildCommand | childEnvironment | EmptyObjectReturnValsMutator | replaced return value with Collections.emptyMap for io/github/astrapi69/mystic/crypt/hardened/HardenedChildCommand::childEnvironment
@@ -377,8 +380,16 @@ io.github.astrapi69.mystic.crypt.signing.HardenedSigning | limitFor | NullReturn
 io.github.astrapi69.mystic.crypt.signing.HardenedSigning | taskFor | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/HardenedSigning::taskFor
 # io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | answerOf | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::answerOf
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | NegateConditionalsMutator | negated conditional
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::copySecretKeys
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::copySecretKeys
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | VoidMethodCallMutator | removed call to java/util/Arrays::fill
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | copySecretKeys | VoidMethodCallMutator | removed call to java/util/List::forEach
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | makeSigningSubkey | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::makeSigningSubkey
 io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | nameOf | EmptyObjectReturnValsMutator | replaced return value with "" for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::nameOf
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | NullReturnValsMutator | replaced return value with null for io/github/astrapi69/mystic/crypt/signing/KeyMaintenanceForPlugins::tryToSign
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | VoidMethodCallMutator | removed call to java/nio/file/Files::delete
+io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins | tryToSign | VoidMethodCallMutator | removed call to java/util/Arrays::fill
 # io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | NegateConditionalsMutator | negated conditional
 io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport | addAll | VoidMethodCallMutator | removed call to java/util/stream/Stream::forEach

@@ -8,9 +8,10 @@ expired and a revocation certificate is at hand. It is just as useful for any ot
 keep with gpg.
 
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
-for, and gpg itself is never run. Two other windows of the same plugin do ask for a passphrase: one
-signs a file with such a key, see [Sign a file](#sign-a-file), and one makes a new signing subkey
-for it, see [New signing subkey](#new-signing-subkey).
+for, and gpg itself is never run. Three other windows of the same plugin do ask for a passphrase: one
+signs a file with such a key, see [Sign a file](#sign-a-file), one makes a new signing subkey for it,
+see [New signing subkey](#new-signing-subkey), and one copies its secret keys, see
+[Copy secret keys](#copy-secret-keys).
 
 ## Where to find it
 
@@ -23,8 +24,9 @@ locked, it is greyed out. Locking the workspace closes an open **Release Key Sta
 
 A second item of the same submenu, **Offline Media**, shows what an offline medium holds of a key;
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
-for a file ([below](#sign-a-file)), and the fourth, **New signing subkey...**, makes a new subkey for
-a release key ([below](#new-signing-subkey)).
+for a file ([below](#sign-a-file)), the fourth, **New signing subkey...**, makes a new subkey for a
+release key ([below](#new-signing-subkey)), and the fifth, **Copy secret keys...**, copies secret keys
+for the offline media or for a build server ([below](#copy-secret-keys)).
 
 The windows speak German when the system does. This page quotes the English texts.
 
@@ -275,6 +277,73 @@ The passphrase goes to a process of its own, protected in the same way as the on
 window and the passphrase dialog, and nothing is made; a subkey that is already being made is
 finished.
 
+## Copy secret keys
+
+**Plugins** menu, submenu **Release Key**, item **Copy secret keys...**. The window **Copy Secret Keys**
+copies secret keys of a release key into a file of their own, for one of two purposes: the backup on two
+offline media, or the one signing subkey a build server signs with. The file the keys are read from is
+never changed, and every copy is tried before you are told that it is one.
+
+1. **File with the keys:** is a file with secret keys, for example `<keyid>-secret.asc` on an offline
+   medium, or what `gpg --armor --export-secret-keys` wrote. **Read** lists its keys. No passphrase is
+   needed for that, since a key file carries its public half in the clear.
+2. The table has one row per key, the primary key first. A tick in **copy** takes the key into the copy.
+   **secret part** says whether the file has it: a key that is `not in the file` is only a stub, and there
+   is nothing to copy. A primary key you do not tick is in the copy as a stub, without its secret part.
+3. **The copy is for:** decides what is ticked at first and what is asked:
+
+   | Choice | Ticked at first | New file | Passphrase |
+   |---|---|---|---|
+   | `Offline media: the chosen keys, on two media` | every key whose secret part is in the file | you name one on each medium | the one of the keys, or another one |
+   | `Build server: one signing subkey alone` | the newest subkey that signs | `~/release-key-ci/ci-subkey.asc`, the place the release-key steps name | always one of its own |
+
+   A build server never gets the primary key: a copy for it with the primary key, with two keys or with a
+   key that cannot sign is refused.
+4. **New file:** and **On the second medium:** are the files that are written, readable for you alone. A
+   file that is already there is never overwritten. Leave the second one blank when that medium is not at
+   hand; the window then reminds you that one copy is not enough. A name like `release-key-secret.asc` is
+   known to the **Offline Media** window, and the **...** button proposes one.
+5. **Copy the Keys** checks what is filled in and then asks for the passphrases in one dialog: the one that
+   opens the keys, and the one of the copy twice. For the offline media the tick **Protect the copy with
+   the same passphrase** is set, so the first one is enough. Passphrases that cannot be used are asked for
+   again with the reason, and none is kept.
+
+The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `Copied into /media/you/one/release-key-secret.asc, /media/you/two/release-key-secret.asc` | The copy is written and passed its trial. Details name the keys and what the trial gave. |
+| `Only the first copy was written` | The first copy passed its trial, but the second file could not be written; Details say why. |
+| `The copy was written, but it did not pass its trial, do not rely on it` | The file is there, but a key of it did not sign, or gpg did not take it as it should; Details say which. Delete it and find the reason first. |
+| `No key was copied` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that is already there, or a process that is not protected. |
+
+### The trial of a copy
+
+A backup nobody tried is found to be none on the day it is needed. So every copy is tried at once:
+
+- **Every key of it that can sign signs a probe**, a few bytes made up for it, with the passphrase of the
+  copy. That shows that the passphrase you typed opens the copy. The probe and its signature are thrown
+  away.
+- **gpg imports the copy into an empty keyring** made for the trial, and the window looks whether exactly
+  the copied keys have their secret part there. gpg is never given a passphrase, your own GnuPG home is not
+  touched, and the keyring is deleted again. Without gpg on the computer Details say that this was not
+  tried.
+
+The second medium gets the same bytes as the first and is compared with it, so one trial speaks for both.
+A copy for a build server is also easy to try by hand, in a directory made for it:
+
+```
+mkdir -m 700 /tmp/build-server-trial
+gpg --homedir /tmp/build-server-trial --import ~/release-key-ci/ci-subkey.asc
+gpg --homedir /tmp/build-server-trial --list-secret-keys
+```
+
+The primary key is then listed as `sec#`, without its secret part, and the subkey as `ssb`.
+
+The passphrases go to a process of its own, protected in the same way as the one that signs: see
+[How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
+window and the dialog, and nothing is copied; a copying that already runs is finished.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
@@ -288,8 +357,10 @@ what it started with; the next **Key Status**, **Sign a File** or **New Signing 
 
 ## On the command line
 
-Signing is the command `sign-openpgp` of the mystic-crypt library, and making a subkey is its
-`release-key add-subkey`. The windows run exactly these; see [[The-Command-Line]].
+Signing is the command `sign-openpgp` of the mystic-crypt library, making a subkey is its
+`release-key add-subkey`, and copying keys is its `release-key copy-secret`. The windows run exactly
+these; see [[The-Command-Line]]. The trial of a copy belongs to the window: the command writes the copy
+and nothing more.
 
 Reading the state of a key is a command of the same library, `release-key status`. It is there
 whether or not the plugin is installed, and it needs no open database. Reach it through the
@@ -338,8 +409,9 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
 The reading is done by the mystic-crypt library (`io.github.astrapi69.mystic.crypt.gnupg`), with
 Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns, for a GnuPG home
 (`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
-library's `sign-openpgp` and checked with its `OpenPgpSignatures`, and a signing subkey is made by its
-`release-key add-subkey`. That is the line
+library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a signing subkey is made by its
+`release-key add-subkey`, and keys are copied by its `release-key copy-secret`. gpg itself runs in one
+place only, to import a copy into the empty keyring of its trial. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
 and the stages that are planned, is

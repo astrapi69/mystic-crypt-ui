@@ -114,7 +114,10 @@ class SilentOverwriteInventoryTest
 			"a temporary file of its own, made for one call and deleted after it (#1093)"),
 		Map.entry("FileSigning.java",
 			"a temporary file of its own, made for one call and deleted after it; the signature is "
-				+ "behind the question in SigningDialogs (#1447)"));
+				+ "behind the question in SigningDialogs (#1447)"),
+		Map.entry("KeyMaintenanceForPlugins.java",
+			"a temporary file of its own, made for one call and deleted after it: the probe a copied "
+				+ "key signs (#642)"));
 
 	@Test
 	@DisplayName("every file that can overwrite is either behind the question or named with its reason")

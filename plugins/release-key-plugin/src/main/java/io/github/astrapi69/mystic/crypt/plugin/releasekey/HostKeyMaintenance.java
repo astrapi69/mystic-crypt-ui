@@ -25,8 +25,10 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
@@ -72,13 +74,37 @@ final class HostKeyMaintenance implements OpenPgpKeyMaintenance
 	public OpenPgpKeyMaintenanceAnswer makeSigningSubkey(final OpenPgpSubkeyRequest request,
 		final char[] passphrase) throws IOException
 	{
+		return connectedOrWiping(passphrase).makeSigningSubkey(request, passphrase);
+	}
+
+	@Override
+	public OpenPgpKeyMaintenanceAnswer copySecretKeys(final OpenPgpKeyCopyRequest request,
+		final char[] passphrase, final char[] copyPassphrase) throws IOException
+	{
+		return connectedOrWiping(passphrase, copyPassphrase).copySecretKeys(request, passphrase,
+			copyPassphrase);
+	}
+
+	@Override
+	public OpenPgpKeyMaintenanceAnswer tryToSign(final Path secretKeyFile, final String fingerprint,
+		final char[] passphrase) throws IOException
+	{
+		return connectedOrWiping(passphrase).tryToSign(secretKeyFile, fingerprint, passphrase);
+	}
+
+	/** What the host connected; without it the passphrases are overwritten and nothing is done */
+	private OpenPgpKeyMaintenance connectedOrWiping(final char[]... passphrases) throws IOException
+	{
 		OpenPgpKeyMaintenance connected = keyMaintenance;
 		if (connected == null)
 		{
-			Arrays.fill(passphrase, '\0');
+			for (char[] passphrase : passphrases)
+			{
+				Arrays.fill(passphrase, '\0');
+			}
 			throw new IOException(ReleaseKeyMessages.getString("releasekey.key.not.connected",
-				"the application did not hand this plugin the making of keys"));
+				"the application did not hand this plugin the work with keys"));
 		}
-		return connected.makeSigningSubkey(request, passphrase);
+		return connected;
 	}
 }
