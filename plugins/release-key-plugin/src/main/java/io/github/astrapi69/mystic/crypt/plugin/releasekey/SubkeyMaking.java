@@ -25,14 +25,11 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
@@ -54,6 +51,28 @@ final class SubkeyMaking
 	 * release key by it
 	 */
 	private static final String PROPOSED_NAME = "release-key-signing-secret.asc";
+
+	/**
+	 * Makes the subkey, {@code OpenPgpKeyMaintenance::makeSigningSubkey} in the application
+	 */
+	@FunctionalInterface
+	interface SubkeyMaker
+	{
+
+		/**
+		 * Makes the subkey as the request says
+		 *
+		 * @param request
+		 *            what is made
+		 * @param passphrase
+		 *            the passphrase of the primary key, overwritten before this returns
+		 * @return how it ended
+		 * @throws IOException
+		 *             if the process that makes it could not be started or talked to
+		 */
+		OpenPgpKeyMaintenanceAnswer make(OpenPgpSubkeyRequest request, char[] passphrase)
+			throws IOException;
+	}
 
 	private SubkeyMaking()
 	{
@@ -101,28 +120,15 @@ final class SubkeyMaking
 			throw new IllegalArgumentException(ReleaseKeyMessages.getString(
 				"releasekey.subkey.refusal.key", "choose the release key that gets the subkey"));
 		}
-		Path primaryKeyFile = primaryKeyFileOf(model.getPrimaryKeyFile());
+		Path primaryKeyFile = KeyFiles.existing(model.getPrimaryKeyFile(),
+			ReleaseKeyMessages.getString("releasekey.subkey.refusal.primary.file",
+				"choose the file with the secret part of the primary key"));
 		LocalDate expires = expiryOf(model.getExpires(), today);
 		return new OpenPgpSubkeyRequest(primaryKeyFile, model.getPrimaryKey().fingerprint(),
-			model.getAlgorithm(), expires, newFileOf(model.getSubkeyFile()));
-	}
-
-	private static Path primaryKeyFileOf(final String typed)
-	{
-		if (typed.isBlank())
-		{
-			throw new IllegalArgumentException(
-				ReleaseKeyMessages.getString("releasekey.subkey.refusal.primary.file",
-					"choose the file with the secret part of the primary key"));
-		}
-		Path file = pathOf(typed);
-		if (!Files.isRegularFile(file))
-		{
-			throw new IllegalArgumentException(
-				String.format(ReleaseKeyMessages.getString("releasekey.sign.refusal.not.a.file",
-					"%s is not a file"), PrintableText.neutralize(file.toString())));
-		}
-		return file;
+			model.getAlgorithm(), expires,
+			KeyFiles.inAFolderThatIsThere(
+				KeyFiles.unused(model.getSubkeyFile(), ReleaseKeyMessages.getString(
+					"releasekey.subkey.refusal.new.file", "choose the new file for the subkey"))));
 	}
 
 	private static LocalDate expiryOf(final String typed, final LocalDate today)
@@ -148,54 +154,23 @@ final class SubkeyMaking
 		return expires;
 	}
 
-	/** A key is never overwritten, and a link that leads nowhere is there as well */
-	private static Path newFileOf(final String typed)
-	{
-		if (typed.isBlank())
-		{
-			throw new IllegalArgumentException(ReleaseKeyMessages.getString(
-				"releasekey.subkey.refusal.new.file", "choose the new file for the subkey"));
-		}
-		Path file = pathOf(typed);
-		if (Files.exists(file, LinkOption.NOFOLLOW_LINKS))
-		{
-			throw new IllegalArgumentException(String.format(
-				ReleaseKeyMessages.getString("releasekey.subkey.refusal.there",
-					"%s is there already, and a key is never overwritten: choose another name"),
-				PrintableText.neutralize(file.toString())));
-		}
-		if (!Files.isDirectory(file.getParent()))
-		{
-			throw new IllegalArgumentException(String.format(
-				ReleaseKeyMessages.getString("releasekey.subkey.refusal.no.folder",
-					"there is no folder %s"),
-				PrintableText.neutralize(file.getParent().toString())));
-		}
-		return file;
-	}
-
-	private static Path pathOf(final String typed)
-	{
-		return Path.of(typed.trim()).toAbsolutePath();
-	}
-
 	/**
 	 * Makes the subkey
 	 *
 	 * @param request
 	 *            what is made
 	 * @param passphrase
-	 *            the passphrase of the primary key, overwritten by the maintenance
-	 * @param keyMaintenance
+	 *            the passphrase of the primary key, overwritten by the maker
+	 * @param maker
 	 *            makes the subkey
 	 * @return what the window says
 	 * @throws IOException
 	 *             if the process that makes it could not be started or talked to
 	 */
 	static KeyReport make(final OpenPgpSubkeyRequest request, final char[] passphrase,
-		final OpenPgpKeyMaintenance keyMaintenance) throws IOException
+		final SubkeyMaker maker) throws IOException
 	{
-		OpenPgpKeyMaintenanceAnswer answer = keyMaintenance.makeSigningSubkey(request, passphrase);
+		OpenPgpKeyMaintenanceAnswer answer = maker.make(request, passphrase);
 		String said = KeyAnswerText.printable(answer.detail());
 		if (answer.outcome() == Outcome.DONE)
 		{
@@ -206,12 +181,7 @@ final class SubkeyMaking
 					PrintableText.neutralize(request.subkeyFile().toString())),
 				KeyAnswerText.withNotes(said, answer.notes()));
 		}
-		return notMade(answer.outcome() == Outcome.NOT_HARDENED
-			? String.format(ReleaseKeyMessages.getString("releasekey.key.not.hardened",
-				"The process that works with the key is not protected as it has to be, so it was "
-					+ "not given the passphrase: %s"),
-				said)
-			: KeyAnswerText.withNotes(said, answer.notes()));
+		return notMade(KeyAnswerText.whyNot(answer));
 	}
 
 	/**

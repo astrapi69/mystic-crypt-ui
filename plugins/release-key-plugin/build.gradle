@@ -37,6 +37,9 @@ dependencies {
     // never through the gpg command line; the host ships the library and the module it reads with,
     // so the zip carries neither (docs/decisions/release-key-openpgp-2026-10-29.md, library first)
     compileOnly libs.mystic.crypt
+    // SecretKeysInFile lists the keys of one secret key file, which the library reads but does not
+    // list; the host brings bcpg through mystic-crypt
+    compileOnly libs.bcpg.jdk18on
     // ResourceBundleExtensions.getStringQuietly - label and tooltip text from
     // releasekey/messages.properties falls back to a literal default rather than throwing when a key
     // is missing, the same way the host's own Messages class behaves (.claude/rules/i18n.md)
@@ -57,6 +60,7 @@ dependencies {
     // the tests read GnuPG homes that gpg itself wrote, in temporary directories
     testImplementation libs.junit.jupiter
     testImplementation libs.mystic.crypt
+    testImplementation libs.bcpg.jdk18on
     // the contribution classes implement the host's extension points, so the host jar has to be on
     // the test classpath to load them - for the main sources they stay compileOnly
     testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"

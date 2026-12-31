@@ -66,7 +66,9 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * (#642, stage 1b) reads the folder of a medium gpg wrote the copies of that key to, and names the
  * working folder the release-key steps left in the home. The signing window (#1447) signs a file
  * with the subkey, and gpg accepts the signature. The window for a new signing subkey (#642, stage
- * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it.
+ * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
+ * window that copies keys writes the whole key onto two media and the subkey alone for a build
+ * server, and gpg takes both.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -293,6 +295,142 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		}
 	}
 
+	@Test
+	void copiesTheKeyOntoTwoMediaThatGpgTakes() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path another = emptyGnuPgHome("another-computer");
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			Map<String, String> mediumBefore = contentOf(medium);
+			Path first = Files.createDirectories(tempHome.toPath().resolve("first-medium"))
+				.resolve("release-key-secret.asc");
+			Path second = Files.createDirectories(tempHome.toPath().resolve("second-medium"))
+				.resolve("release-key-secret.asc");
+			FrameFixture frame = copyingWindowWithTheKeysOf(key, medium);
+			assertEquals(2, rowCount(frame, "tblKeysInFile"), "the primary key and its subkey");
+			assertEquals("true", cell(frame, "tblKeysInFile", 0, 0));
+			assertEquals("true", cell(frame, "tblKeysInFile", 1, 0));
+			GuiActionRunner.execute(() -> {
+				frame.textBox("txtFirstCopy").target().setText(first.toString());
+				frame.textBox("txtSecondCopy").target().setText(second.toString());
+			});
+
+			SwingUtilities.invokeLater(() -> frame.button("btnCopyKeys").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Passphrases of the copy");
+			typeInto(question, "txtOpeningPassphrase", key.typedPassphrase());
+			question.buttonWithText("Copy the Keys").click();
+			awaitTheAnswer(frame, "lblCopyResult", "Copying", "btnCopyKeys");
+
+			assertEquals("Copied into " + first + ", " + second, label(frame, "lblCopyResult"),
+				frame.textBox("txtCopyDetails").text());
+			assertEquals(Files.readString(first), Files.readString(second));
+			assertEquals(mediumBefore, contentOf(medium), "the file it was read from stays");
+			gpg(another, null, "--import", second.toString());
+			assertEquals(List.of("sec:+", "ssb:+"), secretPartsIn(another));
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	@Test
+	void copiesTheSubkeyAloneForABuildServer() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path buildServer = emptyGnuPgHome("build-server");
+		String ownPassphrase = TestPasswords.throwaway();
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			Path copy = tempHome.toPath().resolve("release-key-ci").resolve("ci-subkey.asc");
+			FrameFixture frame = copyingWindowWithTheKeysOf(key, medium);
+			GuiActionRunner
+				.execute(() -> frame.comboBox("cmbCopyPurpose").target().setSelectedIndex(1));
+			robot.waitForIdle();
+			assertEquals(copy.toString(), frame.textBox("txtFirstCopy").text(),
+				"proposed in the folder of the release-key steps");
+			assertEquals("false", cell(frame, "tblKeysInFile", 0, 0), "not the primary key");
+			assertEquals("true", cell(frame, "tblKeysInFile", 1, 0));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnCopyKeys").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Passphrases of the copy");
+			typeInto(question, "txtOpeningPassphrase", key.typedPassphrase());
+			typeInto(question, "txtCopyPassphrase", ownPassphrase);
+			typeInto(question, "txtRepeatedPassphrase", ownPassphrase);
+			question.buttonWithText("Copy the Keys").click();
+			awaitTheAnswer(frame, "lblCopyResult", "Copying", "btnCopyKeys");
+
+			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"),
+				frame.textBox("txtCopyDetails").text());
+			gpg(buildServer, null, "--import", copy.toString());
+			assertEquals(List.of("sec:#", "ssb:+"), secretPartsIn(buildServer),
+				"the primary key is not in the copy");
+			Path file = Files.writeString(tempHome.toPath().resolve("notes.txt"),
+				"what is signed\n");
+			gpg(buildServer, (ownPassphrase + "\n").getBytes(StandardCharsets.UTF_8),
+				"--pinentry-mode", "loopback", "--passphrase-fd", "0", "--armor", "--detach-sign",
+				file.toString());
+			gpg(buildServer, null, "--verify", file + ".asc", file.toString());
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", buildServer.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** The window that copies keys, after it read the secret copy on a medium */
+	private FrameFixture copyingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
+		throws Exception
+	{
+		File databaseFile = new File(tempHome, "copy-keys-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.openPluginTool("Copy secret keys...", "Copy Secret Keys");
+		Path secretKeyFile = medium
+			.resolve(key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtSecretKeyFile").target().setText(secretKeyFile.toString());
+			frame.button("btnReadSecretKeys").target().doClick();
+		});
+		robot.waitForIdle();
+		assertEquals("2 key(s) in the file, 2 with the secret part", label(frame, "lblKeysInFile"));
+		return frame;
+	}
+
+	private void typeInto(final JOptionPaneFixture question, final String field, final String text)
+	{
+		GuiActionRunner.execute(() -> robot.finder()
+			.findByName(question.target(), field, JTextComponent.class, false).setText(text));
+	}
+
+	/** A GnuPG home without a key, for its owner alone as gpg wants it */
+	private Path emptyGnuPgHome(final String name) throws IOException
+	{
+		Path home = Files.createDirectories(tempHome.toPath().resolve(name));
+		return Files.setPosixFilePermissions(home, PosixFilePermissions.fromString("rwx------"));
+	}
+
+	/**
+	 * Each secret key gpg lists with the mark of its secret part: + when it is there, # when not
+	 */
+	private List<String> secretPartsIn(final Path home) throws IOException
+	{
+		return gpg(home, null, "--with-colons", "--list-secret-keys").lines()
+			.map(line -> line.split(":", -1))
+			.filter(fields -> List.of("sec", "ssb").contains(fields[0]))
+			.map(fields -> fields[0] + ":" + fields[14]).toList();
+	}
+
 	/**
 	 * The workspace locks by itself while the passphrase is typed: the dialog goes with its window,
 	 * and nothing is signed
@@ -394,6 +532,12 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	 *            the made-up passphrase of the key, as gpg reads it from standard input
 	 */
 	private record ThrowawayKey(Path home, String fingerprint, byte[] passphrase) {
+
+		/** The passphrase as a user types it, without the line break gpg reads it to */
+		private String typedPassphrase()
+		{
+			return new String(passphrase, StandardCharsets.UTF_8).strip();
+		}
 	}
 
 	/**

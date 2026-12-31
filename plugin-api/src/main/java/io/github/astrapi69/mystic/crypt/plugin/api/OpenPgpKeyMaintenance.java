@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * Makes and changes OpenPGP keys for a plugin (#642). The host does it in a process of its own,
@@ -50,5 +51,44 @@ public interface OpenPgpKeyMaintenance
 	 *             if the process could not be started or talked to
 	 */
 	OpenPgpKeyMaintenanceAnswer makeSigningSubkey(OpenPgpSubkeyRequest request, char[] passphrase)
+		throws IOException;
+
+	/**
+	 * Copies single keys of a secret key file into a new file, protected with a passphrase of its
+	 * own. A primary key that is not named is in the copy as a stub without its secret part, and a
+	 * subkey that is not named is not in it. It takes a few seconds, since a process is started, so
+	 * it does not belong on the event dispatch thread
+	 *
+	 * @param request
+	 *            which keys are copied from which file into which one
+	 * @param passphrase
+	 *            the passphrase that opens the keys, overwritten with zeros before this returns
+	 * @param copyPassphrase
+	 *            the passphrase that protects the copy, which may be the same; an empty one is
+	 *            refused. Overwritten with zeros before this returns
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the process could not be started or talked to
+	 */
+	OpenPgpKeyMaintenanceAnswer copySecretKeys(OpenPgpKeyCopyRequest request, char[] passphrase,
+		char[] copyPassphrase) throws IOException;
+
+	/**
+	 * Signs a few bytes made up here with one key of a secret key file, to see that the passphrase
+	 * opens the key and that it signs. The signature is checked and thrown away, and the file is
+	 * only read. It takes a few seconds, since a process is started, so it does not belong on the
+	 * event dispatch thread
+	 *
+	 * @param secretKeyFile
+	 *            the file with the secret key, a copy for one
+	 * @param fingerprint
+	 *            the full fingerprint of the key that signs
+	 * @param passphrase
+	 *            the passphrase of the key, overwritten with zeros before this returns
+	 * @return how it ended; the details name the file that was signed, which is gone by then
+	 * @throws IOException
+	 *             if the process could not be started or talked to
+	 */
+	OpenPgpKeyMaintenanceAnswer tryToSign(Path secretKeyFile, String fingerprint, char[] passphrase)
 		throws IOException;
 }

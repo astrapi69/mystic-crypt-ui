@@ -63,8 +63,8 @@ final class ApplicationThatEnds
 	{
 		Path directory = Path.of(arguments[0]);
 		ChildTask task = new ChildTask(List.of("sign-openpgp"), Duration.ofMinutes(2));
-		Thread.ofPlatform().daemon()
-			.start(new FutureTask<>(() -> HardenedChild.run(task, TestPasswords.throwawayChars(),
+		Thread.ofPlatform().daemon().start(
+			new FutureTask<>(() -> HardenedChild.run(task, List.of(TestPasswords.throwawayChars()),
 				(given, workDirectory) -> startOf(LongWork.class, directory.toString(),
 					workDirectory.toString()).start())));
 		while (!Files.exists(directory.resolve(WORKING)))

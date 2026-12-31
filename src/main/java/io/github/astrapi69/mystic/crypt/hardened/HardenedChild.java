@@ -66,8 +66,8 @@ public final class HardenedChild
 	 * The smallest write to the child's standard input. The JDK's stream there is a
 	 * BufferedOutputStream of 8192 bytes, which keeps a copy of a shorter write in a buffer nobody
 	 * can overwrite, and writes a longer one straight through (measured on JDK 25: 8191 bytes left
-	 * 8191 in the buffer, 8192 left none). The child reads the first line only, so the zeros after
-	 * the line break are never read as part of the passphrase
+	 * 8191 in the buffer, 8192 left none). The child reads one line for each passphrase, so the
+	 * zeros after the last line break are never read as part of one
 	 */
 	private static final int SMALLEST_WRITE = 8192;
 
@@ -104,15 +104,17 @@ public final class HardenedChild
 	 *
 	 * @param task
 	 *            what the child is asked to do
-	 * @param passphrase
-	 *            the passphrase the command reads, overwritten with zeros before this returns
+	 * @param passphrases
+	 *            the passphrases the command reads, one line each and in this order, overwritten
+	 *            with zeros before this returns
 	 * @return how it ended
 	 * @throws IOException
 	 *             if the child could not be started or talked to
 	 */
-	public static ChildAnswer run(final ChildTask task, final char[] passphrase) throws IOException
+	public static ChildAnswer run(final ChildTask task, final char[]... passphrases)
+		throws IOException
 	{
-		return run(task, passphrase,
+		return run(task, List.of(passphrases),
 			(given, workDirectory) -> HardenedChildCommand.forTask(given, workDirectory).start());
 	}
 
@@ -121,29 +123,30 @@ public final class HardenedChild
 	 *
 	 * @param task
 	 *            what the child is asked to do
-	 * @param passphrase
-	 *            the passphrase the command reads, overwritten with zeros before this returns
+	 * @param passphrases
+	 *            the passphrases the command reads, one line each and in this order, overwritten
+	 *            with zeros before this returns
 	 * @param childStart
 	 *            starts the child
 	 * @return how it ended
 	 * @throws IOException
 	 *             if the child could not be started or talked to
 	 */
-	static ChildAnswer run(final ChildTask task, final char[] passphrase,
+	static ChildAnswer run(final ChildTask task, final List<char[]> passphrases,
 		final ChildStart childStart) throws IOException
 	{
 		try
 		{
-			if (containsALineBreak(passphrase))
+			if (passphrases.stream().anyMatch(HardenedChild::containsALineBreak))
 			{
 				return new ChildAnswer(Outcome.FAILED,
 					"the passphrase contains a line break, and " + task.name()
-						+ " reads only the first line of its standard input; it was not started",
+						+ " reads it as one line of its standard input; it was not started",
 					Optional.empty());
 			}
 			try (HardenedChildSession session = HardenedChildSession.open())
 			{
-				return runInAChild(task, passphrase, session, childStart);
+				return runInAChild(task, passphrases, session, childStart);
 			}
 		}
 		catch (InterruptedException interrupted)
@@ -153,7 +156,7 @@ public final class HardenedChild
 		}
 		finally
 		{
-			Arrays.fill(passphrase, '\0');
+			passphrases.forEach(passphrase -> Arrays.fill(passphrase, '\0'));
 		}
 	}
 
@@ -169,7 +172,7 @@ public final class HardenedChild
 		return false;
 	}
 
-	private static ChildAnswer runInAChild(final ChildTask task, final char[] passphrase,
+	private static ChildAnswer runInAChild(final ChildTask task, final List<char[]> passphrases,
 		final HardenedChildSession session, final ChildStart childStart)
 		throws IOException, InterruptedException
 	{
@@ -190,7 +193,7 @@ public final class HardenedChild
 				child.getOutputStream().close();
 				return new ChildAnswer(Outcome.NOT_HARDENED, missing.get(), hardening);
 			}
-			Optional<IOException> notTaken = send(passphrase, child.getOutputStream());
+			Optional<IOException> notTaken = send(passphrases, child.getOutputStream());
 			if (!child.waitFor(task.limit().toMillis(), TimeUnit.MILLISECONDS))
 			{
 				if (notTaken.isPresent())
@@ -241,31 +244,29 @@ public final class HardenedChild
 	}
 
 	/**
-	 * Writes the passphrase as one UTF-8 line and closes the child's standard input, with every
-	 * byte array that held it overwritten with zeros
+	 * Writes each passphrase as one UTF-8 line, all of them at once, and closes the child's
+	 * standard input, with every byte array that held them overwritten with zeros
 	 *
-	 * @return why the child did not take it, which is no failure of its own: a child that finds the
-	 *         file or the key missing ends without reading its input, and its answer says so
+	 * @return why the child did not take them, which is no failure of its own: a child that finds
+	 *         the file or the key missing ends without reading its input, and its answer says so
 	 * @throws CharacterCodingException
-	 *             if the passphrase has no UTF-8 bytes, in which case nothing is sent
+	 *             if a passphrase has no UTF-8 bytes, in which case nothing is sent
 	 */
-	private static Optional<IOException> send(final char[] passphrase,
+	private static Optional<IOException> send(final List<char[]> passphrases,
 		final OutputStream standardInput) throws CharacterCodingException
 	{
 		CharsetEncoder encoder = StandardCharsets.UTF_8.newEncoder();
-		byte[] line = new byte[Math.max(SMALLEST_WRITE,
-			passphrase.length * (int)Math.ceil(encoder.maxBytesPerChar()) + 1)];
+		int bytesPerCharacter = (int)Math.ceil(encoder.maxBytesPerChar());
+		byte[] lines = new byte[Math.max(SMALLEST_WRITE, passphrases.stream()
+			.mapToInt(passphrase -> passphrase.length * bytesPerCharacter + 1).sum())];
 		try (standardInput)
 		{
-			ByteBuffer encoded = ByteBuffer.wrap(line);
-			CoderResult coded = encoder.encode(CharBuffer.wrap(passphrase), encoded, true);
-			if (coded.isError())
+			ByteBuffer encoded = ByteBuffer.wrap(lines);
+			for (char[] passphrase : passphrases)
 			{
-				coded.throwException();
+				putLine(passphrase, encoder.reset(), encoded);
 			}
-			encoder.flush(encoded);
-			encoded.put((byte)'\n');
-			standardInput.write(line);
+			standardInput.write(lines);
 			return Optional.empty();
 		}
 		catch (CharacterCodingException noUtf8)
@@ -278,8 +279,20 @@ public final class HardenedChild
 		}
 		finally
 		{
-			Arrays.fill(line, (byte)0);
+			Arrays.fill(lines, (byte)0);
 		}
+	}
+
+	private static void putLine(final char[] passphrase, final CharsetEncoder encoder,
+		final ByteBuffer encoded) throws CharacterCodingException
+	{
+		CoderResult coded = encoder.encode(CharBuffer.wrap(passphrase), encoded, true);
+		if (coded.isError())
+		{
+			coded.throwException();
+		}
+		encoder.flush(encoded);
+		encoded.put((byte)'\n');
 	}
 
 	/**

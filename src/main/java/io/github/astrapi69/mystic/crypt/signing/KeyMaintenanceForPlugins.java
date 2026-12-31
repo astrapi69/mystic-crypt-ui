@@ -25,7 +25,11 @@
 package io.github.astrapi69.mystic.crypt.signing;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -33,6 +37,7 @@ import io.github.astrapi69.mystic.crypt.hardened.ChildAnswer;
 import io.github.astrapi69.mystic.crypt.hardened.ChildTask;
 import io.github.astrapi69.mystic.crypt.hardened.HardenedChild;
 import io.github.astrapi69.mystic.crypt.hardened.Hardening;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
@@ -59,13 +64,14 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 		 *
 		 * @param task
 		 *            what the child is asked to do
-		 * @param passphrase
-		 *            the passphrase the command reads, overwritten before this returns
+		 * @param passphrases
+		 *            the passphrases the command reads, one line each and in this order,
+		 *            overwritten before this returns
 		 * @return how it ended
 		 * @throws IOException
 		 *             if the child could not be started or talked to
 		 */
-		ChildAnswer run(ChildTask task, char[] passphrase) throws IOException;
+		ChildAnswer run(ChildTask task, char[]... passphrases) throws IOException;
 	}
 
 	private final HardenedRun hardenedRun;
@@ -93,6 +99,70 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 				"--out", request.subkeyFile().toString(), "--expires", request.expires().toString(),
 				"--algorithm", nameOf(request.algorithm()), "--passphrase-stdin"), KEY_TIMEOUT),
 			passphrase));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * An empty passphrase of the copy is refused before a child is started: the command takes an
+	 * empty second line for the rest of the first one and reads on, into the zeros the child is
+	 * sent after its lines
+	 */
+	@Override
+	public OpenPgpKeyMaintenanceAnswer copySecretKeys(final OpenPgpKeyCopyRequest request,
+		final char[] passphrase, final char[] copyPassphrase) throws IOException
+	{
+		if (copyPassphrase.length == 0)
+		{
+			Arrays.fill(passphrase, '\0');
+			return new OpenPgpKeyMaintenanceAnswer(Outcome.REFUSED,
+				"a passphrase of the copy is required: no secret key is written without one",
+				List.of());
+		}
+		List<String> command = new ArrayList<>(List.of("release-key", "copy-secret", "--secret-key",
+			request.secretKeyFile().toString(), "--out", request.copyFile().toString()));
+		request.fingerprints()
+			.forEach(fingerprint -> command.addAll(List.of("--key", fingerprint)));
+		command.add("--passphrase-stdin");
+		return answerOf(
+			hardenedRun.run(new ChildTask(command, KEY_TIMEOUT), passphrase, copyPassphrase));
+	}
+
+	/**
+	 * {@inheritDoc}
+	 * <p>
+	 * The command checks the signature with the certificate of the key before it writes it, so one
+	 * that is written is a valid one
+	 */
+	@Override
+	public OpenPgpKeyMaintenanceAnswer tryToSign(final Path secretKeyFile, final String fingerprint,
+		final char[] passphrase) throws IOException
+	{
+		try
+		{
+			Path directory = Files.createTempDirectory("release-key-probe-");
+			Path probe = directory.resolve("probe.txt");
+			Path signature = directory.resolve("probe.txt.asc");
+			try
+			{
+				Files.writeString(probe, "signed to try a key, and of no other use\n");
+				return answerOf(hardenedRun.run(
+					new ChildTask(List.of("sign-openpgp", "--in", probe.toString(), "--secret-key",
+						secretKeyFile.toString(), "--key", fingerprint, "--signature",
+						signature.toString(), "--passphrase-stdin"), KEY_TIMEOUT),
+					passphrase));
+			}
+			finally
+			{
+				Files.deleteIfExists(signature);
+				Files.deleteIfExists(probe);
+				Files.delete(directory);
+			}
+		}
+		finally
+		{
+			Arrays.fill(passphrase, '\0');
+		}
 	}
 
 	/** The name the command of the library knows the algorithm by */

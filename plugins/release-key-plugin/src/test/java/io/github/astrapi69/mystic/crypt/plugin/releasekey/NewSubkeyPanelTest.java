@@ -60,9 +60,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.releasekey.SubkeyMaking.SubkeyMaker;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.ThrowawayGnuPgHome.ListedKey;
 
 /**
@@ -151,17 +151,16 @@ class NewSubkeyPanelTest
 	}
 
 	/** For the cases in which no subkey may be made */
-	private static OpenPgpKeyMaintenance makingNothing()
+	private static SubkeyMaker makingNothing()
 	{
 		return (request, passphrase) -> {
 			throw new AssertionError("no subkey is made here");
 		};
 	}
 
-	private NewSubkeyPanel window(final OpenPgpKeyMaintenance keyMaintenance,
-		final char[] passphrase) throws Exception
+	private NewSubkeyPanel window(final SubkeyMaker maker, final char[] passphrase) throws Exception
 	{
-		return EventThread.get(() -> new NewSubkeyPanel(keyMaintenance, answering(passphrase)));
+		return EventThread.get(() -> new NewSubkeyPanel(maker, answering(passphrase)));
 	}
 
 	@Test
@@ -331,7 +330,8 @@ class NewSubkeyPanelTest
 	{
 		byte[] before = Files.readAllBytes(primaryKeyFile);
 		char[] passphrase = home.passphrase();
-		NewSubkeyPanel panel = window(keyMaintenanceOfTheApplication(), passphrase);
+		NewSubkeyPanel panel = window(KeyMaintenanceOfTheApplication.load()::makeSigningSubkey,
+			passphrase);
 		EventThread.type(panel, "txtPrimaryKeyFile", primaryKeyFile.toString());
 		SwingUtilities.invokeAndWait(() -> named(panel, "cmbSubkeyAlgorithm", JComboBox.class)
 			.setSelectedItem(Algorithm.ED25519));
@@ -359,17 +359,5 @@ class NewSubkeyPanelTest
 		assertFalse(
 			home.listKeys().stream().filter(ListedKey::primary).anyMatch(ListedKey::secretHere),
 			"the primary key stays offline");
-	}
-
-	/**
-	 * What the application hands the plugin. The plugin's sources do not know the class, so the
-	 * test loads it by its name as well
-	 */
-	private static OpenPgpKeyMaintenance keyMaintenanceOfTheApplication()
-		throws ReflectiveOperationException
-	{
-		return (OpenPgpKeyMaintenance)Class
-			.forName("io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins")
-			.getDeclaredConstructor().newInstance();
 	}
 }

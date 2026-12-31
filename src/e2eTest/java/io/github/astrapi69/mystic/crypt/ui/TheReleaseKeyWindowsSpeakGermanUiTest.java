@@ -151,6 +151,26 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		assertNothingIsCutOff(tool);
 	}
 
+	@Test
+	@DisplayName("copying secret keys is offered and refused in German")
+	void theCopyWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Geheime Schlüssel kopieren...",
+			"Geheime Schlüssel kopieren");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "Datei mit den Schlüsseln:", "Die Kopie ist für:",
+				"Neue Datei:", "Auf dem zweiten Medium:", "Einzelheiten:", "Schlüssel kopieren",
+				"Lesen", "kopieren", "geheimer Teil"));
+		assertEquals("Noch keine Datei gelesen: Nenne eine Datei mit geheimen Schlüsseln",
+			label(tool, "lblKeysInFile"));
+		click(tool, "btnCopyKeys");
+		assertEquals("Es wurde kein Schlüssel kopiert", label(tool, "lblCopyResult"));
+		assertEquals("wähle die Datei mit den geheimen Schlüsseln",
+			GuiActionRunner.execute(() -> tool.textBox("txtCopyDetails").target().getText()));
+		assertNothingIsCutOff(tool);
+	}
+
 	/** Each window has a title of its own, so one an earlier case left open is never found here */
 	private JInternalFrameFixture open(final String menuItem, final String title)
 	{

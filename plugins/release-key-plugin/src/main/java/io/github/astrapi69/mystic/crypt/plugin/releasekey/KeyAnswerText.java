@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
@@ -55,6 +57,24 @@ final class KeyAnswerText
 		return text.lines().map(
 			line -> line.startsWith(ERROR_PREFIX) ? line.substring(ERROR_PREFIX.length()) : line)
 			.map(PrintableText::neutralize).collect(Collectors.joining("\n"));
+	}
+
+	/**
+	 * Why the process did not do what it was asked to do
+	 *
+	 * @param answer
+	 *            an answer whose outcome is not {@link Outcome#DONE}
+	 * @return the reason, safe to show, with a line for each note
+	 */
+	static String whyNot(final OpenPgpKeyMaintenanceAnswer answer)
+	{
+		String said = printable(answer.detail());
+		return answer.outcome() == Outcome.NOT_HARDENED
+			? String.format(ReleaseKeyMessages.getString("releasekey.key.not.hardened",
+				"The process that works with the key is not protected as it has to be, so it was "
+					+ "not given the passphrase: %s"),
+				said)
+			: withNotes(said, answer.notes());
 	}
 
 	/**
