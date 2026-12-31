@@ -39,11 +39,11 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 /**
  * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
  * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
- * file with a key of a GnuPG home (#1447), and the fourth makes a new signing subkey for a release
- * key and the fifth copies secret keys onto the offline media and for a build server, both of stage
- * 2 of #642. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is offered with
- * an open vault only, which is where the primary key will live
- * (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * file with a key of a GnuPG home (#1447). The others are stage 2 of #642: one makes a new signing
+ * subkey for a release key, one copies secret keys onto the offline media and for a build server,
+ * and one revokes the subkey another one has taken the place of. The plugin keeps the default of
+ * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
+ * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -94,7 +94,12 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		copyKeys.addActionListener(event -> hostWindow.openTool(
 			ReleaseKeyMessages.getString("releasekey.title.copy", "Copy Secret Keys"),
 			new KeyCopyPanel()));
-		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys);
+		JMenuItem revokeSubkey = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.revoke", "Revoke a replaced subkey..."));
+		revokeSubkey.addActionListener(event -> hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.revoke", "Revoke a Replaced Subkey"),
+			new RevokeSubkeyPanel()));
+		return List.of(status, offlineMedia, signFile, newSubkey, copyKeys, revokeSubkey);
 	}
 
 	@Override

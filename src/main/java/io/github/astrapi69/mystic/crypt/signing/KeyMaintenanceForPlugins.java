@@ -43,6 +43,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
 
 /**
  * What the host hands a plugin that makes or changes OpenPGP keys (#642): the commands of the
@@ -98,6 +99,18 @@ public final class KeyMaintenanceForPlugins implements OpenPgpKeyMaintenance
 				request.primaryKeyFile().toString(), "--key", request.primaryKeyFingerprint(),
 				"--out", request.subkeyFile().toString(), "--expires", request.expires().toString(),
 				"--algorithm", nameOf(request.algorithm()), "--passphrase-stdin"), KEY_TIMEOUT),
+			passphrase));
+	}
+
+	@Override
+	public OpenPgpKeyMaintenanceAnswer revokeSubkey(final OpenPgpSubkeyRevocationRequest request,
+		final char[] passphrase) throws IOException
+	{
+		return answerOf(hardenedRun.run(
+			new ChildTask(List.of("release-key", "revoke-subkey", "--secret-key",
+				request.primaryKeyFile().toString(), "--certificate",
+				request.certificateFile().toString(), "--subkey", request.subkeyFingerprint(),
+				"--out", request.revokedFile().toString(), "--passphrase-stdin"), KEY_TIMEOUT),
 			passphrase));
 	}
 

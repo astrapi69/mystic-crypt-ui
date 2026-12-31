@@ -171,6 +171,27 @@ class TheReleaseKeyWindowsSpeakGermanUiTest extends AbstractUiTest
 		assertNothingIsCutOff(tool);
 	}
 
+	@Test
+	@DisplayName("revoking a replaced subkey is offered and refused in German")
+	void theRevocationWindow_isShownInGerman()
+	{
+		JInternalFrameFixture tool = open("Ersetzten Unterschlüssel widerrufen...",
+			"Ersetzten Unterschlüssel widerrufen");
+
+		assertEquals(List.of(),
+			ShownTexts.missingIn(tool.target(), "GnuPG-Verzeichnis:", "Release-Schlüssel:",
+				"Datei des Hauptschlüssels:", "Ersetzter Unterschlüssel:", "Neue Datei:",
+				"Einzelheiten:", "Unterschlüssel widerrufen", "Lesen"));
+		type(tool, "txtSubkeyHome", emptyHome.toString());
+		click(tool, "btnReadPrimaryKeys");
+		assertEquals("In " + emptyHome + " ist kein Schlüssel", label(tool, "lblPrimaryKeys"));
+		click(tool, "btnRevokeSubkey");
+		assertEquals("Es wurde kein Unterschlüssel widerrufen", label(tool, "lblRevocationResult"));
+		assertEquals("wähle den Release-Schlüssel, zu dem der Unterschlüssel gehört",
+			GuiActionRunner.execute(() -> tool.textBox("txtRevocationDetails").target().getText()));
+		assertNothingIsCutOff(tool);
+	}
+
 	/** Each window has a title of its own, so one an earlier case left open is never found here */
 	private JInternalFrameFixture open(final String menuItem, final String title)
 	{

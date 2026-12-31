@@ -54,6 +54,25 @@ public interface OpenPgpKeyMaintenance
 		throws IOException;
 
 	/**
+	 * Revokes a subkey another one has taken the place of and writes the public key with the
+	 * revocation into a new file, which {@code gpg --import} and the key servers take. The reason
+	 * is always "superseded": what the subkey signed before still counts, and nothing it signs
+	 * afterwards does. A subkey whose secret part somebody else may have needs another reason and
+	 * is not to be revoked with this. It takes a few seconds, since a process is started, so it
+	 * does not belong on the event dispatch thread
+	 *
+	 * @param request
+	 *            which subkey is revoked, with which files, and where the revocation is written
+	 * @param passphrase
+	 *            the passphrase of the primary key, overwritten with zeros before this returns
+	 * @return how it ended
+	 * @throws IOException
+	 *             if the process could not be started or talked to
+	 */
+	OpenPgpKeyMaintenanceAnswer revokeSubkey(OpenPgpSubkeyRevocationRequest request,
+		char[] passphrase) throws IOException;
+
+	/**
 	 * Copies single keys of a secret key file into a new file, protected with a passphrase of its
 	 * own. A primary key that is not named is in the copy as a stub without its secret part, and a
 	 * subkey that is not named is not in it. It takes a few seconds, since a process is started, so

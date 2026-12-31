@@ -32,6 +32,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyCopyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
 
 /**
  * What the host connected this plugin with to make and change keys (#642): it works in a protected
@@ -75,6 +76,13 @@ final class HostKeyMaintenance implements OpenPgpKeyMaintenance
 		final char[] passphrase) throws IOException
 	{
 		return connectedOrWiping(passphrase).makeSigningSubkey(request, passphrase);
+	}
+
+	@Override
+	public OpenPgpKeyMaintenanceAnswer revokeSubkey(final OpenPgpSubkeyRevocationRequest request,
+		final char[] passphrase) throws IOException
+	{
+		return connectedOrWiping(passphrase).revokeSubkey(request, passphrase);
 	}
 
 	@Override

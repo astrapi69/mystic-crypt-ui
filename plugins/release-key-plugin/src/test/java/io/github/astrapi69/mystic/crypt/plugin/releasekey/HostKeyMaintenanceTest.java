@@ -45,6 +45,7 @@ import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceAnswer.Outcome;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRevocationRequest;
 
 /**
  * The work with keys the application hands this plugin, before and after it does
@@ -58,6 +59,9 @@ class HostKeyMaintenanceTest
 
 	private final OpenPgpSubkeyRequest subkeyRequest = new OpenPgpSubkeyRequest(KEYS, FINGERPRINT,
 		Algorithm.RSA4096, LocalDate.of(2028, 12, 31), Path.of("subkey.asc"));
+
+	private final OpenPgpSubkeyRevocationRequest revocationRequest = new OpenPgpSubkeyRevocationRequest(
+		KEYS, Path.of("public.asc"), FINGERPRINT, Path.of("revoked.asc"));
 
 	private final OpenPgpKeyCopyRequest copyRequest = new OpenPgpKeyCopyRequest(KEYS,
 		List.of(FINGERPRINT), Path.of("copy.asc"));
@@ -77,6 +81,15 @@ class HostKeyMaintenanceTest
 			assertSame(subkeyRequest, request);
 			assertSame(passphrase, given);
 			return answer("made");
+		}
+
+		@Override
+		public OpenPgpKeyMaintenanceAnswer revokeSubkey(
+			final OpenPgpSubkeyRevocationRequest request, final char[] given)
+		{
+			assertSame(revocationRequest, request);
+			assertSame(passphrase, given);
+			return answer("revoked");
 		}
 
 		@Override
@@ -123,6 +136,17 @@ class HostKeyMaintenanceTest
 	}
 
 	@Test
+	@DisplayName("before the application connects it no subkey is revoked, and the passphrase is "
+		+ "overwritten")
+	void notConnected_revokesNoSubkey()
+	{
+		assertNotConnected(
+			() -> new HostKeyMaintenance().revokeSubkey(revocationRequest, passphrase));
+
+		assertArrayEquals(new char[passphrase.length], passphrase);
+	}
+
+	@Test
 	@DisplayName("before the application connects it no key is copied, and both passphrases are "
 		+ "overwritten")
 	void notConnected_copiesNoKey()
@@ -153,6 +177,7 @@ class HostKeyMaintenanceTest
 		maintenance.connect(new Application());
 
 		assertEquals("made", maintenance.makeSigningSubkey(subkeyRequest, passphrase).detail());
+		assertEquals("revoked", maintenance.revokeSubkey(revocationRequest, passphrase).detail());
 		assertEquals("copied",
 			maintenance.copySecretKeys(copyRequest, passphrase, copyPassphrase).detail());
 		assertEquals("signed", maintenance.tryToSign(KEYS, FINGERPRINT, passphrase).detail());
