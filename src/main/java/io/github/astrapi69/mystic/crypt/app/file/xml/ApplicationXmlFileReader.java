@@ -334,11 +334,13 @@ public class ApplicationXmlFileReader
 	 * that authenticates nothing whose padding check refused the key, or let it through with
 	 * content a wrong key could leave, is such a failed decryption, not a database that was
 	 * decrypted ({@link VaultNotDecryptedException}, #1188). A database of the key file alone,
-	 * opened with a password as well, says that it opens with its key file alone, and a file that
-	 * starts as the layer of a key file does, with the header of a serialization stream or the
-	 * magic of the key envelope, opened with the password alone, says that it is protected with a
-	 * key file ({@link VaultNeedsItsKeyFileException}). A database of format 9.0 with a password
-	 * and a key file, opened with the key file alone, says that it needs its master password
+	 * opened with a password as well, says that it opens with its key file alone, one of the master
+	 * password alone, opened with a key file, that it opens with its password alone
+	 * ({@link VaultOpensWithThePasswordAloneException}), and a file that starts as the layer of a
+	 * key file does, with the header of a serialization stream or the magic of the key envelope,
+	 * opened with the password alone, says that it is protected with a key file
+	 * ({@link VaultNeedsItsKeyFileException}). A database with a password and a key file, opened
+	 * with the key file alone, says that it needs its master password
 	 * ({@link VaultNeedsItsPasswordException}). A key envelope that is damaged, cut off or of a
 	 * newer version says so, and names the backup of a damaged one
 	 * ({@link VaultKeyEnvelopeRefusedException}, #849). A database whose container is of a newer
@@ -374,6 +376,15 @@ public class ApplicationXmlFileReader
 				"This database opens with its key file alone, without a master password. It was "
 					+ "not opened, and the file is unchanged.",
 				"", keyFileAlone, exception);
+		}
+		VaultOpensWithThePasswordAloneException passwordAlone = causeOf(exception,
+			VaultOpensWithThePasswordAloneException.class);
+		if (passwordAlone != null)
+		{
+			return databaseNotOpened("dialog.vault.password.alone",
+				"This database opens with its master password alone, without a key file. It was "
+					+ "not opened, and the file is unchanged.",
+				"", passwordAlone, exception);
 		}
 		VaultNeedsItsKeyFileException needsItsKeyFile = causeOf(exception,
 			VaultNeedsItsKeyFileException.class);
@@ -621,6 +632,25 @@ public class ApplicationXmlFileReader
 	}
 
 	/**
+	 * Refuses a database of the master password alone on a path that opens with a key file: only
+	 * such a database begins with the marker of the password's envelope. One written before 8.2 has
+	 * no marker, begins with the bytes of a cipher and stays a file that is no database here
+	 *
+	 * @param applicationFile
+	 *            the database file
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	private static void refuseADatabaseOfThePasswordAlone(final File applicationFile)
+		throws IOException
+	{
+		if (PasswordVaultFormat.isInCurrentFormat(applicationFile))
+		{
+			throw new VaultOpensWithThePasswordAloneException();
+		}
+	}
+
+	/**
 	 * Whether a file begins the way the layer of a key file does: with the header of a Java
 	 * serialization stream, as every release up to mystic-crypt 13 wrote it, or with the magic of
 	 * the key envelope that mystic-crypt writes from 14.0 on. A database of the password alone
@@ -646,6 +676,8 @@ public class ApplicationXmlFileReader
 	public static ApplicationModelBean getApplicationModelBean(File applicationFile,
 		char[] password, File keyFile) throws Exception
 	{
+		// before the key is read: whatever is chosen as the key file, this database takes none
+		refuseADatabaseOfThePasswordAlone(applicationFile);
 		PrivateKey privateKey = KeyFileOnDisk.readKey(keyFile, true);
 		byte[] encryptedBytes = ReadFileExtensions.readFileToBytearray(applicationFile);
 		ApplicationModelBean applicationModelBean = startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC)
@@ -874,12 +906,13 @@ public class ApplicationXmlFileReader
 	public static ApplicationModelBean getApplicationModelBean(File applicationFile,
 		PrivateKey privateKey) throws Exception
 	{
+		refuseADatabaseOfThePasswordAlone(applicationFile);
 		byte[] encryptedBytes = ReadFileExtensions.readFileToBytearray(applicationFile);
 		ApplicationModelBean applicationModelBean = startsWith(encryptedBytes, KEY_ENVELOPE_MAGIC)
 			? DecryptedVaultContent
 				.behindTheKeyFile(contentOfTheKeyEnvelope(privateKey, encryptedBytes))
 			: DecryptedVaultContent
-				.ofTheXml(decryptedWithKeyFile(privateKey, encryptedBytes).toCharArray());
+				.ofTheTextBehindTheKeyFile(decryptedWithKeyFile(privateKey, encryptedBytes));
 		signInDataOf(applicationModelBean)
 			.setPrivateKeyInfo(KeyModelExtensions.toKeyModel(privateKey));
 		return applicationModelBean;
