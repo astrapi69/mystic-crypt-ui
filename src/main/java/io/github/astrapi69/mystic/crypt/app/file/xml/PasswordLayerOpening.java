@@ -44,6 +44,12 @@ import io.github.astrapi69.mystic.crypt.vault.container.ContainerReader;
 final class PasswordLayerOpening
 {
 
+	/**
+	 * The first character that NFC may write differently, the first accent that stands behind its
+	 * letter. Whatever comes before it is in NFC already
+	 */
+	private static final char FIRST_ACCENT = '\u0300';
+
 	private PasswordLayerOpening()
 	{
 	}
@@ -108,15 +114,20 @@ final class PasswordLayerOpening
 		return content;
 	}
 
-	/** Whether the password is written the same in NFC */
+	/**
+	 * Whether the password is written the same in NFC. The JDK's normalizer makes a {@link String}
+	 * of what it is asked about, which nobody can overwrite, so it is asked only about a password
+	 * with a character that NFC may write differently
+	 */
 	static boolean isInNfc(final CharSequence password)
 	{
-		return Normalizer.isNormalized(password, Normalizer.Form.NFC);
+		return password.chars().allMatch(character -> character < FIRST_ACCENT)
+			|| Normalizer.isNormalized(password, Normalizer.Form.NFC);
 	}
 
 	/**
-	 * The password in NFC. The JDK's normalizer hands out a {@link String}, which nobody can
-	 * overwrite, so it is asked only for a password that is written differently in NFC
+	 * The password in NFC. The JDK's normalizer hands out a {@link String} here as well, so it is
+	 * asked only for a password that is written differently in NFC
 	 */
 	private static char[] inNfc(final char[] password)
 	{
