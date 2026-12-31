@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import io.github.astrapi69.mystic.crypt.gnupg.PublicKeyComparison;
 import io.github.astrapi69.mystic.crypt.gnupg.PublicKeys;
 import io.github.astrapi69.mystic.crypt.io.OwnersFile;
-import io.github.astrapi69.mystic.crypt.plugin.api.PrintableText;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * Brings the public key of a release key to others (#642): into a file, and onto the key servers,

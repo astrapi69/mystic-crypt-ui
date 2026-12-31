@@ -32,7 +32,7 @@ import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.gnupg.KeyDifference;
 import io.github.astrapi69.mystic.crypt.gnupg.PublicKeyComparison;
-import io.github.astrapi69.mystic.crypt.plugin.api.PrintableText;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * What a key server hands out, compared with the public key here, as a window says it

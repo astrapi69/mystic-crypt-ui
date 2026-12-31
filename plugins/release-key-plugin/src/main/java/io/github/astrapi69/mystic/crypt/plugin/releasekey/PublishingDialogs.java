@@ -32,8 +32,8 @@ import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.plugin.api.PrintableText;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * Asks what the window that publishes a public key has to know, in a dialog that names what
