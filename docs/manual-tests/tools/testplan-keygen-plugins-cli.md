@@ -173,14 +173,54 @@ The canonical inventory is the `plugins:` target in the Makefile.
       is left (`ps -ef | grep release-key-trial`). Then choose Build server: only the subkey stays
       ticked and the new file is `~/release-key-ci/ci-subkey.asc`; press Copy the Keys and type the
       passphrase of the key for the copy as well: the dialog comes back and asks for one of its own;
-      with one, the copy is written. Delete `~/release-key-ci` afterwards. - with keys gpg makes at
-      run time automated by `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes` and
-      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` (both copies, their import, a
+      with one, the copy is written. Then choose This computer: every subkey is ticked, the primary
+      key is not, and the new file is `~/release-key-step9/daily-subkeys.asc`; press Copy the Keys:
+      the tick for the same passphrase is there and not set; the last line of Details says to import
+      the file and delete it. Delete `~/release-key-ci` and `~/release-key-step9` afterwards. - with
+      keys gpg makes at run time automated by
+      `ReleaseKeyPluginUiTest#copiesTheKeyOntoTwoMediaThatGpgTakes`,
+      `ReleaseKeyPluginUiTest#copiesTheSubkeyAloneForABuildServer` and
+      `ReleaseKeyPluginUiTest#copiesTheSubkeysForThisComputer` (the three copies, their import, a
       signature by the subkey), `KeyCopyPanelTest` (the ticks, the proposed file, what is refused
       before the passphrase), `CopyDialogsTest` (the dialog that comes back), `KeyCopyingTest` (every
       refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is
       deleted) and `CopyingSecretKeysTest` (a wrong passphrase, a file that is there). Manual only:
       the installed application, two real removable media and the process list
+- [ ] TC-0192 Plugins > Release Key > Revoke a replaced subkey... in the installed application, with a
+      key made for this case, never the real release key (#642): make a key with two signing subkeys
+      (`gpg --homedir <new directory> --quick-gen-key`, then twice
+      `--quick-add-key <fingerprint> ed25519 sign`), export its secret part with
+      `--armor --export-secret-keys`, name that directory as the GnuPG home and press Read, choose the
+      exported file, and choose the first of the two subkeys. Expected: before the choice no subkey is
+      chosen and the line below reads `2 subkey(s) that sign and are not revoked`; Revoke the Subkey
+      opens a dialog that names the subkey and says that the revocation cannot be taken back once it is
+      published; with the passphrase the result line reads `The public key with the revocation is in`
+      with the new file; while the line reads `Revoking the subkey`, `ps -ef | grep revoke-subkey` shows
+      the process and no passphrase; `gpg --homedir <the directory> --list-keys` shows the subkey
+      unchanged until the file is imported and `revoked` afterwards. Then press Read and revoke the
+      second one into another new file: the dialog now says that no other subkey can sign. Cancel it,
+      and the line reads `No subkey was revoked`. - with keys gpg makes at run time automated by
+      `ReleaseKeyPluginUiTest#revokesAReplacedSubkeyAndGpgReadsTheRevocation` (the window, the new file,
+      what gpg says after the import), `RevokeSubkeyPanelTest` (nothing chosen, the proposed file, what
+      is refused before the passphrase), `RevocationDialogsTest` (what the dialog says), `SigningSubkeysTest`
+      (which subkeys are offered), `SubkeyRevokingTest` (every refusal, the report) and
+      `RevokingASubkeyTest` (a wrong passphrase, a file that is there). Manual only: the installed
+      application and the process list
+- [ ] TC-0197 The warning before a key expires, in the installed application, with a key made for this
+      case, never the real release key (#642): make a key with a subkey of 30 days
+      (`gpg --homedir <new directory> --quick-gen-key`, then
+      `--quick-add-key <fingerprint> ed25519 sign 30d`), enter the directory as `gnupg.home` and the
+      fingerprint as `release.key` under File > Settings..., Plugin settings, Release Key, close the
+      database and open it again. Expected: a strip at the lower edge of the main window names the
+      subkey and its last day, the whole line readable, and the cursor stays where it was; Show the
+      Key opens Release Key Status; File > Lock workspace takes the strip away and unlocking brings it
+      back; Dismiss takes it away, and it stays away after the next lock and unlock. Blank
+      `release.key` afterwards: after opening the database again no strip comes. - with keys gpg makes
+      at run time automated by `ReleaseKeyPluginUiTest#saysThatTheReleaseKeyIsAboutToExpire` (the
+      line, the lock, the button, the dismissal), `ExpiryWarningTest` (the days before and after,
+      several keys), `ReleaseKeyNoticeContributionTest` (what the settings turn off),
+      `PluginNoticesTest` (a dismissed notice stays away, a plugin that fails is left out) and
+      `NoticeStripTest`. Manual only: the installed application and the look of the strip
 
 ## TS-0016 The command line
 

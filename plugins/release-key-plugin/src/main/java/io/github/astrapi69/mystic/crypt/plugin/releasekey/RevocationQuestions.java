@@ -22,39 +22,29 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate.wizard;
+package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import io.github.astrapi69.swing.base.BaseCardLayoutPanel;
+import java.util.Optional;
 
-public class CertificateWizardContentPanel extends BaseCardLayoutPanel<Object>
+import javax.swing.JComponent;
+
+/**
+ * What the window that revokes a subkey has to ask at the click
+ */
+@FunctionalInterface
+interface RevocationQuestions
 {
 
-	/** The Constant serialVersionUID. */
-	private static final long serialVersionUID = 1L;
-
 	/**
-	 * Initializer block.
+	 * Says what the revocation means and asks for the passphrase of the primary key, for this one
+	 * revocation
+	 *
+	 * @param parent
+	 *            the window
+	 * @param task
+	 *            what is revoked
+	 * @return a fresh array with the passphrase typed, which the revoking overwrites, or empty when
+	 *         the user cancelled
 	 */
-	{
-	}
-
-	/**
-	 * Instantiates a new wizard content panel.
-	 */
-	public CertificateWizardContentPanel()
-	{
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	protected void onInitializeComponents()
-	{
-		add(new FirstStepPanel(), CertificateCreationState.FIRST.getName());
-		add(new SecondStepPanel(), CertificateCreationState.SECOND.getName());
-		add(new ThirdStepPanel(), CertificateCreationState.THIRD.getName());
-
-	}
-
+	Optional<char[]> passphrase(JComponent parent, RevocationTask task);
 }

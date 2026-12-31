@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -46,6 +47,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 
@@ -58,6 +60,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.TestPasswords;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * End-to-end test of the release key plugin (#644): with a vault open, the status view reads a
@@ -68,12 +71,17 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * with the subkey, and gpg accepts the signature. The window for a new signing subkey (#642, stage
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
- * server, and gpg takes both.
+ * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
+ * the place of, and gpg reads the revocation. While a key of the release key is about to expire, a
+ * strip in the main window says so (stage 3).
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
+
+	/** The next step of a copy for this computer */
+	private static final String IMPORT_IT = "gpg does not know the copy yet: import the file, then delete it";
 
 	@Test
 	void showsTheStateOfAKeyThatGpgWrote() throws Exception
@@ -342,17 +350,36 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	@Test
 	void copiesTheSubkeyAloneForABuildServer() throws Exception
 	{
+		String details = copiesTheSubkeyWithoutThePrimaryKey(1,
+			Path.of("release-key-ci", "ci-subkey.asc"));
+
+		assertFalse(details.contains(IMPORT_IT), details);
+	}
+
+	@Test
+	void copiesTheSubkeysForThisComputer() throws Exception
+	{
+		String details = copiesTheSubkeyWithoutThePrimaryKey(2,
+			Path.of("release-key-step9", "daily-subkeys.asc"));
+
+		assertTrue(details.lines().anyMatch(IMPORT_IT::equals), details);
+	}
+
+	/** Copies for a purpose, lets a gpg that never had the key sign with it, returns the details */
+	private String copiesTheSubkeyWithoutThePrimaryKey(final int purpose, final Path proposed)
+		throws Exception
+	{
 		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
 		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
-		Path buildServer = emptyGnuPgHome("build-server");
+		Path takesTheCopy = emptyGnuPgHome("takes-the-copy");
 		String ownPassphrase = TestPasswords.throwaway();
 		try
 		{
 			Path medium = mediumWrittenByGpg(key);
-			Path copy = tempHome.toPath().resolve("release-key-ci").resolve("ci-subkey.asc");
+			Path copy = tempHome.toPath().resolve(proposed);
 			FrameFixture frame = copyingWindowWithTheKeysOf(key, medium);
 			GuiActionRunner
-				.execute(() -> frame.comboBox("cmbCopyPurpose").target().setSelectedIndex(1));
+				.execute(() -> frame.comboBox("cmbCopyPurpose").target().setSelectedIndex(purpose));
 			robot.waitForIdle();
 			assertEquals(copy.toString(), frame.textBox("txtFirstCopy").text(),
 				"proposed in the folder of the release-key steps");
@@ -368,23 +395,124 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			question.buttonWithText("Copy the Keys").click();
 			awaitTheAnswer(frame, "lblCopyResult", "Copying", "btnCopyKeys");
 
-			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"),
-				frame.textBox("txtCopyDetails").text());
-			gpg(buildServer, null, "--import", copy.toString());
-			assertEquals(List.of("sec:#", "ssb:+"), secretPartsIn(buildServer),
+			String details = frame.textBox("txtCopyDetails").text();
+			assertEquals("Copied into " + copy, label(frame, "lblCopyResult"), details);
+			gpg(takesTheCopy, null, "--import", copy.toString());
+			assertEquals(List.of("sec:#", "ssb:+"), secretPartsIn(takesTheCopy),
 				"the primary key is not in the copy");
 			Path file = Files.writeString(tempHome.toPath().resolve("notes.txt"),
 				"what is signed\n");
-			gpg(buildServer, (ownPassphrase + "\n").getBytes(StandardCharsets.UTF_8),
+			gpg(takesTheCopy, (ownPassphrase + "\n").getBytes(StandardCharsets.UTF_8),
 				"--pinentry-mode", "loopback", "--passphrase-fd", "0", "--armor", "--detach-sign",
 				file.toString());
-			gpg(buildServer, null, "--verify", file + ".asc", file.toString());
+			gpg(takesTheCopy, null, "--verify", file + ".asc", file.toString());
+			return details;
 		}
 		finally
 		{
-			run(null, "gpgconf", "--homedir", buildServer.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", takesTheCopy.toString(), "--kill", "gpg-agent");
 			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
 		}
+	}
+
+	@Test
+	void revokesAReplacedSubkeyAndGpgReadsTheRevocation() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			String replaced = subkeysIn(home).keySet().iterator().next();
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "1y");
+			Path medium = mediumWrittenByGpg(key);
+			takeThePrimaryKeyOffline(key);
+			Path revokedFile = medium.resolve("release-key-revoked-public.asc");
+			Map<String, String> homeBefore = contentOf(home);
+			Map<String, String> mediumBefore = contentOf(medium);
+			assertEquals(List.of("u", "u"), List.copyOf(subkeysIn(home).values()));
+
+			FrameFixture frame = revokingWindowWithTheKeysOf(key, medium);
+			assertEquals("2 subkey(s) that sign and are not revoked",
+				label(frame, "lblReplacedSubkeys"));
+			assertEquals(revokedFile.toString(), frame.textBox("txtRevokedFile").text(),
+				"proposed beside the primary key, on the medium");
+			assertEquals(-1,
+				GuiActionRunner
+					.execute(() -> frame.comboBox("cmbReplacedSubkey").target().getSelectedIndex()),
+				"nobody chooses for the user which subkey is revoked");
+			GuiActionRunner
+				.execute(() -> frame.comboBox("cmbReplacedSubkey").target().setSelectedIndex(0));
+
+			SwingUtilities.invokeLater(() -> frame.button("btnRevokeSubkey").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Key passphrase");
+			typeInto(question, "txtAskedPassphrase", key.typedPassphrase());
+			question.buttonWithText("Revoke the Subkey").click();
+			awaitTheAnswer(frame, "lblRevocationResult", "Revoking", "btnRevokeSubkey");
+
+			String details = frame.textBox("txtRevocationDetails").text();
+			assertEquals("The public key with the revocation is in " + revokedFile,
+				label(frame, "lblRevocationResult"), details);
+			assertTrue(details.contains(replaced), details);
+			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
+			Map<String, String> mediumAfter = contentOf(medium);
+			mediumAfter.keySet().retainAll(mediumBefore.keySet());
+			assertEquals(mediumBefore, mediumAfter, "the copies on the medium stay as they are");
+
+			gpg(home, null, "--import", revokedFile.toString());
+			Map<String, String> imported = subkeysIn(home);
+			assertEquals("r", imported.remove(replaced), "gpg reads the revocation");
+			assertEquals(List.of("u"), List.copyOf(imported.values()), "and that of no other key");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** The window that revokes a subkey, after it read the home and was given the primary key */
+	private FrameFixture revokingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
+		throws Exception
+	{
+		File databaseFile = new File(tempHome, "revoke-a-subkey-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.openPluginTool("Revoke a replaced subkey...", "Revoke a Replaced Subkey");
+		Path primaryKeyFile = medium
+			.resolve(key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtSubkeyHome").target().setText(key.home().toString());
+			frame.button("btnReadPrimaryKeys").target().doClick();
+			frame.textBox("txtPrimaryKeyFile").target().setText(primaryKeyFile.toString());
+		});
+		robot.waitForIdle();
+		return frame;
+	}
+
+	/**
+	 * Each subkey gpg lists, in its order, with the validity gpg gives it: u when it counts, r when
+	 * it is revoked
+	 */
+	private Map<String, String> subkeysIn(final Path home) throws IOException
+	{
+		Map<String, String> subkeys = new LinkedHashMap<>();
+		String validity = null;
+		for (String line : gpg(home, null, "--with-colons", "--list-keys").lines().toList())
+		{
+			String[] fields = line.split(":", -1);
+			if ("sub".equals(fields[0]))
+			{
+				validity = fields[1];
+			}
+			else if ("fpr".equals(fields[0]) && validity != null)
+			{
+				subkeys.put(fields[9], validity);
+			}
+		}
+		return subkeys;
 	}
 
 	/** The window that copies keys, after it read the secret copy on a medium */
@@ -429,6 +557,77 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			.map(line -> line.split(":", -1))
 			.filter(fields -> List.of("sec", "ssb").contains(fields[0]))
 			.map(fields -> fields[0] + ":" + fields[14]).toList();
+	}
+
+	/**
+	 * A subkey that expires within the days of the settings is named in the strip at the lower edge
+	 * of the main window, not while the workspace is locked, and again after it was unlocked. Its
+	 * button opens the window with the state of the key, and the strip goes when it is dismissed
+	 */
+	@Test
+	void saysThatTheReleaseKeyIsAboutToExpire() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "30d");
+			String expiring = gpg(home, null, "--with-colons", "--with-subkey-fingerprint",
+				"--list-keys").lines().filter(line -> line.startsWith("fpr:")).toList().getLast()
+					.split(":", -1)[9];
+			Map<String, String> before = contentOf(home);
+			Map<String, String> settings = Map.of("gnupg.home", home.toString(), "release.key",
+				key.fingerprint());
+			PluginSettingsStore.save(new File(tempHome, ".config/mystic-crypt-ui"),
+				"release-key-plugin", settings, settings);
+
+			File databaseFile = new File(tempHome, "expiring-key-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+
+			awaitTheNotices(frame, true);
+			String notice = label(frame, "lblNotice1");
+			assertTrue(notice.matches("The release key: the subkey "
+				+ expiring.replaceAll("(.{4})(?!$)", "$1 ") + " expires on \\d{4}-\\d{2}-\\d{2}"),
+				notice);
+
+			application.lockWorkspace();
+			awaitTheNotices(frame, false);
+			application.unlockWorkspace(MASTER_PASSWORD);
+			awaitTheNotices(frame, true);
+			assertEquals(notice, label(frame, "lblNotice1"));
+
+			GuiActionRunner.execute(() -> frame.button("btnNotice1").target().doClick());
+			robot.waitForIdle();
+			application.internalFrame("Release Key Status");
+			assertEquals(3, rowCount(frame, "tblKeys"), "the primary key and both subkeys");
+
+			GuiActionRunner.execute(() -> frame.button("btnDismissNotice1").target().doClick());
+			awaitTheNotices(frame, false);
+			assertEquals(before, contentOf(home), "nothing was written into the GnuPG home");
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** Waits until the strip with the notices of the plugins is there, or gone */
+	private void awaitTheNotices(final FrameFixture frame, final boolean there)
+	{
+		JPanel strip = robot.finder().findByName(frame.target(), "pnlNotices", JPanel.class, false);
+		Pause.pause(new Condition("the notices are " + (there ? "there" : "gone"))
+		{
+			@Override
+			public boolean test()
+			{
+				return GuiActionRunner.execute(strip::isVisible) == there;
+			}
+		}, TimeUnit.SECONDS.toMillis(20));
 	}
 
 	/**

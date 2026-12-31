@@ -27,12 +27,8 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.swing.ComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
@@ -43,7 +39,6 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.SwingWorker;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
@@ -65,8 +60,6 @@ public class KeyCopyPanel extends JPanel
 
 	private static final long serialVersionUID = 1L;
 
-	private static final Logger LOGGER = Logger.getLogger(KeyCopyPanel.class.getName());
-
 	/** The label of a text area stands at its top */
 	private static final String LABEL_OF_AN_AREA = "aligny top";
 
@@ -87,11 +80,8 @@ public class KeyCopyPanel extends JPanel
 	/** Asks for the passphrases */
 	private final transient CopyQuestions questions;
 
-	/** The home with the working folder for a build server */
+	/** The home with the working folders of the release-key steps */
 	private final transient Path userHome;
-
-	/** What was last proposed as the new file, which is replaced as long as nobody changed it */
-	private String proposedFile = "";
 
 	private final JMTextField txtSecretKeyFile = new JMTextField(40);
 	private final JLabel lblKeysInFile = TextAsWritten.label(" ");
@@ -99,6 +89,7 @@ public class KeyCopyPanel extends JPanel
 	private final JTable tblKeysInFile = TextAsWritten.inTheCellsOf(new JTable(keyTable));
 	private final JMComboBox<CopyPurpose, ComboBoxModel<CopyPurpose>> cmbCopyPurpose = new JMComboBox<>();
 	private final JMTextField txtFirstCopy = new JMTextField(40);
+	private final transient ProposedFile proposedFile = new ProposedFile(txtFirstCopy);
 	private final JMTextField txtSecondCopy = new JMTextField(40);
 	private final JButton btnBrowseSecondCopy = ReleaseKeyForms.button("btnBrowseSecondCopy", "...",
 		event -> onBrowseCopy(txtSecondCopy), ReleaseKeyMessages.getString(
@@ -133,7 +124,7 @@ public class KeyCopyPanel extends JPanel
 	 * @param questions
 	 *            asks what the window has to know at the click
 	 * @param userHome
-	 *            the home with the working folder for a build server
+	 *            the home with the working folders of the release-key steps
 	 */
 	KeyCopyPanel(final KeyCopier copier, final CopyTrial trial, final CopyQuestions questions,
 		final Path userHome)
@@ -185,10 +176,10 @@ public class KeyCopyPanel extends JPanel
 		cmbCopyPurpose
 			.setModel(new EnumComboBoxModel<>(CopyPurpose.class, CopyPurpose.OFFLINE_MEDIA));
 		cmbCopyPurpose.setRenderer(new PurposeRenderer());
-		cmbCopyPurpose
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.copy.tooltip.purpose",
-				"a build server gets one signing subkey with a passphrase of its own, never the "
-					+ "primary key"));
+		cmbCopyPurpose.setToolTipText(ReleaseKeyMessages.getString(
+			"releasekey.copy.tooltip.purpose",
+			"a build server gets one signing subkey with a passphrase of its own, this computer "
+				+ "gets subkeys, and neither ever gets the primary key"));
 		txtFirstCopy.setName("txtFirstCopy");
 		txtFirstCopy.setToolTipText(ReleaseKeyMessages.getString("releasekey.copy.tooltip.first",
 			"the new file for the copy, readable for you alone; a file that is there is never "
@@ -231,8 +222,8 @@ public class KeyCopyPanel extends JPanel
 		ToolForm.sized(txtFirstCopy);
 		ToolForm.sized(txtSecondCopy);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.copy.intro",
-			"Copies secret keys into a file of their own, for the offline media or for a build "
-				+ "server. The file they are read from stays as it is. A process of its own works "
+			"Copies secret keys into a file of their own, for the offline media, for a build "
+				+ "server or for this computer. The file they are read from stays as it is. A process of its own works "
 				+ "with the keys, protected against other programs as far as the system allows. "
 				+ "Every copy is tried: it signs a probe, and gpg imports it into an empty keyring "
 				+ "that is deleted again.")),
@@ -321,11 +312,7 @@ public class KeyCopyPanel extends JPanel
 		boolean offline = modelObject.getPurpose() == CopyPurpose.OFFLINE_MEDIA;
 		txtSecondCopy.setEnabled(offline);
 		btnBrowseSecondCopy.setEnabled(offline);
-		if (txtFirstCopy.getText().equals(proposedFile))
-		{
-			proposedFile = KeyCopying.proposedFile(modelObject.getPurpose(), userHome);
-			txtFirstCopy.setText(proposedFile);
-		}
+		proposedFile.propose(KeyCopying.proposedFile(modelObject.getPurpose(), userHome));
 		tickTheProposedKeys();
 	}
 
@@ -348,6 +335,11 @@ public class KeyCopyPanel extends JPanel
 			show(KeyCopying.notCopied(refusal.getMessage()));
 			return;
 		}
+		copy(task);
+	}
+
+	private void copy(final KeyCopyTask task)
+	{
 		Optional<CopyPassphrases> passphrases = questions.passphrases(this, task);
 		if (passphrases.isEmpty())
 		{
@@ -355,19 +347,11 @@ public class KeyCopyPanel extends JPanel
 				"no passphrase was given")));
 			return;
 		}
-		btnCopyKeys.setEnabled(false);
-		show(new KeyReport(false, ReleaseKeyMessages.getString("releasekey.copy.running",
-			"Copying the keys and trying the copy, this takes a few seconds"), ""));
-		new CopyWorker(task, passphrases.get()).execute();
-	}
-
-	private void showFailure(final Throwable failure)
-	{
-		if (!(failure instanceof IOException))
-		{
-			LOGGER.log(Level.WARNING, "copying keys failed unexpectedly", failure);
-		}
-		show(KeyCopying.notCopied(KeyAnswerText.reasonOf(failure)));
+		KeyWork.start(btnCopyKeys,
+			ReleaseKeyMessages.getString("releasekey.copy.running",
+				"Copying the keys and trying the copy, this takes a few seconds"),
+			() -> KeyCopying.copy(task, passphrases.get(), copier, trial), KeyCopying::notCopied,
+			this::show);
 	}
 
 	/** Keeps the report in the model and shows it below the form */
@@ -392,49 +376,6 @@ public class KeyCopyPanel extends JPanel
 			return super.getListCellRendererComponent(list,
 				value instanceof CopyPurpose purpose ? purpose.label() : value, index, selected,
 				focused);
-		}
-	}
-
-	/** The copying, off the event dispatch thread, with what the window held at the click */
-	private final class CopyWorker extends SwingWorker<KeyReport, Void>
-	{
-
-		private final KeyCopyTask task;
-
-		private final CopyPassphrases passphrases;
-
-		private CopyWorker(final KeyCopyTask task, final CopyPassphrases passphrases)
-		{
-			this.task = task;
-			this.passphrases = passphrases;
-		}
-
-		@Override
-		protected KeyReport doInBackground() throws IOException
-		{
-			return KeyCopying.copy(task, passphrases, copier, trial);
-		}
-
-		@Override
-		protected void done()
-		{
-			try
-			{
-				show(get());
-			}
-			catch (ExecutionException failed)
-			{
-				showFailure(failed.getCause());
-			}
-			catch (InterruptedException interrupted)
-			{
-				Thread.currentThread().interrupt();
-				showFailure(interrupted);
-			}
-			finally
-			{
-				btnCopyKeys.setEnabled(true);
-			}
 		}
 	}
 }

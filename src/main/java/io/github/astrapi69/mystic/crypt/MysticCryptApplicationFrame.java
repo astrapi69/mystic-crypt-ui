@@ -76,13 +76,17 @@ import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileDialog;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.MemoizedSigninModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
+import io.github.astrapi69.mystic.crypt.plugin.PluginNotices;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSignerContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginNotice;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginNoticeContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCryptContribution;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
@@ -96,6 +100,7 @@ import io.github.astrapi69.mystic.crypt.signing.KeyMaintenanceForPlugins;
 import io.github.astrapi69.mystic.crypt.signing.SignerForPlugins;
 import io.github.astrapi69.mystic.crypt.ui.icon.ApplicationIcon;
 import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.NoticeStrip;
 import io.github.astrapi69.mystic.crypt.ui.screen.ScreenPlacement;
 import io.github.astrapi69.mystic.crypt.ui.screen.SwingUserActivity;
 import io.github.astrapi69.mystic.crypt.ui.screen.ToolWindowFit;
@@ -165,6 +170,12 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	 * would run after that
 	 */
 	private transient PluginStartReport pluginStartReport;
+
+	/** What the plugins say without being asked, and what of it the user dismissed (#642) */
+	private transient PluginNotices pluginNotices;
+
+	/** The strip at the lower edge of this window that shows it */
+	private NoticeStrip noticeStrip;
 
 	/** The plugins that keep entries in the vault, each bound to its own marker (#675) */
 	PluginVaultConnections pluginVaultConnections;
@@ -425,6 +436,11 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 		EventThreadTask.runAndWait(() -> {
 			super.onInitializeComponents();
 			setIconImages(ApplicationIcon.images());
+			// not in the declarations: the base class calls this from its constructor, before a
+			// field of this class is initialized
+			pluginNotices = new PluginNotices();
+			noticeStrip = new NoticeStrip(pluginNotices::dismiss);
+			getContentPane().add(noticeStrip, BorderLayout.PAGE_END);
 		});
 	}
 
@@ -770,6 +786,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 			// an empty desktop with the database nowhere in sight is not what someone who chose
 			// that view asked for - switchToDesktopPane() itself now takes care of that (#132)
 			applyViewMode(remembered);
+			showTheNoticesOfThePlugins();
 		}
 		else
 		{
@@ -907,6 +924,7 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 	{
 		// a dialog that waited behind the lock belongs to the vault that goes away now
 		WindowsBehindTheLock.close();
+		hideTheNoticesOfThePlugins();
 		announceVaultClosing();
 		VaultCloseSupport.closeVault(getModelObject());
 		// a password copied out of the vault would otherwise still be pasteable after it is closed.
@@ -1032,6 +1050,45 @@ public class MysticCryptApplicationFrame extends ApplicationPanelFrame<Applicati
 					new KeyMaintenanceForPlugins());
 			}
 		}
+	}
+
+	/**
+	 * Asks the plugins what they have to say without being asked, on a thread of its own, and shows
+	 * it in the strip at the lower edge of this window, unless the workspace was locked meanwhile
+	 * (#642)
+	 */
+	public void showTheNoticesOfThePlugins()
+	{
+		HostWindow hostWindow = new MainWindowForPlugins(this);
+		Thread.ofVirtual().name("notices of the plugins").start(() -> {
+			List<PluginNotice> notices = pluginNotices.askedOf(pluginsWithNotices(), hostWindow);
+			SwingUtilities.invokeLater(() -> {
+				if (getModelObject().isSignedIn())
+				{
+					noticeStrip.showNotices(notices);
+				}
+			});
+		});
+	}
+
+	private List<PluginNotices.Source> pluginsWithNotices()
+	{
+		List<PluginNotices.Source> sources = new ArrayList<>();
+		for (PluginWrapper plugin : pluginManager.getStartedPlugins())
+		{
+			for (PluginNoticeContribution contribution : pluginManager
+				.getExtensions(PluginNoticeContribution.class, plugin.getPluginId()))
+			{
+				sources.add(new PluginNotices.Source(plugin.getPluginId(), contribution));
+			}
+		}
+		return sources;
+	}
+
+	/** Takes the notices of the plugins away, when the workspace is locked or the vault closed */
+	public void hideTheNoticesOfThePlugins()
+	{
+		noticeStrip.showNotices(List.of());
 	}
 
 	/**

@@ -22,18 +22,26 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate.wizard;
+package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import javax.swing.*;
+import java.nio.file.Path;
 
-public class ThirdStepPanel extends JPanel
-{
-
-	/** The Constant serialVersionUID. */
-	private static final long serialVersionUID = 1L;
-
-	public ThirdStepPanel()
-	{
-		add(new JLabel("Third step label"));
-	}
+/**
+ * Which subkey is revoked, as the window held it at the click
+ *
+ * @param home
+ *            the GnuPG home that knows the release key
+ * @param primaryKey
+ *            the fingerprint of its primary key
+ * @param subkey
+ *            the fingerprint of the subkey another one has taken the place of
+ * @param primaryKeyFile
+ *            the file with the secret part of the primary key
+ * @param revokedFile
+ *            the new file for the public key with the revocation
+ * @param leavesNoneThatSigns
+ *            whether no other subkey of the release key can sign once this one is revoked
+ */
+record RevocationTask(Path home, String primaryKey, String subkey, Path primaryKeyFile,
+	Path revokedFile, boolean leavesNoneThatSigns) {
 }

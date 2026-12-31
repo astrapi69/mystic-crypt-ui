@@ -586,8 +586,9 @@ pictures the plugin tests take of their windows; both are kept 14 days.
 Triggers: `workflow_dispatch`, a weekly schedule (`17 4 * * 1`, Mondays 04:17 UTC), and
 pull requests against `master`, `develop` or a hotfix branch **only** when paths under
 `src/main/java/.../menu|lock|vault|keepass|settings|hardened`, `HardenedSigning` and
-`KeyMaintenanceForPlugins` in `.../signing`, the matching test paths,
-`gradle/mutation-testing.gradle` or the workflow itself change. Same runner and JDK as the build
+`KeyMaintenanceForPlugins` in `.../signing`, `PluginSettingsStore` in the plugin API, the matching test paths,
+`gradle/mutation-testing.gradle` or the workflow itself change; `TheMutationRunStartsForItsWholeScopeTest` holds
+the list to the scope of section 5. Same runner and JDK as the build
 workflow, no display needed because the UI is out of scope.
 
 It runs `./gradlew pitest`, then the mutation ratchet (section 5), and writes a killed / survived /
