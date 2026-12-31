@@ -1314,19 +1314,21 @@ A plugin may use the types under `io.github.astrapi69.mystic.crypt.plugin.api`, 
 (section 3). Every other class of the host is its own business: it can be renamed or removed with any change.
 
 The plugin API is an artifact of its own, `io.github.astrapi69:mystic-crypt-ui-plugin-api`, built from the directory
-`plugin-api/`, a subproject of the host's build (#1092). A new plugin compiles against it and never against the host. A
-plugin that `plugins/host-classes.txt` names still uses classes of the host and has the host's artifact instead, which
-brings the API with it; the menu designer does too. When the last of its lines is gone, its build changes to the API:
-`PluginApiIsAnArtifactOfItsOwnTest` fails for a plugin that takes the host without needing it, for an API type that names a
-class of the host, and for a class of the API that the application's own jar holds as well.
+`plugin-api/`, a subproject of the host's build (#1092). A plugin compiles against it and never against the host. The menu
+designer alone has the host's artifact instead, because it edits the application's own menu bar; no installer ships it.
+`PluginApiIsAnArtifactOfItsOwnTest` fails for any other plugin that takes the host for its sources or the sources of its
+tests, for an API type that names a class of the host, and for a class of the API that the application's own jar holds as
+well. A test that needs the running host, as the signing of the release key plugin does, has it at run time only
+(`testRuntimeOnly`, `zipTestRuntimeOnly`) and loads the class by its name.
 
 `make check-plugin-boundary` reads every built zip with `jdeps`, the jars under its `lib/` included, and compares it with
-`plugins/host-classes.txt`, the list of the uses that are left. CI runs it after `make plugins`.
+`plugins/host-classes.txt`, which names the menu designer and nothing else. CI runs it after `make plugins`.
 
-- **A use the list does not name fails.** Take the class from a library or write it in the plugin. What several plugins
+- **A use of a host class fails.** Take the class from a library or write it in the plugin. What several plugins
   need from the host goes into the plugin API, in a change of its own; what several plugins share and the host does not use
-  is a library in their zips, as the certificate wizard is (section 11). The list gets no new line for it.
-- **A line whose use is gone fails as well**, so the list only gets shorter: take the line out in the same change.
+  is a library in their zips, as the certificate wizard is (section 11). The list gets no line for it:
+  `PluginApiIsAnArtifactOfItsOwnTest` fails when it names another plugin than the menu designer.
+- **A line whose use is gone fails as well.**
 - **A copy of a host class in the zip fails.**
 
 What the API has beside the extension points:
@@ -1340,6 +1342,9 @@ What the API has beside the extension points:
 | `TextAsWritten` | a name from outside in a label, a table or a file dialog, shown as it is written |
 | `OverwriteConfirmation`, `OverwriteDecision`, `DataClass` | the question before a file is replaced |
 | `OwnersFile` | a file only its owner may read |
+| `ClipboardSecret` | a secret that a field took from the clipboard by a paste, cleared unless something else is there now |
+| `EnDecryptPanel` | two text areas and the buttons between them, for encrypting and decrypting a text |
+| `OpenPgpSigner`, `OpenPgpSigningRequest`, `OpenPgpSigningAnswer` | signing a file with OpenPGP in a hardened process of the host, handed to an `OpenPgpSignerContribution` |
 | `OpenPgpKeyMaintenance`, `OpenPgpSubkeyRequest`, `OpenPgpKeyCopyRequest`, `OpenPgpKeyMaintenanceAnswer` | making a signing subkey for an OpenPGP key, copying its secret keys and signing a probe with one, in a hardened process of the host, handed to an `OpenPgpKeyMaintenanceContribution` |
 
 A new type goes to `plugin-api/src/main/java`, its texts to `plugin-api/src/main/resources/pluginapi`, and its tests to

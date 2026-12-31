@@ -41,11 +41,10 @@ configurations {
     }
 }
 
-// compileOnly against every library the key generation panels name; the application brings them at run time. The host
-// itself is among them for EnDecryptPanel, which stays there because the private key viewer shows it too
-// (plugins/host-classes.txt)
+// compileOnly against the plugin API and every library the key generation panels name; the application brings them at run
+// time
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     // the form and the generator behind "save a certificate"
     compileOnly "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
     bundled "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
@@ -60,8 +59,6 @@ dependencies {
     compileOnly libs.swing.model.components
     compileOnly libs.model.data
     compileOnly libs.swing.base.components
-    // Pair (used by the host EnDecryptPanel this plugin's GenerateKeysPanel embeds)
-    compileOnly libs.silly.bean
     compileOnly libs.resourcebundle.core
     compileOnly libs.miglayout.swing
     compileOnly libs.lombok
@@ -78,13 +75,12 @@ dependencies {
     testImplementation libs.bcpkix.jdk18on
     testRuntimeOnly libs.junit.platform.launcher
     testCompileOnly libs.lombok
-    // the settings contribution implements the host's extension point and reads through the host's
-    // settings store, so the host jar has to be on the test classpath to load it
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    // the contributions implement the extension points of the plugin API and the settings are read through its store
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     testImplementation "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
     testImplementation libs.pf4j
     // the layout test builds the real panels, so their base classes have to be on the test
-    // compile classpath as well (the host jar exposes them only at runtime)
+    // compile classpath as well
     testImplementation libs.swing.base.components
     // the binding tests build the real panels, so the model backed components have to be on the
     // test classpath as well

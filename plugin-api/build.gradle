@@ -37,12 +37,16 @@ dependencies {
     implementation libs.mystic.crypt
     // the texts of the API, each with a default
     implementation libs.resourcebundle.core
+    // EnDecryptPanel is a BasePanel over a model, and its text areas are bound to that model
+    api libs.swing.base.components
+    api libs.swing.model.components
+    api libs.model.data
     // the layout every tool window shares (ToolForm)
     implementation libs.miglayout.swing
+    // the system clipboard (ClipboardSecret)
+    implementation libs.awt.extensions
     // the first field with the focus, and where a dialog puts it
     implementation libs.menu.action
-    // the dialog a question is asked in
-    implementation libs.swing.base.components
     // the floors the host sets for the same two libraries (gradle/dependencies.gradle), so that a plugin's tests, which
     // take the API without the host, get no older ones either
     constraints {

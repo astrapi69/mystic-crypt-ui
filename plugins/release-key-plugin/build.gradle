@@ -32,7 +32,7 @@ apply from: '../../gradle/plugin-formatting.gradle'
 apply from: '../../gradle/plugin-versions.gradle'
 
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     // the GnuPG home is read by mystic-crypt's GnuPgHome, with Bouncy Castle's OpenPGP readers and
     // never through the gpg command line; the host ships the library and the module it reads with,
     // so the zip carries neither (docs/decisions/release-key-openpgp-2026-10-29.md, library first)
@@ -60,10 +60,11 @@ dependencies {
     // the tests read GnuPG homes that gpg itself wrote, in temporary directories
     testImplementation libs.junit.jupiter
     testImplementation libs.mystic.crypt
-    testImplementation libs.bcpg.jdk18on
-    // the contribution classes implement the host's extension points, so the host jar has to be on
-    // the test classpath to load them - for the main sources they stay compileOnly
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    // the contribution classes implement the extension points of the plugin API, so it has to be on the test classpath to
+    // load them - for the main sources it stays compileOnly
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
+    // the tests that sign for real load the application's signer by its name, and the plugin never compiles against it
+    testRuntimeOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
     testImplementation libs.pf4j
     testRuntimeOnly libs.junit.platform.launcher
 }

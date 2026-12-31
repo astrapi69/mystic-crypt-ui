@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.keygen;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 /**
  * The two texts of an {@link EnDecryptPanel}: the text to encrypt on the left, the encrypted text
@@ -51,6 +51,8 @@ public class EnDecryptTexts
 	}
 
 	/**
+	 * The text on the left
+	 *
 	 * @return the text to encrypt
 	 */
 	public String getLeftContent()
@@ -59,6 +61,8 @@ public class EnDecryptTexts
 	}
 
 	/**
+	 * Replaces the text on the left
+	 *
 	 * @param leftContent
 	 *            the text to encrypt
 	 */
@@ -68,6 +72,8 @@ public class EnDecryptTexts
 	}
 
 	/**
+	 * The text on the right
+	 *
 	 * @return the encrypted text
 	 */
 	public String getRightContent()
@@ -76,6 +82,8 @@ public class EnDecryptTexts
 	}
 
 	/**
+	 * Replaces the text on the right
+	 *
 	 * @param rightContent
 	 *            the encrypted text
 	 */

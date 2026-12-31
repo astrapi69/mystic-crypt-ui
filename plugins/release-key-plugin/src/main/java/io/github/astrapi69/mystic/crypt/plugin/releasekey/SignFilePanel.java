@@ -51,11 +51,11 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.model.LambdaModel;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigner;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteDecision;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -83,7 +83,7 @@ public class SignFilePanel extends JPanel
 	private final transient SignFilePanelModel modelObject = new SignFilePanelModel();
 
 	/** Makes the signature */
-	private final transient FileSigning.Signer signer;
+	private final transient OpenPgpSigner signer;
 
 	/** Asks for the passphrase, and before a signature is replaced */
 	private final transient SigningQuestions questions;
@@ -108,7 +108,7 @@ public class SignFilePanel extends JPanel
 	 */
 	public SignFilePanel()
 	{
-		this(HardenedSigning::sign, new SigningDialogs());
+		this(HostSigner.current(), new SigningDialogs());
 	}
 
 	/**
@@ -119,7 +119,7 @@ public class SignFilePanel extends JPanel
 	 * @param questions
 	 *            asks what the window has to know at the click
 	 */
-	SignFilePanel(final FileSigning.Signer signer, final SigningQuestions questions)
+	SignFilePanel(final OpenPgpSigner signer, final SigningQuestions questions)
 	{
 		super(ToolForm.newLayout());
 		this.signer = signer;
@@ -289,7 +289,7 @@ public class SignFilePanel extends JPanel
 
 	private void onSign()
 	{
-		SigningRequest request;
+		OpenPgpSigningRequest request;
 		try
 		{
 			request = FileSigning.requestFor(modelObject.getFile(), modelObject.getGnuPgHomePath(),
@@ -377,10 +377,10 @@ public class SignFilePanel extends JPanel
 	private final class SigningWorker extends SwingWorker<SigningReport, Void>
 	{
 
-		private final SigningRequest request;
+		private final OpenPgpSigningRequest request;
 		private final char[] passphrase;
 
-		private SigningWorker(final SigningRequest request, final char[] passphrase)
+		private SigningWorker(final OpenPgpSigningRequest request, final char[] passphrase)
 		{
 			this.request = request;
 			this.passphrase = passphrase;

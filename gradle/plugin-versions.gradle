@@ -1,7 +1,7 @@
 // The versions of this repository a plugin build names, in one place: apply from: '../../gradle/plugin-versions.gradle'.
 //   pluginApiVersion  the plugin API, io.github.astrapi69:mystic-crypt-ui-plugin-api (plugin-api/, #1092)
-//   hostVersion       the application, io.github.astrapi69:mystic-crypt-ui, for the plugins that still use one of its
-//                     classes outside the API (plugins/host-classes.txt)
+//   hostVersion       the application, io.github.astrapi69:mystic-crypt-ui, for the menu designer (plugins/host-classes.txt)
+//                     and, at run time only, for tests that need the running host
 //   certificateWizardVersion  the certificate wizard, io.github.astrapi69:mystic-crypt-ui-certificate-wizard
 //                     (certificate-wizard/, #1092), for the two plugins that bring it in their zips
 // They come from the root gradle.properties, the one place they are written by hand - never repeated as a literal in a

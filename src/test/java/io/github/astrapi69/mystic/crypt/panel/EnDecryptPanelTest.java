@@ -29,7 +29,7 @@ import java.io.IOException;
 import javax.swing.*;
 
 import io.github.astrapi69.awt.window.adapter.CloseWindow;
-import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.EnDecryptPanel;
 
 public class EnDecryptPanelTest
 {

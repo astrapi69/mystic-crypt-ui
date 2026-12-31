@@ -24,15 +24,13 @@
  */
 package io.github.astrapi69.mystic.crypt.clipboard;
 
-import java.awt.Toolkit;
-import java.awt.datatransfer.DataFlavor;
 import java.awt.event.ActionEvent;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
 import javax.swing.Timer;
 
-import io.github.astrapi69.awt.extension.ClipboardExtensions;
+import io.github.astrapi69.mystic.crypt.plugin.api.ClipboardSecret;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
@@ -41,12 +39,12 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * Whether to clear at all is {@link ClipboardClearDecision}'s answer; this class only measures the
  * time, asks, and acts - the same split {@code IdleLockWatchdog} makes for the lock decision.
  * <p>
- * CLEARING IS CONDITIONAL, not unconditional: this remembers what it put on the clipboard and, once
- * the interval has passed, clears only if the clipboard still holds exactly that. A user who copied
- * something else in the meantime is left alone - an unconditional clear would destroy that instead,
- * which is worse than leaving a stale secret a few seconds too long. Comparing means holding a
- * second copy of the secret to compare against; it is wiped the moment the check runs, whether or
- * not it matched.
+ * CLEARING IS CONDITIONAL, not unconditional ({@link ClipboardSecret}): this remembers what it put
+ * on the clipboard and, once the interval has passed, clears only if the clipboard still holds
+ * exactly that. A user who copied something else in the meantime is left alone - an unconditional
+ * clear would destroy that instead, which is worse than leaving a stale secret a few seconds too
+ * long. Comparing means holding a second copy of the secret to compare against; it is wiped the
+ * moment the check runs, whether or not it matched.
  */
 public final class ClipboardClearWatchdog
 {
@@ -162,58 +160,11 @@ public final class ClipboardClearWatchdog
 		{
 			return Outcome.NOTHING;
 		}
-		Outcome outcome = clearNowIfStillHolding(expected);
+		Outcome outcome = ClipboardSecret.clearIfStillThere(expected)
+			? Outcome.CLEARED
+			: Outcome.SKIPPED;
 		forget();
 		return outcome;
-	}
-
-	/**
-	 * Clears the system clipboard now, without a timer, if it still holds exactly this content: the
-	 * same conditional clear as the timer's, for a caller that knows the moment itself, such as a
-	 * field that has just taken a secret out of the clipboard by a paste (lethenon plugin, #804). A
-	 * clipboard that holds something else, or cannot be read, is left alone
-	 *
-	 * @param expected
-	 *            what the clipboard is expected to hold; read, not modified, and not kept
-	 * @return {@link Outcome#CLEARED} or {@link Outcome#SKIPPED}
-	 */
-	public static Outcome clearNowIfStillHolding(final char[] expected)
-	{
-		return clipboardStillHolds(expected) ? clear() : Outcome.SKIPPED;
-	}
-
-	private static Outcome clear()
-	{
-		ClipboardExtensions.copyToClipboard("");
-		return Outcome.CLEARED;
-	}
-
-	/**
-	 * Whether the system clipboard still holds exactly what was armed. An unreadable or non-text
-	 * clipboard answers false - "cannot tell it is still ours" is not "still ours".
-	 * <p>
-	 * Compared through a {@link java.nio.CharBuffer} view of the armed array rather than
-	 * {@code new String(expected)}: the clipboard API only speaks {@link String}, so the value read
-	 * back is one already, and wrapping the array instead of copying it is what keeps this from
-	 * adding a second unwiped String of the same secret next to the one already necessary
-	 *
-	 * @param expected
-	 *            what this watchdog put there
-	 * @return true if the clipboard is unchanged since arming
-	 */
-	private static boolean clipboardStillHolds(final char[] expected)
-	{
-		try
-		{
-			Object current = Toolkit.getDefaultToolkit().getSystemClipboard()
-				.getData(DataFlavor.stringFlavor);
-			return current instanceof String currentText
-				&& currentText.contentEquals(java.nio.CharBuffer.wrap(expected));
-		}
-		catch (Exception unreadable)
-		{
-			return false;
-		}
 	}
 
 	/** What one check did to the clipboard */
