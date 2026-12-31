@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.plugin.vault;
+package io.github.astrapi69.mystic.crypt.panel.dbtree;
 
 import java.awt.Component;
 import java.text.MessageFormat;
@@ -36,10 +36,10 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 
 import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
+import io.github.astrapi69.mystic.crypt.plugin.vault.PluginEntries;
 import lombok.extern.java.Log;
 
 /**

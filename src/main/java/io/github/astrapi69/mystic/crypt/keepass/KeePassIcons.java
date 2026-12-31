@@ -24,14 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.keepass;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-import javax.swing.Icon;
-
-import io.github.astrapi69.icon.ImageIconFactory;
 import lombok.experimental.UtilityClass;
-import lombok.extern.java.Log;
 
 /**
  * The icon set a KeePass database refers to by index.
@@ -39,13 +32,12 @@ import lombok.extern.java.Log;
  * An imported entry carries its index in
  * {@link io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean#getKeePassIconIndex()},
  * an imported group under {@link KeePassTreeConverter#KEEPASS_ICON_INDEX_PROPERTY}. This turns such
- * an index back into the icon the user picked in KeePass.
+ * an index into the path of the icon the user picked in KeePass, and a path back into its index.
  * <p>
  * The images under {@code img/keepass} are third party artwork shipped unmodified and are not
  * covered by this application's license - see {@code legal/keepass-icons-license.txt} for their
  * provenance (the Nuvola icon theme under LGPL-2.1, plus a handful of CC0 and public domain icons).
  */
-@Log
 @UtilityClass
 public class KeePassIcons
 {
@@ -80,9 +72,6 @@ public class KeePassIcons
 			"C58_KGPG.png", "C59_Package_Development.png", "C60_KFM_Home.png", "C61_Services.png",
 			"C62_Tux.png", "C63_Feather.png", "C64_Apple.png", "C65_W.png", "C66_Money.png",
 			"C67_Certificate.png", "C68_BlackBerry.png" };
-
-	/** Read once per index: a tree cell renderer asks for the same icon on every repaint */
-	private static final Map<Integer, Icon> LOADED = new ConcurrentHashMap<>();
 
 	/**
 	 * The classpath path of the icon with the given KeePass index
@@ -121,36 +110,5 @@ public class KeePassIcons
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * The icon with the given KeePass index
-	 *
-	 * @param index
-	 *            the KeePass icon index, may be {@code null}
-	 * @return the icon, or {@code null} if there is no icon for that index or it cannot be read
-	 */
-	public static Icon of(final Integer index)
-	{
-		String path = pathOf(index);
-		if (path == null)
-		{
-			return null;
-		}
-		return LOADED.computeIfAbsent(index, missing -> load(path));
-	}
-
-	private static Icon load(final String path)
-	{
-		try
-		{
-			return ImageIconFactory.newImageIcon(path);
-		}
-		catch (final RuntimeException iconCannotBeRead)
-		{
-			// a missing or unreadable icon costs the row its picture, never the entry itself
-			log.warning("the KeePass icon " + path + " could not be read: " + iconCannotBeRead);
-			return null;
-		}
 	}
 }

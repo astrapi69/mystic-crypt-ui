@@ -5,7 +5,8 @@
 1. **Swing UI** — panels, dialogs, actions. No business/crypto logic here; delegate to
    support/worker classes.
 2. **Support/worker layer** — `*Support`, `*Worker`, `crypto/` package. Testable without
-   a display; no Swing types in their signatures.
+   a display; no Swing types in their signatures. `TheCoreKnowsNoWindowTest` holds it for the
+   packages it lists: no type of Swing or AWT in their compiled classes (#1436).
 3. **Libraries** — mystic-crypt, crypt-data, crypt-api, BouncyCastle. All crypto
    primitives come from here.
 
