@@ -24,17 +24,20 @@
  */
 package io.github.astrapi69.mystic.crypt.panel.pw;
 
-import io.github.astrapi69.mystic.crypt.random.SecureRandomValues;
+import io.github.astrapi69.mystic.crypt.secret.SecretRandom;
 
 /**
  * Generates a password from the character sets the user chose, drawn from
- * {@link java.security.SecureRandom} (#658). The sets are the ones the generator has always
- * offered.
+ * {@link java.security.SecureRandom} by {@link SecretRandom} (#658). The sets are the ones the
+ * generator has always offered. A character that stands in two chosen sets is drawn as often as
+ * every other one.
  */
 public class GeneratePasswordExtensions
 {
 
 	private static final String LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
+
+	private static final String UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 	private static final String DIGITS = "0123456789";
 
@@ -65,7 +68,7 @@ public class GeneratePasswordExtensions
 			throw new IllegalArgumentException(
 				"no character set is chosen to generate a password from");
 		}
-		return SecureRandomValues.characters(modelObject.getPasswordLength(), alphabet);
+		return SecretRandom.characters(modelObject.getPasswordLength(), alphabet);
 	}
 
 	/**
@@ -90,7 +93,7 @@ public class GeneratePasswordExtensions
 	{
 		StringBuilder stringBuilder = new StringBuilder();
 		stringBuilder.append(modelObject.isLowercase() ? LOWERCASE : "")
-			.append(modelObject.isUppercase() ? LOWERCASE.toUpperCase() : "")
+			.append(modelObject.isUppercase() ? UPPERCASE : "")
 			.append(modelObject.isDigits() ? DIGITS : "")
 			.append(modelObject.isUnderscore() ? UNDERSCORE : "")
 			.append(modelObject.isSpecial() ? SPECIAL : "")
