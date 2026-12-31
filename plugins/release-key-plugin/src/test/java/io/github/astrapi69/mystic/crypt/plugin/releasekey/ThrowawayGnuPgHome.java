@@ -192,7 +192,7 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		return folder;
 	}
 
-	/** Imports keys gpg exported, here without any secret part */
+	/** Imports keys from an export, with the secret parts it holds */
 	void importKeys(final byte[] exported) throws IOException
 	{
 		run(exported, "--import");

@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.hardened;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -36,8 +37,12 @@ import java.util.Optional;
  *            what the command says it did, or the reason it did nothing
  * @param hardening
  *            what the child reported about its protection, empty when it reported nothing
+ * @param remarks
+ *            what a command that did its work warned of beside it, for example that other accounts
+ *            can read the file of a key; empty when there is nothing
  */
-public record ChildAnswer(Outcome outcome, String detail, Optional<Hardening> hardening) {
+public record ChildAnswer(Outcome outcome, String detail, Optional<Hardening> hardening,
+	List<String> remarks) {
 
 	/** How a task ended */
 	public enum Outcome
@@ -64,10 +69,29 @@ public record ChildAnswer(Outcome outcome, String detail, Optional<Hardening> ha
 	 *            what was done, or why not
 	 * @param hardening
 	 *            what the child reported
+	 * @param remarks
+	 *            what the command warned of, copied
 	 */
 	public ChildAnswer {
 		Objects.requireNonNull(outcome, "outcome");
 		Objects.requireNonNull(detail, "detail");
 		Objects.requireNonNull(hardening, "hardening");
+		remarks = List.copyOf(remarks);
+	}
+
+	/**
+	 * An answer without a remark
+	 *
+	 * @param outcome
+	 *            how it ended
+	 * @param detail
+	 *            what was done, or why not
+	 * @param hardening
+	 *            what the child reported
+	 */
+	public ChildAnswer(final Outcome outcome, final String detail,
+		final Optional<Hardening> hardening)
+	{
+		this(outcome, detail, hardening, List.of());
 	}
 }

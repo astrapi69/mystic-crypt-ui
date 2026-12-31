@@ -50,6 +50,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -334,6 +335,36 @@ class HardenedChildConversationTest
 
 		assertEquals(Outcome.DONE, answer.outcome(), answer.toString());
 		assertEquals("signed: notes.txt", answer.detail());
+	}
+
+	static Stream<Arguments> errorOutputs()
+	{
+		return Stream.of(
+			Arguments.of("a remark of the command", "warning: other accounts can read the key\n",
+				List.of("other accounts can read the key")),
+			Arguments.of("two remarks between lines of the JVM",
+				"WARNING: a line of the JVM\nwarning: the first\na warning: no remark\n"
+					+ "warning: the second\n",
+				List.of("the first", "the second")),
+			Arguments.of("nothing", "", List.of()));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("errorOutputs")
+	void theRemarksOfACommandThatDidItsWorkAreInTheAnswer(final String description,
+		final String errorOutput, final List<String> remarks) throws IOException
+	{
+		ScriptedChild child = ScriptedChild.that(ScriptedChild.PROTECTED, "made: key.asc", 0);
+
+		ChildAnswer answer = HardenedChild.run(task(), TestPasswords.throwawayChars(),
+			(task, madeForTheChild) -> {
+				Files.writeString(madeForTheChild.resolve(HardenedChildCommand.ERROR_OUTPUT),
+					errorOutput, StandardCharsets.UTF_8);
+				return child;
+			});
+
+		assertEquals(new ChildAnswer(Outcome.DONE, "made: key.asc",
+			Hardening.parse(ScriptedChild.PROTECTED), remarks), answer);
 	}
 
 	@Test

@@ -209,6 +209,7 @@ one exception, named with its reason in `plugins/host-classes.txt`.
 | `VaultKeyCryptContribution` | `connect(VaultKeyCrypt)` hands the plugin encryption with the key file of the signed-in database, never the key. |
 | `EntryActionContribution` | An action in the context menu of the entry table, `act(PickedEntry, Component)` with a copy of the entry. |
 | `OpenPgpSignerContribution` | `connect(OpenPgpSigner)` hands the plugin the signing of files with OpenPGP, which the host does in a hardened process of its own. |
+| `OpenPgpKeyMaintenanceContribution` | `connect(OpenPgpKeyMaintenance)` hands the plugin the making of a signing subkey for an OpenPGP key, which the host does in a hardened process of its own. |
 
 ### Plugin anatomy
 
@@ -371,7 +372,7 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `panel.pw` | The password generator: dialog, panel, model bean and the generation helper. |
 | `panel.signin` | Sign-in: master password with and without a key file, the new-vault dialogs, `PasswordType`, `SignInType` and the OK-button state machine under `button.state.ok`. |
 | `panel.table` | The generic new-table-entry panel and its model. |
-| `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`, `OpenPgpSignerContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`, `OpenPgpSigner`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation`, `ClipboardSecret` and `EnDecryptPanel`, the two text areas for encrypting and decrypting a text, which holds no crypto of its own. |
+| `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`, `OpenPgpSignerContribution`, `OpenPgpKeyMaintenanceContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`, `OpenPgpSigner`, `OpenPgpKeyMaintenance`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation`, `ClipboardSecret` and `EnDecryptPanel`, the two text areas for encrypting and decrypting a text, which holds no crypto of its own. |
 | `settings` | `MysticCryptSettings` (application settings as JSON) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | In the subproject `certificate-wizard/`, not in `src/main` and not in the application: the certificate and the key generation plugin bring it in their zips (#1092). The certificate wizard: the wizard panels, the one page forms `NewCertificateInfoPanel` and `NewCertificateAttributesPanel`, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
 
