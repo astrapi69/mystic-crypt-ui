@@ -384,8 +384,10 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   an offline medium of the key, more than once for several media: which of the secret copy, the
   public copy, the revocation certificate and the owner trust are there, whether the secret copy
   holds the primary key or only a stub, whether the revocation certificate verifies, and when the
-  key expires, read only and never with a passphrase; `--json`. Exit code 0 = read, 1 = the key
-  named with `--key` is not in the home, 2 = the home or a medium cannot be read.
+  key expires, read only and never with a passphrase; `--json`. A revoked key or subkey shows since
+  when it is revoked, and `nothing it signed counts` when that takes in what it signed before too.
+  Exit code 0 = read, 1 = the key named with `--key` is not in the home, 2 = the home or a medium
+  cannot be read.
 - **`release-key add-subkey`**: `--secret-key` (required), the file with the primary key's secret
   part, as `gpg --armor --export-secret-keys` writes it; `--key` (required), the full fingerprint of
   the primary key; `--expires` (required), the day the subkey expires, for example `2028-12-31`;
@@ -402,10 +404,13 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   extended too. Exit code 0 = written, 1 = the subkey cannot be extended, one that is revoked or never
   expires for one, 2 = error.
 - **`release-key revoke-subkey`**: `--secret-key` (required), as above; `--certificate` and
-  `--subkey` (both required), as above; `--out` (required), the new file for the public key with the
-  revocation; `--passphrase-stdin`, without which it asks. The reason is always "superseded":
-  what the subkey signed before still counts, so it is not for a subkey whose secret part somebody
-  else may have. Exit code 0 = written, 1 = the subkey cannot be revoked, 2 = error.
+  `--subkey` (both required), as above; `--reason`, why it is revoked: `superseded` (default), when
+  another subkey has taken its place and what it signed before still counts, or `compromised`, when
+  somebody else may have its secret part and nothing it ever signed counts any more; `--out`
+  (required), the new file for the public key with the revocation; `--passphrase-stdin`, without which
+  it asks. A subkey revoked as superseded can still be revoked as compromised, not the other way
+  round, and a second later at the earliest, since gpg drops a revocation that is not dated after the
+  one it has. Exit code 0 = written, 1 = the subkey cannot be revoked, 2 = error.
 - **`release-key copy-secret`**: `--secret-key` (required), the file with the secret keys; `--key`
   (required, repeatable), the full fingerprint of a key to copy; `--certificate`, the file with the
   public key when it says more than the file with the secret keys does, the later expiry of a subkey for
