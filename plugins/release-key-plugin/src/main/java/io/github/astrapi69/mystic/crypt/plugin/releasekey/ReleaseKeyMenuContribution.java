@@ -80,21 +80,8 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 	private JMenuItem opening(final ReleaseKeyTool tool)
 	{
 		JMenuItem item = new JMenuItem(tool.menuText());
-		item.addActionListener(event -> hostWindow.openTool(tool.title(), tool.window(hostWindow)));
+		item.addActionListener(event -> tool.openOn(hostWindow));
 		return item;
-	}
-
-	/**
-	 * Opens the window with the state of the release key
-	 *
-	 * @param hostWindow
-	 *            the window it opens in
-	 */
-	static void openTheStatus(final HostWindow hostWindow)
-	{
-		hostWindow.openTool(
-			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
-			new ReleaseKeyStatusPanel());
 	}
 
 	@Override

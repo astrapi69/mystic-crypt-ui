@@ -1010,8 +1010,9 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 
 			GuiActionRunner.execute(() -> frame.button("btnNotice1").target().doClick());
 			robot.waitForIdle();
-			application.internalFrame("Release Key Status");
-			assertEquals(3, rowCount(frame, "tblKeys"), "the primary key and both subkeys");
+			application.requireInternalFrame("Release Key Steps");
+			String situation = frame.textBox("txtReleaseKey").text();
+			assertTrue(situation.contains(expiring.replaceAll("(.{4})(?!$)", "$1 ")), situation);
 
 			GuiActionRunner.execute(() -> frame.button("btnDismissNotice1").target().doClick());
 			awaitTheNotices(frame, false);

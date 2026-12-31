@@ -47,8 +47,8 @@ from here; what can be, the subkeys that sign and the day each one expires, it s
 server stays outside: the plugin makes the file and never gets a token.
 
 Stage 3, the warning before a key expires, exists: while the release key named in the plugin's settings has a key
-within 60 days of its last day, a strip in the main window says so after a database was opened. Stage 1c does not
-exist yet.
+within 60 days of its last day, a strip in the main window says so after a database was opened, and its button opens
+the steps. Stage 1c does not exist yet.
 
 ## The decision
 

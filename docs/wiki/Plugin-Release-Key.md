@@ -673,18 +673,19 @@ lower edge of the main window says so:
 
 | Line | Meaning |
 |---|---|
-| `The release key: the subkey 0123 4567 ... expires on 2028-10-09` | That key expires soon. A signing subkey can go on with a later day, see [Extend the expiry of a subkey](#extend-the-expiry-of-a-subkey), or a [new signing subkey](#new-signing-subkey) takes its place. |
+| `The release key: the subkey 0123 4567 ... expires on 2028-10-09` | That key expires soon. A signing subkey can go on with a later day, or a new one takes its place: [the steps in their order](#the-steps-in-their-order) lead through both. |
 | `The release key: the subkey 0123 4567 ... expired on 2028-10-09` | Its last day has passed. It is named for as many days after that day as before it, and then no more: a subkey that expired long ago was replaced. |
-| `The release key: 2 of its keys expire soon or have expired, the first on 2028-10-09` | More than one key is meant; the status window shows which. |
+| `The release key: 2 of its keys expire soon or have expired, the first on 2028-10-09` | More than one key is meant; the window the button opens shows which. |
 | `The release key 0123... is not in /home/you/.gnupg` or `Could not read the GnuPG home ...` | The key could not be looked at, so nothing is known about its expiry. Correct the settings. |
 
-**Show the Key** opens the **Release Key Status** window. **Dismiss** takes the line away until the
-application is started again or the line says something else. The strip never takes the focus, and it is
-gone while the workspace is locked.
+**Show the Steps** opens [the steps in their order](#the-steps-in-their-order). When the primary key is about
+to expire, which these steps do not renew, or when the key could not be read, the button is **Show the Key** and
+opens the **Release Key Status** window. **Dismiss** takes the line away until the application is started again or
+the line says something else. The strip never takes the focus, and it is gone while the workspace is locked.
 
 The warning only reads, like the status window. Without a release key in the settings, no GnuPG home is
-read for it. A key that was replaced before its last day is still named around that day, since it still
-expires; dismiss the line then.
+read for it. A key that was replaced before its last day is named around that day until it is
+[revoked](#revoke-a-replaced-subkey); a revoked key is not named.
 
 ## Settings
 

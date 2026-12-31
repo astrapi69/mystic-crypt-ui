@@ -256,12 +256,13 @@ The canonical inventory is the `plugins:` target in the Makefile.
       fingerprint as `release.key` under File > Settings..., Plugin settings, Release Key, close the
       database and open it again. Expected: a strip at the lower edge of the main window names the
       subkey and its last day, the whole line readable, and the cursor stays where it was; Show the
-      Key opens Release Key Status; File > Lock workspace takes the strip away and unlocking brings it
-      back; Dismiss takes it away, and it stays away after the next lock and unlock. Blank
-      `release.key` afterwards: after opening the database again no strip comes. - with keys gpg makes
-      at run time automated by `ReleaseKeyPluginUiTest#saysThatTheReleaseKeyIsAboutToExpire` (the
+      Steps opens Release Key Steps, which names the subkey too; File > Lock workspace takes the strip
+      away and unlocking brings it back; Dismiss takes it away, and it stays away after the next lock and
+      unlock. Blank `release.key` afterwards: after opening the database again no strip comes. - with keys
+      gpg makes at run time automated by `ReleaseKeyPluginUiTest#saysThatTheReleaseKeyIsAboutToExpire` (the
       line, the lock, the button, the dismissal), `ExpiryWarningTest` (the days before and after,
-      several keys), `ReleaseKeyNoticeContributionTest` (what the settings turn off),
+      several keys, a revoked key, which window the button opens), `ReleaseKeyNoticeContributionTest`
+      (what the settings turn off, a subkey that is revoked afterwards),
       `PluginNoticesTest` (a dismissed notice stays away, a plugin that fails is left out) and
       `NoticeStripTest`. Manual only: the installed application and the look of the strip
 

@@ -27,15 +27,12 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-import java.awt.Component;
-import java.awt.Window;
 import java.io.File;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import javax.swing.JInternalFrame;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
@@ -44,9 +41,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.plugin.api.HostWindow;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginNotice;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
+import io.github.astrapi69.mystic.crypt.plugin.releasekey.RecordingHostWindow.OpenedTool;
 
 /**
  * {@link ReleaseKeyNoticeContribution} looks at the release key the settings name, and at no GnuPG
@@ -65,7 +62,7 @@ class ReleaseKeyNoticeContributionTest
 
 	private Path missingHome;
 
-	private final RecordingWindow window = new RecordingWindow();
+	private final RecordingHostWindow window = new RecordingHostWindow();
 
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
@@ -118,13 +115,20 @@ class ReleaseKeyNoticeContributionTest
 		assertEquals(ReleaseKeyStatus.read(missingHome, RELEASE_KEY).message(),
 			notices.getFirst().text());
 		assertEquals("Show the Key", notices.getFirst().actionName());
-		SwingUtilities.invokeAndWait(notices.getFirst().action());
-		assertEquals(List.of("Release Key Status"), window.titles);
-		assertInstanceOf(ReleaseKeyStatusPanel.class, window.tools.getFirst());
+		assertOpens(notices.getFirst(), "Release Key Status", ReleaseKeyStatusPanel.class);
+	}
+
+	private void assertOpens(final PluginNotice notice, final String title,
+		final Class<? extends JPanel> tool) throws Exception
+	{
+		SwingUtilities.invokeAndWait(notice.action());
+		assertEquals(List.of(title), window.openedTools().stream().map(OpenedTool::title).toList());
+		assertInstanceOf(tool, window.openedTools().getFirst().tool());
 	}
 
 	@Test
-	@DisplayName("a key gpg made for a month is named, one it made for two years is not")
+	@DisplayName("a subkey gpg made for a month is named with the way to the steps, a key it made for "
+		+ "two years is not, and once the subkey is revoked nothing is said")
 	void theKeyInTheHome_isNamedWhenItExpiresSoon() throws Exception
 	{
 		try (ThrowawayGnuPgHome home = ThrowawayGnuPgHome.create(directory.resolve("home")))
@@ -142,34 +146,11 @@ class ReleaseKeyNoticeContributionTest
 			assertEquals(1, notices.size());
 			assertEquals("The release key: the subkey " + KeyRows.grouped(subkey) + " expires on ",
 				notices.getFirst().text().replaceFirst("\\d{4}-\\d{2}-\\d{2}$", ""));
-		}
-	}
+			assertEquals("Show the Steps", notices.getFirst().actionName());
+			assertOpens(notices.getFirst(), "Release Key Steps", KeyStepsPanel.class);
 
-	/** A window that keeps what was opened in it */
-	private static final class RecordingWindow implements HostWindow
-	{
-
-		private final List<String> titles = new ArrayList<>();
-
-		private final List<Component> tools = new ArrayList<>();
-
-		@Override
-		public void openTool(final String title, final Component tool)
-		{
-			titles.add(title);
-			tools.add(tool);
-		}
-
-		@Override
-		public void open(final JInternalFrame toolWindow)
-		{
-			throw new UnsupportedOperationException(toolWindow.getTitle());
-		}
-
-		@Override
-		public Window getDialogOwner()
-		{
-			return null;
+			home.revokeSubkey(fingerprint, subkey);
+			assertEquals(List.of(), noticesWith(home.directory().toString(), fingerprint, "60"));
 		}
 	}
 }

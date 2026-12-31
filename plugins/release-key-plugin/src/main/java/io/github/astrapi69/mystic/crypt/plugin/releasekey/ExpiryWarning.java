@@ -32,16 +32,18 @@ import java.util.Optional;
 import io.github.astrapi69.mystic.crypt.gnupg.KeyState;
 
 /**
- * The sentence that says that the release key is about to expire (#642). A key is worth it from a
- * number of days before its last day to as many days after it: one that expired longer ago was
- * replaced or given up, and naming it again and again would hide the one that matters.
+ * The sentence that says that the release key is about to expire (#642), and the window that helps.
+ * A key is worth it from a number of days before its last day to as many days after it: one that
+ * expired longer ago was replaced or given up, and naming it again and again would hide the one
+ * that matters. A revoked key is never named, since nothing is left to do about it.
+ *
+ * @param text
+ *            the sentence
+ * @param tool
+ *            the window to go on in: the steps in their order for a subkey, the state of the key
+ *            when it could not be read or when it is the primary key, which no step is for
  */
-final class ExpiryWarning
-{
-
-	private ExpiryWarning()
-	{
-	}
+record ExpiryWarning(String text, ReleaseKeyTool tool) {
 
 	/**
 	 * What to say about a release key
@@ -52,26 +54,42 @@ final class ExpiryWarning
 	 *            how many days before and after its last day a key is named
 	 * @param today
 	 *            the day to count from
-	 * @return the sentence, the reason when the key could not be read, empty when no key is about
-	 *         to expire
+	 * @return the warning, the reason when the key could not be read, empty when no key is about to
+	 *         expire
 	 */
-	static Optional<String> of(final StatusReport report, final int days, final LocalDate today)
+	static Optional<ExpiryWarning> of(final StatusReport report, final int days,
+		final LocalDate today)
 	{
 		if (report.failed())
 		{
-			return Optional.of(report.message());
+			return Optional.of(new ExpiryWarning(report.message(), ReleaseKeyTool.STATUS));
 		}
 		List<KeyState> expiring = report.certificates().stream()
 			.flatMap(ring -> ring.keys().stream())
-			.filter(key -> key.expires() != null
+			.filter(key -> key.revoked() == null && key.expires() != null
 				&& Math.abs(ChronoUnit.DAYS.between(today, KeyRows.dayOf(key.expires()))) <= days)
 			.toList();
-		return switch (expiring.size())
+		if (expiring.isEmpty())
 		{
-			case 0 -> Optional.empty();
-			case 1 -> Optional.of(aboutTheOne(expiring.getFirst(), today));
-			default -> Optional.of(aboutAll(expiring));
-		};
+			return Optional.empty();
+		}
+		return Optional.of(new ExpiryWarning(
+			expiring.size() == 1 ? aboutTheOne(expiring.getFirst(), today) : aboutAll(expiring),
+			expiring.stream().anyMatch(KeyState::primary)
+				? ReleaseKeyTool.STATUS
+				: ReleaseKeyTool.STEPS));
+	}
+
+	/**
+	 * What the button beside the sentence says
+	 *
+	 * @return the text of the button that opens the window
+	 */
+	String buttonText()
+	{
+		return tool == ReleaseKeyTool.STEPS
+			? ReleaseKeyMessages.getString("releasekey.expiry.button.steps", "Show the Steps")
+			: ReleaseKeyMessages.getString("releasekey.expiry.button.show", "Show the Key");
 	}
 
 	private static String aboutTheOne(final KeyState key, final LocalDate today)

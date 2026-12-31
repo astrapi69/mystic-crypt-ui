@@ -51,6 +51,8 @@ class ExpiryWarningTest
 
 	private static final String SUBKEY = "89ABCDEF0123456789ABCDEF0123456789ABCDEF";
 
+	private static final String ANOTHER_SUBKEY = "456789ABCDEF0123456789ABCDEF0123456789AB";
+
 	private static KeyState key(final String fingerprint, final String lastDay)
 	{
 		return new KeyState(fingerprint, PRIMARY.equals(fingerprint), "ed25519", "S",
@@ -65,9 +67,20 @@ class ExpiryWarningTest
 			"read", false);
 	}
 
-	private static Optional<String> on(final String today, final KeyState... keys)
+	private static KeyState revoked(final KeyState key)
+	{
+		return new KeyState(key.fingerprint(), key.primary(), key.algorithm(), key.usage(),
+			key.created(), key.expires(), key.secret(), Instant.parse("2028-08-01T09:00:00Z"));
+	}
+
+	private static Optional<ExpiryWarning> warningOn(final String today, final KeyState... keys)
 	{
 		return ExpiryWarning.of(report(keys), DAYS, LocalDate.parse(today));
+	}
+
+	private static Optional<String> on(final String today, final KeyState... keys)
+	{
+		return warningOn(today, keys).map(ExpiryWarning::text);
 	}
 
 	@ParameterizedTest(name = "on {0}: {1}")
@@ -110,10 +123,50 @@ class ExpiryWarningTest
 	}
 
 	@Test
+	@DisplayName("a revoked subkey is never named, and the one that took its place is")
+	void aRevokedSubkey_isNeverNamed()
+	{
+		KeyState replaced = revoked(key(SUBKEY, "2028-10-09"));
+
+		assertEquals(Optional.empty(), on("2028-10-01", key(PRIMARY, null), replaced));
+		assertEquals(
+			Optional.of("The release key: the subkey " + KeyRows.grouped(ANOTHER_SUBKEY)
+				+ " expires on 2028-10-20"),
+			on("2028-10-01", key(PRIMARY, null), replaced, key(ANOTHER_SUBKEY, "2028-10-20")));
+	}
+
+	@Test
+	@DisplayName("a subkey leads to the steps, and so do several")
+	void aSubkey_leadsToTheSteps()
+	{
+		assertLeadsTo(ReleaseKeyTool.STEPS, "Show the Steps",
+			warningOn("2028-10-01", key(PRIMARY, null), key(SUBKEY, "2028-10-09")));
+		assertLeadsTo(ReleaseKeyTool.STEPS, "Show the Steps", warningOn("2028-10-01",
+			key(PRIMARY, null), key(SUBKEY, "2028-10-09"), key(ANOTHER_SUBKEY, "2028-10-20")));
+	}
+
+	@Test
+	@DisplayName("the primary key, which no step is for, leads to the state of the key")
+	void thePrimaryKey_leadsToTheState()
+	{
+		assertLeadsTo(ReleaseKeyTool.STATUS, "Show the Key",
+			warningOn("2028-10-01", key(PRIMARY, "2028-10-09"), key(SUBKEY, "2028-10-09")));
+	}
+
+	private static void assertLeadsTo(final ReleaseKeyTool tool, final String buttonText,
+		final Optional<ExpiryWarning> warning)
+	{
+		assertEquals(tool, warning.orElseThrow().tool());
+		assertEquals(buttonText, warning.orElseThrow().buttonText());
+	}
+
+	@Test
 	@DisplayName("a release key that could not be read is said, since nothing was checked then")
 	void aKeyThatCouldNotBeRead_isSaid()
 	{
-		assertEquals(Optional.of("The release key 0123 is not in /somewhere"),
+		assertEquals(
+			Optional.of(new ExpiryWarning("The release key 0123 is not in /somewhere",
+				ReleaseKeyTool.STATUS)),
 			ExpiryWarning.of(
 				new StatusReport(List.of(), "The release key 0123 is not in /somewhere", true),
 				DAYS, LocalDate.parse("2028-10-12")));

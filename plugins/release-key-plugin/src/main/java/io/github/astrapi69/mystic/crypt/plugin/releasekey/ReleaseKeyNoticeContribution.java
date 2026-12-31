@@ -54,9 +54,8 @@ public class ReleaseKeyNoticeContribution implements PluginNoticeContribution
 		return ExpiryWarning
 			.of(ReleaseKeyStatus.read(ReleaseKeySettingsContribution.gnuPgHome(), releaseKey), days,
 				LocalDate.now(ZoneOffset.UTC))
-			.map(sentence -> new PluginNotice(sentence,
-				ReleaseKeyMessages.getString("releasekey.expiry.button.show", "Show the Key"),
-				() -> ReleaseKeyMenuContribution.openTheStatus(hostWindow)))
+			.map(warning -> new PluginNotice(warning.text(), warning.buttonText(),
+				() -> warning.tool().openOn(hostWindow)))
 			.stream().toList();
 	}
 }

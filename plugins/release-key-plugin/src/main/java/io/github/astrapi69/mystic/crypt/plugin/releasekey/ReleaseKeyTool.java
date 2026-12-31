@@ -141,4 +141,15 @@ enum ReleaseKeyTool
 	{
 		return window.apply(hostWindow);
 	}
+
+	/**
+	 * Opens the window
+	 *
+	 * @param hostWindow
+	 *            where it is opened
+	 */
+	void openOn(final HostWindow hostWindow)
+	{
+		hostWindow.openTool(title, window(hostWindow));
+	}
 }
