@@ -4,7 +4,7 @@
 Version 8.20.1
 -------------
 
-A patch release of 8.20 with eight fixes and nothing else. **Two of the faults could cost a whole database when it was
+A patch release of 8.20 with nine fixes and nothing else. **Two of the faults could cost a whole database when it was
 saved:** any database on a disk that filled up in the middle of the save, and one with a password and a key file whose
 key file had been moved. The releases from 8.2 to 8.20 have both, and an older release is no way out, since up to 8.1.1 a
 save wrote straight into the database file. **Update before you save again.** The format of the database and the
@@ -21,6 +21,13 @@ FIXED:
   since, the changes could not be saved; when another key lay at the old place by then, the database was encrypted
   with that one and no longer opened with its own key file. If it happened to you: sign in with the same password and
   the key file at the old place, and keep that key file, since only it opens the database (#1622).
+- **A new database with a key file can be unlocked again.** A database made with "New Database..." and a key file that was
+  there already refused that key file at the unlock prompt after the first lock, and changes that were not saved by then
+  could not be reached any more. The database file was not affected: after a restart it opens with the same key file.
+  8.15 to 8.20 have this; up to 8.14 a database with a key file alone could not be unlocked at all. A save of a database
+  with a password and a key file is now also refused, with the reason, when the key file at its path has been replaced
+  by one with another key since the database was opened or created. Up to 8.20 such a save wrote the database for the
+  other key, and the key file that had opened it no longer did (#1675).
 - After a "Save As..." that failed, for example onto a stick without room, the open database went on with the file
   that could not be written: the next "Save" went there again, and an empty file was left there. Now the database
   stays the file it was, and no empty file is left (#1637).

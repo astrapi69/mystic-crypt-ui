@@ -111,7 +111,7 @@ What this means in practice:
 - **Key file only** replaces something you know with something you have. Nothing is memorized,
   which also means nothing protects the database once someone has a copy of the key file.
   Keep the key file off the machine that holds the database, for example on a stick you plug in
-  for the session. Read the note on locking in section 7 before you choose it.
+  for the session. Unlocking after a lock needs it as well, see section 7.
 - **Both** is the strongest of the three: the two layers are applied one after the other, so a
   stolen key file alone or a guessed password alone is not enough.
 
@@ -225,14 +225,17 @@ You do not have to remember to lock. In **File > Settings... > General**:
 
 `0` turns either timer off. [[Settings-And-Plugins]] lists every setting.
 
-### A database opened with a key file alone
+### Unlocking with a key file
 
-The unlock prompt asks for the master password, and a database opened with a key file alone has
-none. Such a database cannot be unlocked again in the same session: whatever you type, the prompt
-answers "Wrong master password." It is closed by the timed close above, unless it has
-unsaved changes; ending the application asks whether to discard them. So save before you lock a
-key-file-only database, or before you leave it alone long enough for the automatic lock, or set
-**Lock after idle minutes** to `0` while you work with one.
+The unlock prompt asks for what the database was opened with: the master password, the key file, or
+both. It shows the key file the database was opened with, and **Choose key file...** takes another
+place, for example when the drive with the key file has another name now. The key file is read from
+the disk again, so it has to be there. A key file with another key answers "This key file does not
+unlock this database.", and with a master password as well "The master password or the key file is
+wrong."
+
+A database made with **File > New Database...** can be unlocked with its key file as soon as it is
+there, without being saved or opened again first.
 
 ### What survives a lock
 
