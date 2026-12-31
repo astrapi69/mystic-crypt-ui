@@ -192,19 +192,23 @@ update.
 plugins directory, which is `~/.config/mystic-crypt-ui/plugins`.
 `MysticCryptApplicationFrame.APPLICATION_NAME` is `"mystic-crypt-ui"`.
 
-### The three extension points
+### The extension points
 
-All three live in `io.github.astrapi69.mystic.crypt.plugin.api` and extend pf4j's
+All of them live in `io.github.astrapi69.mystic.crypt.plugin.api` and extend pf4j's
 `ExtensionPoint`. The package is an artifact of its own, `mystic-crypt-ui-plugin-api`, built by the
 subproject `plugin-api/`: the host depends on it, it names no class of the host, and a plugin compiles against
-it alone (#1092). The plugins that still use a class of the host outside it are named in
-`plugins/host-classes.txt`, a list that only gets shorter.
+it alone (#1092). The menu designer, which edits the application's own menu bar and is not shipped, is the
+one exception, named with its reason in `plugins/host-classes.txt`.
 
 | Interface | Contract |
 |---|---|
 | `PluginMenuContribution` | `List<JMenuItem> getMenuItems()` plus an optional `getMenuName()`. A non-blank name groups the items under the plugin's own submenu of the "Plugins" menu; `null` or blank adds them ungrouped. |
 | `PluginSettingsContribution` | `getPluginId()`, `getDefaults()` and optional `getDisplayName()` / `getDescription(key)`. The declared defaults are the contract: an undeclared key is not offered for editing, a declared key always has a value. |
 | `PluginCommandContribution` | `List<Object> getCommands()`. The objects are picocli commands, declared as `Object` on purpose so a menu-only plugin never needs picocli on its classpath. |
+| `VaultAccessContribution` | `connect(VaultAccess)` hands the plugin the entries of the open database that carry its own marker, as copies (`PluginEntry`). |
+| `VaultKeyCryptContribution` | `connect(VaultKeyCrypt)` hands the plugin encryption with the key file of the signed-in database, never the key. |
+| `EntryActionContribution` | An action in the context menu of the entry table, `act(PickedEntry, Component)` with a copy of the entry. |
+| `OpenPgpSignerContribution` | `connect(OpenPgpSigner)` hands the plugin the signing of files with OpenPGP, which the host does in a hardened process of its own. |
 
 ### Plugin anatomy
 
@@ -362,13 +366,12 @@ Base package: `io.github.astrapi69.mystic.crypt`.
 | `panel.certificate` (+ `.wizard`) | The certificate panels and the older three-step certificate creation wizard. |
 | `panel.dbtree` | The vault's tree-with-content view: the tree panel, the entry panel and tabbed panel, the table models and the attachment panel. |
 | `panel.keepass` | The import and export panels for KeePass databases. |
-| `panel.keygen` | `EnDecryptPanel`, the two-text-area encrypt/decrypt panel; it is a `BasePanel<Pair<String, String>>` and holds no crypto of its own. |
 | `panel.privatekey` | Creating, saving and viewing a private key, together with the button state machine that decides when saving is possible; `PrivateKeyModelBean` carries the library's `PrivateKeyHexDecryptor` and `PublicKeyHexEncryptor`. |
 | `panel.properties` | The properties view and its new-entry panel. |
 | `panel.pw` | The password generator: dialog, panel, model bean and the generation helper. |
 | `panel.signin` | Sign-in: master password with and without a key file, the new-vault dialogs, `PasswordType`, `SignInType` and the OK-button state machine under `button.state.ok`. |
 | `panel.table` | The generic new-table-entry panel and its model. |
-| `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile` and `OverwriteConfirmation`. |
+| `plugin.api` | In the subproject `plugin-api/`, not in `src/main`: everything a plugin may use of the host (#1092): the pf4j extension points it implements (`PluginMenuContribution`, `PluginSettingsContribution`, `PluginCommandContribution`, `VaultAccessContribution`, `VaultKeyCryptContribution`, `EntryActionContribution`, `OpenPgpSignerContribution`), what the host hands it (`HostWindow`, `VaultAccess`, `VaultKeyCrypt`, `OpenPgpSigner`) and the helpers both share: `PluginSettingsStore` (one properties file per plugin, Swing-free), `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation`, `ClipboardSecret` and `EnDecryptPanel`, the two text areas for encrypting and decrypting a text, which holds no crypto of its own. |
 | `settings` | `MysticCryptSettings` (application settings as JSON) and the settings dialog tabs: Plugins, Plugin settings, General. |
 | `wizard` (+ `.model`, `.state`) | In the subproject `certificate-wizard/`, not in `src/main` and not in the application: the certificate and the key generation plugin bring it in their zips (#1092). The certificate wizard: the wizard panels, the one page forms `NewCertificateInfoPanel` and `NewCertificateAttributesPanel`, the `CertificateInfoModel` family of model objects, the wizard state, and `CertificateInfoModelToX509` which turns the model into the library's X.509 info type. |
 

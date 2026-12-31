@@ -24,16 +24,12 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.obfuscation;
 
-import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
-
 /**
  * Whether rule export and import can work at all (#357).
  * <p>
  * Both encrypt the exported rule table with the public key derived from the signed-in database's
  * private key, and decrypt an imported one with that same private key - so both need one. A
- * database opened with a master password alone has none:
- * {@link MasterPwFileModelBean#getPrivateKeyInfo()} is null, and asking
- * {@code KeyModelExtensions.toPrivateKey(null)} for a key from that threw a
+ * database opened with a master password alone has none, and asking for its key threw a
  * {@link NullPointerException} out of both panels' export and import, on the ordinary case - the
  * sign-in dialog offers a master password without a key file, and that is the format this
  * application writes today.

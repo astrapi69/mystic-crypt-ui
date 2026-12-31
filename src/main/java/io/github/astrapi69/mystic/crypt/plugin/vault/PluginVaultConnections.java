@@ -35,6 +35,8 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigner;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSignerContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
@@ -45,7 +47,9 @@ import lombok.extern.java.Log;
 /**
  * Connects the plugins that keep entries in the vault, each with an access bound to a marker in its
  * own namespace, and tells them before the vault locks or closes
- * (docs/decisions/plugin-vault-access-2026-10-31.md)
+ * (docs/decisions/plugin-vault-access-2026-10-31.md). A plugin that declares one of the other
+ * abilities of the host, the encryption by the vault's key file or the signing of files, is handed
+ * it here as well
  */
 @Log
 public final class PluginVaultConnections
@@ -101,6 +105,27 @@ public final class PluginVaultConnections
 	{
 		return connects(pluginId, () -> {
 			contribution.connect(keyCrypt);
+			return true;
+		});
+	}
+
+	/**
+	 * Hands a plugin what signs files for it (#1092). A plugin that fails here is logged and stops
+	 * neither the start nor the others
+	 *
+	 * @param pluginId
+	 *            the plugin's id, as its descriptor gives it
+	 * @param contribution
+	 *            the plugin's declaration
+	 * @param signer
+	 *            the signer
+	 * @return true when the plugin is connected, false when it fails
+	 */
+	public static boolean connect(final String pluginId,
+		final OpenPgpSignerContribution contribution, final OpenPgpSigner signer)
+	{
+		return connects(pluginId, () -> {
+			contribution.connect(signer);
 			return true;
 		});
 	}

@@ -475,8 +475,8 @@ check-plugin-versions: ## [release] fails when a shipped plugin zip changed sinc
 		"$${MYSTIC_CRYPT_UI_RELEASE_JARS:-$$HOME/.cache/mystic-crypt-ui/release-jars}/$(RELEASE)/mystic-crypt-ui-$(RELEASE)-installer.jar" \
 		$(RELEASE) $(SHIPPED_PLUGIN_ZIPS)
 
-# What a plugin uses of the host outside the plugin API ties it to the application's own classes (#1092).
-# plugins/host-classes.txt names every such use that is left, and gets shorter until it is empty. The host jar is the one
+# What a plugin uses of the host outside the plugin API ties it to the application's own classes (#1092), so none does but
+# the menu designer, which plugins/host-classes.txt names with its reason. The host jar is the one
 # without the libraries, since the mystic-crypt library has packages under the application's own name. `make plugins`
 # builds both jars, through publish-local
 check-plugin-boundary: ## [plugins] fails when a plugin uses a class of the host outside the plugin API that plugins/host-classes.txt does not name; needs `make plugins`

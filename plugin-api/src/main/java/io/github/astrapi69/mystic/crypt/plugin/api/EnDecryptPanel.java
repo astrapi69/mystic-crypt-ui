@@ -22,46 +22,48 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.keygen;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import java.awt.event.ActionEvent;
 
-import javax.swing.*;
+import javax.swing.GroupLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.LayoutStyle;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextArea;
-import lombok.Getter;
 
 /**
- * The class {@link EnDecryptPanel} holds components for encrypt and decrypt text.
+ * Two text areas side by side, the text to encrypt and the encrypted text, with the buttons that
+ * lead from one to the other. A window overrides {@link #onEncrypt(ActionEvent)} and
+ * {@link #onDecrypt(ActionEvent)}, which do nothing here.
  * <p>
  * Both text areas are bound to the model of this panel: the left side of the pair carries the text
  * to encrypt, the right side the encrypted text. A callback that encrypts or decrypts therefore
  * reads what the user entered from {@link #getModelObject()} and not out of the widgets.
  */
-@Getter
 public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 {
 
-	/** The Constant serialVersionUID. */
 	private static final long serialVersionUID = 1L;
 
-	/** The btn decrypt. */
+	/** Leads from the encrypted text back to the text */
 	private JButton btnDecrypt;
 
-	/** The btn encrypt. */
+	/** Leads from the text to the encrypted text */
 	private JButton btnEncrypt;
 
-	/** The lbl encrypted. */
+	/** Names the text area on the right */
 	private JLabel lblEncrypted;
 
-	/** The lbl to encrypt. */
+	/** Names the text area on the left */
 	private JLabel lblToEncrypt;
 
 	/**
@@ -70,20 +72,20 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 	 */
 	private JLabel lblReason;
 
-	/** The scp encrypted. */
+	/** Scrolls the text area on the right */
 	private JScrollPane scpEncrypted;
 
-	/** The scp to encrypt. */
+	/** Scrolls the text area on the left */
 	private JScrollPane scpToEncrypt;
 
-	/** The txt encrypted. */
+	/** The encrypted text, bound to the right text of the model */
 	private JMTextArea txtEncrypted;
 
-	/** The txt to encrypt. */
+	/** The text to encrypt, bound to the left text of the model */
 	private JMTextArea txtToEncrypt;
 
 	/**
-	 * Instantiates a new {@link EnDecryptPanel}.
+	 * Creates the panel with two empty texts
 	 */
 	public EnDecryptPanel()
 	{
@@ -91,20 +93,17 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 	}
 
 	/**
-	 * Instantiates a new {@link EnDecryptPanel}.
+	 * Creates the panel over the given texts
 	 *
 	 * @param model
-	 *            the model
+	 *            the model that holds both texts
 	 */
 	public EnDecryptPanel(final IModel<EnDecryptTexts> model)
 	{
 		super(model);
 	}
 
-	/**
-	 * Initialize components.
-	 */
-	protected void initializeComponents()
+	private void initializeComponents()
 	{
 		lblToEncrypt = new JLabel();
 		scpToEncrypt = new JScrollPane();
@@ -116,7 +115,8 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		lblEncrypted = new JLabel();
 		lblReason = new JLabel(" ");
 
-		lblToEncrypt.setText(Messages.getString("endecrypt.label.to.encrypt", "Text to encrypt"));
+		lblToEncrypt
+			.setText(PluginApiMessages.getString("endecrypt.label.to.encrypt", "Text to encrypt"));
 
 		// stable component names for UI tests (AssertJ-Swing lookups by name); this panel is
 		// shared by the obfuscation and keygen plugins, which drive it through these names
@@ -132,10 +132,10 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		txtToEncrypt.setRows(5);
 		scpToEncrypt.setViewportView(txtToEncrypt);
 
-		btnEncrypt.setText(Messages.getString("endecrypt.button.encrypt", "Encrypt >"));
+		btnEncrypt.setText(PluginApiMessages.getString("endecrypt.button.encrypt", "Encrypt >"));
 		btnEncrypt.addActionListener(actionEvent -> onEncrypt(actionEvent));
 
-		btnDecrypt.setText(Messages.getString("endecrypt.button.decrypt", "< Decrypt"));
+		btnDecrypt.setText(PluginApiMessages.getString("endecrypt.button.decrypt", "< Decrypt"));
 		btnDecrypt.addActionListener(actionEvent -> onDecrypt(actionEvent));
 
 		followTheContentOf(txtToEncrypt);
@@ -146,7 +146,8 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		txtEncrypted.setRows(5);
 		scpEncrypted.setViewportView(txtEncrypted);
 
-		lblEncrypted.setText(Messages.getString("endecrypt.label.encrypted", "Encrypted text"));
+		lblEncrypted
+			.setText(PluginApiMessages.getString("endecrypt.label.encrypted", "Encrypted text"));
 
 	}
 
@@ -238,24 +239,25 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 	}
 
 	/**
-	 * Callback method that can be overwritten to provide specific action for the on decrypt.
+	 * Called when the user presses the button that decrypts. The text is the right one of
+	 * {@link #getModelObject()}. Does nothing here
 	 *
 	 * @param actionEvent
-	 *            the action event
+	 *            the click
 	 */
 	protected void onDecrypt(final ActionEvent actionEvent)
 	{
 	}
 
 	/**
-	 * Callback method that can be overwritten to provide specific action for the on encrypt.
+	 * Called when the user presses the button that encrypts. The text is the left one of
+	 * {@link #getModelObject()}. Does nothing here
 	 *
 	 * @param actionEvent
-	 *            the action event
+	 *            the click
 	 */
 	protected void onEncrypt(final ActionEvent actionEvent)
 	{
-
 	}
 
 	@Override
@@ -265,10 +267,7 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 		initializeComponents();
 	}
 
-	/**
-	 * Initialize layout.
-	 */
-	protected void onInitializeGroupLayout()
+	private void initializeGroupLayout()
 	{
 		final GroupLayout layout = new GroupLayout(this);
 		this.setLayout(layout);
@@ -318,7 +317,67 @@ public class EnDecryptPanel extends BasePanel<EnDecryptTexts>
 	protected void onInitializeLayout()
 	{
 		super.onInitializeLayout();
-		onInitializeGroupLayout();
+		initializeGroupLayout();
+	}
+
+	/**
+	 * The button that decrypts
+	 *
+	 * @return the button
+	 */
+	public JButton getBtnDecrypt()
+	{
+		return btnDecrypt;
+	}
+
+	/**
+	 * The button that encrypts
+	 *
+	 * @return the button
+	 */
+	public JButton getBtnEncrypt()
+	{
+		return btnEncrypt;
+	}
+
+	/**
+	 * The label that says why encrypting and decrypting are out of reach
+	 *
+	 * @return the label, with a blank text while they are not
+	 */
+	public JLabel getLblReason()
+	{
+		return lblReason;
+	}
+
+	/**
+	 * The text area of the encrypted text
+	 *
+	 * @return the text area on the right
+	 */
+	public JMTextArea getTxtEncrypted()
+	{
+		return txtEncrypted;
+	}
+
+	/**
+	 * The text area of the text to encrypt
+	 *
+	 * @return the text area on the left
+	 */
+	public JMTextArea getTxtToEncrypt()
+	{
+		return txtToEncrypt;
+	}
+
+	JScrollPane getScpEncrypted()
+	{
+		return scpEncrypted;
+	}
+
+	JScrollPane getScpToEncrypt()
+	{
+		return scpToEncrypt;
 	}
 
 }

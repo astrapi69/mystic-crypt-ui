@@ -51,11 +51,14 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.keepass.EntryExportField;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigner;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSignerContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccess;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultKeyCrypt;
+import io.github.astrapi69.mystic.crypt.signing.SignerForPlugins;
 
 /**
  * How the host hands a plugin its access (docs/decisions/plugin-vault-access-2026-10-31.md): only
@@ -217,6 +220,28 @@ class PluginVaultConnectionsTest
 		assertTrue(PluginVaultConnections.connect("obfuscation-plugin", handed::add, keyCrypt));
 
 		assertEquals(List.of(keyCrypt), handed);
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("failures")
+	@DisplayName("a plugin that fails when it is handed the signing of files is reported as not connected")
+	void aPluginThatFailsWithTheSigner_isNotConnected(final Runnable failure)
+	{
+		assertFalse(PluginVaultConnections.connect("failing-plugin",
+			(OpenPgpSignerContribution)signer -> failure.run(), new SignerForPlugins()));
+	}
+
+	@Test
+	@DisplayName("a plugin that asks for the signing of files is handed it")
+	void aPluginThatAsksForTheSigner_isHandedIt()
+	{
+		List<OpenPgpSigner> handed = new ArrayList<>();
+		OpenPgpSigner signer = new SignerForPlugins();
+
+		assertTrue(PluginVaultConnections.connect("release-key-plugin",
+			(OpenPgpSignerContribution)handed::add, signer));
+
+		assertEquals(List.of(signer), handed);
 	}
 
 	@Test

@@ -31,17 +31,18 @@ Built, in this order, each step a change of its own:
 | the API names no host class: the entry as a value type | built |
 | the plugins open their windows through `HostWindow` instead of the main window (1.2, #678) | built, all but the menu designer |
 | the host's helpers more than one plugin calls (1.2) go into the API | built: `PluginSettingsStore`, `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation` with `OverwriteDecision`, and `DataClass` |
-| the classes one or two plugins call: `EnDecryptPanel` and its texts, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
+| the classes one or two plugins call: `EnDecryptPanel` and its texts, `ClipboardClearWatchdog`, the signing of the release key plugin | built: `EnDecryptPanel`, `ClipboardSecret` and `OpenPgpSigner` in the API |
 | the certificate wizard in a subproject of its own | built: `mystic-crypt-ui-certificate-wizard` 1.0.0 in `certificate-wizard/`, in the zips of the certificate and the key generation plugin |
-| the subproject `plugin-api` with an artifact of its own | built: `mystic-crypt-ui-plugin-api` 1.0.0; the plugins without a line in `plugins/host-classes.txt` compile against it alone |
+| the subproject `plugin-api` with an artifact of its own | built: `mystic-crypt-ui-plugin-api` 1.0.0; every plugin but the menu designer compiles against it alone |
 | `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | built: every plugin of this repository states `^1.0.0` |
-| a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
+| a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built; the list of the uses that were left names the menu designer alone |
 
 **The jdeps test came before the steps it measures**, so that no new use is added while they are built. `make
 check-plugin-boundary` compares every built zip with `plugins/host-classes.txt`, which names each use of a host class outside
-the API and only gets shorter. At its start, on 2026-12-30, it held 108 uses in 15 plugins, without the menu designer; most
-are of the main window, `TextAsWritten`, `PluginSettings` and `ToolForm`. `docs/plugin-development.md`, "What a plugin may use
-of the host", says how to read it.
+the API. At its start, on 2026-12-30, it held 108 uses in 15 plugins, without the menu designer; most were of the main window,
+`TextAsWritten`, `PluginSettings` and `ToolForm`. Since the last of them went, on 2026-12-31, it holds the menu designer alone,
+and `PluginApiIsAnArtifactOfItsOwnTest` fails when another plugin is added. `docs/plugin-development.md`, "What a plugin may
+use of the host", says how to read it.
 
 **`HostWindow` has three methods**: `openTool` for a panel, `open` for a window the plugin built and sized itself (the console),
 and `getDialogOwner` for the owner of a plugin's dialogs (the wizards). The host hands it to
@@ -56,9 +57,8 @@ MigLayout, swing-base-components, menu-action, resourcebundle-core and mystic-cr
 
 **The subproject came before the wizard's.** The wizard's panels use the API (`TextAsWritten`), and a library that depended on
 the host for it would bring the host back into the plugins that bundle it. The host depends on the API as on a library, and its
-runnable jar holds the same classes as before. A plugin that still has a line in `plugins/host-classes.txt` keeps the host's
-artifact, which brings the API with it; `PluginApiIsAnArtifactOfItsOwnTest` fails for one that keeps it without a line. The tests
-of the API stay in the host's `src/test`, because they use its test support.
+runnable jar holds the same classes as before. The tests of the API stay in the host's `src/test`, because they use its test
+support.
 
 **The certificate wizard is in the two zips and no longer in the application.** The subproject `certificate-wizard/` holds the
 wizard, its models, `CertificateInfoModelToX509`, `NewCertificateInfoPanel` and `NewCertificateAttributesPanel`, with their tests
@@ -70,6 +70,18 @@ panels ask for a name through `OwnedDialogs`, the serial number comes from the m
 the dates step from the event library itself. The wizard's version is `certificateWizardVersion` in `gradle.properties`; nobody
 outside the two zips sees it, and it is published nowhere but in the local Maven repository of a build. The three-step skeleton in
 `panel.certificate.wizard` and `CertificatePanel`, which no plugin and no window of the application uses, stay in the host.
+
+**The last three uses went into the API, each in another shape.**
+
+- `EnDecryptPanel` moved as it is, with its four texts. Section 1.2 drafted a support library in the zips for it, as for the
+  wizard. It is not one, because the host shows the panel too, in the private key viewer: the library would be in the
+  application and in two zips. It is a layout both share, as `ToolForm` is, and holds no crypto. The API depends on model-data
+  and swing-model-components for it.
+- Of `ClipboardClearWatchdog` a plugin needs one thing, to clear the clipboard if it still holds a secret. That is
+  `ClipboardSecret` in the API, with awt-extensions; the watchdog with its timer stays in the host and uses it.
+- The signing is an access the host hands over, as `VaultKeyCrypt` is: `OpenPgpSignerContribution.connect(OpenPgpSigner)`, with
+  a request and an answer of the API's own. The host's `HardenedSigning` keeps its types, since its answer carries what the
+  child process measured of its protection; a plugin gets that as sentences to show.
 
 **A plugin whose range does not fit is refused by the application's own check, before pf4j sees it.** pf4j compares
 `plugin.requires` with the system version as well, but it keeps such a plugin as a disabled one and writes the cause into the
@@ -379,7 +391,7 @@ What must be in it, what each use becomes (the shape follows #675: the host hand
 | `MysticCryptApplicationFrame.getInstance()` for windows (`switchToDesktopPane`, `getFrameMode`, parent window) | a `HostWindow` access handed to the contribution in a `connect` method; this is #678's second class of uses |
 | `getConfigurationDirectory`, `PluginSettings` | `PluginSettingsStore` in the API (the class moves; it is a plain file helper) |
 | `ToolForm` | moves into the API (layout helper over miglayout, already a `compileOnly` of the plugins) |
-| `ClipboardClearWatchdog`, `OverwriteConfirmation`, `DataClass`, `ScreenPlacement` | small API types, or part of `HostWindow` |
+| `ClipboardClearWatchdog`, `OverwriteConfirmation`, `DataClass`, `ScreenPlacement` | small API types, or part of `HostWindow` (built: `ClipboardSecret`, `OverwriteConfirmation`, `DataClass`, `HostWindow`) |
 | reading the model (`getModelObject`, the login private key) | no model access: since #678 (the maintainer's decision of 2026-11-29) the host encrypts and decrypts with the vault's key file through `VaultKeyCrypt`, handed to a `VaultKeyCryptContribution`; the obfuscation plugin reads neither the model nor the key |
 | `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: a Gradle subproject of this repository that the certificate and the keygen plugin bundle (decided 2026-12-10, 1.5, built). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
 | menu designer: `saveMenuLayout`, `resetMenuLayout`, `exportCurrentMenuXml`, `applyMenuXml`, `MenuLayoutSupport` | a `MenuLayoutAccess` in the API, or the plugin is named in the boundary check as an exemption with its reason until then (development tooling, not shipped, architecture.md) |

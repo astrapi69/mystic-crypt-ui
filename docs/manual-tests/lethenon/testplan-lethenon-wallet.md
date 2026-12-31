@@ -38,7 +38,7 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       app: another program, a process of its own on the same display, gets the words from the
       clipboard before the paste and nothing after it),
       `WordGridClipboardTest#aPasteNotFromTheClipboard_leavesTheClipboardAlone` and
-      `ClipboardClearWatchdogTest#clearNowIfStillHolding_leavesTheClipboard_whenItHoldsSomethingElse`
+      `ClipboardSecretTest#clearIfStillThere_leavesTheClipboard_whenItHoldsSomethingElse`
       (something else on the clipboard stays); an address copied after the paste is on the
       clipboard in `LethenonWalletUiTest#aPhrasePastedWithNumbers_restoresTheWallet` too. Manual
       only: a desktop with a clipboard manager, which keeps a history of its own, and Wayland
