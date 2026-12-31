@@ -111,8 +111,13 @@ Copying the zip into the plugins directory by hand and restarting the applicatio
 thing, see [[install-a-plugin]]. A plugin runs with all the rights of the application, so install
 only plugins from a source you trust.
 
-A plugin built for another version of the application may miss something it needs. The application starts
-without the menu or the settings of that plugin then; install the version of the plugin that fits.
+A plugin says which versions of the plugin API it works with. One made for another version than the
+application's is not installed, and one that lies in the plugins directory is not loaded: the table lists
+it as "not loaded", with the versions it asks for and the one the application brings, and the application
+tells you once when it starts. Install the version of the plugin that fits.
+
+A plugin that says nothing about it is loaded and may miss something it needs. The application starts
+without the menu or the settings of that plugin then.
 
 ## Disabling a plugin removes what it contributed
 

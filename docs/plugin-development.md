@@ -236,8 +236,8 @@ Test dependencies are real (`testImplementation`), because the plugin's own test
 inherit from. Add exactly what the tests touch:
 
 - `junit-jupiter` and `junit-platform-launcher` always,
-- `mystic-crypt-ui` when a test constructs a contribution class (it implements a host interface) or
-  uses `PluginSettingsStore`,
+- `mystic-crypt-ui-plugin-api` when a test constructs a contribution class (it implements an interface
+  of the API) or uses `PluginSettingsStore`,
 - `pf4j` for the `@Extension` annotation on those classes,
 - `picocli` when there is a command test,
 - `bcprov-jdk18on` because the host registers BouncyCastle at startup and the test JVM does not, so
@@ -255,12 +255,13 @@ inherit from. Add exactly what the tests touch:
 plugin.id=secret-sharing-plugin
 plugin.class=io.github.astrapi69.mystic.crypt.plugin.sharing.SecretSharingPlugin
 plugin.version=1.0.0
+plugin.requires=^1.0.0
 plugin.provider=Asterios Raptis
 plugin.description=Internal plugin for splitting a secret into shares and putting it back together
 ```
 
-Read by `org.pf4j.PropertiesPluginDescriptorFinder`, which also understands `plugin.dependencies`,
-`plugin.requires` and `plugin.license`; no plugin here uses those.
+Read by `org.pf4j.PropertiesPluginDescriptorFinder`, which also understands `plugin.dependencies` and
+`plugin.license`; no plugin here uses those.
 
 - `plugin.id` is the identity of the plugin everywhere: it names the settings file
   (`plugin-settings/{plugin.id}.properties`), it is what the settings contribution returns from
@@ -270,6 +271,12 @@ Read by `org.pf4j.PropertiesPluginDescriptorFinder`, which also understands `plu
 - `plugin.version` is the version of the plugin, `MAJOR.MINOR.PATCH`, and this is the only place it is
   written: `build.gradle`, the name of the zip and the installer take it from here
   ([section 16](#the-version-of-a-plugin)).
+- `plugin.requires` says which versions of the plugin API the plugin works with (#1092). `^1.0.0` is 1.0.0
+  and every later version before 2.0.0, the first one that may take something away. A plugin that uses
+  what came with 1.2.0 states `^1.2.0`. The application does not load a plugin whose range does not hold
+  the version of its API, and names both in Settings > Plugins; a plugin that states nothing is loaded and
+  may then miss something. `PluginApiIsAnArtifactOfItsOwnTest` fails for a plugin of this repository
+  without a range of this form, or with one the API of the build is not in.
 
 ---
 
@@ -1337,6 +1344,7 @@ a plugin reads: a public member without one fails the build.
 `pluginApiVersion` in `gradle.properties` is the version of the API, by Semantic Versioning and independent of the
 application's: a type or a method that goes or changes is a new major version, a new one is a minor version. 1.0.0 is not
 released yet, and until it is, a change needs no new version. Nothing checks yet that the version goes up with a change.
+A new major version needs a new `plugin.requires` in every plugin, once the plugin was built and tested against it.
 
 The menu designer is exempt, with its reason in the list. A class that is only named in a string, for reflection, is not
 seen.

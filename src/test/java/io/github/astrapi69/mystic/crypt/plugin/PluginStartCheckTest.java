@@ -37,6 +37,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -419,6 +421,29 @@ class PluginStartCheckTest
 		assertEquals(List.of(), report.loadableDirectories());
 		assertEquals(List.of(zip), report.refusedZips().stream().map(ZipStatus::zip).toList());
 		assertFalse(Files.exists(PluginArchives.directoryOf(zip)));
+		ZipStatus status = report.zips().getFirst();
+		assertEquals(Reason.API_VERSION_DOES_NOT_FIT, status.reason());
+		assertEquals(
+			"plugin.requires=" + requires + ", API " + PluginApiVersion.ofThisApplication(),
+			status.detail());
+	}
+
+	@Test
+	@DisplayName("a signed zip that holds no plugin is refused as unreadable, since it says nothing about the API it needs")
+	void run_signedZipWithoutADescriptor_isRefusedAsUnreadable() throws Exception
+	{
+		Path zip = plugins.resolve("no-plugin-1.0.0.zip");
+		try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip)))
+		{
+			out.putNextEntry(new ZipEntry("readme.txt"));
+			out.closeEntry();
+		}
+		signer.sign(zip);
+
+		PluginStartReport report = PluginStartCheck.run(plugins, trust, consent);
+
+		assertEquals(List.of(), report.loadableDirectories());
+		assertEquals(Reason.UNREADABLE, report.refusedZips().getFirst().reason());
 	}
 
 	@Test

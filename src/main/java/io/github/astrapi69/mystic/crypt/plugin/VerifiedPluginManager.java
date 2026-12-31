@@ -49,6 +49,10 @@ import org.pf4j.PluginWrapper;
  * {@code loadPlugin(Path)} of pf4j, which the install of a zip in Settings > Plugins calls, is held
  * to the same rule: it loads a directory, or the directory of a zip, only when the start check or
  * {@link #admit(Path)} passed it, and refuses anything else.
+ * <p>
+ * The system version of pf4j is the version of the plugin API (#1092). The check refuses a plugin
+ * made for another one before pf4j sees it, since pf4j keeps such a plugin as a disabled one and
+ * writes the reason into the log only.
  */
 public class VerifiedPluginManager extends DefaultPluginManager
 {
@@ -100,6 +104,7 @@ public class VerifiedPluginManager extends DefaultPluginManager
 		this.trust = Objects.requireNonNull(trust, "trust");
 		this.consent = Objects.requireNonNull(consent, "consent");
 		this.shipped = Objects.requireNonNull(shipped, "shipped");
+		setSystemVersion(PluginApiVersion.ofThisApplication());
 	}
 
 	/**

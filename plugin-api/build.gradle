@@ -59,6 +59,16 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
+// the version of the API as the application reads it at run time, to compare it with what a plugin states in
+// plugin.requires. The application's runnable jar merges this jar into its own, so a manifest would not do
+tasks.named('processResources', ProcessResources) {
+    def values = [pluginApiVersion: "$pluginApiVersion".toString()]
+    inputs.properties(values)
+    filesMatching('pluginapi/version.properties') {
+        expand(values)
+    }
+}
+
 tasks.named('jar', Jar) {
     manifest {
         attributes('Implementation-Title': project.name,

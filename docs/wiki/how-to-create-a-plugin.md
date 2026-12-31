@@ -51,13 +51,17 @@ At `src/main/resources/plugin.properties`; the zip carries it at its root:
 plugin.id=checksum-plugin
 plugin.class=io.github.astrapi69.mystic.crypt.plugin.checksum.ChecksumPlugin
 plugin.version=1.0.0
+plugin.requires=^1.0.0
 plugin.provider=Asterios Raptis
 plugin.description=Internal plugin providing the file and text checksum verifier
 ```
 
 `plugin.id` is the plugin's identity everywhere else too: its settings file is named after it,
 and a settings contribution returns the same id. `plugin.version` is the only place the version is
-written: the build takes the name of the zip from it, and the installer too.
+written: the build takes the name of the zip from it, and the installer too. `plugin.requires` says
+which versions of the plugin API the plugin works with: `^1.0.0` is 1.0.0 and every later version
+before 2.0.0. The application does not load a plugin made for another version of the API, and names
+the range and its own version in **Settings...**, tab **Plugins**.
 
 # The plugin class
 

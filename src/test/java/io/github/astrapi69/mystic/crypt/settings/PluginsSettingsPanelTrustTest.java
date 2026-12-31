@@ -85,6 +85,22 @@ class PluginsSettingsPanelTrustTest
 	}
 
 	@Test
+	@DisplayName("a plugin made for another version of the plugin API is named with the range it asks for and the version there is")
+	void zipForAnotherApiVersion_showsTheRangeAndTheVersion()
+	{
+		PluginStartReport report = new PluginStartReport(
+			List.of(new ZipStatus(ZIP, Standing.NOT_LOADED, Reason.API_VERSION_DOES_NOT_FIT,
+				"plugin.requires=^2.0.0, API 1.0.0", "", "")),
+			List.of(), List.of());
+
+		PluginTableModel model = new PluginTableModel(List.of(), report);
+
+		assertEquals(
+			"made for another version of the plugin API" + " (plugin.requires=^2.0.0, API 1.0.0)",
+			model.getValueAt(0, 3));
+	}
+
+	@Test
 	@DisplayName("a directory without a verified zip is a row of its own")
 	void refusedDirectory_isARow()
 	{

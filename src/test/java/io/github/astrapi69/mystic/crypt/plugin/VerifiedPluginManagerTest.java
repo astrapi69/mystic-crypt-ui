@@ -218,6 +218,24 @@ class VerifiedPluginManagerTest
 		assertThrows(PluginRuntimeException.class, () -> manager.loadPlugin(zip));
 	}
 
+	@ParameterizedTest(name = "plugin.requires={0}")
+	@ValueSource(strings = { "^1.0.0", ">=1.0.0 & <2.0.0", "1.0.0", "*" })
+	@DisplayName("a plugin the check lets through is enabled by pf4j as well, which compares the same range with the same version")
+	void loadPlugins_zipForThisApiVersion_isResolved(final String requires) throws Exception
+	{
+		Path plugins = Files.createDirectories(configuration.resolve("plugins"));
+		DevelopmentPluginSigner signer = DevelopmentPluginSigner.withNewKey();
+		signer.sign(PluginZipFixtures.zipThatRequires(plugins, "signed-plugin", "1.0.0", requires));
+		VerifiedPluginManager manager = new VerifiedPluginManager(plugins,
+			PluginTrustSet.of(signer.trustedKey()), PluginZipConsent.in(configuration));
+
+		manager.checkBeforeLoading();
+		manager.loadPlugins();
+
+		assertEquals(PluginApiVersion.ofThisApplication(), manager.getSystemVersion());
+		assertEquals(PluginState.RESOLVED, manager.getPlugin("signed-plugin").getPluginState());
+	}
+
 	private VerifiedPluginManager managerWithAShippedPlugin(final Path plugins,
 		final DevelopmentPluginSigner signer) throws Exception
 	{
