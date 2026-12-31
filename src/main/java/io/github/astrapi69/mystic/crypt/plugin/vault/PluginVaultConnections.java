@@ -35,6 +35,8 @@ import io.github.astrapi69.mystic.crypt.keepass.EntryExportChoice;
 import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenance;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpKeyMaintenanceContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultExport;
@@ -101,6 +103,28 @@ public final class PluginVaultConnections
 	{
 		return connects(pluginId, () -> {
 			contribution.connect(keyCrypt);
+			return true;
+		});
+	}
+
+	/**
+	 * Hands a plugin what makes and changes OpenPGP keys for it (#642). A plugin that fails here is
+	 * logged and stops neither the start nor the others
+	 *
+	 * @param pluginId
+	 *            the plugin's id, as its descriptor gives it
+	 * @param contribution
+	 *            the plugin's declaration
+	 * @param keyMaintenance
+	 *            the maintenance of keys
+	 * @return true when the plugin is connected, false when it fails
+	 */
+	public static boolean connect(final String pluginId,
+		final OpenPgpKeyMaintenanceContribution contribution,
+		final OpenPgpKeyMaintenance keyMaintenance)
+	{
+		return connects(pluginId, () -> {
+			contribution.connect(keyMaintenance);
 			return true;
 		});
 	}

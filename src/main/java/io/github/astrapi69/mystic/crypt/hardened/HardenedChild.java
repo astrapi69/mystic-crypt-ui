@@ -39,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -69,6 +70,9 @@ public final class HardenedChild
 	 * the line break are never read as part of the passphrase
 	 */
 	private static final int SMALLEST_WRITE = 8192;
+
+	/** What the library starts a remark with that does not keep a command from its work */
+	private static final String REMARK = "warning: ";
 
 	/**
 	 * Starts the child, {@link HardenedChildCommand} in the application
@@ -198,7 +202,8 @@ public final class HardenedChild
 			}
 			return child.exitValue() == 0
 				? new ChildAnswer(Outcome.DONE,
-					output.lines().collect(Collectors.joining("\n")).strip(), hardening)
+					output.lines().collect(Collectors.joining("\n")).strip(), hardening,
+					remarksIn(errorsOf(session.workDirectory())))
 				: notDone(task, child.exitValue(), errorsOf(session.workDirectory()), hardening);
 		}
 	}
@@ -287,6 +292,13 @@ public final class HardenedChild
 		return Files.exists(errors)
 			? new String(Files.readAllBytes(errors), StandardCharsets.UTF_8).strip()
 			: "";
+	}
+
+	/** The remarks of the command among what the JVM and the C library may have written as well */
+	private static List<String> remarksIn(final String errors)
+	{
+		return errors.lines().filter(line -> line.startsWith(REMARK))
+			.map(line -> line.substring(REMARK.length())).toList();
 	}
 
 	/**
