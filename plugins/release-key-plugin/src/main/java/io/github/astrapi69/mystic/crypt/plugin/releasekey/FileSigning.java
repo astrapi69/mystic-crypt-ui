@@ -33,13 +33,12 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.gnupg.GnuPgHome;
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatureCheck;
 import io.github.astrapi69.mystic.crypt.openpgp.OpenPgpSignatures;
-import io.github.astrapi69.mystic.crypt.signing.KeySource;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer.Outcome;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigner;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningAnswer;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
@@ -55,27 +54,6 @@ final class FileSigning
 
 	/** The word the command line starts a reason with, which a window does not need */
 	private static final String ERROR_PREFIX = "error: ";
-
-	/**
-	 * Makes the signature, {@code HardenedSigning::sign} in the application
-	 */
-	@FunctionalInterface
-	interface Signer
-	{
-
-		/**
-		 * Signs as the request says
-		 *
-		 * @param request
-		 *            what to sign with which key
-		 * @param passphrase
-		 *            the passphrase of the key, overwritten before this returns
-		 * @return how it ended
-		 * @throws IOException
-		 *             if the signing process could not be started or talked to
-		 */
-		SigningAnswer sign(SigningRequest request, char[] passphrase) throws IOException;
-	}
 
 	private FileSigning()
 	{
@@ -94,7 +72,7 @@ final class FileSigning
 	 * @throws IllegalArgumentException
 	 *             when something is not chosen or the file is none, with a message that says so
 	 */
-	static SigningRequest requestFor(final String file, final String gnuPgHomePath,
+	static OpenPgpSigningRequest requestFor(final String file, final String gnuPgHomePath,
 		final SigningKey key)
 	{
 		if (file == null || file.isBlank())
@@ -114,9 +92,8 @@ final class FileSigning
 			throw new IllegalArgumentException(ReleaseKeyMessages
 				.getString("releasekey.sign.refusal.key", "choose the key that signs"));
 		}
-		return new SigningRequest(toSign,
-			KeySource
-				.gnupgHome(ReleaseKeySettingsContribution.homeOf(gnuPgHomePath).toAbsolutePath()),
+		return new OpenPgpSigningRequest(toSign,
+			ReleaseKeySettingsContribution.homeOf(gnuPgHomePath).toAbsolutePath(),
 			key.fingerprint(), Path.of(toSign + SIGNATURE_EXTENSION));
 	}
 
@@ -181,10 +158,10 @@ final class FileSigning
 	 * @throws IOException
 	 *             if the signing process could not be started or talked to
 	 */
-	static SigningReport sign(final SigningRequest request, final char[] passphrase,
-		final Signer signer) throws IOException
+	static SigningReport sign(final OpenPgpSigningRequest request, final char[] passphrase,
+		final OpenPgpSigner signer) throws IOException
 	{
-		SigningAnswer answer = signer.sign(request, passphrase);
+		OpenPgpSigningAnswer answer = signer.sign(request, passphrase);
 		if (answer.outcome() == Outcome.NOT_HARDENED)
 		{
 			return SigningReport.notSigned(
@@ -193,12 +170,11 @@ final class FileSigning
 						+ "passphrase: %s"),
 					printable(answer.detail())));
 		}
-		List<String> notes = answer.hardening().map(Hardening::warnings).orElse(List.of());
 		if (answer.outcome() != Outcome.SIGNED)
 		{
-			return SigningReport.notSigned(withNotes(printable(answer.detail()), notes));
+			return SigningReport.notSigned(withNotes(printable(answer.detail()), answer.notes()));
 		}
-		return checkedReport(request, notes);
+		return checkedReport(request, answer.notes());
 	}
 
 	/**
@@ -206,7 +182,7 @@ final class FileSigning
 	 * checked, which is not the same as not signed. That holds whatever went wrong, so an unchecked
 	 * exception is no exception to it: a key box that is damaged or being written ends in one
 	 */
-	private static SigningReport checkedReport(final SigningRequest request,
+	private static SigningReport checkedReport(final OpenPgpSigningRequest request,
 		final List<String> notes)
 	{
 		try
@@ -227,9 +203,10 @@ final class FileSigning
 	}
 
 	/** Checks the written signature with the certificate the GnuPG home holds for the key */
-	private static OpenPgpSignatureCheck check(final SigningRequest request) throws IOException
+	private static OpenPgpSignatureCheck check(final OpenPgpSigningRequest request)
+		throws IOException
 	{
-		Path home = request.keySource().path();
+		Path home = request.gnuPgHome();
 		byte[] certificate = GnuPgHome
 			.certificateOf(home,
 				request.fingerprint())

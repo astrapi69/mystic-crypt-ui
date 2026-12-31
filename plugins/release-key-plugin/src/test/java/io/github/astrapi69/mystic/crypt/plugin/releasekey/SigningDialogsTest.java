@@ -57,8 +57,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.signing.KeySource;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 
 /**
  * The dialogs of a signing, with the window they belong to on a desktop as in the application.
@@ -116,10 +115,9 @@ class SigningDialogsTest
 		});
 	}
 
-	private SigningRequest request()
+	private OpenPgpSigningRequest request()
 	{
-		return new SigningRequest(directory.resolve("notes.txt"),
-			KeySource.gnupgHome(directory.resolve("gnupg")),
+		return new OpenPgpSigningRequest(directory.resolve("notes.txt"), directory.resolve("gnupg"),
 			"0123456789ABCDEF0123456789ABCDEF01234567", directory.resolve("notes.txt.asc"));
 	}
 

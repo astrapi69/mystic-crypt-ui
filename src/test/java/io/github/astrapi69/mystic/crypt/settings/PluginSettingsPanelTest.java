@@ -33,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.io.File;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -245,6 +246,28 @@ class PluginSettingsPanelTest
 				.get("second"),
 			"what the user typed must be what the plugin reads, message was: "
 				+ panel.getResultText());
+	}
+
+	@Test
+	@DisplayName("the page shows the settings in the plugin's order with what was stored before, and a cleared value is stored as cleared")
+	void showsWhatWasStoredInThePluginsOrder_andStoresAClearedValue(
+		@TempDir File configurationDirectory) throws IOException
+	{
+		Map<String, String> defaults = new TestContribution().getDefaults();
+		PluginSettingsStore.save(configurationDirectory, "test-plugin", defaults,
+			Map.of("first", "1", "second", "stored before"));
+		PluginSettingsPanel panel = new PluginSettingsPanel(configurationDirectory,
+			List.of(new TestContribution()));
+
+		assertEquals(List.of("first", "second"), List.copyOf(panel.getShownValues().keySet()));
+		assertEquals("stored before", panel.getShownValues().get("second"));
+
+		panel.setShownValue("first", "7");
+		panel.setShownValue("second", "");
+		button(panel, "btnApplyPluginSettings").doClick();
+
+		assertEquals(Map.of("first", "7", "second", ""),
+			PluginSettingsStore.load(configurationDirectory, "test-plugin", defaults));
 	}
 
 	@Test

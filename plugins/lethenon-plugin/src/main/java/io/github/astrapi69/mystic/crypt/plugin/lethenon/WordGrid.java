@@ -60,7 +60,7 @@ import org.danekja.java.util.function.serializable.SerializableSupplier;
 
 import io.github.astrapi69.lethenon.SeedPhrase;
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.clipboard.ClipboardClearWatchdog;
+import io.github.astrapi69.mystic.crypt.plugin.api.ClipboardSecret;
 import io.github.astrapi69.swing.model.component.JMTextField;
 import net.miginfocom.swing.MigLayout;
 
@@ -541,16 +541,16 @@ final class WordGrid extends JPanel
 		}
 
 		/**
-		 * Empties the system clipboard if it still holds what was just pasted, the host's
-		 * conditional clear: something copied there since is left alone. A drop does not come from
-		 * the clipboard and does not reach here
+		 * Empties the system clipboard if it still holds what was just pasted: something copied
+		 * there since is left alone. A drop does not come from the clipboard and does not reach
+		 * here
 		 */
 		private static void emptyTheClipboardOf(final String pasted)
 		{
 			char[] expected = pasted.toCharArray();
 			try
 			{
-				ClipboardClearWatchdog.clearNowIfStillHolding(expected);
+				ClipboardSecret.clearIfStillThere(expected);
 			}
 			finally
 			{

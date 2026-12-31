@@ -41,7 +41,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import io.github.astrapi69.crypt.data.key.PublicKeyExtensions;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyHexDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PublicKeyHexEncryptor;
-import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.provider.SecurityProviderSupport;
 
 /**

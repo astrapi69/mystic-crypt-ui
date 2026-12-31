@@ -42,11 +42,11 @@ import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryPanel;
 import io.github.astrapi69.mystic.crypt.panel.keepass.ExportKeePassPanel;
 import io.github.astrapi69.mystic.crypt.panel.keepass.ImportKeePassPanel;
-import io.github.astrapi69.mystic.crypt.panel.keygen.EnDecryptPanel;
 import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesNewEntryPanel;
 import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesPanel;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordPanel;
 import io.github.astrapi69.mystic.crypt.panel.search.SearchToolbarPanel;
+import io.github.astrapi69.mystic.crypt.plugin.api.EnDecryptPanel;
 import io.github.astrapi69.swing.base.BasePanel;
 
 /**

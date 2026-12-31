@@ -71,7 +71,7 @@ def bundledJars = configurations.bundled.incoming.artifactView {
 }.files
 
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     compileOnly libs.mystic.crypt
     compileOnly libs.crypt.api
     compileOnly libs.crypt.data
@@ -110,9 +110,9 @@ dependencies {
     // compile-time one
     testImplementation libs.lethenon
     testImplementation libs.qrcodegen
-    // the contribution classes implement the host's extension points, so the host jar has to be on
-    // the test classpath to load them - for the main sources they stay compileOnly
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    // the contribution classes implement the extension points of the plugin API, so it has to be on the test classpath to
+    // load them - for the main sources it stays compileOnly
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     testImplementation libs.pf4j
     testImplementation libs.resourcebundle.core
     testImplementation libs.swing.table.components
