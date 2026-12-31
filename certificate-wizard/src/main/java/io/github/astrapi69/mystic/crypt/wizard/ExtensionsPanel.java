@@ -38,7 +38,6 @@ import javax.swing.table.DefaultTableModel;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ExtensionInfoModel;
@@ -66,7 +65,7 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 {
 
 	/** What the choice is called when the extension is not one of the understood ones */
-	public static final String OTHER_EXTENSION = Messages
+	public static final String OTHER_EXTENSION = CertificateWizardMessages
 		.getString("wizard.certificate.extensions.kind.other", "Other (object id)");
 
 
@@ -111,13 +110,16 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		extensionFormModel = new ExtensionsPanelModel();
 
-		lblHeader = new JLabel(
-			Messages.getString("wizard.certificate.extensions.header", "Extensions"));
+		lblHeader = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.header", "Extensions"));
 
 		tableModel = new DefaultTableModel(new Object[] {
-				Messages.getString("wizard.certificate.extensions.column.id", "Extension ID"),
-				Messages.getString("wizard.certificate.extensions.column.critical", "Critical"),
-				Messages.getString("wizard.certificate.extensions.column.value", "Value") },
+				CertificateWizardMessages.getString("wizard.certificate.extensions.column.id",
+					"Extension ID"),
+				CertificateWizardMessages.getString("wizard.certificate.extensions.column.critical",
+					"Critical"),
+				CertificateWizardMessages.getString("wizard.certificate.extensions.column.value",
+					"Value") },
 			0);
 		tblExtensions = TextAsWritten.inTheCellsOf(new JTable(tableModel));
 		// JTable defaults preferredViewportSize to a fixed 450x400 regardless of row count - an
@@ -128,8 +130,8 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		txtExtensionId = new JMTextField(20);
 		txtExtensionValue = new JMTextField(20);
-		chkCritical = new JMCheckBox(
-			Messages.getString("wizard.certificate.extensions.checkbox.critical", "Critical"));
+		chkCritical = new JMCheckBox(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.checkbox.critical", "Critical"));
 
 		// the three extensions that actually come up can be picked by name; nobody should have to
 		// know that "basic constraints" is 2.5.29.19
@@ -156,11 +158,11 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		onChangeExtensionKind();
 
 		btnAddExtension = new JButton(
-			Messages.getString("wizard.certificate.extensions.button.add", "Add"));
-		btnEditExtension = new JButton(
-			Messages.getString("wizard.certificate.extensions.button.edit", "Edit"));
-		btnDeleteExtension = new JButton(
-			Messages.getString("wizard.certificate.extensions.button.delete", "Delete"));
+			CertificateWizardMessages.getString("wizard.certificate.extensions.button.add", "Add"));
+		btnEditExtension = new JButton(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.button.edit", "Edit"));
+		btnDeleteExtension = new JButton(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.button.delete", "Delete"));
 
 		btnAddExtension.setName("btnAddExtension");
 		btnEditExtension.setName("btnEditExtension");
@@ -170,24 +172,25 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		btnEditExtension.addActionListener(e -> onEditExtension());
 		btnDeleteExtension.addActionListener(e -> onDeleteExtension());
 
-		cmbExtensionKind
-			.setToolTipText(Messages.getString("wizard.certificate.extensions.tooltip.kind",
+		cmbExtensionKind.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.extensions.tooltip.kind",
 				"which X.509 extension to add - picking one fills in its object id below"));
-		txtExtensionId.setToolTipText(Messages.getString("wizard.certificate.extensions.tooltip.id",
+		txtExtensionId.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.extensions.tooltip.id",
 			"the extension's object identifier (OID), filled in automatically for a known kind"));
-		txtExtensionValue
-			.setToolTipText(Messages.getString("wizard.certificate.extensions.tooltip.value",
+		txtExtensionValue.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.extensions.tooltip.value",
 				"the extension's value, in the format the hint below describes"));
-		chkCritical.setToolTipText(Messages.getString(
+		chkCritical.setToolTipText(CertificateWizardMessages.getString(
 			"wizard.certificate.extensions.tooltip.critical",
 			"whether a system that does not understand this extension must reject the certificate"));
-		btnAddExtension
-			.setToolTipText(Messages.getString("wizard.certificate.extensions.tooltip.add",
+		btnAddExtension.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.extensions.tooltip.add",
 				"adds the extension above to the certificate"));
-		btnEditExtension
-			.setToolTipText(Messages.getString("wizard.certificate.extensions.tooltip.edit",
+		btnEditExtension.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.extensions.tooltip.edit",
 				"applies the fields above to the selected row"));
-		btnDeleteExtension.setToolTipText(Messages.getString(
+		btnDeleteExtension.setToolTipText(CertificateWizardMessages.getString(
 			"wizard.certificate.extensions.tooltip.delete", "removes the selected extension"));
 	}
 
@@ -205,19 +208,20 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 
 		add(lblHeader, "span, align center, wrap 10");
 
-		add(new JLabel(
-			Messages.getString("wizard.certificate.extensions.label.kind", "Extension:")));
+		add(new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.label.kind", "Extension:")));
 		add(cmbExtensionKind, "wrap");
 
-		add(new JLabel(
-			Messages.getString("wizard.certificate.extensions.label.id", "Extension ID:")));
+		add(new JLabel(CertificateWizardMessages.getString("wizard.certificate.extensions.label.id",
+			"Extension ID:")));
 		add(txtExtensionId, "wrap");
 
-		add(new JLabel(
-			Messages.getString("wizard.certificate.extensions.label.critical", "Critical:")));
+		add(new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.label.critical", "Critical:")));
 		add(chkCritical, "wrap");
 
-		add(new JLabel(Messages.getString("wizard.certificate.extensions.label.value", "Value:")));
+		add(new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.extensions.label.value", "Value:")));
 		add(txtExtensionValue, "wrap");
 
 		add(new JLabel(""));
@@ -312,7 +316,7 @@ public class ExtensionsPanel extends BasePanel<BaseWizardStateMachineModel<Certi
 		catch (IllegalArgumentException exception)
 		{
 			showErrorDialog(
-				Messages.getString("wizard.certificate.extensions.error.title",
+				CertificateWizardMessages.getString("wizard.certificate.extensions.error.title",
 					"This extension cannot be built"),
 				"<html><body width='420'>" + TextAsWritten.inMarkup(exception.getMessage())
 					+ "</body></html>");

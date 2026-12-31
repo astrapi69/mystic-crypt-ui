@@ -17,3 +17,8 @@ rootProject.name = 'mystic-crypt-ui'
 // that names no class of the host. The host depends on it, the plugins stay builds of their own under plugins/
 include 'mystic-crypt-ui-plugin-api'
 project(':mystic-crypt-ui-plugin-api').projectDir = file('plugin-api')
+
+// The certificate wizard the certificate plugin and the key generation plugin show, a library the two bring in their
+// zips. The host does not depend on it (#1092)
+include 'mystic-crypt-ui-certificate-wizard'
+project(':mystic-crypt-ui-certificate-wizard').projectDir = file('certificate-wizard')

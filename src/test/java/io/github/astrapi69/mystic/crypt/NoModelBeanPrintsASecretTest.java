@@ -195,8 +195,8 @@ class NoModelBeanPrintsASecretTest
 	void everyLombokToStringExcludesKeyMaterial() throws IOException
 	{
 		List<String> unguarded = new ArrayList<>();
-		try (Stream<Path> sources = Stream.concat(Files.walk(Path.of("src", "main", "java")),
-			Files.walk(Path.of("plugin-api", "src", "main", "java"))))
+		try (Stream<Path> sources = ProjectsOfTheBuild.directories("src/main/java").stream()
+			.flatMap(ProjectsOfTheBuild::filesBelow))
 		{
 			sources.filter(path -> path.toString().endsWith(".java")).forEach(path -> {
 				String source = read(path);

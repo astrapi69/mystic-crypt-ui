@@ -8,6 +8,7 @@
       <trusted-artifacts>
          <trust group="io.github.astrapi69" name="mystic-crypt-ui" reason="the host, built in this repository and published to the local Maven repository before a plugin build; its checksum changes with every build"/>
          <trust group="io.github.astrapi69" name="mystic-crypt-ui-plugin-api" reason="the plugin API, built in this repository and published to the local Maven repository before a plugin build; its checksum changes with every build"/>
+         <trust group="io.github.astrapi69" name="mystic-crypt-ui-certificate-wizard" reason="the certificate wizard, built in this repository and published to the local Maven repository before a plugin build; its checksum changes with every build"/>
          <trust file=".*-javadoc[.]jar" regex="true"/>
          <trust file=".*-sources[.]jar" regex="true"/>
       </trusted-artifacts>
