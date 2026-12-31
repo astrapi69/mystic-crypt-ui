@@ -41,11 +41,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import javax.swing.JButton;
 import javax.swing.JInternalFrame;
-import javax.swing.event.InternalFrameEvent;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -573,25 +571,14 @@ class OverviewVanishedTransferTest
 		assertFalse(Windows.shows(panel, "txtWaiting"));
 
 		SignedTransaction sent = waits(transfer(Destination.direct(recipient), "1.5", ""));
-		anotherWindowWasInFront(window);
+		Windows.anotherWasInFrontOf(window);
 		assertTrue(Windows.shows(panel, "txtWaiting"), "sent in another window");
 
 		mined(sent);
-		anotherWindowWasInFront(window);
+		Windows.anotherWasInFrontOf(window);
 		assertFalse(Windows.shows(panel, "txtWaiting"), "mined in another window");
 		assertEquals("1.40 LETH", textOf(panel, "lblBalance"));
 		assertNothingIsNamed(panel);
-	}
-
-	/** Tells the window's listeners what they hear when another window was in front meanwhile */
-	private static void anotherWindowWasInFront(final JInternalFrame window)
-	{
-		Stream.of(window.getInternalFrameListeners()).forEach(listener -> {
-			listener.internalFrameDeactivated(
-				new InternalFrameEvent(window, InternalFrameEvent.INTERNAL_FRAME_DEACTIVATED));
-			listener.internalFrameActivated(
-				new InternalFrameEvent(window, InternalFrameEvent.INTERNAL_FRAME_ACTIVATED));
-		});
 	}
 
 	@Test
@@ -612,12 +599,12 @@ class OverviewVanishedTransferTest
 		panel.onCheckIncomingConfirmed();
 		assertTrue(textOf(panel, "txtBalanceExact").contains("besides, 5.00 LETH"));
 
-		anotherWindowWasInFront(window);
+		Windows.anotherWasInFrontOf(window);
 		assertTrue(textOf(panel, "txtBalanceExact").contains("besides, 5.00 LETH"),
 			"the chain is the one that was checked");
 
 		mined(transfer(Destination.direct(recipient), "1.5", ""));
-		anotherWindowWasInFront(window);
+		Windows.anotherWasInFrontOf(window);
 		assertEquals("exactly 1.40000000 LETH, without unchecked incoming payments",
 			textOf(panel, "txtBalanceExact"));
 	}

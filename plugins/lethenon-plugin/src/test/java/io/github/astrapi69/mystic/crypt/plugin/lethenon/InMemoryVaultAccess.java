@@ -44,6 +44,8 @@ final class InMemoryVaultAccess implements VaultAccess
 
 	final List<PluginEntry> stored = new ArrayList<>();
 
+	private final String marker;
+
 	boolean available = true;
 
 	boolean readOnly;
@@ -53,6 +55,23 @@ final class InMemoryVaultAccess implements VaultAccess
 
 	/** How often an entry was changed: every change leaves the vault to be saved */
 	int changes;
+
+	/** An access to the wallets */
+	InMemoryVaultAccess()
+	{
+		this(WalletVault.WALLET);
+	}
+
+	/**
+	 * An access to the entries of one marker
+	 *
+	 * @param marker
+	 *            the property that marks them
+	 */
+	InMemoryVaultAccess(final String marker)
+	{
+		this.marker = marker;
+	}
 
 	@Override
 	public boolean isAvailable()
@@ -67,7 +86,7 @@ final class InMemoryVaultAccess implements VaultAccess
 		{
 			return List.of();
 		}
-		return stored.stream().filter(InMemoryVaultAccess::isMarked)
+		return stored.stream().filter(entry -> entry.getProperty(marker).isPresent())
 			.map(InMemoryVaultAccess::copyOf).toList();
 	}
 
@@ -115,11 +134,6 @@ final class InMemoryVaultAccess implements VaultAccess
 		{
 			throw new VaultAccessRefusedException("the vault is read-only");
 		}
-	}
-
-	private static boolean isMarked(final PluginEntry entry)
-	{
-		return entry.getProperty(WalletVault.WALLET).isPresent();
 	}
 
 	private static PluginEntry copyOf(final PluginEntry entry)

@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -124,6 +125,33 @@ class PluginVaultConnectionsTest
 		assertEquals(1, lethenon.entriesSeenWhenClosing.size());
 		assertNotNull(lethenon.access);
 		assertNull(new RecordingContribution("x.y").access);
+	}
+
+	@Test
+	@DisplayName("a plugin with two kinds of entries declares a contribution for each, and each reaches the entries of its own marker alone (#1281)")
+	void aPluginWithTwoKindsOfEntries_getsAnAccessForEach()
+	{
+		HandheldVaultState vault = new HandheldVaultState();
+		vault.root.addAll(List.of(anEntryWith("lethenon.wallet"), anEntryWith("lethenon.contact"),
+			anEntryWith("lethenon.contact"), anEntryWith("note")));
+		PluginVaultConnections connections = new PluginVaultConnections(vault);
+		RecordingContribution wallets = new RecordingContribution("lethenon.wallet");
+		RecordingContribution contacts = new RecordingContribution("lethenon.contact");
+
+		assertTrue(connections.connect("lethenon-plugin", wallets));
+		assertTrue(connections.connect("lethenon-plugin", contacts));
+
+		assertEquals(List.of(vault.root.get(0).getId()), idsOf(wallets.access));
+		assertEquals(List.of(vault.root.get(1).getId(), vault.root.get(2).getId()),
+			idsOf(contacts.access));
+		connections.vaultClosing();
+		assertEquals(List.of(1), wallets.entriesSeenWhenClosing);
+		assertEquals(List.of(2), contacts.entriesSeenWhenClosing);
+	}
+
+	private static List<UUID> idsOf(final VaultAccess access)
+	{
+		return access.entries().stream().map(PluginEntry::getId).toList();
 	}
 
 	static Stream<Named<Runnable>> failures()
@@ -312,6 +340,29 @@ class PluginVaultConnectionsTest
 	}
 
 	@Test
+	@DisplayName("saving an attachment of an entry with two markers gets the line of each, and one that gives none hides no other")
+	void attachmentExportNotice_ofAnEntryWithTwoMarkers_hasTheLineOfEach()
+	{
+		MysticCryptEntryModelBean both = anEntryWith("lethenon.contact");
+		VaultEntryProperties.replace(both, Map.of("lethenon.contact", "1", "lethenon.wallet", "1"),
+			Set.of());
+		PluginVaultConnections silent = new PluginVaultConnections(new HandheldVaultState());
+		silent.connect("lethenon-plugin",
+			new NoticeContribution("lethenon.contact", export -> Optional.empty()));
+		silent.connect("lethenon-plugin",
+			new NoticeContribution("lethenon.wallet", export -> Optional.of("a sealed wallet")));
+		PluginVaultConnections talking = new PluginVaultConnections(new HandheldVaultState());
+		talking.connect("lethenon-plugin",
+			new NoticeContribution("lethenon.contact", export -> Optional.of("a recipient")));
+		talking.connect("lethenon-plugin",
+			new NoticeContribution("lethenon.wallet", export -> Optional.of("a sealed wallet")));
+
+		assertEquals(Optional.of("a sealed wallet"), silent.attachmentExportNotice(both));
+		assertEquals(Optional.of("a recipient\na sealed wallet"),
+			talking.attachmentExportNotice(both));
+	}
+
+	@Test
 	@DisplayName("the export of chosen entries asks only the plugins that mark one of them, with what goes into the file (#1118)")
 	void selectedEntriesExportNotices_askOnlyThePluginsThatMarkAChosenEntry()
 	{
@@ -354,7 +405,8 @@ class PluginVaultConnectionsTest
 
 	private static MysticCryptEntryModelBean anEntryWith(final String propertyName)
 	{
-		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().build();
+		MysticCryptEntryModelBean entry = MysticCryptEntryModelBean.builder().id(UUID.randomUUID())
+			.build();
 		VaultEntryProperties.replace(entry, Map.of(propertyName, "1"), Set.of());
 		return entry;
 	}

@@ -222,24 +222,21 @@ public final class PluginVaultConnections
 	}
 
 	/**
-	 * The line of the plugin that marks an entry, before one of the entry's attachments is saved to
-	 * a file (#810)
+	 * What the plugins that mark an entry say before one of the entry's attachments is saved to a
+	 * file (#810): a line of each, since an entry can carry several markers (#1281)
 	 *
 	 * @param entry
 	 *            the entry whose attachment is about to leave the vault
-	 * @return the line, or empty when no connected plugin marks the entry or the plugin gives none
+	 * @return the lines, one below the other, or empty when no connected plugin marks the entry or
+	 *         none gives a line
 	 */
 	public Optional<String> attachmentExportNotice(final MysticCryptEntryModelBean entry)
 	{
 		Set<String> names = VaultEntryProperties.valuesOf(entry).keySet();
-		for (VaultAccessContribution contribution : connected)
-		{
-			if (names.contains(contribution.getEntryMarker()))
-			{
-				return noticeOf(contribution, VaultExport.ATTACHMENT);
-			}
-		}
-		return Optional.empty();
+		return connected.stream()
+			.filter(contribution -> names.contains(contribution.getEntryMarker()))
+			.map(contribution -> noticeOf(contribution, VaultExport.ATTACHMENT))
+			.flatMap(Optional::stream).reduce((lines, line) -> lines + "\n" + line);
 	}
 
 	/**
