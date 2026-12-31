@@ -15,14 +15,17 @@ same kind of process: New Signing Subkey runs `release-key add-subkey`, Copy Sec
 Replaced Subkey runs `release-key revoke-subkey`, whose reason is always "superseded". They read the
 secret keys from a file, normally the offline copy, and write a new file, and the vault takes no part in
 it yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
-file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
-is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
+file into an empty home that is deleted again. gpg is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
 public key with the library's `PublicKeys` (since 14.2), sends it to the two key servers its settings name and
 compares what they hand out with the key in the home. A sixth part makes the revocation certificate of the
 primary key: the Make a Revocation Certificate window runs `release-key revocation-certificate` (since 14.2) in
 the hardened process. It proposes no file, since the folder of the primary key is the one place the certificate
 does not belong, and the file is written with gpg's colon in front of the armour, so that it is not imported by
-accident. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
+accident. A seventh part is the hand-over to gpg the decision below names: the Import a File into GnuPG window lets
+gpg take the file into an empty home first, shows each key with what it would bring, and only after the user
+allowed it runs `gpg --import` on the home; what changed is read from the home before and afterwards. It refuses a
+revocation certificate on its own. The two `gpg --import`, that of a trial and this one, are all the plugin runs
+gpg for. Stage 1c, the rest of stage 2 and stage 3 do not exist yet.
 
 ## The decision
 

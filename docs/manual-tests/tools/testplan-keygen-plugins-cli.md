@@ -239,6 +239,24 @@ The canonical inventory is the `plugins:` target in the Makefile.
       refusal, both reports) and `MakingARevocationCertificateTest` (a wrong passphrase, a file that is
       there). Manual only: the installed application and the process list
 
+- [ ] TC-0195 Plugins > Release Key > Import a file into GnuPG... in the installed application, with keys made for
+      this case, never the real release key (#642): make a key with a subkey that signs
+      (`gpg --homedir <new directory> --quick-gen-key`, then `--quick-add-key`), export its secret part with
+      `--armor --export-secret-keys`, and make a second, empty directory with the rights 700. Name the second
+      directory as the GnuPG home and the exported file, and press Import.... Expected: the dialog names the
+      user ID and both keys, each `new, with its secret part`, and warns that the file holds the secret part of
+      the primary key; Enter closes it and the line reads `Nothing was imported`, and the second directory is
+      still empty. Press Import... again and choose Import the File: the line reads `gpg took the file into` with
+      the directory, and `gpg --homedir <the second directory> --list-secret-keys` shows both keys. Import the
+      same file once more: Details say that no key changed. Then import the certificate from
+      `openpgp-revocs.d` of the first directory: it is refused without a question, and
+      `gpg --homedir <the second directory> --list-keys` does not show the key as revoked. - with keys gpg makes
+      at run time automated by `ReleaseKeyPluginUiTest#letsGpgTakeAFileOnceTheUserReadWhatItHolds` (the window,
+      the dialog and its warning, the untouched home after Cancel, what gpg lists after the import),
+      `GnuPgImportingTest` (a subkey alone, a revoked subkey and primary key, a second import, a revocation
+      certificate, no gpg, a home gpg cannot write), `ImportDialogsTest` (what the dialog says, Enter) and
+      `GnuPgImportPanelTest`. Manual only: the installed application on the real desktop
+
 ## TS-0016 The command line
 
 - [ ] TC-0160 `--cli` answers with the library's root command help, no stack trace. -

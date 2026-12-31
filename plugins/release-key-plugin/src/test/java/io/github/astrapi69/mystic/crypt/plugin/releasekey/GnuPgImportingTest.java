@@ -35,8 +35,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
@@ -50,6 +54,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.gnupg.KeyRingState;
+import io.github.astrapi69.mystic.crypt.openpgp.signing.OpenPgpSecretKeyCopies;
 import io.github.astrapi69.mystic.crypt.plugin.releasekey.GnuPgImporting.Consent;
 
 /**
@@ -273,6 +278,59 @@ class GnuPgImportingTest
 			report.details());
 		assertEquals(List.of(primaryLine("there already"), subkeyLine("there already")),
 			asked.getLast().changes().stream().map(KeyChanges::lineOf).toList());
+	}
+
+	@Test
+	@DisplayName("a copy with another passphrase does not replace the secret parts the home has, as "
+		+ "the report says")
+	void aCopyWithAnotherPassphrase_replacesNoSecretPart() throws Exception
+	{
+		importing(onTheMedium("secret"), true);
+		Map<String, String> before = secretKeyFilesOfTheTarget();
+		Path copy = directory.resolve("copy.asc");
+		OpenPgpSecretKeyCopies.copy(onTheMedium("secret"), List.of(release, signing), copy,
+			source.passphrase(), target.passphrase());
+
+		KeyReport report = importing(copy, true);
+
+		assertTrue(report.done());
+		assertTrue(report.details().startsWith("No key changed"), report.details());
+		assertEquals(2, before.size());
+		assertEquals(before, secretKeyFilesOfTheTarget());
+	}
+
+	/** What gpg's agent keeps of each secret key, by the name of its file */
+	private Map<String, String> secretKeyFilesOfTheTarget() throws IOException
+	{
+		Map<String, String> content = new TreeMap<>();
+		try (Stream<Path> files = Files.list(target.directory().resolve("private-keys-v1.d")))
+		{
+			for (Path file : files.toList())
+			{
+				content.put(file.getFileName().toString(),
+					HexFormat.of().formatHex(Files.readAllBytes(file)));
+			}
+		}
+		return content;
+	}
+
+	@Test
+	@DisplayName("an older copy of a public key does not bring its older expiry back")
+	void anOlderCopy_keepsTheNewerExpiry() throws IOException
+	{
+		String another = source.generate("Extended Test <extended@example.org>", "ed25519",
+			"sign,cert", "1y");
+		Path older = written("older.gpg", source.exportPublicKey(another));
+		source.setExpiry(another, "3y");
+		target.importKeys(source.exportPublicKey(another));
+		Instant newer = target.listKeys().getFirst().expires();
+
+		KeyReport report = importing(older, true);
+
+		assertTrue(asked.getFirst().changes().getFirst().expiryChanged(),
+			"the file names another day than the home");
+		assertTrue(report.details().startsWith("No key changed"), report.details());
+		assertEquals(newer, target.listKeys().getFirst().expires());
 	}
 
 	@Test

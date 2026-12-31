@@ -15,7 +15,8 @@ signs a file with such a key, see [Sign a file](#sign-a-file), one makes the cer
 one day, see [Make a revocation certificate](#make-a-revocation-certificate), one makes a new signing subkey for it,
 see [New signing subkey](#new-signing-subkey), one copies its secret keys, see
 [Copy secret keys](#copy-secret-keys), and one revokes a subkey a new one has replaced, see
-[Revoke a replaced subkey](#revoke-a-replaced-subkey).
+[Revoke a replaced subkey](#revoke-a-replaced-subkey). And one hands a file to gpg, after you read what it
+holds: see [Import a file into GnuPG](#import-a-file-into-gnupg).
 
 ## Where to find it
 
@@ -31,9 +32,10 @@ it is described [below](#offline-media). The third, **Sign a file...**, writes a
 for a file ([below](#sign-a-file)), the fourth, **Make a revocation certificate...**, prepares for the day
 the key is lost ([below](#make-a-revocation-certificate)), the fifth, **New signing subkey...**, makes a new
 subkey for a release key ([below](#new-signing-subkey)), the sixth, **Copy secret keys...**, copies secret
-keys for the offline media or for a build server ([below](#copy-secret-keys)), and the seventh, **Revoke a
-replaced subkey...**, revokes a subkey once another one signs in its place
-([below](#revoke-a-replaced-subkey)). The eighth, **Publish the public key...**, puts the public key
+keys for the offline media or for a build server ([below](#copy-secret-keys)), the seventh, **Import a file
+into GnuPG...**, lets gpg take what the others made ([below](#import-a-file-into-gnupg)), and the eighth,
+**Revoke a replaced subkey...**, revokes a subkey once another one signs in its place
+([below](#revoke-a-replaced-subkey)). The ninth, **Publish the public key...**, puts the public key
 on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
 
 The windows speak German when the system does. This page quotes the English texts.
@@ -318,7 +320,8 @@ The bold line says how it ended, and **Details:** below it says more:
 | `No subkey was made` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
 
 The new file holds the subkey and only a stub of the primary key, the form
-`gpg --export-secret-subkeys` writes too. To sign with the subkey on this computer, import the file:
+`gpg --export-secret-subkeys` writes too. To sign with the subkey on this computer, let gpg take the file, with
+[Import a file into GnuPG](#import-a-file-into-gnupg) or in a terminal:
 
 ```
 gpg --import /media/you/stick/release-key-signing-secret.asc
@@ -401,6 +404,44 @@ The passphrases go to a process of its own, protected in the same way as the one
 [How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
 window and the dialog, and nothing is copied; a copying that already runs is finished.
 
+## Import a file into GnuPG
+
+**Plugins** menu, submenu **Release Key**, item **Import a file into GnuPG...**. The window **Import a File
+into GnuPG** hands a file with keys to gpg: the new subkey you made with [New signing subkey](#new-signing-subkey),
+the public key with a revocation from [Revoke a replaced subkey](#revoke-a-replaced-subkey), or any other
+file `gpg --import` takes. gpg itself writes into its home, the application never does, and only after you
+have read what the file holds.
+
+1. **GnuPG home:** is the home the file goes into. It starts with the home from the settings, or with the
+   one gpg uses.
+2. **File to import:** is the file with the keys. It is read and stays as it is.
+3. **Import...** lets gpg take the file into an empty keyring made for the purpose, which is deleted again,
+   and then shows in a dialog what came out: the user IDs and each key, with what is different about it for
+   your home, for example `subkey 0123 ... [S]: new, with its secret part` or `... [S]: revoked`. A key your
+   home has as it is reads `there already`.
+4. **Import the File** in that dialog lets gpg take the file into the home. Enter and **Cancel** do not, and
+   the home is then exactly as it was.
+
+The dialog warns of two things: a file with the secret part of the **primary key**, which you may be keeping
+offline on purpose, and a file that **revokes the primary key**, since neither this window nor gpg takes that
+back.
+
+The bold line says how it ended, and **Details:** below it says more:
+
+| Line | Meaning |
+|---|---|
+| `gpg took the file into /home/you/.gnupg` | gpg took it. Details name each key that is different now, found by reading the home before and afterwards, not by believing gpg's words. When no key changed they say so: gpg does not replace a secret part it has, not even by one with another passphrase. |
+| `gpg did not take the whole file` | gpg ended with an error. Details name what changed nevertheless, and what gpg said. |
+| `Nothing was imported` | gpg did not get the file. Details say why: something not filled in, a file without a key, a home that is not there, no gpg on this computer, or you cancelled. |
+
+A **revocation certificate** alone is refused, with or without the colon in front of it: it ends the whole key,
+and that belongs into a terminal, on the day it is needed (see
+[Make a revocation certificate](#make-a-revocation-certificate)). An older copy of a public key does no harm:
+gpg keeps the newer expiry it has, so the dialog may name a day of expiry that Details do not repeat.
+
+No passphrase is asked for, since gpg imports a protected secret key as it is. **Key Status** shows the result
+after **Read**.
+
 ## Revoke a replaced subkey
 
 **Plugins** menu, submenu **Release Key**, item **Revoke a replaced subkey...**. The window **Revoke a
@@ -438,7 +479,8 @@ The bold line says how it ended, and **Details:** below it says more:
 | `No subkey was revoked` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
 
 The revocation counts for nobody until others have the file. Until then you can still throw it away;
-afterwards it cannot be taken back. Take it into your own home:
+afterwards it cannot be taken back. Take it into your own home, with
+[Import a file into GnuPG](#import-a-file-into-gnupg) or in a terminal:
 
 ```
 gpg --import /media/you/stick/release-key-revoked-public.asc
@@ -567,8 +609,9 @@ the working folders has no counterpart there; `ls -d ~/release-key-*` shows the 
   medium you name.
 - **A key on a smartcard is not offered for signing.** Signing needs the secret part in the home's
   `private-keys-v1.d`; neither gpg's agent nor a card is asked.
-- **No window writes into a GnuPG home.** A new subkey and a revocation are files until you import them
-  with gpg, and extending an expiry, revoking the whole key or revoking a stolen subkey is done with gpg.
+- **The application writes into no GnuPG home.** A new subkey and a revocation are files until gpg takes them,
+  which you allow in [Import a file into GnuPG](#import-a-file-into-gnupg). Extending an expiry, revoking the
+  whole key or revoking a stolen subkey is done with gpg in a terminal.
   Reading the home again with **Read** shows the result.
 - **A medium is read by its file names.** Only `<keyid>-secret.asc`, `<keyid>-public.asc`,
   `<keyid>-revoke.asc` and `ownertrust.txt` directly in the named folder are looked at, the key id
@@ -587,7 +630,8 @@ library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a revocation 
 `release-key add-subkey`, keys are copied by its `release-key copy-secret`, and a replaced subkey is
 revoked by its `release-key revoke-subkey`. The public key is written and compared by the library's
 `PublicKeys`; the plugin itself talks to the key servers, through the JDK's HTTP client, one with the HKP
-interface and one with the interface of keys.openpgp.org. gpg itself runs in one place only, to import a copy into the empty keyring of its trial. That is the line
+interface and one with the interface of keys.openpgp.org. gpg itself is run for one thing only, `gpg --import`:
+into the empty keyring of a trial, and into the home you name once you allowed it. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
 and the stages that are planned, is
