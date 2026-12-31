@@ -148,7 +148,9 @@ the password that does not open it is a wrong password; nothing else is tried. A
 earlier version, which is read as before. A password layer that opens and holds no container is refused, since no
 version wrote one. A database of both that is opened with the key file alone is refused with the sentence that it
 needs its master password (`VaultNeedsItsPasswordException`), and one opened with the password alone with the sentence
-that it needs its key file (`VaultNeedsItsKeyFileException`).
+that it needs its key file (`VaultNeedsItsKeyFileException`). A database of the master password alone starts with
+`MCRDB2` itself: opened with a key file, it is refused with the sentence that it opens without one
+(`VaultOpensWithThePasswordAloneException`).
 
 ## The test vectors
 

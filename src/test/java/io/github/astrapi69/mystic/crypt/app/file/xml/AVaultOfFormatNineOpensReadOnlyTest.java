@@ -55,6 +55,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
@@ -87,7 +88,7 @@ class AVaultOfFormatNineOpensReadOnlyTest
 
 	private static final String SAYS_THAT_IT_NEEDS_BOTH = "This database is protected with a master password. Enter its master password as well.";
 
-	private static final String NO_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+	private static final String OPENS_WITH_ITS_MASTER_ALONE = "This database opens with its master password alone, without a key file. It was not opened, and the file is unchanged.";
 
 	private static final String IN_NO_FORMAT_THIS_VERSION_READS = "The key file opened the key of this database, but its content is in no format this version reads (%1$s). It was not opened, and the file is unchanged.";
 
@@ -331,16 +332,19 @@ class AVaultOfFormatNineOpensReadOnlyTest
 			.assertRefusedWith("Database not opened", NEEDS_ITS_KEY_FILE);
 	}
 
-	@Test
-	@DisplayName("a database of the password alone, opened with a key file as well, is no database with both")
-	void aDatabaseOfThePasswordAlone_openedWithAKeyFileAsWell() throws Exception
+	@ParameterizedTest(name = "a password as well: {0}")
+	@ValueSource(booleans = { true, false })
+	@DisplayName("a database of the password alone, opened with a key file, says that it opens with its master password alone")
+	void aDatabaseOfThePasswordAlone_openedWithAKeyFile(final boolean withThePasswordAsWell)
+		throws Exception
 	{
 		Vault vault = saved(Protection.PASSWORD, sampleContainer());
 		File keyFile = pem("key.pem", rsa());
 
 		new Vault(vault.file(), keyFile,
-			credentials(vault.file(), keyFile, passwordOfTheVault.clone()))
-				.assertRefusedWith("Database not opened", NO_DATABASE);
+			credentials(vault.file(), keyFile,
+				withThePasswordAsWell ? passwordOfTheVault.clone() : null))
+					.assertRefusedWith("Database not opened", OPENS_WITH_ITS_MASTER_ALONE);
 	}
 
 	@Test

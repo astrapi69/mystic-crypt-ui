@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import java.io.IOException;
+import java.util.Base64;
 import java.util.List;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -75,7 +76,7 @@ final class DecryptedVaultContent
 	 *            what the envelope of the key file held; overwritten
 	 * @return the model
 	 * @throws VaultNeedsItsPasswordException
-	 *             if the content is the password layer of a database of format 9.0
+	 *             if the content is the password layer of a database with both factors
 	 * @throws VaultFormatUnknownException
 	 *             if the content is neither a container nor a serialized text
 	 */
@@ -94,7 +95,39 @@ final class DecryptedVaultContent
 		String xml = serializedTextIn(content);
 		// not a leftover: the array has to be gone while the xml is parsed, see the class comment
 		content = null;
-		return ofTheXml(xml.toCharArray());
+		return ofTheTextBehindTheKeyFile(xml);
+	}
+
+	/**
+	 * The model of a database of the key file alone from the text its key file opened: the xml. The
+	 * password layer of a database with both factors lies in the same place as Base64 text, which
+	 * no xml is
+	 *
+	 * @param text
+	 *            what the key file opened
+	 * @return the model
+	 * @throws VaultNeedsItsPasswordException
+	 *             if the text is a password layer
+	 */
+	static ApplicationModelBean ofTheTextBehindTheKeyFile(final String text)
+	{
+		if (isAPasswordLayerBeforeNine(text))
+		{
+			throw new VaultNeedsItsPasswordException();
+		}
+		return ofTheXml(text.toCharArray());
+	}
+
+	private static boolean isAPasswordLayerBeforeNine(final String text)
+	{
+		try
+		{
+			return Base64.getDecoder().decode(text).length > 0;
+		}
+		catch (IllegalArgumentException noBase64)
+		{
+			return false;
+		}
 	}
 
 	/**

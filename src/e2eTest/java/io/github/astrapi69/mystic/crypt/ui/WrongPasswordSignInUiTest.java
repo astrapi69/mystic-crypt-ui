@@ -134,6 +134,54 @@ class WrongPasswordSignInUiTest extends AbstractUiTest
 		signIn.cancel();
 	}
 
+	@Test
+	@DisplayName("a database of the master password alone, opened with a key file as well, says so, and opens once the key file is off")
+	void passwordDatabaseWithAKeyFileAsWellSaysThatItOpensWithoutOne() throws Exception
+	{
+		File databaseFile = new File(tempHome, "password-alone-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		File keyFile = new File(tempHome, "not-needed-key.pem");
+		io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter.writeInPemFormat(
+			io.github.astrapi69.crypt.data.factory.KeyPairFactory.newKeyPair("RSA").getPrivate(),
+			keyFile);
+
+		SignInDialogSteps signIn = launchApplication();
+		signIn.checkMasterPassword().typeMasterPassword(MASTER_PASSWORD).checkKeyFile()
+			.browseKeyFile(keyFile).browseApplicationFile(databaseFile).requireOkEnabled()
+			.clickOk();
+
+		String shown = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Database not opened");
+
+		assertTrue(shown.endsWith("<p>This database opens with its master password alone, "
+			+ "without a key file. It was not opened, and the file is unchanged."), shown);
+		assertNoCipherText(shown);
+		signIn.uncheckKeyFile().requireOkEnabled().okAndAwaitSignIn();
+		assertTrue(MysticCryptApplicationFrame.getInstance().getModelObject().isSignedIn(),
+			"the same dialog signs in without the key file");
+	}
+
+	@Test
+	@DisplayName("a database with a password and a key file, opened with the key file alone, says that it needs its master password")
+	void databaseOfBothWithTheKeyFileAloneSaysItNeedsItsPassword() throws Exception
+	{
+		File databaseFile = new File(tempHome, "needs-password-database.mcrdb");
+		File keyFile = new File(tempHome, "its-key.pem");
+		createDatabaseFileWithKeyFileHeadless(databaseFile, MASTER_PASSWORD, keyFile);
+
+		SignInDialogSteps signIn = launchApplication();
+		signIn.checkKeyFile().browseKeyFile(keyFile).browseApplicationFile(databaseFile)
+			.requireOkEnabled().clickOk();
+
+		String shown = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Database not opened");
+
+		assertTrue(shown.endsWith("<p>This database is protected with a master password. Enter its "
+			+ "master password as well."), shown);
+		assertNoCipherText(shown);
+		signIn.cancel();
+	}
+
 	private static void assertNoCipherText(final String shown)
 	{
 		for (String cipherText : new String[] { "Padding error", "pad block", "Exception",

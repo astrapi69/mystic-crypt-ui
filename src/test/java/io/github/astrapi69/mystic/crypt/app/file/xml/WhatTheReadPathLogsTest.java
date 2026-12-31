@@ -91,6 +91,8 @@ class WhatTheReadPathLogsTest
 
 	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
 
+	private static final String OPENS_WITH_ITS_MASTER_ALONE = "This database opens with its master password alone, without a key file. It was not opened, and the file is unchanged.";
+
 	private static final String OPENS_WITH_ITS_KEY_FILE_ALONE = "This database opens with its key file alone, without a master password. It was not opened, and the file is unchanged.";
 
 	private static final String HOLDS_NO_SIGN_IN_DATA = "This database was decrypted, but its content could not be read: it holds no sign-in data. It was not opened, and the file is unchanged.";
@@ -234,14 +236,33 @@ class WhatTheReadPathLogsTest
 			Arguments.of("a key file alone", false));
 	}
 
-	@ParameterizedTest(name = "{0}, on a database of the password alone: no database, and the reader records that refusal")
+	@ParameterizedTest(name = "{0}, on a database of the password alone: refused as such a database, and the reader records that refusal")
 	@MethodSource("keyFilePathsOnADatabaseOfThePasswordAlone")
-	void aDatabaseOfThePasswordAlone_openedWithAKeyFile_isNoDatabase_recordedByTypes(
-		final String caseName, final boolean withThePassword) throws Exception
+	void aDatabaseOfThePasswordAlone_openedWithAKeyFile_isRefusedAsWhatItIs(final String caseName,
+		final boolean withThePassword) throws Exception
 	{
 		File vault = new File(directory, "password-only.mcrdb");
 		Files.write(vault.toPath(), PasswordVaultFormat.encrypt(xmlOfAVault().toCharArray(),
 			passwordOfTheVault.toCharArray()));
+
+		RuntimeException refused = open(vault, keyFileOf(newKey()),
+			withThePassword ? passwordOfTheVault : null);
+
+		assertTrue(refused.getMessage().endsWith("<p>" + OPENS_WITH_ITS_MASTER_ALONE),
+			refused::getMessage);
+		String recorded = "The database begins with the marker of a password's envelope and has no "
+			+ "key file layer: it opens with the master password alone.";
+		assertEquals(List.of(READER + " SEVERE " + recorded + " " + List.of(recorded)),
+			recordedByTheFamily());
+	}
+
+	@ParameterizedTest(name = "{0}, on a database written before the marker with a password alone: no database, and the reader records that refusal")
+	@MethodSource("keyFilePathsOnADatabaseOfThePasswordAlone")
+	void aDatabaseWithoutTheMarker_openedWithAKeyFile_isNoDatabase_recordedByTypes(
+		final String caseName, final boolean withThePassword) throws Exception
+	{
+		File vault = UnauthenticatedVaults.writtenBeforeTheMarker(directory, xmlOfAVault(),
+			passwordOfTheVault);
 
 		RuntimeException refused = open(vault, keyFileOf(newKey()),
 			withThePassword ? passwordOfTheVault : null);
