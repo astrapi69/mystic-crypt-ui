@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -441,6 +442,27 @@ class LethenonWalletUiTest extends AbstractUiTest
 		Pause.pause(containing(tool, "txtWaiting", "waits for a block"), 20000);
 		assertEquals("1 transfer of yours waits for a block: 1.25000000 LETH, fees included. After "
 			+ "it, 1.75000000 LETH is spendable.", shownTextOf(tool, "txtWaiting"));
+	}
+
+	/**
+	 * Both wallets have the name every new wallet gets, so its first letter goes from one to the
+	 * other
+	 */
+	@Test
+	@DisplayName("the first letter of a wallet's name, typed in the list of the overview, chooses that wallet")
+	void aLetterTypedInTheWalletList_choosesTheWalletOfThatName() throws Exception
+	{
+		JInternalFrameFixture tool = openTheWalletWindow("lethenon-wallet-typed.mcrdb");
+		restore(tool, Wallet.create());
+		restoreOnTheMainNetwork(tool, Wallet.create());
+		JComboBox<?> wallets = tool.comboBox("cbxWallet").target();
+		assertEquals(1, GuiActionRunner.execute(wallets::getSelectedIndex));
+
+		robot.focusAndWaitForFocusGain(wallets);
+		robot.pressAndReleaseKey(KeyEvent.VK_L);
+		robot.waitForIdle();
+
+		assertEquals(0, GuiActionRunner.execute(wallets::getSelectedIndex));
 	}
 
 	/**
