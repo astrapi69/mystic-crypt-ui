@@ -158,15 +158,23 @@ Decided by the maintainer on 2026-12-31 (#866). A letter with an accent has two 
 and both look the same.
 
 - **Format 9.0 takes the master password in Unicode NFC** (RFC 8265, section 4.2.2), with and without a key file.
-  What writes the format normalizes the password before the key is derived.
-- **NFC and nothing more.** Compatibility forms and spaces stay as they are typed. RFC 8265 also maps every other space
-  to the ordinary one; 9.0 does not.
-- **The releases before 9.0 take the password as it was typed**, except in the password layer of a database with both
-  factors. Nothing outside the encryption says which version wrote a file, so `PasswordLayerOpening` tries the password
-  as it was typed and, when that does not open the layer and NFC writes it differently, in NFC.
-- **What NFC opens counts only when it is a container.** A database of 8.x stays bound to the spelling it was made
+  What writes the format normalizes the password first and derives the key from its UTF-8 bytes.
+- **NFC and nothing more.** What only NFKC would change stays as it is typed: a ligature, a full-width letter, a
+  no-break space. RFC 8265 also maps every other space to the ordinary one; 9.0 does not. NFC itself does replace a few
+  characters that look the same, the Angstrom sign by the letter with its ring for example.
+- **No Unicode version is named.** The normalization of an assigned character never changes (Unicode's stability
+  policy); a password with a character younger than the Unicode version of the writer is taken as it is.
+- **Half a character is refused when a password is chosen.** A lone surrogate has no UTF-8 form, and the key derivation
+  of the JDK takes it as `?`, so such a password would be the same as one with a question mark. A reader needs no rule
+  for it.
+- **An `MCRDB2` file of 8.x holds the password as it was typed.** Nothing outside the encryption says which version
+  wrote a file, so `PasswordLayerOpening` tries the password as it was typed and, when that does not open the layer and
+  NFC writes it differently, in NFC. A container that opens with the password as it was typed is taken, although only a
+  writer that forgot NFC makes one that NFC does not open; another reader need not do that.
+- **What NFC opens counts only when it is a container.** The xml of 8.x stays bound to the spelling it was encrypted
   with, and the other spelling is a wrong password there: 8.21 saves it with the password as it was typed, so opening
-  it in the other spelling would give it another password at the next save.
+  it in the other spelling would give the database another password at the next save. A database of 8.x with both
+  factors is no such file: its password layer has always taken NFC (`vault-format.md`), and it opens in both.
 - A password of ASCII characters has one spelling, and is derived once.
 
 ## The test vectors

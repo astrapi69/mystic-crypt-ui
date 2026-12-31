@@ -38,8 +38,8 @@ import io.github.astrapi69.mystic.crypt.vault.container.ContainerReader;
  * A letter with an accent reaches the application as one character or as the letter followed by the
  * accent, depending on the keyboard, the system and where a password was pasted from. Format 9.0
  * takes the password in NFC (RFC 8265, section 4.2.2), so both spellings open its databases. The
- * releases before it take the password as it was typed. Nothing outside the encryption says which
- * of the two a file is, so the typed spelling is tried first.
+ * releases before it take the password of a database without a key file as it was typed. Nothing
+ * outside the encryption says which of the two a file is, so the typed spelling is tried first.
  */
 final class PasswordLayerOpening
 {
@@ -79,9 +79,9 @@ final class PasswordLayerOpening
 	}
 
 	/**
-	 * What the password in NFC opens, if that is a container of format 9.0. A database of 8.x stays
-	 * bound to the spelling it was made with: 8.21 saves it with the password as it was typed, so
-	 * opening it here would give it another password at the next save
+	 * What the password in NFC opens, if that is a container of format 9.0. The xml of 8.x stays
+	 * bound to the spelling it was encrypted with: 8.21 saves it with the password as it was typed,
+	 * so opening it here would give the database another password at the next save
 	 */
 	private static byte[] containerOpenedInNfc(final byte[] passwordLayer, final char[] password,
 		final SecurityException refusedAsTyped) throws GeneralSecurityException
