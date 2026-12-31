@@ -45,7 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The dropdown offers the classical algorithms on purpose - an RSA key that came from a key store
@@ -68,7 +68,7 @@ class GenerateOnlyWhatCanBeGeneratedTest
 		{
 			Security.addProvider(new BouncyCastleProvider());
 		}
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			workingDirectory.getAbsolutePath());
 		panel = new PqcSignaturePanel();
 	}
@@ -76,7 +76,7 @@ class GenerateOnlyWhatCanBeGeneratedTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	static java.util.List<String> theClassicalOnes()

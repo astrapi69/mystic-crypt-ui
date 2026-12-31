@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.write;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 /**
  * What a file about to be overwritten holds, which is what decides how hard the question is (#300).

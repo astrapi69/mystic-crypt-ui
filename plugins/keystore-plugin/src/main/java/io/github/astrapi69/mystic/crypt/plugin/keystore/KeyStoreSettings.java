@@ -28,7 +28,7 @@ import java.util.Map;
 
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.type.KeystoreType;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configured defaults of this plugin, read as the types they stand for.
@@ -132,7 +132,7 @@ public final class KeyStoreSettings
 	 */
 	public static int keySize()
 	{
-		return PluginSettings.asInt(values(), KeyStoreSettingsContribution.KEY_KEY_SIZE,
+		return PluginSettingsStore.asInt(values(), KeyStoreSettingsContribution.KEY_KEY_SIZE,
 			KeyStoreSupport.DEFAULT_KEY_SIZE);
 	}
 
@@ -143,7 +143,7 @@ public final class KeyStoreSettings
 	 */
 	public static int daysValid()
 	{
-		return PluginSettings.asInt(values(), KeyStoreSettingsContribution.KEY_DAYS_VALID,
+		return PluginSettingsStore.asInt(values(), KeyStoreSettingsContribution.KEY_DAYS_VALID,
 			KeyStoreSupport.DEFAULT_DAYS_VALID);
 	}
 
@@ -154,8 +154,8 @@ public final class KeyStoreSettings
 	 */
 	public static int secretKeySize()
 	{
-		int size = PluginSettings.asInt(values(), KeyStoreSettingsContribution.KEY_SECRET_KEY_SIZE,
-			256);
+		int size = PluginSettingsStore.asInt(values(),
+			KeyStoreSettingsContribution.KEY_SECRET_KEY_SIZE, 256);
 		return size == 128 || size == 192 || size == 256 ? size : 256;
 	}
 

@@ -55,7 +55,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.Genesis;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The chain view keeps its state in its model: the rows it shows are the rows the replay produced,
@@ -73,21 +73,21 @@ class LethenonChainViewPanelBindingTest
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void releaseTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
 	@DisplayName("the chain view starts with the configured chain file")
 	void thePanel_startsWithTheConfiguredChainFile() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/configured.lethenon"));
 

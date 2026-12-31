@@ -46,6 +46,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests of the "Plugin settings" tab. Swing components can be built and driven without a display,
@@ -239,7 +240,7 @@ class PluginSettingsPanelTest
 		button(panel, "btnApplyPluginSettings").doClick();
 
 		assertEquals("edited",
-			PluginSettings
+			PluginSettingsStore
 				.load(configurationDirectory, "test-plugin", new TestContribution().getDefaults())
 				.get("second"),
 			"what the user typed must be what the plugin reads, message was: "
@@ -259,7 +260,7 @@ class PluginSettingsPanelTest
 		assertEquals("two", panel.getShownValues().get("second"),
 			"the table must show the defaults again");
 		assertEquals("two",
-			PluginSettings
+			PluginSettingsStore
 				.load(configurationDirectory, "test-plugin", new TestContribution().getDefaults())
 				.get("second"),
 			"the stored file must be gone");

@@ -43,7 +43,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Layout regression test for {@link CryptographyPanel}.
@@ -85,14 +85,14 @@ class CryptographyPanelLayoutTest
 	{
 		// the panel preselects the key size from the installed configuration directory; pointing it
 		// at a temporary one keeps the test off the real settings of this machine
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test

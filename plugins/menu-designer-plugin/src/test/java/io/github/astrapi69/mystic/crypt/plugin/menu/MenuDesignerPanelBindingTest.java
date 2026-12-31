@@ -50,7 +50,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.menu.MenuLayoutSupport;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.swing.model.component.JMTextArea;
 
 /**
@@ -78,9 +78,9 @@ class MenuDesignerPanelBindingTest
 		// the panel exports the live menu into the editor on open unless that is switched off;
 		// these tests run without a running application frame and decide themselves what the
 		// editor holds, so it is switched off through the plugin's own settings
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
-		PluginSettings.save(configurationDirectory, MenuDesignerSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, MenuDesignerSettingsContribution.PLUGIN_ID,
 			new MenuDesignerSettingsContribution().getDefaults(),
 			Map.of(MenuDesignerSettingsContribution.KEY_EXPORT_ON_OPEN, "false"));
 	}
@@ -88,7 +88,7 @@ class MenuDesignerPanelBindingTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	/**

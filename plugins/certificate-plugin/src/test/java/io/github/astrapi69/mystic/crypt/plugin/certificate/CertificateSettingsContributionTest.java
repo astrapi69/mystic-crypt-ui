@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests of the certificate plugin's own configuration, including a validity that would produce an
@@ -58,19 +58,19 @@ class CertificateSettingsContributionTest
 	{
 		// the contribution reads through the installed configuration directory; pointing it at a
 		// temporary one keeps the test off the real settings of this machine
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private void store(String key, String value) throws Exception
 	{
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(key, value));
 	}
 
@@ -99,7 +99,7 @@ class CertificateSettingsContributionTest
 	void aSignatureAlgorithmThatDoesNotFitTheKeyIsDropped() throws Exception
 	{
 		store(CertificateSettingsContribution.KEY_KEY_ALGORITHM, "EC");
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(CertificateSettingsContribution.KEY_KEY_ALGORITHM,
 				"EC", CertificateSettingsContribution.KEY_SIGNATURE_ALGORITHM, "SHA256withRSA"));
 
@@ -111,7 +111,7 @@ class CertificateSettingsContributionTest
 	@Test
 	void aSignatureAlgorithmThatFitsIsKept() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
 			CONTRIBUTION.getDefaults(), Map.of(CertificateSettingsContribution.KEY_KEY_ALGORITHM,
 				"EC", CertificateSettingsContribution.KEY_SIGNATURE_ALGORITHM, "SHA256withECDSA"));
 

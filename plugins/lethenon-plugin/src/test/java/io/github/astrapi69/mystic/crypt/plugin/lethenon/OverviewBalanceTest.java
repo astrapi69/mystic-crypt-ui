@@ -58,7 +58,7 @@ import io.github.astrapi69.lethenon.Transfers;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The balance in the overview (#700, decision record "The balance in the overview"): both accounts
@@ -89,7 +89,7 @@ class OverviewBalanceTest
 	@BeforeEach
 	void aVaultWithTheWallet()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		access = new InMemoryVaultAccess();
 		vault = new LethenonVault();
@@ -101,7 +101,7 @@ class OverviewBalanceTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private UUID restored()
@@ -198,7 +198,7 @@ class OverviewBalanceTest
 	{
 		restored();
 		Path chain = aChainPayingTheWallet();
-		PluginSettings.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, chain.toString()));
 
@@ -311,7 +311,7 @@ class OverviewBalanceTest
 	{
 		restored();
 		Path chain = aChainWithAWaitingTransfer();
-		PluginSettings.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configuration.toFile(), LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, chain.toString()));
 

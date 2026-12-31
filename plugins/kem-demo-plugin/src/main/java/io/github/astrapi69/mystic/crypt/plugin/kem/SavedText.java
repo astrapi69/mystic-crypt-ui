@@ -24,7 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.kem;
 
-import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
 
 /**
  * The texts the key exchange window writes into files, with what it says about each: the sentences

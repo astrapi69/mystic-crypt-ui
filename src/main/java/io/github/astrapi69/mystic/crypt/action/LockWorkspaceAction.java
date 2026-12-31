@@ -49,10 +49,11 @@ import io.github.astrapi69.mystic.crypt.lock.LockSteps;
 import io.github.astrapi69.mystic.crypt.lock.MasterPasswordVerifier;
 import io.github.astrapi69.mystic.crypt.lock.UnlockCheck;
 import io.github.astrapi69.mystic.crypt.panel.signin.MasterPwFileModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.WindowsBehindTheLock;
 import lombok.extern.java.Log;
 
@@ -161,7 +162,7 @@ public class LockWorkspaceAction extends AbstractAction
 			return;
 		}
 		UnlockFields fields = unlockFields(frame, credentials);
-		int option = OwnedDialogs.selectedOption(frame, fields.panel(), JOptionPane.PLAIN_MESSAGE,
+		int option = HostDialogs.selectedOption(frame, fields.panel(), JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION, unlockPromptTitle(),
 			fields.password() != null ? fields.password() : fields.keyFile());
 		if (option != JOptionPane.OK_OPTION)

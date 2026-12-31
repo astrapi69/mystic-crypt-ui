@@ -51,7 +51,7 @@ import io.github.astrapi69.lethenon.BlockBody;
 import io.github.astrapi69.lethenon.CanonicalEncoding;
 import io.github.astrapi69.lethenon.Chain;
 import io.github.astrapi69.lethenon.Genesis;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The panel's state lives in its model, so what it holds is readable without a robot: the field
@@ -70,21 +70,21 @@ class LethenonChainPanelBindingTest
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void releaseTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
 	@DisplayName("the configured chain file is what the panel starts with, in the model too")
 	void thePanel_startsWithTheConfiguredChainFile() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/configured.lethenon"));
 

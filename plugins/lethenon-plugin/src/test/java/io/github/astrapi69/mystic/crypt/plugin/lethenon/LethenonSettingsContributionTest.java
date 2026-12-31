@@ -41,7 +41,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.settings.PluginSettingsPanel;
 
 /**
@@ -61,14 +61,14 @@ class LethenonSettingsContributionTest
 	@BeforeEach
 	void useATemporaryConfigurationDirectory()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void releaseTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
@@ -109,7 +109,7 @@ class LethenonSettingsContributionTest
 		assertEquals("", LethenonSettingsContribution.chainFile(),
 			"nothing is stored yet, so the default answers");
 
-		PluginSettings.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
 			CONTRIBUTION.getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/chain.lethenon"));
 
@@ -185,9 +185,9 @@ class LethenonSettingsContributionTest
 			() -> LethenonSettingsContribution.remember(Map.of(key, "secret")));
 
 		assertTrue(refused.getMessage().contains(key), refused.getMessage());
-		assertTrue(
-			PluginSettings.load(LethenonSettingsContribution.PLUGIN_ID, CONTRIBUTION.getDefaults())
-				.values().stream().noneMatch("secret"::equals));
+		assertTrue(PluginSettingsStore
+			.load(LethenonSettingsContribution.PLUGIN_ID, CONTRIBUTION.getDefaults()).values()
+			.stream().noneMatch("secret"::equals));
 	}
 
 	private static javax.swing.AbstractButton applyButtonOf(final java.awt.Container container)

@@ -65,7 +65,7 @@ import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.TransactionSigner;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The mining window keeps its state in its model, mines through {@link MiningSupport}, and uses the
@@ -92,7 +92,7 @@ class LethenonMinePanelBindingTest
 	@BeforeEach
 	void writeAChainAndAWallet() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 		wallet = Wallet.create();
 		walletFile = new File(directory, "wallet.lethenon-wallet").toPath();
@@ -105,14 +105,14 @@ class LethenonMinePanelBindingTest
 	@AfterEach
 	void releaseTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
 	@DisplayName("the mining window starts with the configured chain file and lethenon's default pun")
 	void thePanel_startsWithTheConfiguredChainFile() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, LethenonSettingsContribution.PLUGIN_ID,
 			new LethenonSettingsContribution().getDefaults(),
 			Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/configured.lethenon"));
 

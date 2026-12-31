@@ -53,7 +53,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.key.KeyFormat;
 import io.github.astrapi69.crypt.api.key.KeySize;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests that the components of {@link GenerateKeysPanel} are bound to the
@@ -92,14 +92,14 @@ class GenerateKeysPanelBindingTest
 	{
 		// the panel preselects the algorithm from the installed configuration directory; a
 		// temporary one keeps the test off the real settings of this machine
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 	}
 
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private static List<Object> itemsOf(final JComboBox<?> comboBox)
@@ -116,7 +116,7 @@ class GenerateKeysPanelBindingTest
 	@DisplayName("a stored default the window does not offer opens it on RSA, an entry its list has (#894)")
 	void aStoredDefaultTheWindowDoesNotOfferOpensItOnRsa() throws Exception
 	{
-		PluginSettings.save(configurationDirectory, KeygenSettingsContribution.PLUGIN_ID,
+		PluginSettingsStore.save(configurationDirectory, KeygenSettingsContribution.PLUGIN_ID,
 			new KeygenSettingsContribution().getDefaults(),
 			Map.of(KeygenSettingsContribution.KEY_ALGORITHM, KeyPairGeneratorAlgorithm.DH.name()));
 
@@ -231,7 +231,7 @@ class GenerateKeysPanelBindingTest
 	private void store(final String key, final String setting) throws Exception
 	{
 		KeygenSettingsContribution contribution = new KeygenSettingsContribution();
-		PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, contribution.getPluginId(),
 			contribution.getDefaults(), Map.of(key, setting));
 	}
 

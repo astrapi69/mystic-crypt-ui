@@ -46,7 +46,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The status panel reads the configured home when it opens, holds what the user types in its model,
@@ -83,10 +83,10 @@ class ReleaseKeyStatusPanelTest
 	@BeforeEach
 	void configureTheThrowawayHome() throws IOException
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 		ReleaseKeySettingsContribution contribution = new ReleaseKeySettingsContribution();
-		PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, contribution.getPluginId(),
 			contribution.getDefaults(),
 			Map.of(ReleaseKeySettingsContribution.KEY_GNUPG_HOME, home.directory().toString(),
 				ReleaseKeySettingsContribution.KEY_RELEASE_KEY, release));
@@ -95,7 +95,7 @@ class ReleaseKeyStatusPanelTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test

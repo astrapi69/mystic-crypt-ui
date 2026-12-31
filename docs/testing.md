@@ -420,7 +420,7 @@ window gets the build's own display, as in the host (3.2):
   answered with rubbish, and that a tampered file does not open at all.
 * `*SettingsContributionTest` - the plugin's own configuration: its plugin id, its
   defaults, the effect of a stored value. It redirects
-  `PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY` to a `@TempDir` and restores it
+  `PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY` to a `@TempDir` and restores it
   afterwards. This is where the "no dead settings, no hidden settings" rule from
   `architecture.md` gets enforced in code.
 * `*PanelTest` / `*PanelBindingTest` - the panel is constructed and checked
@@ -469,7 +469,7 @@ targetClasses = [
         "io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter",
         "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings",
-        "io.github.astrapi69.mystic.crypt.settings.PluginSettings",
+        "io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore",
         "io.github.astrapi69.mystic.crypt.hardened.Hardening",
         "io.github.astrapi69.mystic.crypt.hardened.ProcessHardening",
         "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommand",
@@ -486,7 +486,7 @@ targetTests = [
         "io.github.astrapi69.mystic.crypt.keepass.KeePassExportFieldCollisionsTest",
         "io.github.astrapi69.mystic.crypt.keepass.EntryFieldNamesTest",
         "io.github.astrapi69.mystic.crypt.settings.MysticCryptSettingsTest",
-        "io.github.astrapi69.mystic.crypt.settings.PluginSettingsTest",
+        "io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStoreTest",
         "io.github.astrapi69.mystic.crypt.hardened.HardeningTest",
         "io.github.astrapi69.mystic.crypt.hardened.ProcessHardeningTest",
         "io.github.astrapi69.mystic.crypt.signing.HardenedChildCommandTest",

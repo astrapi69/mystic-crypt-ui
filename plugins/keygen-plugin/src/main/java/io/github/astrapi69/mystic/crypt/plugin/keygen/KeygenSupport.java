@@ -67,13 +67,13 @@ import io.github.astrapi69.mystic.crypt.key.EcPrivateKeyHexDecryptor;
 import io.github.astrapi69.mystic.crypt.key.EcPublicKeyHexEncryptor;
 import io.github.astrapi69.mystic.crypt.key.PrivateKeyHexDecryptor;
 import io.github.astrapi69.mystic.crypt.key.PublicKeyHexEncryptor;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import io.github.astrapi69.mystic.crypt.secret.SecretRandom;
 import io.github.astrapi69.mystic.crypt.wizard.CertificateInfoModelToX509;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.KeyInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * What the key generation tool does beyond producing a key pair of a fixed kind: choosing the curve

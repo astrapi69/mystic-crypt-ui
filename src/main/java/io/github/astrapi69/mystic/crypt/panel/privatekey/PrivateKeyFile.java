@@ -31,7 +31,7 @@ import io.github.astrapi69.crypt.data.key.KeyModelExtensions;
 import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.crypt.data.model.KeyModel;
 import io.github.astrapi69.file.create.DirectoryFactory;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 
 /**
  * Writes a generated private key as a PEM file

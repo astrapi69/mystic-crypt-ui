@@ -36,7 +36,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.logging.Level;
 
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import lombok.extern.java.Log;
 
 /**

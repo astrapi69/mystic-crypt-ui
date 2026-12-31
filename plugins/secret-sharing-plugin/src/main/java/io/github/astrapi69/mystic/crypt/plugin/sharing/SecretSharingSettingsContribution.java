@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the secret sharing plugin: how a secret is split when nothing else is said.
@@ -86,7 +86,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID,
+		return PluginSettingsStore.load(PLUGIN_ID,
 			new SecretSharingSettingsContribution().getDefaults());
 	}
 
@@ -97,7 +97,7 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	 */
 	public static int threshold()
 	{
-		return Math.max(2, PluginSettings.asInt(current(), KEY_THRESHOLD, 3));
+		return Math.max(2, PluginSettingsStore.asInt(current(), KEY_THRESHOLD, 3));
 	}
 
 	/**
@@ -107,6 +107,6 @@ public class SecretSharingSettingsContribution implements PluginSettingsContribu
 	 */
 	public static int totalShares()
 	{
-		return Math.max(threshold(), PluginSettings.asInt(current(), KEY_TOTAL_SHARES, 5));
+		return Math.max(threshold(), PluginSettingsStore.asInt(current(), KEY_TOTAL_SHARES, 5));
 	}
 }

@@ -41,9 +41,9 @@ import javax.swing.WindowConstants;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import net.miginfocom.swing.MigLayout;
 
 /**

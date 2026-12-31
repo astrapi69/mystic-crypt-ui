@@ -45,7 +45,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Removing the 24 words from the vault (#821, A9 of #804): an action of its own with its own
@@ -71,7 +71,7 @@ class RemoveWordsTest
 	@BeforeEach
 	void aVaultWithAWalletThatKeepsItsWords()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 		access = new InMemoryVaultAccess();
 		vault = new LethenonVault();
@@ -84,7 +84,7 @@ class RemoveWordsTest
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test

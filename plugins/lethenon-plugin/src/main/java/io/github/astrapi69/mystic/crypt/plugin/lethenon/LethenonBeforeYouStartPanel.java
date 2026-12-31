@@ -35,8 +35,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 
 import io.github.astrapi69.browser.BrowserControlExtensions;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.form.ToolForm;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
 
 /**
  * "Before you start" (#540): what a public start of lethenon's main chain needs an authorisation

@@ -32,7 +32,7 @@ import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.key.KeyExchangeSupport;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the key encapsulation demo: which mechanism the tool starts with.
@@ -109,7 +109,7 @@ public class KemSettingsContribution implements PluginSettingsContribution
 
 	private static String offeredOrFirst(final String key, final List<String> offered)
 	{
-		String configured = PluginSettings
+		String configured = PluginSettingsStore
 			.load(PLUGIN_ID, new KemSettingsContribution().getDefaults()).get(key);
 		return offered.contains(configured) ? configured : offered.get(0);
 	}

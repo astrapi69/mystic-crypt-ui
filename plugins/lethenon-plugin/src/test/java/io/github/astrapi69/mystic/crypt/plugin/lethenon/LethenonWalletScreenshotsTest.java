@@ -55,7 +55,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.astrapi69.lethenon.Wallet;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Pictures of the wallet window in English and German (#680), one per state, written to
@@ -217,7 +217,8 @@ class LethenonWalletScreenshotsTest
 	void aToolWindow_isPicturedWithItsBadge(final Locale locale, @TempDir final Path settings)
 		throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, settings.toString());
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
+			settings.toString());
 		try
 		{
 			LethenonVault vault = new LethenonVault();
@@ -242,7 +243,7 @@ class LethenonWalletScreenshotsTest
 		}
 		finally
 		{
-			System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+			System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 		}
 	}
 
@@ -252,7 +253,8 @@ class LethenonWalletScreenshotsTest
 	void theOverview_isPicturedWithItsBalance(final Locale locale, @TempDir final Path settings)
 		throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, settings.toString());
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
+			settings.toString());
 		try
 		{
 			Wallet wallet = Wallet.create();
@@ -260,7 +262,7 @@ class LethenonWalletScreenshotsTest
 				LethenonFixtures
 					.aChainPayingTheWallet(io.github.astrapi69.lethenon.TransactionSigner
 						.newKeyPair(io.github.astrapi69.lethenon.SignatureSuite.ED25519), wallet));
-			PluginSettings.save(settings.toFile(), LethenonSettingsContribution.PLUGIN_ID,
+			PluginSettingsStore.save(settings.toFile(), LethenonSettingsContribution.PLUGIN_ID,
 				new LethenonSettingsContribution().getDefaults(),
 				java.util.Map.of(LethenonSettingsContribution.KEY_CHAIN_FILE, chain.toString()));
 			LethenonVault vault = new LethenonVault();
@@ -294,7 +296,7 @@ class LethenonWalletScreenshotsTest
 		}
 		finally
 		{
-			System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+			System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 		}
 	}
 
@@ -304,7 +306,8 @@ class LethenonWalletScreenshotsTest
 	void removingTheWords_isPictured(final Locale locale, @TempDir final Path settings)
 		throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY, settings.toString());
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
+			settings.toString());
 		try
 		{
 			Wallet wallet = Wallet.create();
@@ -341,7 +344,7 @@ class LethenonWalletScreenshotsTest
 		}
 		finally
 		{
-			System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+			System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 		}
 	}
 

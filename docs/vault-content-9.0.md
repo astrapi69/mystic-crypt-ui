@@ -460,7 +460,7 @@ protected `lethenon.mnemonic` (`WalletInVault.java:37`, line 59), plus the attac
 
 None survive the mapping above, except the allow-list that is new. The only vault-level values in today's file are
 the dropped rows of 4.1 and 4.1a (`showSplash`, `signedIn`, `dirty`, `lastId`, the sign-in model). Plugin settings live
-in the configuration directory (`PluginSettings.java`), not in the vault.
+in the configuration directory (`PluginSettingsStore.java`), not in the vault.
 
 ## Decisions of the maintainer
 

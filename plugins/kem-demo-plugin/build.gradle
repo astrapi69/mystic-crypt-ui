@@ -55,7 +55,7 @@ dependencies {
     compileOnly libs.swing.model.components
     compileOnly libs.model.data
 
-    // the shared tool window layout (ToolForm in the host) is a MigLayout; the host brings the jar
+    // the shared tool window layout (ToolForm in the plugin API) is a MigLayout; the host brings the jar
     // at runtime, so the plugin only needs it to compile against
     compileOnly libs.miglayout.swing
     compileOnly libs.resourcebundle.core

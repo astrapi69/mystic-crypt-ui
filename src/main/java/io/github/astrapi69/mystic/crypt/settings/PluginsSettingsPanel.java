@@ -49,8 +49,8 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipAdmission;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipInstallation;
 import io.github.astrapi69.mystic.crypt.plugin.VerifiedPluginManager;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 
 /**
  * The "Plugins" tab of the settings dialog: lists the installed pf4j plugins with their id, version

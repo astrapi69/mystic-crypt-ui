@@ -38,8 +38,8 @@ import javax.swing.JOptionPane;
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryActionContribution;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.PickedEntry;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 import lombok.extern.java.Log;
 
 /**

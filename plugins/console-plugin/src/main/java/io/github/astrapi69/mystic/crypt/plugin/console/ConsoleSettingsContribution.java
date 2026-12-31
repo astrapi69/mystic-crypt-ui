@@ -30,7 +30,7 @@ import java.util.Map;
 import org.pf4j.Extension;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The configuration of the console plugin: how tall the docked console is and whether it can be
@@ -100,7 +100,7 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	/** The settings as stored, with the declared defaults filled in */
 	public static Map<String, String> current()
 	{
-		return PluginSettings.load(PLUGIN_ID, new ConsoleSettingsContribution().getDefaults());
+		return PluginSettingsStore.load(PLUGIN_ID, new ConsoleSettingsContribution().getDefaults());
 	}
 
 	/**
@@ -111,7 +111,8 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	 */
 	public static int heightDivisor()
 	{
-		int divisor = PluginSettings.asInt(current(), KEY_HEIGHT_DIVISOR, DEFAULT_HEIGHT_DIVISOR);
+		int divisor = PluginSettingsStore.asInt(current(), KEY_HEIGHT_DIVISOR,
+			DEFAULT_HEIGHT_DIVISOR);
 		return divisor < 2 ? DEFAULT_HEIGHT_DIVISOR : divisor;
 	}
 
@@ -123,7 +124,7 @@ public class ConsoleSettingsContribution implements PluginSettingsContribution
 	 */
 	public static int maxLines()
 	{
-		int lines = PluginSettings.asInt(current(), KEY_MAX_LINES, DEFAULT_MAX_LINES);
+		int lines = PluginSettingsStore.asInt(current(), KEY_MAX_LINES, DEFAULT_MAX_LINES);
 		return lines < 1 ? DEFAULT_MAX_LINES : lines;
 	}
 

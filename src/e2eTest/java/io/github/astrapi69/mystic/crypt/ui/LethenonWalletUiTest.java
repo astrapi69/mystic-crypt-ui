@@ -75,9 +75,9 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
 import io.github.astrapi69.mystic.crypt.panel.properties.ProtectedPropertiesTableModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.EntryProperty;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginEntry;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 import io.github.astrapi69.mystic.crypt.plugin.vault.MarkedEntryAccess;
 import io.github.astrapi69.mystic.crypt.plugin.vault.ModelVaultState;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
 
 /**
  * The wallet window of the lethenon plugin through the running application (#680): the plugin
@@ -1042,8 +1042,8 @@ class LethenonWalletUiTest extends AbstractUiTest
 	private static void storeTheSetting(final String key, final String value) throws IOException
 	{
 		Map<String, String> setting = Map.of(key, value);
-		PluginSettings.save(PluginSettings.configurationDirectory(), "lethenon-plugin", setting,
-			setting);
+		PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(), "lethenon-plugin",
+			setting, setting);
 	}
 
 	private String createAWalletUpToTheWords(final JInternalFrameFixture tool)

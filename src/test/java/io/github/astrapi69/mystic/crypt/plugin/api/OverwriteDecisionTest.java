@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.write;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,6 +45,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
 
 /**
  * The display-free half of the overwrite question (#300): whether one has to be asked at all, and
@@ -122,18 +123,16 @@ class OverwriteDecisionTest
 	}
 
 	/**
-	 * The key of each text of the question and of the placeholder in a failed save, with what it
-	 * says in English and in German
+	 * The key of each title of the question, with what it says in English and in German
 	 */
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', textBlock = """
 		overwrite.title.database           | Replace this database?     | Diese Datenbank ersetzen?
 		overwrite.title.key.file           | Replace this key file?     | Diese Schlüsseldatei ersetzen?
 		overwrite.title.file               | Replace the existing file? | Die vorhandene Datei ersetzen?
-		dialog.save.failed.no.file         | no file is set for this database | für diese Datenbank ist keine Datei festgelegt
 		""")
-	@DisplayName("every text of the question is in the English and in the German file (#150)")
-	void everyText_isInBothBundles(final String key, final String english, final String german)
+	@DisplayName("every title of the question is in the English and in the German file (#150)")
+	void everyTitle_isInBothBundles(final String key, final String english, final String german)
 	{
 		assertEquals(english, bundle(Locale.ROOT).getString(key));
 		assertEquals(german, bundle(Locale.GERMAN).getString(key));
@@ -181,7 +180,7 @@ class OverwriteDecisionTest
 
 	private static ResourceBundle bundle(final Locale language)
 	{
-		return ResourceBundle.getBundle("ui.messages", language,
+		return ResourceBundle.getBundle(PluginApiMessages.BUNDLE_NAME, language,
 			ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_DEFAULT));
 	}
 }

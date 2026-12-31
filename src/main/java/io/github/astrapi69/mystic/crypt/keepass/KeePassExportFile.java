@@ -32,7 +32,7 @@ import java.io.OutputStream;
 import org.linguafranca.pwdb.format.KdbxCredentials;
 import org.linguafranca.pwdb.kdbx.jackson.KdbxDatabase;
 
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 
 /**
  * Writes a KeePass file, for the export of the whole database and for the one of chosen entries

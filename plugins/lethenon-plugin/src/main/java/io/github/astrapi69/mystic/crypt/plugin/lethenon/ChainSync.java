@@ -33,7 +33,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * When this program last synced a chain file (#831): recorded at every sync the plugin does, the
@@ -73,13 +73,13 @@ final class ChainSync
 		values.put(KEY_AT, Long.toString(at.toEpochMilli()));
 		try
 		{
-			PluginSettings.save(PluginSettings.configurationDirectory(), RECORD_ID, defaults(),
-				values);
+			PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(), RECORD_ID,
+				defaults(), values);
 		}
 		catch (IOException unwritable)
 		{
 			LOGGER.log(Level.WARNING, "the Lethenon plugin could not record the sync of "
-				+ chainFile + " in " + PluginSettings.configurationDirectory(), unwritable);
+				+ chainFile + " in " + PluginSettingsStore.configurationDirectory(), unwritable);
 		}
 	}
 
@@ -92,7 +92,7 @@ final class ChainSync
 	 */
 	static Optional<Instant> lastOf(final Path chainFile)
 	{
-		Map<String, String> stored = PluginSettings.load(RECORD_ID, defaults());
+		Map<String, String> stored = PluginSettingsStore.load(RECORD_ID, defaults());
 		if (!keyOf(chainFile).equals(stored.get(KEY_FILE)))
 		{
 			return Optional.empty();

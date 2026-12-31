@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * The record of the last sync this program did (#831)
@@ -56,14 +56,14 @@ class ChainSyncTest
 	@BeforeEach
 	void aConfigurationOfItsOwn()
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configuration.toString());
 	}
 
 	@AfterEach
 	void releaseTheConfiguration()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	@Test
@@ -96,7 +96,7 @@ class ChainSyncTest
 	{
 		Path chainFile = directory.resolve("chain.lethenon");
 		ChainSync.record(chainFile, TWO_PAST_TWO);
-		Path record = PluginSettings.file(configuration.toFile(), ChainSync.RECORD_ID);
+		Path record = PluginSettingsStore.file(configuration.toFile(), ChainSync.RECORD_ID);
 		Files.writeString(record,
 			Files.readString(record).replaceAll("synced.at=\\d+", "synced.at=soon"));
 

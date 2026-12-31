@@ -40,7 +40,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Guards the panel against a window that is narrower than the panel would like to be.
@@ -77,7 +77,7 @@ class PqcSignaturePanelLayoutTest
 	{
 		// the panel starts with the configured algorithm and message; a temporary configuration
 		// directory keeps the test off the real settings of this machine
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			workingDirectory.getAbsolutePath());
 		panel = new PqcSignaturePanel();
 	}
@@ -85,7 +85,7 @@ class PqcSignaturePanelLayoutTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	/**

@@ -42,10 +42,10 @@ import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
 import io.github.astrapi69.mystic.crypt.app.file.KeyFilePathsNotRemovedException;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
 import io.github.astrapi69.mystic.crypt.panel.signin.RememberedKeyFileSupport;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.settings.LookAndFeelChoice;
 import io.github.astrapi69.mystic.crypt.settings.MysticCryptSettings;
 import io.github.astrapi69.mystic.crypt.settings.SettingsPanel;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
 
 /**
  * Opens the modal settings dialog (Plugins, Plugin settings and General tabs). The settings are

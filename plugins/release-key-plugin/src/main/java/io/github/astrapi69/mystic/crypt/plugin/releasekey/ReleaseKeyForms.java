@@ -31,7 +31,7 @@ import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JTextField;
 
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 
 /**
  * The parts the windows of this plugin are built from

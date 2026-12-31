@@ -33,10 +33,10 @@ import java.util.Base64;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseFileFormat;
 import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * Encrypting and decrypting a file or a piece of text with a passphrase, without any user

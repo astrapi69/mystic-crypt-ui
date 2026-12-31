@@ -51,7 +51,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import io.github.astrapi69.mystic.crypt.settings.PluginSettings;
+import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
  * Tests that the components of {@link KemDemoPanel} are bound to {@link KemDemoPanelModel}: what
@@ -80,7 +80,7 @@ class KemDemoPanelBindingTest
 	@AfterEach
 	void restoreTheConfigurationDirectory()
 	{
-		System.clearProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY);
+		System.clearProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY);
 	}
 
 	private static <T extends Component> T named(Container container, String name, Class<T> type)
@@ -193,10 +193,10 @@ class KemDemoPanelBindingTest
 	@DisplayName("the panel starts with the configured mechanism and runs with it")
 	void theConfiguredMechanismIsTheOneTheFirstRunUses() throws Exception
 	{
-		System.setProperty(PluginSettings.CONFIGURATION_DIRECTORY_PROPERTY,
+		System.setProperty(PluginSettingsStore.CONFIGURATION_DIRECTORY_PROPERTY,
 			configurationDirectory.getAbsolutePath());
 		KemSettingsContribution contribution = new KemSettingsContribution();
-		PluginSettings.save(configurationDirectory, contribution.getPluginId(),
+		PluginSettingsStore.save(configurationDirectory, contribution.getPluginId(),
 			contribution.getDefaults(),
 			Map.of(KemSettingsContribution.KEY_ALGORITHM, "ML-KEM-1024"));
 

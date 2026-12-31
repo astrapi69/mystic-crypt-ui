@@ -43,11 +43,12 @@ import io.github.astrapi69.mystic.crypt.keepass.KeePassExportRefusal;
 import io.github.astrapi69.mystic.crypt.keepass.KeePassTreeConverter;
 import io.github.astrapi69.mystic.crypt.keepass.MemoizedKeePassModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.ui.screen.FailedWriteDialog;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.write.GuardedSave;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 
 /**
  * Exports the entries chosen in the entry table into a KeePass file of their own, with a password
@@ -90,7 +91,7 @@ public final class ExportSelectedEntriesToKeePass
 		ExportSelectedEntriesPanel panel = new ExportSelectedEntriesPanel(entries.size(),
 			memoized.getLastExportFilePath(), memoized.getLastExportKeyFilePath(),
 			choice -> noticesOf(frame, entries, choice));
-		int option = OwnedDialogs.selectedOption(caller, panel, JOptionPane.PLAIN_MESSAGE,
+		int option = HostDialogs.selectedOption(caller, panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION, title(), panel.getDestination().getTxtFile());
 		if (option != JOptionPane.OK_OPTION)
 		{
@@ -123,7 +124,7 @@ public final class ExportSelectedEntriesToKeePass
 		{
 			return true;
 		}
-		int option = OwnedDialogs.confirm(caller, title(), Messages.getString(
+		int option = HostDialogs.confirm(caller, title(), Messages.getString(
 			"keepass.export.selected.save.first",
 			"<div width='450'>The entries of this vault were given identifiers when it was opened, and the vault keeps them only once it is saved. "
 				+ "Without that save a later export of the same entries would carry other identifiers, and the recipient would get them twice.<br><br>"

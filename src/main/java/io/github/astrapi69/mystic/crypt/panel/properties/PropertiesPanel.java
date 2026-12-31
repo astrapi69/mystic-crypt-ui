@@ -42,8 +42,9 @@ import io.github.astrapi69.mystic.crypt.button.state.GenericButtonGenericJXTable
 import io.github.astrapi69.mystic.crypt.keepass.EntryFieldNames;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.VaultEntryProperties;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
+import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
+import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.table.GenericJTable;
 import lombok.Getter;
@@ -270,7 +271,7 @@ public class PropertiesPanel extends BasePanel<MysticCryptEntryModelBean>
 	 */
 	protected int askForProperty(final PropertiesNewEntryPanel panel, final String title)
 	{
-		return OwnedDialogs.selectedOption(PropertiesPanel.this, panel, JOptionPane.PLAIN_MESSAGE,
+		return HostDialogs.selectedOption(PropertiesPanel.this, panel, JOptionPane.PLAIN_MESSAGE,
 			JOptionPane.OK_CANCEL_OPTION, title, panel.getTxtKey());
 	}
 

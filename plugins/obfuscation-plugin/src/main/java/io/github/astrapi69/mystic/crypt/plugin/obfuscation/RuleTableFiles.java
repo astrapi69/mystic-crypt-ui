@@ -39,10 +39,10 @@ import java.util.logging.Level;
 import javax.swing.JOptionPane;
 
 import io.github.astrapi69.file.write.StoreFileExtensions;
+import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
 import io.github.astrapi69.mystic.crypt.plugin.api.VaultAccessRefusedException;
-import io.github.astrapi69.mystic.crypt.ui.screen.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.write.DataClass;
-import io.github.astrapi69.mystic.crypt.write.OverwriteConfirmation;
 import lombok.extern.java.Log;
 
 /**

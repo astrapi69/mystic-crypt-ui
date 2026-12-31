@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.ui.screen;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,7 +35,6 @@ import java.awt.event.WindowEvent;
 import java.util.Arrays;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import javax.swing.JDesktopPane;
@@ -95,33 +94,6 @@ class OwnedDialogsTest
 		assertSame(frame, OwnedDialogs.ownerOf(frame), "a window");
 		assertNull(OwnedDialogs.ownerOf(new JPanel()), "a component in no window yet");
 		assertNull(OwnedDialogs.ownerOf(null), "no component");
-	}
-
-	@Test
-	@DisplayName("the option dialog belongs to the caller's window, returns the option chosen and is disposed then")
-	void theOptionDialog_belongsToTheCallersWindow() throws Exception
-	{
-		JPanel caller = new JPanel();
-		SwingUtilities.invokeAndWait(() -> {
-			frame = new JFrame("caller");
-			frame.add(caller);
-			frame.setBounds(100, 100, 400, 300);
-			frame.setVisible(true);
-		});
-		AtomicInteger chosen = new AtomicInteger(Integer.MIN_VALUE);
-		SwingUtilities.invokeLater(() -> chosen.set(OwnedDialogs.selectedOption(caller,
-			new JPanel(), JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION, "asked", null)));
-
-		JDialog dialog = awaitDialog("asked");
-		assertSame(frame, dialog.getOwner(), "the dialog belongs to the caller's window");
-		SwingUtilities.invokeAndWait(() -> optionPaneOf(dialog).setValue(JOptionPane.OK_OPTION));
-		SwingUtilities.invokeAndWait(() -> {
-		});
-
-		assertEquals(JOptionPane.OK_OPTION, chosen.get());
-		boolean[] displayable = new boolean[1];
-		SwingUtilities.invokeAndWait(() -> displayable[0] = dialog.isDisplayable());
-		assertFalse(displayable[0], "the dialog is disposed once it is answered");
 	}
 
 	@Test

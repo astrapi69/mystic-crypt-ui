@@ -38,7 +38,7 @@ import io.github.astrapi69.lethenon.PublishedAddress;
 import io.github.astrapi69.lethenon.SignatureSuite;
 import io.github.astrapi69.lethenon.Wallet;
 import io.github.astrapi69.lethenon.WalletFile;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 
 /**
  * A lethenon wallet in the vault (docs/decisions/lethenon-wallet-in-vault-2026-10-30.md): the

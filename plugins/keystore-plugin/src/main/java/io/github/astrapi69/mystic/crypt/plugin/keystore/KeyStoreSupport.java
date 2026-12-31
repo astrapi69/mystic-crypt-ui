@@ -52,8 +52,8 @@ import io.github.astrapi69.crypt.data.key.KeyStoreExtensions;
 import io.github.astrapi69.crypt.data.key.reader.AnyKeyFileReader;
 import io.github.astrapi69.crypt.data.key.reader.CertificateReader;
 import io.github.astrapi69.crypt.data.key.writer.CertificateWriter;
+import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import io.github.astrapi69.mystic.crypt.ssl.KeystoreVerifier;
-import io.github.astrapi69.mystic.crypt.write.OwnersFile;
 
 /**
  * Everything the key store tool does, without any user interface: opening and creating a key store,

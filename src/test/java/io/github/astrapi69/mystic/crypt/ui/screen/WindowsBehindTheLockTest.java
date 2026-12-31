@@ -297,7 +297,7 @@ class WindowsBehindTheLockTest
 	{
 		JPanel asked = new JPanel();
 		AtomicInteger chosen = new AtomicInteger(Integer.MIN_VALUE);
-		SwingUtilities.invokeLater(() -> chosen.set(OwnedDialogs.selectedOption(mainWindow, asked,
+		SwingUtilities.invokeLater(() -> chosen.set(HostDialogs.selectedOption(mainWindow, asked,
 			JOptionPane.PLAIN_MESSAGE, JOptionPane.OK_CANCEL_OPTION, "asked", null)));
 		awaitShowing(asked);
 
@@ -316,7 +316,7 @@ class WindowsBehindTheLockTest
 		final boolean locked, final boolean closedByTheUser) throws Exception
 	{
 		AtomicReference<Boolean> answered = new AtomicReference<>();
-		SwingUtilities.invokeLater(() -> answered.set(OwnedDialogs.tellAndAwaitTheUser(mainWindow,
+		SwingUtilities.invokeLater(() -> answered.set(HostDialogs.tellAndAwaitTheUser(mainWindow,
 			"message", "told", JOptionPane.WARNING_MESSAGE)));
 		JDialog told = awaitDialog("told");
 

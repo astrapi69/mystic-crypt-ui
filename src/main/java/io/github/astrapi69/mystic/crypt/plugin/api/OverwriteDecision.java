@@ -22,12 +22,10 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.write;
+package io.github.astrapi69.mystic.crypt.plugin.api;
 
 import java.io.File;
 
-import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.ui.form.TextAsWritten;
 
 /**
  * Whether writing a file needs an answer first, and what that answer is asked for (#300).
@@ -68,12 +66,12 @@ public final class OverwriteDecision
 	{
 		String shownName = TextAsWritten.inMarkup(fileName);
 		return dataClass.isIrreplaceable()
-			? String.format(Messages.getString("overwrite.message.irreplaceable",
+			? String.format(PluginApiMessages.getString("overwrite.message.irreplaceable",
 				"<html><body><div>'%1$s' already exists.</div>"
 					+ "<div>Replacing it destroys what it holds, and nothing can produce it "
 					+ "again.</div><div>Replace it?</div></body></html>"),
 				shownName)
-			: String.format(Messages.getString("overwrite.message",
+			: String.format(PluginApiMessages.getString("overwrite.message",
 				"<html><body><div>'%1$s' already exists.</div>"
 					+ "<div>Replace it?</div></body></html>"),
 				shownName);
@@ -91,11 +89,11 @@ public final class OverwriteDecision
 	{
 		return switch (dataClass)
 		{
-			case IRREPLACEABLE -> Messages.getString("overwrite.title.database",
+			case IRREPLACEABLE -> PluginApiMessages.getString("overwrite.title.database",
 				"Replace this database?");
-			case PRIVATE_KEY -> Messages.getString("overwrite.title.key.file",
+			case PRIVATE_KEY -> PluginApiMessages.getString("overwrite.title.key.file",
 				"Replace this key file?");
-			case DERIVED -> Messages.getString("overwrite.title.file",
+			case DERIVED -> PluginApiMessages.getString("overwrite.title.file",
 				"Replace the existing file?");
 		};
 	}
