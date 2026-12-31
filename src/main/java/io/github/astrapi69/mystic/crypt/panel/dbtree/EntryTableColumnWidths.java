@@ -33,7 +33,6 @@ import javax.swing.UIManager;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
 
-import io.github.astrapi69.mystic.crypt.keepass.KeePassIcons;
 
 /**
  * Sizes the icon column of the entry table to what it holds: the entry icon or the header text,
@@ -85,7 +84,7 @@ public final class EntryTableColumnWidths
 			column.getHeaderValue(), false, false, -1, ICON_COLUMN);
 		Dimension headerSize = header.getPreferredSize();
 		int sortArrowWidth = sortArrowWidth();
-		Icon entryIcon = KeePassIcons.of(0);
+		Icon entryIcon = KeePassIconImages.of(0);
 		int iconWidth = entryIcon != null ? entryIcon.getIconWidth() : 0;
 		int width = iconColumnWidth(headerSize.width + sortArrowWidth, iconWidth,
 			table.getIntercellSpacing().width + 2 * 2);

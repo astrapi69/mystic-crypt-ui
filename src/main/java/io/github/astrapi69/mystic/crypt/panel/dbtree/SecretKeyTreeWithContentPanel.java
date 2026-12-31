@@ -68,7 +68,6 @@ import io.github.astrapi69.mystic.crypt.panel.keepass.ExportSelectedEntriesToKee
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryModel;
 import io.github.astrapi69.mystic.crypt.panel.table.NewTableEntryPanel;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
-import io.github.astrapi69.mystic.crypt.plugin.vault.EntryActions;
 import io.github.astrapi69.mystic.crypt.ui.screen.HostDialogs;
 import io.github.astrapi69.mystic.crypt.vault.EntryIdentitySupport;
 import io.github.astrapi69.mystic.crypt.vault.NodeNumbers;

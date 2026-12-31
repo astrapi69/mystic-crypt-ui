@@ -121,8 +121,9 @@ From top to bottom:
   [Receiving](#receiving));
 - **No chain yet** with **Fetch the chain**, when there is no chain file to read the balance from;
 - **Check incoming payments**;
-- **Wallet:** to choose among the wallets of the database, and the wallet's **Entry:**,
-  **Network:** and **Your address (public):** with **Copy**;
+- **Wallet:** to choose among the wallets of the database: **Send**, **Mine** and the other windows
+  use the one chosen here; and the wallet's **Entry:**, **Network:** and **Your address (public):**
+  with **Copy**;
 - the state of your backup, and **Check my backup**, **Back up** and, if you chose to keep the 24
   words in the database, **Remove words from vault**;
 - **Another wallet:** with the same three ways to get one as above.
