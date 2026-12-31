@@ -675,7 +675,7 @@ public class ApplicationXmlFileReader
 	 * @throws Exception
 	 *             when the password does not decrypt the layer, or its content cannot be read
 	 */
-	private static ApplicationModelBean behindTheKeyEnvelopeAndThePassword(final byte[] content,
+	static ApplicationModelBean behindTheKeyEnvelopeAndThePassword(final byte[] content,
 		final char[] password) throws Exception
 	{
 		if (!PasswordVaultFormat.isCurrentFormat(content))

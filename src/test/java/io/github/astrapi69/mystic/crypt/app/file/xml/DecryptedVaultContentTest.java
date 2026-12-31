@@ -121,9 +121,9 @@ class DecryptedVaultContentTest
 			Arguments.of("a container that was cut off, behind a key file", cutOff(), keyFile,
 				VaultContentUnreadableException.class),
 			Arguments.of("bytes that are no object stream behind a key file", noXml.clone(),
-				keyFile, IOException.class),
+				keyFile, VaultFormatUnknownException.class),
 			Arguments.of("a list behind a key file", serialized(new ArrayList<>(List.of("a"))),
-				keyFile, IOException.class),
+				keyFile, VaultFormatUnknownException.class),
 			Arguments.of("a password layer behind a key file alone",
 				PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC, container(),
 					TestPasswords.throwawayChars()),
@@ -136,7 +136,7 @@ class DecryptedVaultContentTest
 				(Reading)DecryptedVaultContent::behindBothFactors,
 				VaultFormatUnknownException.class),
 			Arguments.of("a list where the password layer is expected",
-				serialized(new ArrayList<>(List.of("a"))), text, IOException.class),
+				serialized(new ArrayList<>(List.of("a"))), text, VaultFormatUnknownException.class),
 			Arguments.of("a container where the password layer is expected", container(), text,
 				VaultOpensWithTheKeyFileAloneException.class));
 	}
@@ -149,6 +149,23 @@ class DecryptedVaultContentTest
 		assertThrows(refusal, () -> reading.of(content));
 
 		assertAllZero(content);
+	}
+
+	@Test
+	@DisplayName("a password layer of format 9.0 is overwritten when the password opened it and when it did not")
+	void aPasswordLayer_isOverwritten() throws Exception
+	{
+		char[] password = TestPasswords.throwawayChars();
+		byte[] opened = PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC, container(),
+			password);
+		byte[] refused = opened.clone();
+
+		ApplicationXmlFileReader.behindTheKeyEnvelopeAndThePassword(opened, password);
+		assertThrows(SecurityException.class, () -> ApplicationXmlFileReader
+			.behindTheKeyEnvelopeAndThePassword(refused, TestPasswords.throwawayChars()));
+
+		assertAllZero(opened);
+		assertAllZero(refused);
 	}
 
 	@Test

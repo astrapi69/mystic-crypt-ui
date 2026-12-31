@@ -85,9 +85,11 @@ class AVaultOfFormatNineOpensReadOnlyTest
 
 	private static final String NEEDS_ITS_KEY_FILE = "This database is protected with a key file. Choose its key file as well.";
 
-	private static final String NEEDS_ITS_PASSWORD = "This database is protected with a master password. Enter its master password as well.";
+	private static final String SAYS_THAT_IT_NEEDS_BOTH = "This database is protected with a master password. Enter its master password as well.";
 
 	private static final String NO_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
+
+	private static final String IN_NO_FORMAT_THIS_VERSION_READS = "The key file opened the key of this database, but its content is in no format this version reads (%1$s). It was not opened, and the file is unchanged.";
 
 	private static final String OPENS_WITH_THE_KEY_FILE_ALONE = "This database opens with its key file alone, without a master password. It was not opened, and the file is unchanged.";
 
@@ -324,7 +326,7 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		Vault vault = saved(Protection.BOTH, sampleContainer());
 
 		new Vault(vault.file(), vault.keyFile(), credentials(vault.file(), vault.keyFile(), null))
-			.assertRefusedWith("Database not opened", NEEDS_ITS_PASSWORD);
+			.assertRefusedWith("Database not opened", SAYS_THAT_IT_NEEDS_BOTH);
 		new Vault(vault.file(), null, credentials(vault.file(), null, passwordOfTheVault.clone()))
 			.assertRefusedWith("Database not opened", NEEDS_ITS_KEY_FILE);
 	}
@@ -348,7 +350,50 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		byte[] xml = new String(VaultXmlCodec.toXml(SampleVaults.aVaultWith(entry -> {
 		}))).getBytes(StandardCharsets.UTF_8);
 
-		assertInNoFormat(saved(Protection.BOTH, xml));
+		saved(Protection.BOTH, xml).assertRefusedWith("Database not opened", String
+			.format(IN_NO_FORMAT_THIS_VERSION_READS, "the password layer holds no container"));
+	}
+
+	private record Unknown(String name, UnaryOperator<byte[]> content) {
+	}
+
+	static Stream<Arguments> everyContentNoVersionWroteBehindAKeyFile()
+	{
+		int header = PassphraseEnvelope.headerLength(PasswordVaultFormat.MAGIC);
+		Stream<Arguments> withEitherSignIn = Stream
+			.of(new Unknown("a layer with the marker of a format to come",
+				passwordLayer -> with(passwordLayer, PasswordVaultFormat.MAGIC.length - 1, '3')),
+				new Unknown("a text", passwordLayer -> "a text".getBytes(StandardCharsets.UTF_8)),
+				new Unknown("nothing", passwordLayer -> new byte[0]))
+			.flatMap(unknown -> Stream.of(Protection.KEY_FILE, Protection.BOTH)
+				.map(protection -> Arguments.of(protection, unknown.name(), unknown.content())));
+		Stream<Arguments> withBoth = Stream
+			.of(new Unknown("a password layer of its marker alone",
+				passwordLayer -> Arrays.copyOf(passwordLayer, PasswordVaultFormat.MAGIC.length)),
+				new Unknown("a password layer of its header alone",
+					passwordLayer -> Arrays.copyOf(passwordLayer, header)),
+				new Unknown("a password layer cut off after its header",
+					passwordLayer -> Arrays.copyOf(passwordLayer, header + 1)),
+				new Unknown("a password layer of no rounds",
+					passwordLayer -> withRounds(passwordLayer, 0)))
+			.map(unknown -> Arguments.of(Protection.BOTH, unknown.name(), unknown.content()));
+		return Stream.concat(withEitherSignIn, withBoth);
+	}
+
+	@ParameterizedTest(name = "{0}, {1}: the key file opened it, so it is a database, in no format this version reads")
+	@MethodSource("everyContentNoVersionWroteBehindAKeyFile")
+	void whatNoVersionWroteBehindAKeyFile_isInNoFormatThisVersionReads(final Protection protection,
+		final String name, final UnaryOperator<byte[]> content) throws Exception
+	{
+		KeyPair key = rsa();
+		File keyFile = pem("key.pem", key);
+		File file = FormatNineVaults.withTheKeyFile(
+			new File(directory, "vault.mcrdb"), content.apply(PassphraseEnvelope
+				.encrypt(PasswordVaultFormat.MAGIC, sampleContainer(), passwordOfTheVault)),
+			key.getPublic());
+
+		assertInNoFormat(new Vault(file, keyFile, credentials(file, keyFile,
+			protection.withAPassword ? passwordOfTheVault.clone() : null)));
 	}
 
 	@Test
@@ -367,21 +412,18 @@ class AVaultOfFormatNineOpensReadOnlyTest
 	}
 
 	@Test
-	@DisplayName("a password layer that asks for more rounds than this application derives a key with is no database, and is refused fast")
+	@DisplayName("a password layer that asks for more rounds than this application derives a key with is in no format this version reads, and is refused fast")
 	void aPasswordLayerWithTooManyRounds_isRefusedBeforeAKeyIsDerived() throws Exception
 	{
 		KeyPair key = rsa();
 		File keyFile = pem("key.pem", key);
-		byte[] passwordLayer = PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC,
-			sampleContainer(), passwordOfTheVault);
-		ByteBuffer.wrap(passwordLayer).putInt(
-			PasswordVaultFormat.MAGIC.length + PasswordVaultFormat.SALT_LENGTH, Integer.MAX_VALUE);
+		byte[] passwordLayer = withRounds(PassphraseEnvelope.encrypt(PasswordVaultFormat.MAGIC,
+			sampleContainer(), passwordOfTheVault), Integer.MAX_VALUE);
 		File file = FormatNineVaults.withTheKeyFile(new File(directory, "vault.mcrdb"),
 			passwordLayer, key.getPublic());
 
-		assertTimeoutPreemptively(Duration.ofSeconds(20),
-			() -> new Vault(file, keyFile, credentials(file, keyFile, passwordOfTheVault.clone()))
-				.assertRefusedWith("Database not opened", NO_DATABASE));
+		assertTimeoutPreemptively(Duration.ofSeconds(20), () -> assertInNoFormat(
+			new Vault(file, keyFile, credentials(file, keyFile, passwordOfTheVault.clone()))));
 	}
 
 	@Test
@@ -476,8 +518,9 @@ class AVaultOfFormatNineOpensReadOnlyTest
 	{
 		SignInRefusedException refused = assertThrows(SignInRefusedException.class, vault::open);
 
-		assertTrue(refused.getHtml().startsWith(html("Database not opened",
-			"The key file opened the key of this database, but its content is in no format this version reads (")),
+		assertTrue(
+			refused.getHtml().startsWith(html("Database not opened", IN_NO_FORMAT_THIS_VERSION_READS
+				.substring(0, IN_NO_FORMAT_THIS_VERSION_READS.indexOf("%1$s")))),
 			refused.getHtml());
 	}
 
@@ -529,6 +572,14 @@ class AVaultOfFormatNineOpensReadOnlyTest
 		File keyFile = new File(directory, name);
 		PrivateKeyWriter.writeInPemFormat(key.getPrivate(), keyFile);
 		return keyFile;
+	}
+
+	private static byte[] withRounds(final byte[] passwordLayer, final int rounds)
+	{
+		byte[] changed = passwordLayer.clone();
+		ByteBuffer.wrap(changed)
+			.putInt(PasswordVaultFormat.MAGIC.length + PasswordVaultFormat.SALT_LENGTH, rounds);
+		return changed;
 	}
 
 	private static byte[] with(final byte[] container, final int offset, final int value)
