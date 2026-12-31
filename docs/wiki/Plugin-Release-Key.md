@@ -13,6 +13,9 @@ signs a file with such a key, see [Sign a file](#sign-a-file), one makes a new s
 see [New signing subkey](#new-signing-subkey), and one copies its secret keys, see
 [Copy secret keys](#copy-secret-keys).
 
+If you name your release key in the settings, the application also tells you when one of its keys is about
+to expire, without being asked: see [The warning before a key expires](#the-warning-before-a-key-expires).
+
 ## Where to find it
 
 **Plugins** menu, submenu **Release Key**, item **Key Status**.
@@ -344,6 +347,28 @@ The passphrases go to a process of its own, protected in the same way as the one
 [How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
 window and the dialog, and nothing is copied; a copying that already runs is finished.
 
+## The warning before a key expires
+
+A signing subkey that expires unnoticed is found on the day of a release. So once a release key is named in
+the [settings](#settings), the application looks at it after you open a database and after you unlock
+the workspace. While the primary key or a subkey of it is within 60 days of its last day, a strip at the
+lower edge of the main window says so:
+
+| Line | Meaning |
+|---|---|
+| `The release key: the subkey 0123 4567 ... expires on 2028-10-09` | That key expires soon. For a signing subkey the next step is [New signing subkey](#new-signing-subkey). |
+| `The release key: the subkey 0123 4567 ... expired on 2028-10-09` | Its last day has passed. It is named for as many days after that day as before it, and then no more: a subkey that expired long ago was replaced. |
+| `The release key: 2 of its keys expire soon or have expired, the first on 2028-10-09` | More than one key is meant; the status window shows which. |
+| `The release key 0123... is not in /home/you/.gnupg` or `Could not read the GnuPG home ...` | The key could not be looked at, so nothing is known about its expiry. Correct the settings. |
+
+**Show the Key** opens the **Release Key Status** window. **Dismiss** takes the line away until the
+application is started again or the line says something else. The strip never takes the focus, and it is
+gone while the workspace is locked.
+
+The warning only reads, like the status window. Without a release key in the settings, no GnuPG home is
+read for it. A key that was replaced before its last day is still named around that day, since it still
+expires; dismiss the line then.
+
 ## Settings
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
@@ -353,7 +378,8 @@ what it started with; the next **Key Status**, **Sign a File** or **New Signing 
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with. Blank shows every certificate of the home; for a new signing subkey you then choose the key yourself when the home has several. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with, and of the one the [warning](#the-warning-before-a-key-expires) looks at. Blank shows every certificate of the home, and nothing is warned about; for a new signing subkey you then choose the key yourself when the home has several. |
+| `expiry.warning.days` | `60` | How many days before the last day of a key the [warning](#the-warning-before-a-key-expires) names it, and how many days after it. `0` turns the warning off; anything that is not a number from 0 to 99999 counts as 60. |
 
 ## On the command line
 

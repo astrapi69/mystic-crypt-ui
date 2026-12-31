@@ -663,6 +663,26 @@ for (Object command : commands(contributions))
 New general purpose CLI capability belongs in the mystic-crypt library, not in a plugin. A plugin
 command is for what the library does not cover.
 
+### Saying something without being asked
+
+`io.github.astrapi69.mystic.crypt.plugin.api.PluginNoticeContribution`:
+
+```java
+public interface PluginNoticeContribution extends ExtensionPoint
+{
+	List<PluginNotice> noticesFor(HostWindow hostWindow);
+}
+```
+
+A plugin that has something to say that cannot wait until its window is opened declares this one. The
+host asks after a database was opened and after the workspace was unlocked, on a thread of its own, and
+shows each `PluginNotice` in a strip at the lower edge of the main window: the sentence, the one button
+the plugin names, and **Dismiss**. The strip takes neither the focus nor a click before the user can go
+on, and it goes when the workspace is locked or the database is closed. A dismissed notice stays away
+while the application runs, unless its text changes; a plugin that throws is left out, with a line in the
+log. Say only what the user asked to be told about, by a setting for example: the release key plugin
+reads no GnuPG home before a release key is named in its settings.
+
 ---
 
 ## 10. The panel and its model
@@ -1337,6 +1357,7 @@ What the API has beside the extension points:
 |---|---|
 | `HostWindow` | opening a tool window, and the owner of a dialog (section 7) |
 | `ToolForm` | the layout every tool window shares |
+| `PluginNotice` | a sentence in the strip of the main window with a button, handed over by a `PluginNoticeContribution` (section 9) |
 | `PluginSettingsStore` | the plugin's settings (section 8) |
 | `OwnedDialogs` | a message or a question in front of the window that asks |
 | `TextAsWritten` | a name from outside in a label, a table or a file dialog, shown as it is written |
@@ -1427,7 +1448,7 @@ step a change needs is not checked.
 
 | Purpose | File |
 |---|---|
-| Extension points | `plugin-api/src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginMenuContribution.java`, `PluginSettingsContribution.java`, `PluginCommandContribution.java` |
+| Extension points | `plugin-api/src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginMenuContribution.java`, `PluginSettingsContribution.java`, `PluginCommandContribution.java`, `PluginNoticeContribution.java` |
 | Plugin manager creation, menu refresh | `src/main/java/io/github/astrapi69/mystic/crypt/MysticCryptApplicationFrame.java` |
 | The "Plugins" menu | `src/main/java/io/github/astrapi69/mystic/crypt/DesktopMenu.java` |
 | Settings storage and the settings tabs | `plugin-api/src/main/java/io/github/astrapi69/mystic/crypt/plugin/api/PluginSettingsStore.java`, `src/main/java/io/github/astrapi69/mystic/crypt/settings/PluginSettingsPanel.java`, `PluginsSettingsPanel.java`, `SettingsPanel.java` |
