@@ -38,8 +38,11 @@ import java.util.stream.Stream;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JInternalFrame;
 import javax.swing.JLabel;
 import javax.swing.TransferHandler;
+import javax.swing.event.InternalFrameEvent;
+import javax.swing.event.InternalFrameListener;
 import javax.swing.text.JTextComponent;
 
 /**
@@ -154,6 +157,18 @@ final class Windows
 			shown = shown.getParent();
 		}
 		return true;
+	}
+
+	/** Tells a window's listeners what they hear when another window was in front meanwhile */
+	static void anotherWasInFrontOf(final JInternalFrame window)
+	{
+		for (InternalFrameListener listener : window.getInternalFrameListeners())
+		{
+			listener.internalFrameDeactivated(
+				new InternalFrameEvent(window, InternalFrameEvent.INTERNAL_FRAME_DEACTIVATED));
+			listener.internalFrameActivated(
+				new InternalFrameEvent(window, InternalFrameEvent.INTERNAL_FRAME_ACTIVATED));
+		}
 	}
 
 	/**

@@ -24,26 +24,20 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.lethenon;
 
+import static io.github.astrapi69.mystic.crypt.plugin.lethenon.AskingWindow.TIMEOUT_SECONDS;
+import static io.github.astrapi69.mystic.crypt.plugin.lethenon.AskingWindow.clickTheDefaultButton;
+import static io.github.astrapi69.mystic.crypt.plugin.lethenon.AskingWindow.componentsOf;
+import static io.github.astrapi69.mystic.crypt.plugin.lethenon.AskingWindow.shownDialog;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Component;
-import java.awt.Container;
-import java.awt.Window;
 import java.util.Optional;
-import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 
-import javax.swing.JButton;
-import javax.swing.JDesktopPane;
 import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JInternalFrame;
-import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.SwingUtilities;
 
@@ -59,36 +53,20 @@ import org.junit.jupiter.api.Test;
 class PasswordQuestionTest
 {
 
-	private static final int TIMEOUT_SECONDS = 20;
-
 	private final char[] password = ThrowawayPasswords.next();
 
-	private JInternalFrame toolWindow;
-
-	private JPanel panel;
+	private AskingWindow window;
 
 	@BeforeEach
 	void openTheToolWindow() throws Exception
 	{
-		SwingUtilities.invokeAndWait(() -> {
-			panel = new JPanel();
-			toolWindow = new JInternalFrame("Show a Balance", true, true);
-			toolWindow.add(panel);
-			toolWindow.setSize(300, 200);
-			JDesktopPane desktop = new JDesktopPane();
-			desktop.add(toolWindow);
-			toolWindow.setVisible(true);
-			JFrame application = new JFrame("the application");
-			application.setContentPane(desktop);
-			application.setSize(600, 400);
-			application.setVisible(true);
-		});
+		window = AskingWindow.open();
 	}
 
 	@AfterEach
 	void closeWhatIsOpen() throws Exception
 	{
-		SwingUtilities.invokeAndWait(() -> Stream.of(Window.getWindows()).forEach(Window::dispose));
+		AskingWindow.closeWhatIsOpen();
 	}
 
 	@Test
@@ -99,9 +77,7 @@ class PasswordQuestionTest
 		JDialog dialog = shownDialog();
 		JPasswordField field = type(dialog);
 
-		SwingUtilities.invokeAndWait(
-			() -> componentsOf(dialog, JButton.class).filter(JButton::isDefaultButton).findFirst()
-				.orElseThrow(() -> new AssertionError("no default button")).doClick());
+		clickTheDefaultButton(dialog);
 
 		assertArrayEquals(password, asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).orElseThrow());
 		assertEquals(0, field.getDocument().getLength());
@@ -115,7 +91,7 @@ class PasswordQuestionTest
 		JDialog dialog = shownDialog();
 		JPasswordField field = type(dialog);
 
-		SwingUtilities.invokeAndWait(toolWindow::dispose);
+		window.close();
 
 		SwingUtilities.invokeAndWait(() -> {
 			assertFalse(dialog.isShowing(), "the dialog is still open without its window");
@@ -128,21 +104,15 @@ class PasswordQuestionTest
 	@DisplayName("a closed window asks for no password")
 	void ask_isNotAskedByAClosedWindow() throws Exception
 	{
-		SwingUtilities.invokeAndWait(toolWindow::dispose);
+		window.close();
 
 		assertTrue(ask().get(TIMEOUT_SECONDS, TimeUnit.SECONDS).isEmpty());
 	}
 
 	private FutureTask<Optional<char[]>> ask()
 	{
-		return onTheEventThread(() -> PasswordQuestion.ASK.ask(panel, "to read its balance"));
-	}
-
-	private static <T> FutureTask<T> onTheEventThread(final Callable<T> question)
-	{
-		FutureTask<T> asking = new FutureTask<>(question);
-		SwingUtilities.invokeLater(asking);
-		return asking;
+		return AskingWindow.onTheEventThread(
+			() -> PasswordQuestion.ASK.ask(window.panel(), "to read its balance"));
 	}
 
 	private JPasswordField type(final JDialog dialog) throws Exception
@@ -150,33 +120,5 @@ class PasswordQuestionTest
 		JPasswordField field = componentsOf(dialog, JPasswordField.class).findFirst().orElseThrow();
 		SwingUtilities.invokeAndWait(() -> field.setText(new String(password)));
 		return field;
-	}
-
-	private static <T extends Component> Stream<T> componentsOf(final Container container,
-		final Class<T> type)
-	{
-		return Stream.of(container.getComponents())
-			.flatMap(component -> Stream.concat(
-				type.isInstance(component) ? Stream.of(type.cast(component)) : Stream.empty(),
-				component instanceof Container inner ? componentsOf(inner, type) : Stream.empty()));
-	}
-
-	/** Waits until the dialog is on the screen */
-	private static JDialog shownDialog() throws Exception
-	{
-		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
-		while (System.nanoTime() < deadline)
-		{
-			Optional<JDialog> dialog = onTheEventThread(
-				() -> Stream.of(Window.getWindows()).filter(JDialog.class::isInstance)
-					.map(JDialog.class::cast).filter(Component::isShowing).findFirst())
-						.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-			if (dialog.isPresent())
-			{
-				return dialog.get();
-			}
-			Thread.sleep(20);
-		}
-		throw new AssertionError("no dialog within " + TIMEOUT_SECONDS + " seconds");
 	}
 }
