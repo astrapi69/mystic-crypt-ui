@@ -34,7 +34,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Optional;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterAll;
@@ -49,12 +49,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import io.github.astrapi69.mystic.crypt.hardened.Hardening;
-import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
-import io.github.astrapi69.mystic.crypt.signing.KeySource;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer;
-import io.github.astrapi69.mystic.crypt.signing.SigningAnswer.Outcome;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningAnswer;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningAnswer.Outcome;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 
 /**
  * Signing a file with a key gpg made: with the hardened process of the application where the
@@ -63,6 +60,10 @@ import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
  */
 class FileSigningTest
 {
+
+	/** What the signing process says when its memory could not be locked */
+	private static final String NOT_LOCKED = "the memory could not be locked (errno 12), so the "
+		+ "passphrase may be swapped out to disk";
 
 	@TempDir
 	static Path homes;
@@ -105,7 +106,7 @@ class FileSigningTest
 		return directory.resolve("notes.txt.asc");
 	}
 
-	private SigningRequest requestWith(final String fingerprint)
+	private OpenPgpSigningRequest requestWith(final String fingerprint)
 	{
 		return FileSigning.requestFor(file.toString(), home.directory().toString(),
 			keyWith(fingerprint));
@@ -116,12 +117,6 @@ class FileSigningTest
 		return new SigningKey(fingerprint, false, "ed25519", null, "");
 	}
 
-	private static Hardening hardening(final boolean memoryLocked)
-	{
-		return new Hardening(true, true, true, true, true, true, memoryLocked,
-			memoryLocked ? 0 : 12);
-	}
-
 	@Test
 	@DisplayName("the hardened process signs with the subkey, and gpg accepts the signature")
 	void sign_writesASignatureGpgAccepts() throws IOException
@@ -129,7 +124,7 @@ class FileSigningTest
 		char[] passphrase = home.passphrase();
 
 		SigningReport report = FileSigning.sign(requestWith(subkey), passphrase,
-			HardenedSigning::sign);
+			ApplicationSigner.load());
 
 		assertTrue(report.signed(), report.toString());
 		assertEquals("Signed, and the signature is valid: " + signature(), report.message());
@@ -146,7 +141,7 @@ class FileSigningTest
 	void sign_saysWhyAWrongPassphraseSignsNothing() throws IOException
 	{
 		SigningReport report = FileSigning.sign(requestWith(subkey), "wrong".toCharArray(),
-			HardenedSigning::sign);
+			ApplicationSigner.load());
 
 		assertFalse(report.signed(), report.toString());
 		assertEquals("Not signed", report.message());
@@ -163,7 +158,7 @@ class FileSigningTest
 		String earlier = Files.readString(signature());
 
 		SigningReport report = FileSigning.sign(requestWith(subkey), "wrong".toCharArray(),
-			HardenedSigning::sign);
+			ApplicationSigner.load());
 
 		assertFalse(report.signed(), report.toString());
 		assertEquals(earlier, Files.readString(signature()));
@@ -176,7 +171,7 @@ class FileSigningTest
 		SigningReport report = FileSigning.sign(requestWith(primary), home.passphrase(),
 			(request, passphrase) -> {
 				home.detachSign(primary, request.file(), request.signature());
-				return new SigningAnswer(Outcome.SIGNED, "signed", Optional.of(hardening(false)));
+				return new OpenPgpSigningAnswer(Outcome.SIGNED, "signed", List.of(NOT_LOCKED));
 			});
 
 		assertTrue(report.signed(), report.toString());
@@ -196,7 +191,7 @@ class FileSigningTest
 		SigningReport report = FileSigning.sign(requestWith(subkey), home.passphrase(),
 			(request, passphrase) -> {
 				home.detachSign(subkey, other, request.signature());
-				return new SigningAnswer(Outcome.SIGNED, "signed", Optional.of(hardening(true)));
+				return new OpenPgpSigningAnswer(Outcome.SIGNED, "signed", List.of());
 			});
 
 		assertFalse(report.signed(), report.toString());
@@ -208,14 +203,15 @@ class FileSigningTest
 	static Stream<Arguments> answersWithoutASignature()
 	{
 		return Stream.of(
-			Arguments.of("not hardened", Outcome.NOT_HARDENED, "an agent is loaded", true,
+			Arguments.of("not hardened", Outcome.NOT_HARDENED, "an agent is loaded", List.of(),
 				"The signing process is not protected as it has to be, so it was not given the "
 					+ "passphrase: an agent is loaded"),
-			Arguments.of("refused", Outcome.REFUSED, "error: the key expired", true,
+			Arguments.of("refused", Outcome.REFUSED, "error: the key expired", List.of(),
 				"the key expired"),
-			Arguments.of("failed", Outcome.FAILED, "one\nerror: two\u001b[31m", true,
+			Arguments.of("failed", Outcome.FAILED, "one\nerror: two\u001b[31m", List.of(),
 				"one\ntwo?[31m"),
-			Arguments.of("refused, memory not locked", Outcome.REFUSED, "the key expired", false,
+			Arguments.of("refused, memory not locked", Outcome.REFUSED, "the key expired",
+				List.of(NOT_LOCKED),
 				"the key expired\nNote: the memory could not be locked (errno 12), so the "
 					+ "passphrase may be swapped out to disk"));
 	}
@@ -223,11 +219,10 @@ class FileSigningTest
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("answersWithoutASignature")
 	void sign_saysWhyNothingWasSigned(final String description, final Outcome outcome,
-		final String detail, final boolean memoryLocked, final String expected) throws IOException
+		final String detail, final List<String> notes, final String expected) throws IOException
 	{
 		SigningReport report = FileSigning.sign(requestWith(subkey), home.passphrase(),
-			(request, passphrase) -> new SigningAnswer(outcome, detail,
-				Optional.of(hardening(memoryLocked))));
+			(request, passphrase) -> new OpenPgpSigningAnswer(outcome, detail, notes));
 
 		assertEquals(new SigningReport(false, "Not signed", expected), report);
 	}
@@ -241,7 +236,7 @@ class FileSigningTest
 		SigningReport report = FileSigning.sign(requestWith(unknown), home.passphrase(),
 			(request, passphrase) -> {
 				home.detachSign(subkey, request.file(), request.signature());
-				return new SigningAnswer(Outcome.SIGNED, "signed", Optional.of(hardening(true)));
+				return new OpenPgpSigningAnswer(Outcome.SIGNED, "signed", List.of());
 			});
 
 		assertEquals(new SigningReport(false, "The signature could not be checked, do not use it",
@@ -264,8 +259,7 @@ class FileSigningTest
 				(request, passphrase) -> {
 					home.detachSign(subkey, request.file(), request.signature());
 					Files.write(keyBox, Arrays.copyOf(complete, 2));
-					return new SigningAnswer(Outcome.SIGNED, "signed",
-						Optional.of(hardening(true)));
+					return new OpenPgpSigningAnswer(Outcome.SIGNED, "signed", List.of());
 				});
 		}
 		finally
@@ -306,11 +300,10 @@ class FileSigningTest
 	@DisplayName("the signature goes beside the file, whatever blanks were typed around its name")
 	void requestFor_putsTheSignatureBesideTheFile()
 	{
-		SigningRequest request = FileSigning.requestFor(" " + file + " ",
+		OpenPgpSigningRequest request = FileSigning.requestFor(" " + file + " ",
 			home.directory().toString(), keyWith(subkey));
 
-		assertEquals(
-			new SigningRequest(file, KeySource.gnupgHome(home.directory()), subkey, signature()),
+		assertEquals(new OpenPgpSigningRequest(file, home.directory(), subkey, signature()),
 			request);
 	}
 
@@ -321,7 +314,7 @@ class FileSigningTest
 	{
 		Path endsInABlank = Files.writeString(directory.resolve("notes.txt "), "another file\n");
 
-		SigningRequest request = FileSigning.requestFor(endsInABlank.toString(),
+		OpenPgpSigningRequest request = FileSigning.requestFor(endsInABlank.toString(),
 			home.directory().toString(), keyWith(subkey));
 
 		assertEquals(endsInABlank, request.file());

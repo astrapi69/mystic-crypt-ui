@@ -33,9 +33,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPasswordField;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.DataClass;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.OverwriteConfirmation;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnedDialogs;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
@@ -66,7 +66,7 @@ final class SigningDialogs implements SigningQuestions
 	 * gone. The dialog closes with its window
 	 */
 	@Override
-	public Optional<char[]> passphrase(final JComponent parent, final SigningRequest request)
+	public Optional<char[]> passphrase(final JComponent parent, final OpenPgpSigningRequest request)
 	{
 		String sign = ReleaseKeyMessages.getString("releasekey.sign.passphrase.sign", "Sign");
 		String cancel = ReleaseKeyMessages.getString("releasekey.sign.passphrase.cancel", "Cancel");

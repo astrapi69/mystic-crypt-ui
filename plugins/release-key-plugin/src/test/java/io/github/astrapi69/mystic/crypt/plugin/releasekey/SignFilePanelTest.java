@@ -64,9 +64,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigner;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
-import io.github.astrapi69.mystic.crypt.signing.HardenedSigning;
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
 
 /**
  * The window that signs a file: what it asks and in which order, what it holds in its model, and
@@ -147,7 +147,7 @@ class SignFilePanelTest
 
 			@Override
 			public Optional<char[]> passphrase(final JComponent parent,
-				final SigningRequest request)
+				final OpenPgpSigningRequest request)
 			{
 				asked.add("passphrase of " + request.fingerprint());
 				return Optional.ofNullable(passphrase);
@@ -156,7 +156,7 @@ class SignFilePanelTest
 	}
 
 	/** A signer for the cases in which nothing may be signed */
-	private static FileSigning.Signer signingNothing()
+	private static OpenPgpSigner signingNothing()
 	{
 		return (request, passphrase) -> {
 			throw new AssertionError("nothing is signed here");
@@ -311,7 +311,7 @@ class SignFilePanelTest
 
 			@Override
 			public Optional<char[]> passphrase(final JComponent parent,
-				final SigningRequest request)
+				final OpenPgpSigningRequest request)
 			{
 				write(signature, "made by another program");
 				return typing.passphrase(parent, request);
@@ -363,7 +363,7 @@ class SignFilePanelTest
 	{
 		Files.writeString(directory.resolve("notes.txt.asc"), "an earlier one");
 		char[] passphrase = home.passphrase();
-		SignFilePanel panel = panelFor(HardenedSigning::sign, answering(true, passphrase));
+		SignFilePanel panel = panelFor(ApplicationSigner.load(), answering(true, passphrase));
 
 		SwingUtilities.invokeAndWait(() -> named(panel, "btnSign", JButton.class).doClick());
 		awaitTheAnswer(panel);
@@ -402,8 +402,8 @@ class SignFilePanelTest
 	}
 
 	/** The window with the file typed into it */
-	private SignFilePanel panelFor(final FileSigning.Signer signer,
-		final SigningQuestions questions) throws Exception
+	private SignFilePanel panelFor(final OpenPgpSigner signer, final SigningQuestions questions)
+		throws Exception
 	{
 		SignFilePanel panel = onTheEventThread(() -> new SignFilePanel(signer, questions));
 		SwingUtilities.invokeAndWait(

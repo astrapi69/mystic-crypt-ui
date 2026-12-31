@@ -29,7 +29,7 @@ import java.util.Optional;
 
 import javax.swing.JComponent;
 
-import io.github.astrapi69.mystic.crypt.signing.SigningRequest;
+import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSigningRequest;
 
 /**
  * What the window asks once a file and a key are chosen, answered by {@link SigningDialogs} in the
@@ -59,5 +59,5 @@ interface SigningQuestions
 	 * @return a fresh array with the passphrase typed, which the signing overwrites, or empty when
 	 *         the user cancelled
 	 */
-	Optional<char[]> passphrase(JComponent parent, SigningRequest request);
+	Optional<char[]> passphrase(JComponent parent, OpenPgpSigningRequest request);
 }

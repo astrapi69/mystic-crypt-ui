@@ -1,15 +1,6 @@
-# What the plugins still use of the host outside the plugin API (#1092), a line for each plugin and class, without the
-# common start io.github.astrapi69.mystic.crypt. `make check-plugin-boundary` compares it with the built zips: a use that
-# is not listed is refused, and so is a line whose use is gone. So lines are only taken out, never added: what a plugin
-# needs from the host belongs into the plugin API (docs/plugin-development.md, "What a plugin may use of the host").
-keygen-plugin panel.keygen.EnDecryptPanel
-keygen-plugin panel.keygen.EnDecryptTexts
-lethenon-plugin clipboard.ClipboardClearWatchdog
-obfuscation-plugin panel.keygen.EnDecryptPanel
-obfuscation-plugin panel.keygen.EnDecryptTexts
-release-key-plugin hardened.Hardening
-release-key-plugin signing.HardenedSigning
-release-key-plugin signing.KeySource
-release-key-plugin signing.SigningAnswer
-release-key-plugin signing.SigningRequest
+# What the plugins use of the host outside the plugin API (#1092): nothing, except for the menu designer. A line is a
+# plugin and a class, without the common start io.github.astrapi69.mystic.crypt, or * for a plugin that is exempt, with its
+# reason. `make check-plugin-boundary` compares it with the built zips and refuses a use that is not listed. No line is
+# added: what a plugin needs from the host belongs into the plugin API (docs/plugin-development.md, "What a plugin may use
+# of the host").
 menu-designer-plugin * # development tooling that edits the menu bar of the host itself; no installer ships it

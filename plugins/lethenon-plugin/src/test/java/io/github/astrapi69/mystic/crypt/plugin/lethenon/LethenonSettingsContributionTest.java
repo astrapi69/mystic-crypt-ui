@@ -30,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -42,7 +44,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
-import io.github.astrapi69.mystic.crypt.settings.PluginSettingsPanel;
 
 /**
  * The plugin's settings: the chain file, the wallet file, the node and the proxy that worked last
@@ -132,27 +133,28 @@ class LethenonSettingsContributionTest
 	}
 
 	@Test
-	@DisplayName("the settings page shows all four values and saves what is typed there; a cleared field forgets (#605)")
-	void theSettingsPage_showsAndSavesAllFour() throws Exception
+	@DisplayName("the settings page is handed all four values in their order, and what it saves is what the plugin reads; a cleared field forgets (#605)")
+	void theSettingsPage_isHandedAllFourAndItsValuesAreRead() throws Exception
 	{
 		LethenonSettingsContribution
 			.remember(Map.of(LethenonSettingsContribution.KEY_PROXY, "127.0.0.1:9050"));
-		PluginSettingsPanel page = new PluginSettingsPanel(configurationDirectory,
-			java.util.List.of(CONTRIBUTION));
 
-		assertEquals(
-			java.util.List.of(LethenonSettingsContribution.KEY_CHAIN_FILE,
-				LethenonSettingsContribution.KEY_WALLET_FILE, LethenonSettingsContribution.KEY_NODE,
-				LethenonSettingsContribution.KEY_PROXY),
-			java.util.List.copyOf(page.getShownValues().keySet()));
-		assertEquals("127.0.0.1:9050",
-			page.getShownValues().get(LethenonSettingsContribution.KEY_PROXY));
+		// what the page reads and writes, which the host's PluginSettingsPanelTest holds for the
+		// page itself
+		Map<String, String> shown = new LinkedHashMap<>(PluginSettingsStore
+			.load(configurationDirectory, CONTRIBUTION.getPluginId(), CONTRIBUTION.getDefaults()));
 
-		page.setShownValue(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/a.lethenon");
-		page.setShownValue(LethenonSettingsContribution.KEY_WALLET_FILE, "/tmp/home.wallet");
-		page.setShownValue(LethenonSettingsContribution.KEY_NODE, "198.51.100.7:18480");
-		page.setShownValue(LethenonSettingsContribution.KEY_PROXY, "");
-		applyButtonOf(page).doClick();
+		assertEquals(List.of(LethenonSettingsContribution.KEY_CHAIN_FILE,
+			LethenonSettingsContribution.KEY_WALLET_FILE, LethenonSettingsContribution.KEY_NODE,
+			LethenonSettingsContribution.KEY_PROXY), List.copyOf(shown.keySet()));
+		assertEquals("127.0.0.1:9050", shown.get(LethenonSettingsContribution.KEY_PROXY));
+
+		shown.put(LethenonSettingsContribution.KEY_CHAIN_FILE, "/tmp/a.lethenon");
+		shown.put(LethenonSettingsContribution.KEY_WALLET_FILE, "/tmp/home.wallet");
+		shown.put(LethenonSettingsContribution.KEY_NODE, "198.51.100.7:18480");
+		shown.put(LethenonSettingsContribution.KEY_PROXY, "");
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+			CONTRIBUTION.getDefaults(), shown);
 
 		assertEquals("/tmp/a.lethenon", LethenonSettingsContribution.chainFile());
 		assertEquals("/tmp/home.wallet", LethenonSettingsContribution.walletFile());
@@ -188,26 +190,5 @@ class LethenonSettingsContributionTest
 		assertTrue(PluginSettingsStore
 			.load(LethenonSettingsContribution.PLUGIN_ID, CONTRIBUTION.getDefaults()).values()
 			.stream().noneMatch("secret"::equals));
-	}
-
-	private static javax.swing.AbstractButton applyButtonOf(final java.awt.Container container)
-	{
-		for (java.awt.Component child : container.getComponents())
-		{
-			if (child instanceof javax.swing.AbstractButton button
-				&& "btnApplyPluginSettings".equals(button.getName()))
-			{
-				return button;
-			}
-			if (child instanceof java.awt.Container nested)
-			{
-				javax.swing.AbstractButton found = applyButtonOf(nested);
-				if (found != null)
-				{
-					return found;
-				}
-			}
-		}
-		return null;
 	}
 }
