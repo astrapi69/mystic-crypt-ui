@@ -69,6 +69,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.github.astrapi69.gen.tree.BaseTreeNode;
+import io.github.astrapi69.mystic.crypt.ProjectsOfTheBuild;
 import io.github.astrapi69.mystic.crypt.action.OpenPrivateKeyAction;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.NameAsWrittenTreeNodeCellRenderer;
 import io.github.astrapi69.swing.renderer.tree.GenericTreeElement;
@@ -400,8 +401,7 @@ class TextAsWrittenTest
 
 	private static List<Path> mainSources() throws IOException
 	{
-		List<Path> roots = new ArrayList<>(
-			List.of(Path.of("src/main/java"), Path.of("plugin-api/src/main/java")));
+		List<Path> roots = new ArrayList<>(ProjectsOfTheBuild.directories("src/main/java"));
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src/main/java")).filter(Files::isDirectory)

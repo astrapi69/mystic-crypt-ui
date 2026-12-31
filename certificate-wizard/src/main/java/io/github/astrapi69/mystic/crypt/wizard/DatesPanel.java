@@ -36,14 +36,13 @@ import com.github.lgooddatepicker.components.DatePicker;
 
 import io.github.astrapi69.collection.array.ArrayFactory;
 import io.github.astrapi69.crypt.data.algorithm.AlgorithmExtensions;
+import io.github.astrapi69.design.pattern.eventbus.GenericEventBus;
 import io.github.astrapi69.design.pattern.observer.event.EventObject;
 import io.github.astrapi69.design.pattern.observer.event.EventSource;
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.design.pattern.state.wizard.model.NavigationEventState;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.eventbus.ApplicationEventBus;
 import io.github.astrapi69.mystic.crypt.secret.SecretRandom;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
@@ -81,18 +80,18 @@ public class DatesPanel extends BasePanel<BaseWizardStateMachineModel<Certificat
 	{
 		super.onInitializeComponents();
 
-		lblHeader = new JLabel(
-			Messages.getString("wizard.certificate.dates.header", "Certificate Data"));
-		lblNotAfter = new JLabel(
-			Messages.getString("wizard.certificate.dates.label.not.after", "Not After:"));
-		lblNotBefore = new JLabel(
-			Messages.getString("wizard.certificate.dates.label.not.before", "Not Before:"));
-		lblSerialNumber = new JLabel(
-			Messages.getString("wizard.certificate.dates.label.serial.number", "Serial Number:"));
-		lblSignatureAlgorithm = new JLabel(Messages.getString(
+		lblHeader = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.dates.header", "Certificate Data"));
+		lblNotAfter = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.dates.label.not.after", "Not After:"));
+		lblNotBefore = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.dates.label.not.before", "Not Before:"));
+		lblSerialNumber = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.dates.label.serial.number", "Serial Number:"));
+		lblSignatureAlgorithm = new JLabel(CertificateWizardMessages.getString(
 			"wizard.certificate.dates.label.signature.algorithm", "Signature Algorithm:"));
-		lblVersion = new JLabel(
-			Messages.getString("wizard.certificate.dates.label.version", "Version:"));
+		lblVersion = new JLabel(CertificateWizardMessages
+			.getString("wizard.certificate.dates.label.version", "Version:"));
 
 		// a plain DatePicker, not a CalendarPanel: CalendarPanel is the always-visible 42-cell
 		// month grid a DatePicker opens transiently in its own popup - embedding it directly took
@@ -152,24 +151,25 @@ public class DatesPanel extends BasePanel<BaseWizardStateMachineModel<Certificat
 			}
 		});
 
-		btnGenerateSerialNumber
-			.setText(Messages.getString("wizard.certificate.dates.button.generate", "Generate"));
+		btnGenerateSerialNumber.setText(CertificateWizardMessages
+			.getString("wizard.certificate.dates.button.generate", "Generate"));
 		btnGenerateSerialNumber.addActionListener(this::onGenerateSerialNumber);
 
-		cmbVersion.setToolTipText(Messages.getString("wizard.certificate.dates.tooltip.version",
-			"the X.509 version - version 1 has no extensions step, version 3 adds one"));
-		txtSerialNumber
-			.setToolTipText(Messages.getString("wizard.certificate.dates.tooltip.serial.number",
+		cmbVersion.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.dates.tooltip.version",
+				"the X.509 version - version 1 has no extensions step, version 3 adds one"));
+		txtSerialNumber.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.dates.tooltip.serial.number",
 				"the certificate's unique serial number, assigned by whoever issues it"));
-		btnGenerateSerialNumber.setToolTipText(
-			Messages.getString("wizard.certificate.dates.tooltip.generate.serial.number",
-				"fills the serial number with a fresh random value"));
-		txtNotBefore
-			.setToolTipText(Messages.getString("wizard.certificate.dates.tooltip.not.before",
+		btnGenerateSerialNumber.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.dates.tooltip.generate.serial.number",
+			"fills the serial number with a fresh random value"));
+		txtNotBefore.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.dates.tooltip.not.before",
 				"the date the certificate becomes valid"));
-		txtNotAfter.setToolTipText(Messages.getString("wizard.certificate.dates.tooltip.not.after",
-			"the date the certificate expires"));
-		cmbSignatureAlgorithm.setToolTipText(Messages.getString(
+		txtNotAfter.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.dates.tooltip.not.after", "the date the certificate expires"));
+		cmbSignatureAlgorithm.setToolTipText(CertificateWizardMessages.getString(
 			"wizard.certificate.dates.tooltip.signature.algorithm",
 			"the algorithm used to sign the certificate - it has to match what the private key can produce"));
 	}
@@ -200,8 +200,8 @@ public class DatesPanel extends BasePanel<BaseWizardStateMachineModel<Certificat
 
 	protected void updateWizardButtons()
 	{
-		final EventSource<EventObject<NavigationEventState>> eventSource = ApplicationEventBus
-			.getNavigationState();
+		final EventSource<EventObject<NavigationEventState>> eventSource = GenericEventBus
+			.getEventSource(NavigationEventState.class);
 		eventSource.fireEvent(new EventObject<>(NavigationEventState.UPDATE));
 	}
 

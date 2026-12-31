@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate;
+package io.github.astrapi69.mystic.crypt.wizard;
 
 
 import javax.swing.*;
@@ -30,7 +30,6 @@ import javax.swing.*;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
 import io.github.astrapi69.swing.model.component.JMTextField;
@@ -97,39 +96,41 @@ public class NewCertificateAttributesPanel extends BasePanel<DistinguishedNameIn
 		txtLocation
 			.setPropertyModel(LambdaModel.of(modelObject::getLocation, modelObject::setLocation));
 
-		txtCommonName.setToolTipText(Messages.getString(
+		txtCommonName.setToolTipText(CertificateWizardMessages.getString(
 			"wizard.certificate.attributes.tooltip.common.name",
 			"the name the certificate identifies - a person, a server's hostname, or a service"));
-		txtOrganization
-			.setToolTipText(Messages.getString("wizard.certificate.attributes.tooltip.organisation",
-				"the company or organisation this certificate is issued for, if any"));
-		txtOrganizationUnit.setToolTipText(
-			Messages.getString("wizard.certificate.attributes.tooltip.organisation.unit",
-				"the department or division within the organisation, if any"));
-		txtCountryCode
-			.setToolTipText(Messages.getString("wizard.certificate.attributes.tooltip.country.code",
-				"the two-letter ISO 3166-1 country code, for example DE or US"));
-		txtState.setToolTipText(Messages.getString("wizard.certificate.attributes.tooltip.state",
-			"the state or province, written out in full rather than abbreviated"));
-		txtLocation.setToolTipText(Messages
+		txtOrganization.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.attributes.tooltip.organisation",
+			"the company or organisation this certificate is issued for, if any"));
+		txtOrganizationUnit.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.attributes.tooltip.organisation.unit",
+			"the department or division within the organisation, if any"));
+		txtCountryCode.setToolTipText(CertificateWizardMessages.getString(
+			"wizard.certificate.attributes.tooltip.country.code",
+			"the two-letter ISO 3166-1 country code, for example DE or US"));
+		txtState.setToolTipText(
+			CertificateWizardMessages.getString("wizard.certificate.attributes.tooltip.state",
+				"the state or province, written out in full rather than abbreviated"));
+		txtLocation.setToolTipText(CertificateWizardMessages
 			.getString("wizard.certificate.attributes.tooltip.location", "the city or locality"));
 
-		lblCommonName.setText(
-			Messages.getString("wizard.certificate.attributes.label.common.name", "Common Name:"));
+		lblCommonName.setText(CertificateWizardMessages
+			.getString("wizard.certificate.attributes.label.common.name", "Common Name:"));
 
-		lblOrganization.setText(Messages
+		lblOrganization.setText(CertificateWizardMessages
 			.getString("wizard.certificate.attributes.label.organisation", "Organisation:"));
 
-		lblOrganizationUnit.setText(Messages.getString(
+		lblOrganizationUnit.setText(CertificateWizardMessages.getString(
 			"wizard.certificate.attributes.label.organisation.unit", "Organisation Unit:"));
 
-		lblCountryCode.setText(Messages
+		lblCountryCode.setText(CertificateWizardMessages
 			.getString("wizard.certificate.attributes.label.country.code", "Country Code:"));
 
-		lblState.setText(Messages.getString("wizard.certificate.attributes.label.state", "State:"));
+		lblState.setText(CertificateWizardMessages
+			.getString("wizard.certificate.attributes.label.state", "State:"));
 
-		lblLocation.setText(
-			Messages.getString("wizard.certificate.attributes.label.location", "Location:"));
+		lblLocation.setText(CertificateWizardMessages
+			.getString("wizard.certificate.attributes.label.location", "Location:"));
 	}
 
 	@Override

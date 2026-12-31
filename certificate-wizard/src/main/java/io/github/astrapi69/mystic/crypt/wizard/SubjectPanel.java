@@ -24,25 +24,22 @@
  */
 package io.github.astrapi69.mystic.crypt.wizard;
 
-import javax.swing.*;
+import javax.swing.JLabel;
 
 import io.github.astrapi69.design.pattern.state.wizard.model.BaseWizardStateMachineModel;
 import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.model.api.IModel;
-import io.github.astrapi69.mystic.crypt.Messages;
-import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateAttributesPanel;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.swing.base.BasePanel;
 import net.miginfocom.swing.MigLayout;
 
-public class IssuerPanel extends BasePanel<BaseWizardStateMachineModel<CertificateInfoModel>>
+public class SubjectPanel extends BasePanel<BaseWizardStateMachineModel<CertificateInfoModel>>
 {
 
 	private JLabel lblHeader;
 	private NewCertificateAttributesPanel newCertificateAttributesPanel;
 
-	public IssuerPanel(IModel<BaseWizardStateMachineModel<CertificateInfoModel>> model)
+	public SubjectPanel(IModel<BaseWizardStateMachineModel<CertificateInfoModel>> model)
 	{
 		super(model);
 	}
@@ -51,12 +48,10 @@ public class IssuerPanel extends BasePanel<BaseWizardStateMachineModel<Certifica
 	protected void onInitializeComponents()
 	{
 		super.onInitializeComponents();
-
-		lblHeader = new JLabel(Messages.getString("wizard.certificate.issuer.header", "Issuer"));
-		BaseWizardStateMachineModel<CertificateInfoModel> stateMachineModel = getModelObject();
-		CertificateInfoModel certificateInfoModel = stateMachineModel.getModelObject();
-		final DistinguishedNameInfoModel issuer = certificateInfoModel.getIssuer();
-		newCertificateAttributesPanel = new NewCertificateAttributesPanel(BaseModel.of(issuer));
+		lblHeader = new JLabel(
+			CertificateWizardMessages.getString("wizard.certificate.subject.header", "Subject"));
+		newCertificateAttributesPanel = new NewCertificateAttributesPanel(
+			BaseModel.of(getModelObject().getModelObject().getSubject()));
 	}
 
 	@Override

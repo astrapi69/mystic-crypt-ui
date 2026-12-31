@@ -31,13 +31,24 @@ apply from: '../../gradle/plugin-dependency-analysis.gradle'
 apply from: '../../gradle/plugin-formatting.gradle'
 apply from: '../../gradle/plugin-versions.gradle'
 
-// compileOnly against the host jar and every library the moved key-generation panels reference.
-// Key generation is the most coupled of the internal plugins: besides EnDecryptPanel (kept in the
-// host, shared with the private-key viewer) it reaches host-internal classes - the hex
-// key encryptor/decryptor and the whole certificate-wizard subsystem it can launch - all provided
-// by the host classloader at runtime through the host jar dependency.
+// the certificate wizard, a library of this repository the application does not have (certificate-wizard/, #1092). The zip
+// brings its jar under lib/, where pf4j's DefaultPluginClasspath looks for jars, and nothing it depends on: the
+// application brings those libraries
+configurations {
+    bundled {
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+// compileOnly against every library the key generation panels name; the application brings them at run time. The host
+// itself is among them for EnDecryptPanel, which stays there because the private key viewer shows it too
+// (plugins/host-classes.txt)
 dependencies {
     compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    // the form and the generator behind "save a certificate"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
+    bundled "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
     // PrivateKeyHexDecryptor / PublicKeyHexEncryptor live in the mystic-crypt library, not the host
     compileOnly libs.mystic.crypt
     // KeyPairFactory, the key extensions and the key and certificate writers are crypt-data's, used
@@ -70,6 +81,7 @@ dependencies {
     // the settings contribution implements the host's extension point and reads through the host's
     // settings store, so the host jar has to be on the test classpath to load it
     testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
     testImplementation libs.pf4j
     // the layout test builds the real panels, so their base classes have to be on the test
     // compile classpath as well (the host jar exposes them only at runtime)
@@ -94,7 +106,7 @@ apply from: '../../gradle/test-jvms.gradle'
 apply from: '../../gradle/reproducible-archives.gradle'
 
 // packages the plugin the way the host's DefaultPluginManager expects: plugin.properties at the
-// root, compiled classes under classes/
+// root, compiled classes under classes/, the certificate wizard under lib/
 tasks.register('pluginZip', Zip) {
     archiveFileName = "keygen-plugin-${version}.zip"
     destinationDirectory = layout.buildDirectory.dir("plugin-dist")
@@ -106,6 +118,9 @@ tasks.register('pluginZip', Zip) {
         from("src/main/resources") {
             exclude "plugin.properties"
         }
+    }
+    into("lib") {
+        from configurations.bundled
     }
     dependsOn classes
 }

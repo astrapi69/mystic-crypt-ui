@@ -26,7 +26,6 @@ package io.github.astrapi69.mystic.crypt.ui.form;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -38,7 +37,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import io.github.astrapi69.collection.pair.KeyValuePair;
 import io.github.astrapi69.file.create.model.FileContentInfo;
 import io.github.astrapi69.model.BaseModel;
-import io.github.astrapi69.mystic.crypt.panel.certificate.NewCertificateInfoPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.AttachmentPanel;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryModelBean;
 import io.github.astrapi69.mystic.crypt.panel.dbtree.MysticCryptEntryPanel;
@@ -49,9 +47,6 @@ import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesNewEntryPanel
 import io.github.astrapi69.mystic.crypt.panel.properties.PropertiesPanel;
 import io.github.astrapi69.mystic.crypt.panel.pw.GeneratePasswordPanel;
 import io.github.astrapi69.mystic.crypt.panel.search.SearchToolbarPanel;
-import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
-import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
 import io.github.astrapi69.swing.base.BasePanel;
 
 /**
@@ -81,24 +76,6 @@ class PanelsAreBoundTest
 		return entry;
 	}
 
-	/**
-	 * A certificate description with a validity period in it: the two date fields write into that
-	 * period, and a description without one has nowhere for them to write - which says nothing
-	 * about the binding
-	 *
-	 * @return the description
-	 */
-	private static CertificateInfoModel aCertificateToDescribe()
-	{
-		ZonedDateTime now = ZonedDateTime.now();
-		return CertificateInfoModel.builder()
-			.issuer(DistinguishedNameInfoModel.builder().commonName("issuer").build())
-			.subject(DistinguishedNameInfoModel.builder().commonName("subject").build())
-			.validityModel(
-				ValidityModel.builder().notBefore(now).notAfter(now.plusYears(1)).build())
-			.build();
-	}
-
 	static Stream<Arguments> everyPanelThatStandsOnItsOwn()
 	{
 		return Stream.of(
@@ -107,9 +84,6 @@ class PanelsAreBoundTest
 				(Supplier<BasePanel<?>>)GeneratePasswordPanel::new),
 			Arguments.of("PropertiesNewEntryPanel",
 				(Supplier<BasePanel<?>>)PropertiesNewEntryPanel::new),
-			Arguments.of("NewCertificateInfoPanel",
-				(Supplier<BasePanel<?>>)() -> new NewCertificateInfoPanel(
-					BaseModel.of(aCertificateToDescribe()))),
 			Arguments.of("MysticCryptEntryPanel",
 				(Supplier<BasePanel<?>>)() -> new MysticCryptEntryPanel(BaseModel.of(anEntry()))),
 			Arguments.of("AttachmentPanel",

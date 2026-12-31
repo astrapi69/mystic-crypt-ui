@@ -214,7 +214,7 @@ clean: ## [build] gradlew clean
 # publish the host to the local Maven cache so the plugins can compile against the current API.
 # GRADLE_FLAGS reach it like every plugin target: with -PuseMavenLocal the host has to resolve a
 # library candidate from the local repository as well, or it is built against Central's version (#508)
-publish-local: ## [plugins] publishes the plugin API and the host to ~/.m2, which the plugin builds compile against; the plugin targets run it first
+publish-local: ## [plugins] publishes the host, the plugin API and the certificate wizard to ~/.m2, which the plugin builds compile against; the plugin targets run it first
 	JAVA_HOME=$(JAVA_HOME) ./gradlew publishToMavenLocal -x test $(GRADLE_FLAGS)
 
 # build the internal obfuscation plugin zip (needs the host published locally first)
@@ -444,12 +444,12 @@ izpack-installer: pinned-jdk check-plugin-zip-signatures ## [release] the signed
 # jar's clean has to be behind it: izpack-installer runs this last. A plugin build with a `bundled` configuration that
 # is not named here makes the join refuse, since its zip then carries a jar no SBOM accounts for.
 SBOM_INIT := $(CURDIR)/gradle/sbom.init.gradle
-SBOM_PLUGINS := lethenon-plugin wifi-qr-plugin
+SBOM_PLUGINS := certificate-plugin keygen-plugin lethenon-plugin wifi-qr-plugin
 SBOM_VERSION := $(shell sed -n 's/^projectVersion=//p' gradle.properties)
 SBOM_FILE := build/distributions/mystic-crypt-ui-$(SBOM_VERSION)-sbom.cdx.json
 SHIPPED_PLUGIN_ZIPS := $(shell python3 -I scripts/shipped-plugin-zips.py)
 sbom_plugin_argument = --plugin $(1)$(if $(filter $(word 2,$(subst /, ,$(1))),$(SBOM_PLUGINS)),=plugins/$(word 2,$(subst /, ,$(1)))/build/reports/cyclonedx-direct/bom.json)
-sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the two bundling plugin builds, joined; needs the plugin zips
+sbom: ## [release] the CycloneDX SBOM of what the installer ships, next to it in build/distributions: the host and the plugin builds that bundle a jar, joined; needs the plugin zips
 	test -n "$(SHIPPED_PLUGIN_ZIPS)" || { echo "sbom: install.xml names no plugin zip" >&2; exit 1; }
 	JAVA_HOME=$(JAVA_HOME) ./gradlew cyclonedxDirectBom $(GRADLE_FLAGS)
 	for plugin in $(SBOM_PLUGINS); do \

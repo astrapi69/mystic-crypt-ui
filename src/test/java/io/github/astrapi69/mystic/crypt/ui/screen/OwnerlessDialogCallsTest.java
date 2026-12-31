@@ -45,6 +45,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.github.astrapi69.mystic.crypt.ProjectsOfTheBuild;
+
 
 /**
  * No dialog of the application or of a plugin opens without the window it belongs to (#63).
@@ -215,7 +217,8 @@ class OwnerlessDialogCallsTest
 	}
 
 	/**
-	 * Every Java file of the main sources of the host, of the plugin API and of every plugin
+	 * Every Java file of the main sources of the host, of its build's other projects and of every
+	 * plugin
 	 *
 	 * @return the files, relative to the module root this test runs in
 	 * @throws IOException
@@ -223,9 +226,7 @@ class OwnerlessDialogCallsTest
 	 */
 	private static List<Path> mainSources() throws IOException
 	{
-		List<Path> roots = new ArrayList<>();
-		roots.add(Path.of("src", "main", "java"));
-		roots.add(Path.of("plugin-api", "src", "main", "java"));
+		List<Path> roots = new ArrayList<>(ProjectsOfTheBuild.directories("src/main/java"));
 		try (Stream<Path> plugins = Files.list(Path.of("plugins")))
 		{
 			plugins.map(plugin -> plugin.resolve("src").resolve("main").resolve("java"))

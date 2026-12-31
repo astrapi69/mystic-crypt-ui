@@ -361,8 +361,8 @@ A pull request that changes what the build downloads writes the file again: a ve
 at the first artifact the file does not know and names it. A task that downloads only when it runs, as
 `spotlessCheck` and `cyclonedxDirectBom` do, is named in the workflow's invocation, because the file is written from
 what that invocation resolves; a new task of that kind is added there. The SBOM task of a release,
-`cyclonedxDirectBom`, is one, and it runs in the host's build and in the two plugin builds that bundle jars
-(`lethenon-plugin`, `wifi-qr-plugin`), whose files are written with `-I gradle/sbom.init.gradle`, which applies the
+`cyclonedxDirectBom`, is one, and it runs in the host's build and in the plugin builds that bundle jars
+(`SBOM_PLUGINS` in the `Makefile`), whose files are written with `-I gradle/sbom.init.gradle`, which applies the
 CycloneDX Gradle plugin to them: these files hold the plugin, what it needs and the POMs it reads the licences from,
 and no other plugin build's file does.
 
@@ -482,7 +482,7 @@ it into `build/distributions/` and needs the plugin zips (`make plugins`):
 
 1. The CycloneDX Gradle plugin 3.6.1 (`org.cyclonedx.bom`) writes the host's document over `runtimeClasspath`, the
    modules the runnable jar is packed from, and one for each plugin build with a `bundled` configuration,
-   `lethenon-plugin` and `wifi-qr-plugin`. The host build applies it through the version catalog and configures the
+   `SBOM_PLUGINS` in the `Makefile`. The host build applies it through the version catalog and configures the
    task in `gradle/sbom.gradle` (`./gradlew cyclonedxDirectBom`), because its `test` task depends on the task:
    `ShippedLicencesTest` reads the licences of every shipped module from this document and fails on a module
    without one or one that is copyleft only (it replaced the build's own `runtimeLicences` task, which read the
@@ -528,4 +528,5 @@ The plugin lives in `plugins/lethenon-plugin` and depends on the lethenon librar
   `LethenonWalletUiTest` and `LethenonChainFileOf88UiTest` in `src/e2eTest`, which install the zip.
 - A lethenon candidate that is only published locally: publish it to `~/.m2` from the lethenon
   checkout, then `make plugin-lethenon GRADLE_FLAGS=-PuseMavenLocal`. Without the flag a plugin build
-  takes nothing from `~/.m2` but the plugin API and the host (`gradle/plugin-repositories.gradle`, #508).
+  takes nothing from `~/.m2` but the artifacts of this repository, the host, the plugin API and the certificate
+  wizard (`gradle/plugin-repositories.gradle`, #508).

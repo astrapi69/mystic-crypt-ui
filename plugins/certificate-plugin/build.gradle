@@ -31,39 +31,41 @@ apply from: '../../gradle/plugin-dependency-analysis.gradle'
 apply from: '../../gradle/plugin-formatting.gradle'
 apply from: '../../gradle/plugin-versions.gradle'
 
-// compileOnly against the host jar and the libraries the certificate wizard it launches references.
-// The wizard panels + models + the CertificateInfoModelToX509 generator stay in the host (shared
-// with the keygen plugin), so this plugin only needs the types to open the wizard dialog and to
-// generate/save the certificate; the wizard's own base classes (swing-wizard, state-pattern) are
-// needed to resolve CertificateWizardPanel's class hierarchy at compile time.
+// the certificate wizard, a library of this repository the application does not have (certificate-wizard/, #1092). The zip
+// brings its jar under lib/, where pf4j's DefaultPluginClasspath looks for jars, and nothing it depends on: the
+// application brings those libraries
+configurations {
+    bundled {
+        canBeResolved = true
+        transitive = false
+    }
+}
+
 dependencies {
-    compileOnly "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
+    // the wizard's window, its models and the generator that makes the certificate from them. It brings the libraries its
+    // panels are made of to the compiler, so none of them is named here
+    compileOnly "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
+    bundled "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
+    // no class here names it: the compiler needs it for the overloads of KeyPairFactory, whose parameters are its types
     compileOnly libs.crypt.api
     compileOnly libs.crypt.data
     compileOnly libs.model.data
     // ResourceBundleExtensions.getStringQuietly - the texts come from certificate/messages.properties and
     // fall back to a literal default rather than throwing when a key is missing (.claude/rules/i18n.md)
     compileOnly libs.resourcebundle.core
-    compileOnly libs.swing.base.components
-    compileOnly libs.swing.wizard
-    compileOnly libs.state.pattern
-    // AbstractWizardPanel (swing-wizard) implements the observer EventListener/EventObject
-    compileOnly libs.observer
 
     compileOnly libs.pf4j
     // required so the @Extension annotation processor runs and writes META-INF/extensions.idx
     annotationProcessor libs.pf4j
 
     testImplementation libs.junit.jupiter
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
+    testImplementation "io.github.astrapi69:mystic-crypt-ui-certificate-wizard:$certificateWizardVersion"
     testImplementation libs.crypt.api
     testImplementation libs.crypt.data
-    testImplementation libs.bcpkix.jdk18on
-    testRuntimeOnly libs.junit.platform.launcher
-    // the settings contribution implements the host's extension point and reads through the host's
-    // settings store, so the host jar has to be on the test classpath to load it
-    testImplementation "io.github.astrapi69:mystic-crypt-ui:$hostVersion"
     testImplementation libs.pf4j
-
+    testRuntimeOnly libs.junit.platform.launcher
 }
 
 test {
@@ -76,7 +78,7 @@ apply from: '../../gradle/test-jvms.gradle'
 apply from: '../../gradle/reproducible-archives.gradle'
 
 // packages the plugin the way the host's DefaultPluginManager expects: plugin.properties at the
-// root, compiled classes under classes/
+// root, compiled classes under classes/, the certificate wizard under lib/
 tasks.register('pluginZip', Zip) {
     archiveFileName = "certificate-plugin-${version}.zip"
     destinationDirectory = layout.buildDirectory.dir("plugin-dist")
@@ -88,6 +90,9 @@ tasks.register('pluginZip', Zip) {
         from("src/main/resources") {
             exclude "plugin.properties"
         }
+    }
+    into("lib") {
+        from configurations.bundled
     }
     dependsOn classes
 }

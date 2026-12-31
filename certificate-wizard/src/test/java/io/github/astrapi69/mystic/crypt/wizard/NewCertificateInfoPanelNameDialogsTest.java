@@ -22,7 +22,7 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate;
+package io.github.astrapi69.mystic.crypt.wizard;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,10 +45,10 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.condition.DisabledIf;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import io.github.astrapi69.mystic.crypt.NeedsADisplay;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 
@@ -57,7 +57,7 @@ import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
  * issuer's and the subject's: what they are given reaches the panel, and what they are not given
  * changes nothing, however they are closed
  */
-@NeedsADisplay
+@DisabledIf(value = "java.awt.GraphicsEnvironment#isHeadless", disabledReason = "needs a display, and this JVM is headless")
 class NewCertificateInfoPanelNameDialogsTest
 {
 

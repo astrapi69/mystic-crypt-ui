@@ -39,8 +39,8 @@ import net.miginfocom.swing.MigLayout;
  * when one was configured, the first key pair's alias, subject and algorithm.
  * <p>
  * Named {@code CreateKeyStoreReviewPanel} rather than plain {@code ReviewPanel} to stay unambiguous
- * next to the host's own {@code io.github.astrapi69.mystic.crypt.wizard.ReviewPanel}, the same
- * reasoning the conversion plugin's {@code ConversionReviewPanel} already applied.
+ * next to the certificate wizard's {@code io.github.astrapi69.mystic.crypt.wizard.ReviewPanel}, the
+ * same reasoning the conversion plugin's {@code ConversionReviewPanel} already applied.
  * <p>
  * Because the wizard's domain model already carries everything Finish needs, this step keeps no
  * form state of its own - whoever opens the wizard fills the summary in through {@link #refresh}

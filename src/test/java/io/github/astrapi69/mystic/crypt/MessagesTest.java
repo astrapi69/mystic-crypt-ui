@@ -64,8 +64,8 @@ class MessagesTest
 	@DisplayName("a tooltip with an apostrophe keeps it")
 	void getString_keepsTheApostrophe()
 	{
-		assertEquals("the certificate's unique serial number, assigned by whoever issues it",
-			Messages.getString("wizard.certificate.dates.tooltip.serial.number", "default"));
+		assertEquals("the new database file's path",
+			Messages.getString("signin.tooltip.new.application.file.path", "default"));
 	}
 
 	@ParameterizedTest(name = "a missing key with the default [{0}]")

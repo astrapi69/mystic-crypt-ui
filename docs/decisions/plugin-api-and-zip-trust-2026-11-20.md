@@ -10,7 +10,7 @@ Goal of the milestone: the internal plugins build only against a plugin API of t
 ones included, is checked for its origin before it is loaded. Both happen in this repository first; moving a plugin into a
 repository of its own is a later step and not decided here.
 
-## State of Part 1 (2026-12-30)
+## State of Part 1 (2026-12-31)
 
 Decided by the maintainer on 2026-12-10 (comment on #1092), each as the recommendation of this record:
 
@@ -31,8 +31,8 @@ Built, in this order, each step a change of its own:
 | the API names no host class: the entry as a value type | built |
 | the plugins open their windows through `HostWindow` instead of the main window (1.2, #678) | built, all but the menu designer |
 | the host's helpers more than one plugin calls (1.2) go into the API | built: `PluginSettingsStore`, `ToolForm`, `TextAsWritten`, `OwnedDialogs`, `OwnersFile`, `OverwriteConfirmation` with `OverwriteDecision`, and `DataClass` |
-| the classes one or two plugins call: `EnDecryptPanel` and its texts, `ScreenPlacement`, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
-| the certificate wizard in a subproject of its own | not built |
+| the classes one or two plugins call: `EnDecryptPanel` and its texts, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
+| the certificate wizard in a subproject of its own | built: `mystic-crypt-ui-certificate-wizard` 1.0.0 in `certificate-wizard/`, in the zips of the certificate and the key generation plugin |
 | the subproject `plugin-api` with an artifact of its own | built: `mystic-crypt-ui-plugin-api` 1.0.0; the plugins without a line in `plugins/host-classes.txt` compile against it alone |
 | `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | built: every plugin of this repository states `^1.0.0` |
 | a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
@@ -59,6 +59,17 @@ the host for it would bring the host back into the plugins that bundle it. The h
 runnable jar holds the same classes as before. A plugin that still has a line in `plugins/host-classes.txt` keeps the host's
 artifact, which brings the API with it; `PluginApiIsAnArtifactOfItsOwnTest` fails for one that keeps it without a line. The tests
 of the API stay in the host's `src/test`, because they use its test support.
+
+**The certificate wizard is in the two zips and no longer in the application.** The subproject `certificate-wizard/` holds the
+wizard, its models, `CertificateInfoModelToX509`, `NewCertificateInfoPanel` and `NewCertificateAttributesPanel`, with their tests
+and their texts (`certificatewizard/messages.properties`). It depends on the plugin API and on libraries, not on the host. Each
+of the two plugins puts its jar, and nothing it depends on, under `lib/` of its zip: the application brings those libraries.
+`CertificateWizardIsALibraryOfItsPluginsTest` fails when a class or a text of the wizard is on the application's class path again,
+since a zip that lost its jar would then go unnoticed. What the closure in 1.5 lists as in the way was gone or went with it: the
+panels ask for a name through `OwnedDialogs`, the serial number comes from the mystic-crypt library, and the navigation event of
+the dates step from the event library itself. The wizard's version is `certificateWizardVersion` in `gradle.properties`; nobody
+outside the two zips sees it, and it is published nowhere but in the local Maven repository of a build. The three-step skeleton in
+`panel.certificate.wizard` and `CertificatePanel`, which no plugin and no window of the application uses, stay in the host.
 
 **A plugin whose range does not fit is refused by the application's own check, before pf4j sees it.** pf4j compares
 `plugin.requires` with the system version as well, but it keeps such a plugin as a disabled one and writes the cause into the
@@ -370,7 +381,7 @@ What must be in it, what each use becomes (the shape follows #675: the host hand
 | `ToolForm` | moves into the API (layout helper over miglayout, already a `compileOnly` of the plugins) |
 | `ClipboardClearWatchdog`, `OverwriteConfirmation`, `DataClass`, `ScreenPlacement` | small API types, or part of `HostWindow` |
 | reading the model (`getModelObject`, the login private key) | no model access: since #678 (the maintainer's decision of 2026-11-29) the host encrypts and decrypts with the vault's key file through `VaultKeyCrypt`, handed to a `VaultKeyCryptContribution`; the obfuscation plugin reads neither the model nor the key |
-| `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: a Gradle subproject of this repository that the certificate and the keygen plugin bundle (decided 2026-12-10, 1.5, not built). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
+| `EnDecryptPanel`, `NewCertificateInfoPanel`, the wizard and its models, `CertificateInfoModelToX509` | the wizard, its models, `CertificateInfoModelToX509` and `NewCertificateInfoPanel`: a Gradle subproject of this repository that the certificate and the keygen plugin bundle (decided 2026-12-10, 1.5, built). As drafted for all of them: not API, features that sit in the host and belong to plugins (architecture.md, plugin-first); they move into the plugin that owns them, and as two plugins use each of them (certificate and keygen; keygen and obfuscation), the shared code goes into a support library the zips bundle in `lib/`, as the lethenon zip bundles its own |
 | menu designer: `saveMenuLayout`, `resetMenuLayout`, `exportCurrentMenuXml`, `applyMenuXml`, `MenuLayoutSupport` | a `MenuLayoutAccess` in the API, or the plugin is named in the boundary check as an exemption with its reason until then (development tooling, not shipped, architecture.md) |
 
 ### 1.3 Options

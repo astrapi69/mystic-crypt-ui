@@ -22,14 +22,18 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package io.github.astrapi69.mystic.crypt.panel.certificate;
+package io.github.astrapi69.mystic.crypt.wizard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import java.awt.Component;
+import java.awt.Container;
 import java.math.BigInteger;
 import java.time.ZonedDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +43,7 @@ import io.github.astrapi69.model.BaseModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.CertificateInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.DistinguishedNameInfoModel;
 import io.github.astrapi69.mystic.crypt.wizard.model.ValidityModel;
+import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
  * Tests that the components of {@link NewCertificateInfoPanel} are bound to the
@@ -193,6 +198,59 @@ class NewCertificateInfoPanelBindingTest
 		panel.getTxtNotAfter().setText(movedNotAfter.toString());
 
 		assertEquals(movedNotAfter, panel.getModelObject().getValidityModel().getNotAfter());
+	}
+
+	/**
+	 * The start of the validity period is bound as its end is
+	 */
+	@Test
+	void theTypedStartMovesTheValidityPeriodOfTheModel()
+	{
+		NewCertificateInfoPanel panel = newPanel();
+		ZonedDateTime movedNotBefore = NOT_BEFORE.minusYears(1);
+
+		panel.getTxtNotBefore().setText(movedNotBefore.toString());
+
+		assertEquals(movedNotBefore, panel.getModelObject().getValidityModel().getNotBefore());
+	}
+
+	/**
+	 * A model component that was placed and never bound writes what the user types into nothing.
+	 * Each of those this panel has is typed into by a test of this class, and one added later is
+	 * named here until it is
+	 */
+	@Test
+	void everyModelComponentOfThePanelHasABindingTestHere()
+	{
+		NewCertificateInfoPanel panel = newPanel();
+		Set<Component> tested = Set.of(panel.getCmbVersion(), panel.getTxtSerialNumber(),
+			panel.getTxtIssuer(), panel.getTxtSubject(), panel.getTxtNotBefore(),
+			panel.getTxtNotAfter(), panel.getTxtSignatureAlgorithm());
+
+		assertEquals(tested, modelComponentsIn(panel));
+	}
+
+	private static Set<Component> modelComponentsIn(final Container container)
+	{
+		Set<Component> found = new HashSet<>();
+		for (Component component : container.getComponents())
+		{
+			if (isAModelComponent(component.getClass()))
+			{
+				found.add(component);
+			}
+			else if (component instanceof Container nested)
+			{
+				found.addAll(modelComponentsIn(nested));
+			}
+		}
+		return found;
+	}
+
+	private static boolean isAModelComponent(final Class<?> type)
+	{
+		return type != null && (type.getPackageName().equals(JMTextField.class.getPackageName())
+			|| isAModelComponent(type.getSuperclass()));
 	}
 
 	/**

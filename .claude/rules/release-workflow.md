@@ -134,9 +134,9 @@ Prompt triggers: "release new version", "new release".
      `gh workflow run host-platforms.yml --ref <ref>`, the same `<ref>`; its `headSha` must be the
      commit to be tagged too. It runs `test --rerun` headless on windows-latest and macos-latest.
      Green is both `host-tests` jobs green, each job summary naming the built commit and
-     `test: N classes, M tests, 0 failures, 0 errors, S skipped`; a red unit suite, or one that wrote
-     no result, is red. N, M and S differ from Linux's and between the two: a test whose annotation
-     or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
+     `test: N classes, M tests, 0 failures, 0 errors, S skipped`, and the same for `certificate-wizard`, the
+     second project with a unit suite; a red unit suite, or one that wrote no result, is red. N, M and S differ from
+     Linux's and between the two: a test whose annotation or assumption excludes the platform or a headless JVM is skipped there, every test that needs a
      display (`@NeedsADisplay`) among them. The selected end-to-end tests the workflow starts after
      the suite COUNT (the maintainer's decision of 2026-12-11, "Go für 1.1, dann zählen"): since
      own-display 1.1 they run on the runner's display, which the step names with
@@ -199,7 +199,7 @@ Prompt triggers: "release new version", "new release".
      ones of the bullet above, signed). It ends with
      `make sbom` (#1110), which writes the CycloneDX SBOM of what the installer ships,
      `build/distributions/mystic-crypt-ui-X.Y.Z-sbom.cdx.json`, next to the installer: the host's
-     runtime modules and, of the two plugin builds that bundle jars, the modules of the jars their zips
+     runtime modules and, of the plugin builds that bundle jars, the modules of the jars their zips
      carry, joined by `scripts/sbom.py`. Every `.jar` entry of a plugin zip, wherever it lies (not only
      under `lib/`), needs a component of that name and version whose SHA-256 is the jar's; a jar without
      one, a component that names no SHA-256 and a module described with two different hashes make it refuse.
