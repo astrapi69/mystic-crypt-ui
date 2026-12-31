@@ -70,7 +70,7 @@ final class PasswordLayerOpening
 		}
 		catch (SecurityException refusedAsTyped)
 		{
-			if (Normalizer.isNormalized(CharBuffer.wrap(password), Normalizer.Form.NFC))
+			if (isInNfc(CharBuffer.wrap(password)))
 			{
 				throw refusedAsTyped;
 			}
@@ -106,6 +106,12 @@ final class PasswordLayerOpening
 			throw refusedAsTyped;
 		}
 		return content;
+	}
+
+	/** Whether the password is written the same in NFC */
+	static boolean isInNfc(final CharSequence password)
+	{
+		return Normalizer.isNormalized(password, Normalizer.Form.NFC);
 	}
 
 	/**
