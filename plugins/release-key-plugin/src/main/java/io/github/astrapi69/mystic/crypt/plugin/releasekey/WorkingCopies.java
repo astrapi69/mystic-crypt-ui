@@ -41,9 +41,12 @@ final class WorkingCopies
 	/** The working folder the copy for a build server is made in */
 	static final String BUILD_SERVER_FOLDER = "release-key-ci";
 
+	/** The working folder of step 9, which the copy for this computer is made in */
+	static final String THIS_COMPUTER_FOLDER = "release-key-step9";
+
 	/** The names of the working folders, in the order the release-key steps make them */
 	static final List<String> FOLDER_NAMES = List.of("release-key-offline", BUILD_SERVER_FOLDER,
-		"release-key-step9");
+		THIS_COMPUTER_FOLDER);
 
 	private WorkingCopies()
 	{
