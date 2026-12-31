@@ -142,6 +142,24 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `FileSigningTest#sign_leavesAnEarlierSignatureWhenItSignsNothing` (the wrong passphrase).
       Manual only: the installed application, a real key, the comparison with the list of gpg, a
       wrong passphrase typed into the window, and the process list
+- [ ] TC-0190 Plugins > Release Key > New signing subkey... in the installed application, with an
+      offline medium and a key made for this case, never the real release key (#642): make a key
+      with `gpg --homedir <new directory> --quick-gen-key`, export its secret part to a stick with
+      `--armor --export-secret-keys`, choose that directory as GnuPG home and the file on the stick
+      as the file of the primary key, press Make the Subkey and type the passphrase. Expected: New
+      file proposes `release-key-signing-secret.asc` on the stick; the result line reads `The new
+      signing subkey is in` with that file; Details name its fingerprint and the day it expires, in
+      two years; `gpg --homedir <the directory> --import` takes the file, and
+      `--list-secret-keys --with-subkey-fingerprint` lists the new subkey with that day; while the
+      line reads `Making the subkey`, `ps -ef | grep add-subkey` shows the process and no passphrase.
+      Then press Make the Subkey again: `No subkey was made`, Details say that the file is there
+      already, and no passphrase is asked for. - the window with a medium gpg wrote at run time is
+      automated by `ReleaseKeyPluginUiTest#makesASigningSubkeyThatGpgSignsWith` (the proposal, the
+      subkey, the import, a signature by it), `NewSubkeyPanelTest` (the choice of the key, the
+      proposal, what is refused before the passphrase), `SubkeyMakingTest` (every refusal, the
+      report) and `MakingASigningSubkeyTest` (the file, the expiry, a wrong passphrase, a file that
+      is there). Manual only: the installed application, a real removable medium and the process
+      list
 
 ## TS-0016 The command line
 

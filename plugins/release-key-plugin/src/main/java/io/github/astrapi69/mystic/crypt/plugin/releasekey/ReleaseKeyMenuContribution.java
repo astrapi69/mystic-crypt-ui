@@ -39,9 +39,10 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginMenuContribution;
 /**
  * Contributes the release key tools to the host's "Plugins" menu. Stage 1 of #642 is two views that
  * only read: the status of a GnuPG home, and what an offline medium holds. The third window signs a
- * file with a key of a GnuPG home (#1447). The plugin keeps the default of
- * {@link #isUsableWithoutAVault()}: it is offered with an open vault only, which is where the
- * primary key will live (docs/decisions/release-key-openpgp-2026-10-29.md).
+ * file with a key of a GnuPG home (#1447), and the fourth makes a new signing subkey for a release
+ * key, stage 2 of #642. The plugin keeps the default of {@link #isUsableWithoutAVault()}: it is
+ * offered with an open vault only, which is where the primary key will live
+ * (docs/decisions/release-key-openpgp-2026-10-29.md).
  */
 @Extension
 public class ReleaseKeyMenuContribution implements PluginMenuContribution
@@ -82,7 +83,12 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		signFile.addActionListener(event -> hostWindow.openTool(
 			ReleaseKeyMessages.getString("releasekey.title.sign", "Sign a File"),
 			new SignFilePanel()));
-		return List.of(status, offlineMedia, signFile);
+		JMenuItem newSubkey = new JMenuItem(
+			ReleaseKeyMessages.getString("releasekey.menu.subkey", "New signing subkey..."));
+		newSubkey.addActionListener(event -> hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.subkey", "New Signing Subkey"),
+			new NewSubkeyPanel()));
+		return List.of(status, offlineMedia, signFile, newSubkey);
 	}
 
 	@Override

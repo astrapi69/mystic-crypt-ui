@@ -42,6 +42,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import javax.swing.SwingUtilities;
@@ -63,7 +65,8 @@ import io.github.astrapi69.mystic.crypt.TestPasswords;
  * shows what gpg would say about it, without writing a byte into that home. The offline media view
  * (#642, stage 1b) reads the folder of a medium gpg wrote the copies of that key to, and names the
  * working folder the release-key steps left in the home. The signing window (#1447) signs a file
- * with the subkey, and gpg accepts the signature.
+ * with the subkey, and gpg accepts the signature. The window for a new signing subkey (#642, stage
+ * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it.
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
@@ -202,7 +205,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 				.findByName(question.target(), "txtAskedPassphrase", JTextComponent.class, false)
 				.setText(new String(key.passphrase(), StandardCharsets.UTF_8).strip()));
 			question.buttonWithText("Sign").click();
-			awaitTheSigning(frame);
+			awaitTheAnswer(frame, "lblSigningResult", "Signing", "btnSign");
 
 			assertEquals("Signed, and the signature is valid: " + signature,
 				label(frame, "lblSigningResult"), frame.textBox("txtSigningDetails").text());
@@ -218,6 +221,71 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 			assertEquals("the signature that was there is kept",
 				frame.textBox("txtSigningDetails").text());
 			assertEquals(written, Files.readString(signature));
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", home.toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	@Test
+	void makesASigningSubkeyThatGpgSignsWith() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path home = key.home();
+		try
+		{
+			Path medium = mediumWrittenByGpg(key);
+			takeThePrimaryKeyOffline(key);
+			Path primaryKeyFile = medium.resolve(
+				key.fingerprint().substring(key.fingerprint().length() - 16) + "-secret.asc");
+			Path subkeyFile = medium.resolve("release-key-signing-secret.asc");
+			Map<String, String> homeBefore = contentOf(home);
+			Map<String, String> mediumBefore = contentOf(medium);
+
+			File databaseFile = new File(tempHome, "new-subkey-database.mcrdb");
+			createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+			ApplicationSteps application = signInWithExistingDatabase(databaseFile,
+				MASTER_PASSWORD);
+			FrameFixture frame = application.showMainFrame();
+			application.openPluginTool("New signing subkey...", "New Signing Subkey");
+			GuiActionRunner.execute(() -> {
+				frame.textBox("txtSubkeyHome").target().setText(home.toString());
+				frame.button("btnReadPrimaryKeys").target().doClick();
+				frame.textBox("txtPrimaryKeyFile").target().setText(primaryKeyFile.toString());
+			});
+			robot.waitForIdle();
+			assertEquals("1 primary key(s) in " + home, label(frame, "lblPrimaryKeys"));
+			assertEquals(subkeyFile.toString(), frame.textBox("txtSubkeyFile").text(),
+				"proposed beside the primary key, on the medium");
+
+			SwingUtilities.invokeLater(() -> frame.button("btnMakeSubkey").target().doClick());
+			JOptionPaneFixture question = awaitOptionPane();
+			question.requireTitle("Key passphrase");
+			GuiActionRunner.execute(() -> robot.finder()
+				.findByName(question.target(), "txtAskedPassphrase", JTextComponent.class, false)
+				.setText(new String(key.passphrase(), StandardCharsets.UTF_8).strip()));
+			question.buttonWithText("Make the Subkey").click();
+			awaitTheAnswer(frame, "lblSubkeyResult", "Making", "btnMakeSubkey");
+
+			String details = frame.textBox("txtSubkeyDetails").text();
+			assertEquals("The new signing subkey is in " + subkeyFile,
+				label(frame, "lblSubkeyResult"), details);
+			assertEquals(homeBefore, contentOf(home), "nothing was written into the GnuPG home");
+			Map<String, String> mediumAfter = contentOf(medium);
+			assertFalse(mediumBefore.equals(mediumAfter), "the new file is on the medium");
+			mediumAfter.keySet().retainAll(mediumBefore.keySet());
+			assertEquals(mediumBefore, mediumAfter, "the copies on the medium stay as they are");
+
+			Matcher subkey = Pattern.compile("[0-9A-F]{40}").matcher(details);
+			assertTrue(subkey.find(), details);
+			gpg(home, null, "--import", subkeyFile.toString());
+			Path file = Files.writeString(tempHome.toPath().resolve("notes.txt"),
+				"what is signed\n");
+			gpg(home, key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--local-user", subkey.group() + "!", "--armor", "--detach-sign", file.toString());
+			gpg(home, null, "--verify", file + ".asc", file.toString());
 		}
 		finally
 		{
@@ -283,19 +351,21 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 	}
 
 	/**
-	 * Waits until the window signed or gave up: the button is on again and the line no longer says
-	 * that it is signing. The process that signs starts a JVM of its own, hence the long wait
+	 * Waits until the window has its answer: the button is on again and the line no longer says
+	 * what is going on. The process that works with the key starts a JVM of its own, hence the long
+	 * wait
 	 */
-	private void awaitTheSigning(final FrameFixture frame)
+	private void awaitTheAnswer(final FrameFixture frame, final String resultLabel,
+		final String goingOn, final String button)
 	{
-		Pause.pause(new Condition("the signing window has its answer")
+		Pause.pause(new Condition("the window has its answer")
 		{
 			@Override
 			public boolean test()
 			{
-				String result = label(frame, "lblSigningResult");
-				return !result.isBlank() && !result.startsWith("Signing")
-					&& GuiActionRunner.execute(() -> frame.button("btnSign").target().isEnabled());
+				String result = label(frame, resultLabel);
+				return !result.isBlank() && !result.startsWith(goingOn)
+					&& GuiActionRunner.execute(() -> frame.button(button).target().isEnabled());
 			}
 		}, TimeUnit.SECONDS.toMillis(120));
 	}
