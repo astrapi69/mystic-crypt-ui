@@ -27,6 +27,7 @@ package io.github.astrapi69.mystic.crypt.ui;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -277,6 +278,31 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 			"the refused zip was installed");
 	}
 
+	@Test
+	@DisplayName("a newer version of a loaded plugin made for another version of the plugin API is refused, with the range it asks for, and the loaded one stays")
+	void aNewerVersionForAnotherApi_isRefusedAndTheInstalledPluginStays() throws Exception
+	{
+		ApplicationSteps application = signedInWithTheObfuscationPlugin("other-api");
+		Path newer = BuiltPluginZip.copyWithDescriptorValue(
+			zipOfTheObfuscationPluginWithVersion("99.0.0", "obfuscation-plugin-99.0.0.zip"),
+			"plugin.requires", "^999.0.0",
+			Files.createDirectories(tempHome.toPath().resolve("for-another-api"))
+				.resolve("obfuscation-plugin-99.0.0.zip"));
+		signWithTheThrowawayKey(newer);
+
+		String[] outcome = installFromZipInTheSettings(application, newer, false);
+
+		assertEquals("Install failed", outcome[0], "title: " + outcome[1]);
+		assertTrue(
+			outcome[1].contains("obfuscation-plugin")
+				&& outcome[1].contains("another version of the plugin API")
+				&& outcome[1].contains("^999.0.0"),
+			"the message names the plugin and the range it asks for: " + outcome[1]);
+		assertFalse(Files.exists(installedZipFile().resolveSibling(newer.getFileName())),
+			"the refused zip was installed");
+		assertNotEquals("99.0.0", versionTheNextStartLoads("obfuscation-plugin"));
+	}
+
 	/** The version of a plugin manager that checks and loads the plugins directory anew */
 	private String versionTheNextStartLoads(final String pluginId) throws Exception
 	{
@@ -340,27 +366,9 @@ class SettingsInstallZipOfALoadedPluginUiTest extends AbstractUiTest
 	private Path zipOfTheObfuscationPluginWithVersion(final String version, final String fileName)
 		throws Exception
 	{
-		Path versioned = Files.createDirectories(tempHome.toPath().resolve("versioned-zip"))
-			.resolve(fileName);
-		try (ZipFile source = new ZipFile(OBFUSCATION_ZIP.toFile());
-			OutputStream out = Files.newOutputStream(versioned);
-			ZipOutputStream target = new ZipOutputStream(out))
-		{
-			for (var entries = source.entries(); entries.hasMoreElements();)
-			{
-				ZipEntry entry = entries.nextElement();
-				target.putNextEntry(new ZipEntry(entry.getName()));
-				byte[] content = source.getInputStream(entry).readAllBytes();
-				if ("plugin.properties".equals(entry.getName()))
-				{
-					content = new String(content, StandardCharsets.UTF_8)
-						.replaceAll("(?m)^plugin\\.version=.*$", "plugin.version=" + version)
-						.getBytes(StandardCharsets.UTF_8);
-				}
-				target.write(content);
-				target.closeEntry();
-			}
-		}
+		Path versioned = BuiltPluginZip.copyWithDescriptorValue(OBFUSCATION_ZIP, "plugin.version",
+			version,
+			Files.createDirectories(tempHome.toPath().resolve("versioned-zip")).resolve(fileName));
 		signWithTheThrowawayKey(versioned);
 		return versioned;
 	}

@@ -63,7 +63,9 @@ final class HighestPluginVersion
 	 * The given statuses, with every zip that gives way to another version of its plugin turned
 	 * into one that is not loaded. A zip that is not loaded anyway takes no part, so one that does
 	 * not pass the check never displaces one that does. Of two zips of the same version, or of
-	 * versions that cannot be compared, the first one stays
+	 * versions that cannot be compared, the first one stays. A zip that was refused because it is
+	 * made for another version of the plugin API gives way as well when a version that is as high
+	 * is loaded: it is what an update left behind, and its plugin is not missing
 	 *
 	 * @param statuses
 	 *            what the check made of each zip, in name order, each loaded one unpacked
@@ -85,12 +87,37 @@ final class HighestPluginVersion
 			}
 		}
 		return statuses.stream().map(status -> {
-			PluginDescriptor descriptor = descriptors.get(status.zip());
-			ZipStatus chosen = descriptor == null ? status : highest.get(descriptor.getPluginId());
-			return chosen.zip().equals(status.zip())
+			PluginDescriptor descriptor = status.reason() == Reason.API_VERSION_DOES_NOT_FIT
+				? descriptorOfTheZip(status)
+				: descriptors.get(status.zip());
+			ZipStatus chosen = descriptor == null ? null : highest.get(descriptor.getPluginId());
+			if (chosen == null || chosen.zip().equals(status.zip()))
+			{
+				return status;
+			}
+			String version = descriptors.get(chosen.zip()).getVersion();
+			return !status.loaded() && isHigher(descriptor.getVersion(), version)
 				? status
-				: givingWayTo(status, chosen, descriptors.get(chosen.zip()).getVersion());
+				: givingWayTo(status, chosen, version);
 		}).toList();
+	}
+
+	/**
+	 * What the zip itself says about its plugin, for one that was not unpacked; null when it can no
+	 * longer be read, and it then stays refused
+	 */
+	private static PluginDescriptor descriptorOfTheZip(final ZipStatus status)
+	{
+		try
+		{
+			return PluginArchives.descriptorOf(status.zip());
+		}
+		catch (IOException gone)
+		{
+			LOGGER.log(Level.INFO, gone,
+				() -> status.zip() + " can no longer be read: " + gone.getMessage());
+			return null;
+		}
 	}
 
 	private static ZipStatus givingWayTo(final ZipStatus status, final ZipStatus chosen,

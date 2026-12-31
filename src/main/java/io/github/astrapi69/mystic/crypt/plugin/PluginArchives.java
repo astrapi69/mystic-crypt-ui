@@ -257,6 +257,23 @@ public final class PluginArchives
 	}
 
 	/**
+	 * Reads which versions of the plugin API the plugin of a zip works with, the way
+	 * {@link #pluginIdOf(Path)} reads its id
+	 *
+	 * @param zip
+	 *            the plugin zip
+	 * @return the range the zip's descriptor states, {@code *} when it states none
+	 * @throws InvalidPluginZipException
+	 *             if the file is not a zip, or holds no plugin descriptor with an id and a version
+	 * @throws IOException
+	 *             if the file cannot be read
+	 */
+	public static String requiredApiOf(final Path zip) throws IOException
+	{
+		return descriptorOf(zip).getRequires();
+	}
+
+	/**
 	 * Reads the descriptor of the plugin a directory holds, the way the plugin manager reads it
 	 *
 	 * @param directory
@@ -291,7 +308,16 @@ public final class PluginArchives
 			.add(new ManifestPluginDescriptorFinder());
 	}
 
-	private static PluginDescriptor descriptorOf(final Path zip) throws IOException
+	/**
+	 * Reads the descriptor of the plugin a zip holds
+	 *
+	 * @param zip
+	 *            the plugin zip
+	 * @return the descriptor, with an id and a version
+	 * @throws IOException
+	 *             if the file cannot be read, or is no plugin zip
+	 */
+	static PluginDescriptor descriptorOf(final Path zip) throws IOException
 	{
 		String fileName = zip.getFileName().toString();
 		if (!Files.isRegularFile(zip))

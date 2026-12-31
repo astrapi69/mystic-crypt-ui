@@ -44,6 +44,7 @@ import org.pf4j.PluginWrapper;
 
 import io.github.astrapi69.mystic.crypt.Messages;
 import io.github.astrapi69.mystic.crypt.plugin.InvalidPluginZipException;
+import io.github.astrapi69.mystic.crypt.plugin.PluginApiVersion;
 import io.github.astrapi69.mystic.crypt.plugin.PluginArchives;
 import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport;
 import io.github.astrapi69.mystic.crypt.plugin.PluginZipAdmission;
@@ -223,6 +224,12 @@ public class PluginsSettingsPanel extends JPanel
 					Messages.getString("settings.plugins.install.shipped",
 						"The plugin %s comes with the application and is updated with it"),
 					decision.pluginId()));
+			case REFUSED_API_VERSION :
+				throw new IOException(String.format(Messages.getString(
+					"settings.plugins.install.other.api",
+					"The plugin %s is made for another version of the plugin API: it asks for %s, and this application brings %s"),
+					decision.pluginId(), PluginArchives.requiredApiOf(admission.judgedZip()),
+					PluginApiVersion.ofThisApplication()));
 			default :
 				break;
 		}
@@ -668,6 +675,9 @@ public class PluginsSettingsPanel extends JPanel
 				case SHIPPED_PLUGIN_LOADED -> Messages.getString(
 					"settings.plugins.shipped.plugin.loaded",
 					"the plugin of this name that comes with the application is loaded");
+				case API_VERSION_DOES_NOT_FIT -> Messages.getString(
+					"settings.plugins.refused.api.version",
+					"made for another version of the plugin API");
 				case NONE -> "";
 			};
 		}

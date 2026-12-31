@@ -65,6 +65,8 @@ import io.github.astrapi69.mystic.crypt.plugin.PluginStartReport.ZipStatus;
  * afterwards is replaced by the verified zip's content, never loaded as it is</li>
  * <li>a directory with no passing zip beside it, which pf4j would load as it is, is refused, and so
  * is a directory that is or holds a link, and two zips that own one name</li>
+ * <li>a passing zip made for another version of the plugin API than the one the application brings
+ * is refused ({@link PluginApiVersion}, #1092)</li>
  * <li>of several passing zips that hold the same plugin only the one of the highest version is
  * loaded ({@link HighestPluginVersion}, #1614)</li>
  * </ol>
@@ -300,7 +302,8 @@ public final class PluginStartCheck
 		try
 		{
 			Path copy = PluginZipCopy.copyForJudging(zip, privateDirectory, false);
-			ZipStatus judged = givingWayToAShippedOne(statusOf(zip, copy, folder), copy, folder);
+			ZipStatus judged = madeForThisApi(
+				givingWayToAShippedOne(statusOf(zip, copy, folder), copy, folder), copy);
 			afterJudging.accept(zip);
 			return unpacked(judged, copy);
 		}
@@ -349,6 +352,26 @@ public final class PluginStartCheck
 		return folder.shippedIds().contains(pluginId)
 			? judged.notLoadedBecause(Reason.SHIPPED_PLUGIN_LOADED, pluginId)
 			: judged;
+	}
+
+	/**
+	 * A zip that passed and is made for another version of the plugin API is not loaded: a class or
+	 * a method it uses may be gone or changed. A zip that does not say what it holds is refused as
+	 * unreadable by the caller, since nothing can then be said about its version
+	 */
+	private static ZipStatus madeForThisApi(final ZipStatus judged, final Path copy)
+		throws IOException
+	{
+		if (!judged.loaded())
+		{
+			return judged;
+		}
+		String requires = PluginArchives.requiredApiOf(copy);
+		String api = PluginApiVersion.ofThisApplication();
+		return PluginApiVersion.isIn(requires, api)
+			? judged
+			: judged.notLoadedBecause(Reason.API_VERSION_DOES_NOT_FIT,
+				"plugin.requires=" + requires + ", API " + api);
 	}
 
 	/**

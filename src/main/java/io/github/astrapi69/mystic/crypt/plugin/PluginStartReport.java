@@ -106,7 +106,13 @@ public record PluginStartReport(List<ZipStatus> zips, List<Path> loadableDirecto
 		 * loaded whatever its version is (#1612). A release before 8.21 put the shipped zips into
 		 * the user's plugins directory, where they stay after an update
 		 */
-		SHIPPED_PLUGIN_LOADED
+		SHIPPED_PLUGIN_LOADED,
+		/**
+		 * it passed the check, but it is made for another version of the plugin API than the one
+		 * this application brings (#1092), and no other version of the plugin that is as high is
+		 * loaded
+		 */
+		API_VERSION_DOES_NOT_FIT
 	}
 
 	/**

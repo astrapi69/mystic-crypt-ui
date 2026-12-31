@@ -119,7 +119,7 @@ public final class PluginStartNotice
 		}
 		StringBuilder text = new StringBuilder(
 			Messages.getString("settings.plugins.start.notice.intro",
-				"The check of the plugin signatures refused these plugins, so they are not loaded "
+				"These plugins did not pass the check at the start, so they are not loaded "
 					+ "and their menus are missing. You are told once per plugin; Settings > "
 					+ "Plugins lists every refused one with its reason."));
 		text.append("\n");

@@ -34,7 +34,7 @@ Built, in this order, each step a change of its own:
 | the classes one or two plugins call: `EnDecryptPanel` and its texts, `ScreenPlacement`, `ClipboardClearWatchdog`, the signing of the release key plugin | not built |
 | the certificate wizard in a subproject of its own | not built |
 | the subproject `plugin-api` with an artifact of its own | built: `mystic-crypt-ui-plugin-api` 1.0.0; the plugins without a line in `plugins/host-classes.txt` compile against it alone |
-| `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | not built |
+| `setSystemVersion`, `plugin.requires` and the reason in Settings > Plugins | built: every plugin of this repository states `^1.0.0` |
 | a test that runs jdeps over every built zip and fails on a host class outside the API, the menu designer exempt | built, with a list of the uses that are left |
 
 **The jdeps test came before the steps it measures**, so that no new use is added while they are built. `make
@@ -59,6 +59,18 @@ the host for it would bring the host back into the plugins that bundle it. The h
 runnable jar holds the same classes as before. A plugin that still has a line in `plugins/host-classes.txt` keeps the host's
 artifact, which brings the API with it; `PluginApiIsAnArtifactOfItsOwnTest` fails for one that keeps it without a line. The tests
 of the API stay in the host's `src/test`, because they use its test support.
+
+**A plugin whose range does not fit is refused by the application's own check, before pf4j sees it.** pf4j compares
+`plugin.requires` with the system version as well, but it keeps such a plugin as a disabled one and writes the cause into the
+log only (3.16.1, `AbstractPluginManager.isPluginValid`), and of two zips of one plugin the start would have kept the higher
+version and then not run it. So `PluginStartCheck` reads the range of every zip that passed: one that does not fit is not
+unpacked, is named with the range and the version of the API in Settings > Plugins, in the notice at the start and by the
+command line, and does not displace a version that fits. A lower version that does not fit beside a loaded one is what an
+update left behind and is no refusal. Install from Zip refuses such a zip before it asks or copies anything. The rule is
+pf4j's: a plugin that states nothing is loaded, since the zips built for 8.20 and earlier state nothing, and what is no range
+is refused. pf4j keeps its check as the second one, with the same version. The API's artifact names its version in
+`pluginapi/version.properties`, written from `pluginApiVersion` of `gradle.properties`, because the application's one jar merges
+the API's and keeps no manifest of it.
 
 **The entry became two types, not one**, because its two users need different parts of it, and a plugin sees what it needs (#675):
 

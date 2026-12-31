@@ -26,10 +26,17 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.Properties;
+import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Names the zip the build writes for an internal plugin. The name carries the version of the
@@ -68,6 +75,47 @@ public final class BuiltPluginZip
 	{
 		String name = zip.getFileName().toString();
 		return name.substring(0, name.length() - ".zip".length());
+	}
+
+	/**
+	 * Writes a copy of a plugin zip whose descriptor has another value for one key
+	 *
+	 * @param zip
+	 *            the zip of a plugin
+	 * @param key
+	 *            the key in {@code plugin.properties}, added when the descriptor has none
+	 * @param value
+	 *            the value
+	 * @param copy
+	 *            the file to write
+	 * @return the copy
+	 * @throws IOException
+	 *             if the zip cannot be read or the copy cannot be written
+	 */
+	public static Path copyWithDescriptorValue(final Path zip, final String key, final String value,
+		final Path copy) throws IOException
+	{
+		try (ZipFile source = new ZipFile(zip.toFile());
+			OutputStream out = Files.newOutputStream(copy);
+			ZipOutputStream target = new ZipOutputStream(out))
+		{
+			for (ZipEntry entry : Collections.list(source.entries()))
+			{
+				byte[] content = source.getInputStream(entry).readAllBytes();
+				if ("plugin.properties".equals(entry.getName()))
+				{
+					String others = new String(content, StandardCharsets.UTF_8).lines()
+						.filter(line -> !line.startsWith(key + "="))
+						.collect(Collectors.joining("\n"));
+					content = (others + "\n" + key + "=" + value + "\n")
+						.getBytes(StandardCharsets.UTF_8);
+				}
+				target.putNextEntry(new ZipEntry(entry.getName()));
+				target.write(content);
+				target.closeEntry();
+			}
+		}
+		return copy;
 	}
 
 	/**
