@@ -113,13 +113,20 @@ class CopyDialogsTest
 		return named(dialog, name, JPasswordField.class);
 	}
 
-	private static void assertEmpty(final JDialog dialog)
+	/** The fields of an open dialog: a closed option pane takes its content out of the dialog */
+	private static List<JPasswordField> fieldsOf(final JDialog dialog) throws Exception
 	{
-		for (String name : List.of("txtOpeningPassphrase", "txtCopyPassphrase",
-			"txtRepeatedPassphrase"))
+		return EventThread.get(
+			() -> Stream.of("txtOpeningPassphrase", "txtCopyPassphrase", "txtRepeatedPassphrase")
+				.map(name -> field(dialog, name)).toList());
+	}
+
+	private static void assertEmpty(final List<JPasswordField> fields)
+	{
+		for (JPasswordField field : fields)
 		{
-			assertEquals(0, field(dialog, name).getDocument().getLength(),
-				"characters left in " + name);
+			assertEquals(0, field.getDocument().getLength(),
+				"characters left in " + field.getName());
 		}
 	}
 
@@ -156,6 +163,7 @@ class CopyDialogsTest
 			.get(() -> named(dialog, "chkSamePassphrase", JCheckBox.class).isSelected()));
 		assertFalse(EventThread.get(() -> field(dialog, "txtCopyPassphrase").isEnabled()));
 		assertFalse(EventThread.get(() -> field(dialog, "txtRepeatedPassphrase").isEnabled()));
+		List<JPasswordField> fields = fieldsOf(dialog);
 		type(dialog, opening, "", "");
 		OpenToolWindow.press(dialog, GO_ON);
 
@@ -163,7 +171,7 @@ class CopyDialogsTest
 		assertArrayEquals(opening.toCharArray(), given.opening());
 		assertArrayEquals(opening.toCharArray(), given.ofTheCopy());
 		assertNotSame(given.opening(), given.ofTheCopy(), "each is overwritten by whoever uses it");
-		assertEmpty(dialog);
+		assertEmpty(fields);
 	}
 
 	@Test
@@ -194,12 +202,13 @@ class CopyDialogsTest
 		JDialog first = OpenToolWindow.shown(TITLE);
 		assertFalse(linesOf(first).stream().anyMatch(line -> line.contains("needs")));
 		assertFalse(EventThread.get(() -> hasACheckBox(first)));
+		List<JPasswordField> refused = fieldsOf(first);
 		type(first, opening, opening, opening);
 		OpenToolWindow.press(first, GO_ON);
 
 		JDialog second = OpenToolWindow.shown(TITLE);
-		assertEmpty(first);
-		assertEmpty(second);
+		assertEmpty(refused);
+		assertEmpty(fieldsOf(second));
 		assertEquals(
 			"The copy of a build server needs a passphrase of its own, not the one of the key.",
 			EventThread.textOf(second, "lblPassphraseRefusal"));
@@ -223,12 +232,13 @@ class CopyDialogsTest
 	{
 		FutureTask<Optional<CopyPassphrases>> asking = askFor(CopyPurpose.BUILD_SERVER, FIRST);
 		JDialog dialog = OpenToolWindow.shown(TITLE);
+		List<JPasswordField> fields = fieldsOf(dialog);
 		type(dialog, opening, ofTheCopy, ofTheCopy);
 
 		OpenToolWindow.press(dialog, "Cancel");
 
 		assertTrue(asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).isEmpty());
-		assertEmpty(dialog);
+		assertEmpty(fields);
 	}
 
 	@Test
@@ -237,12 +247,13 @@ class CopyDialogsTest
 	{
 		FutureTask<Optional<CopyPassphrases>> asking = askFor(CopyPurpose.BUILD_SERVER, FIRST);
 		JDialog dialog = OpenToolWindow.shown(TITLE);
+		List<JPasswordField> fields = fieldsOf(dialog);
 		type(dialog, opening, ofTheCopy, ofTheCopy);
 
 		window.closeTheToolWindow();
 
 		assertTrue(asking.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).isEmpty());
 		assertFalse(EventThread.get(dialog::isShowing), "the dialog is gone with its window");
-		assertEmpty(dialog);
+		assertEmpty(fields);
 	}
 }
