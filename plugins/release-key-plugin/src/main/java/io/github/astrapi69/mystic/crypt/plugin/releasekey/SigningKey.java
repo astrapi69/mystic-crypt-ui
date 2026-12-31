@@ -83,6 +83,18 @@ public record SigningKey(String fingerprint, boolean primary, String algorithm, 
 		return userId.isEmpty() ? line : line + ", " + PrintableText.neutralize(userId);
 	}
 
+	/**
+	 * What the line in the list begins with, see {@link #label(LocalDate)}. The list compares it
+	 * with a character typed in it, so the character chooses the key that begins with it
+	 *
+	 * @return the fingerprint in groups
+	 */
+	@Override
+	public String toString()
+	{
+		return KeyRows.grouped(fingerprint);
+	}
+
 	private String expiry(final LocalDate today)
 	{
 		if (expires == null)

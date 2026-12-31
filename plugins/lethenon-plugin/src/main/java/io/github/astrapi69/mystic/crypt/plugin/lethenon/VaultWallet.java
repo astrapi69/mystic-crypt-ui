@@ -70,4 +70,16 @@ record VaultWallet(UUID id, String title, String network, String address, String
 			? List.of(ed25519Account)
 			: List.of(ed25519Account, Bytes.ofHex(mlDsaAccount));
 	}
+
+	/**
+	 * The name the list of the overview shows. The list compares it with a letter typed in it, so
+	 * the letter chooses the wallet whose name begins with it
+	 *
+	 * @return the title
+	 */
+	@Override
+	public String toString()
+	{
+		return title;
+	}
 }
