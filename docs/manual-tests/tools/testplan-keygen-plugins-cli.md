@@ -181,6 +181,26 @@ The canonical inventory is the `plugins:` target in the Makefile.
       refusal, both media, the report), `CopyTrialTest` (what fails a copy, and that its keyring is
       deleted) and `CopyingSecretKeysTest` (a wrong passphrase, a file that is there). Manual only:
       the installed application, two real removable media and the process list
+- [ ] TC-0192 Plugins > Release Key > Revoke a replaced subkey... in the installed application, with a
+      key made for this case, never the real release key (#642): make a key with two signing subkeys
+      (`gpg --homedir <new directory> --quick-gen-key`, then twice
+      `--quick-add-key <fingerprint> ed25519 sign`), export its secret part with
+      `--armor --export-secret-keys`, name that directory as the GnuPG home and press Read, choose the
+      exported file, and choose the first of the two subkeys. Expected: before the choice no subkey is
+      chosen and the line below reads `2 subkey(s) that sign and are not revoked`; Revoke the Subkey
+      opens a dialog that names the subkey and says that the revocation cannot be taken back once it is
+      published; with the passphrase the result line reads `The public key with the revocation is in`
+      with the new file; while the line reads `Revoking the subkey`, `ps -ef | grep revoke-subkey` shows
+      the process and no passphrase; `gpg --homedir <the directory> --list-keys` shows the subkey
+      unchanged until the file is imported and `revoked` afterwards. Then press Read and revoke the
+      second one into another new file: the dialog now says that no other subkey can sign. Cancel it,
+      and the line reads `No subkey was revoked`. - with keys gpg makes at run time automated by
+      `ReleaseKeyPluginUiTest#revokesAReplacedSubkeyAndGpgReadsTheRevocation` (the window, the new file,
+      what gpg says after the import), `RevokeSubkeyPanelTest` (nothing chosen, the proposed file, what
+      is refused before the passphrase), `RevocationDialogsTest` (what the dialog says), `SigningSubkeysTest`
+      (which subkeys are offered), `SubkeyRevokingTest` (every refusal, the report) and
+      `RevokingASubkeyTest` (a wrong passphrase, a file that is there). Manual only: the installed
+      application and the process list
 - [ ] TC-0197 The warning before a key expires, in the installed application, with a key made for this
       case, never the real release key (#642): make a key with a subkey of 30 days
       (`gpg --homedir <new directory> --quick-gen-key`, then

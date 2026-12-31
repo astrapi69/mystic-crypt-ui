@@ -70,7 +70,7 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       `LethenonWalletUiTest#afterASync_theOverviewSaysHowCurrentItIs_andTakesTheIncomingPaymentOver`
       (synced, age of the last block; a local node); against a real node manual only (a public
       node is an external service)
-- [ ] TC-0190 The address book: a recipient saved from the send window is an entry of the vault, the
+- [ ] TC-0196 The address book: a recipient saved from the send window is an entry of the vault, the
       next send window offers it by its name, and it gets paid; the KeePass export says how many
       recipients the file names; a recipient whose entry changed or is gone has to be chosen again
       (#1281). - automated by
