@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
@@ -90,6 +91,31 @@ final class KeyFiles
 				PrintableText.neutralize(file.toString())));
 		}
 		return file;
+	}
+
+	/**
+	 * A file of the given name in the folder of another one, to propose it
+	 *
+	 * @param typed
+	 *            the other file as typed or chosen
+	 * @param name
+	 *            the name of the file
+	 * @return the proposal, empty as long as no other file is named
+	 */
+	static String beside(final String typed, final String name)
+	{
+		if (typed.isBlank())
+		{
+			return "";
+		}
+		try
+		{
+			return Path.of(typed.trim()).resolveSibling(name).toString();
+		}
+		catch (InvalidPathException noNameHere)
+		{
+			return "";
+		}
 	}
 
 	/**

@@ -26,26 +26,18 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.awt.Component;
 import java.awt.Font;
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.ExecutionException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.swing.ComboBoxModel;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.SwingWorker;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 
 import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest;
@@ -69,8 +61,6 @@ public class NewSubkeyPanel extends JPanel
 
 	private static final long serialVersionUID = 1L;
 
-	private static final Logger LOGGER = Logger.getLogger(NewSubkeyPanel.class.getName());
-
 	/** The label of a text area stands at its top */
 	private static final String LABEL_OF_AN_AREA = "aligny top";
 
@@ -83,13 +73,9 @@ public class NewSubkeyPanel extends JPanel
 	/** Asks for the passphrase */
 	private final transient SubkeyQuestions questions;
 
-	/** What was last proposed as the new file, which is replaced as long as nobody changed it */
-	private String proposedFile = "";
+	/** Which release key gets the subkey */
+	private final transient PrimaryKeyRows primaryKeyRows;
 
-	private final JMTextField txtSubkeyHome = new JMTextField(40);
-	private final JMComboBox<SigningKey, ComboBoxModel<SigningKey>> cmbPrimaryKey = new JMComboBox<>();
-	private final JLabel lblPrimaryKeys = TextAsWritten.label(" ");
-	private final JMTextField txtPrimaryKeyFile = new JMTextField(40);
 	private final JMComboBox<Algorithm, ComboBoxModel<Algorithm>> cmbSubkeyAlgorithm = new JMComboBox<>();
 	private final JMTextField txtSubkeyExpires = new JMTextField(12);
 	private final JMTextField txtSubkeyFile = new JMTextField(40);
@@ -124,12 +110,13 @@ public class NewSubkeyPanel extends JPanel
 		super(ToolForm.newLayout());
 		this.maker = maker;
 		this.questions = questions;
-		modelObject.setGnuPgHomePath(ReleaseKeySettingsContribution.gnuPgHome().toString());
+		this.primaryKeyRows = new PrimaryKeyRows(this, modelObject, () -> {
+		});
 		modelObject.setExpires(today().plusYears(SubkeyMaking.YEARS_VALID).toString());
 		describeComponents();
 		bindComponents();
 		layoutComponents();
-		onReadKeys();
+		primaryKeyRows.read();
 	}
 
 	private static LocalDate today()
@@ -149,27 +136,8 @@ public class NewSubkeyPanel extends JPanel
 
 	private void describeComponents()
 	{
-		describeTheReleaseKey();
 		describeTheSubkey();
 		describeTheAnswer();
-	}
-
-	private void describeTheReleaseKey()
-	{
-		txtSubkeyHome.setName("txtSubkeyHome");
-		txtSubkeyHome.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.home",
-			"the GnuPG home that knows the release key, for example ~/.gnupg; it is read, never "
-				+ "changed"));
-		cmbPrimaryKey.setName("cmbPrimaryKey");
-		cmbPrimaryKey.setRenderer(TextAsWritten.on(new KeyChoiceRenderer()));
-		cmbPrimaryKey.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.key",
-			"the primary keys of the home; their secret part may be offline"));
-		lblPrimaryKeys.setName("lblPrimaryKeys");
-		txtPrimaryKeyFile.setName("txtPrimaryKeyFile");
-		txtPrimaryKeyFile
-			.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.primary.file",
-				"the copy with the secret part of the primary key, on the offline medium; it is "
-					+ "read, never changed"));
 	}
 
 	private void describeTheSubkey()
@@ -206,44 +174,18 @@ public class NewSubkeyPanel extends JPanel
 
 	private void bindComponents()
 	{
-		txtSubkeyHome.setPropertyModel(
-			LambdaModel.of(modelObject::getGnuPgHomePath, modelObject::setGnuPgHomePath));
-		cmbPrimaryKey.setPropertyModel(
-			LambdaModel.of(modelObject::getPrimaryKey, modelObject::setPrimaryKey));
-		txtPrimaryKeyFile.setPropertyModel(
-			LambdaModel.of(modelObject::getPrimaryKeyFile, modelObject::setPrimaryKeyFile));
 		cmbSubkeyAlgorithm
 			.setPropertyModel(LambdaModel.of(modelObject::getAlgorithm, modelObject::setAlgorithm));
 		txtSubkeyExpires
 			.setPropertyModel(LambdaModel.of(modelObject::getExpires, modelObject::setExpires));
 		txtSubkeyFile.setPropertyModel(
 			LambdaModel.of(modelObject::getSubkeyFile, modelObject::setSubkeyFile));
-		txtPrimaryKeyFile.getDocument().addDocumentListener(new DocumentListener()
-		{
-			@Override
-			public void insertUpdate(final DocumentEvent event)
-			{
-				proposeTheNewFile();
-			}
-
-			@Override
-			public void removeUpdate(final DocumentEvent event)
-			{
-				proposeTheNewFile();
-			}
-
-			@Override
-			public void changedUpdate(final DocumentEvent event)
-			{
-				proposeTheNewFile();
-			}
-		});
+		primaryKeyRows.proposeBesideThePrimaryKey(new ProposedFile(txtSubkeyFile),
+			SubkeyMaking::proposedFileFor);
 	}
 
 	private void layoutComponents()
 	{
-		ToolForm.sized(txtSubkeyHome);
-		ToolForm.sized(txtPrimaryKeyFile);
 		ToolForm.sized(txtSubkeyExpires);
 		ToolForm.sized(txtSubkeyFile);
 		add(ToolForm.intro(ReleaseKeyMessages.getString("releasekey.subkey.intro",
@@ -252,36 +194,13 @@ public class NewSubkeyPanel extends JPanel
 				+ "every GnuPG home stay as they are. A process of its own works with the keys, "
 				+ "protected against other programs as far as the system allows.")),
 			ToolForm.INTRO_ROW);
-		layoutTheReleaseKey();
+		primaryKeyRows.addToTheWindow();
 		layoutTheSubkey();
 		add(ToolForm.buttons(btnMakeSubkey), ToolForm.BUTTON_ROW);
 		add(lblSubkeyResult, ToolForm.RESULT_LINE);
 		add(new JLabel(ReleaseKeyMessages.getString("releasekey.sign.label.details", "Details:")),
 			LABEL_OF_AN_AREA);
 		add(ToolForm.scrolled(txtSubkeyDetails), ToolForm.KEY_AREA);
-	}
-
-	private void layoutTheReleaseKey()
-	{
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.label.home", "GnuPG home:")));
-		add(txtSubkeyHome, ToolForm.FIELD + ", split 3");
-		add(ReleaseKeyForms.button("btnBrowseSubkeyHome", "...", event -> onBrowseHome(),
-			ReleaseKeyMessages.getString("releasekey.tooltip.browse", "choose the GnuPG home")));
-		add(ReleaseKeyForms.button("btnReadPrimaryKeys",
-			ReleaseKeyMessages.getString("releasekey.button.read", "Read"), event -> onReadKeys(),
-			ReleaseKeyMessages.getString("releasekey.subkey.tooltip.read",
-				"reads the primary keys of the GnuPG home again")));
-		add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.label.release.key", "Release key:")));
-		add(cmbPrimaryKey, ToolForm.FIELD);
-		add(lblPrimaryKeys, ToolForm.RESULT_LINE);
-		add(new JLabel(ReleaseKeyMessages.getString("releasekey.subkey.label.primary.file",
-			"File of the primary key:")));
-		add(txtPrimaryKeyFile, ToolForm.FIELD + ", split 2");
-		add(ReleaseKeyForms.button("btnBrowsePrimaryKeyFile", "...",
-			event -> onBrowsePrimaryKeyFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.tooltip.browse.primary",
-				"choose the copy of the primary key on the offline medium")));
 	}
 
 	private void layoutTheSubkey()
@@ -300,37 +219,6 @@ public class NewSubkeyPanel extends JPanel
 				"choose where the subkey is written")));
 	}
 
-	/** Proposes the new file beside the primary key's, unless the user named another one */
-	private void proposeTheNewFile()
-	{
-		if (txtSubkeyFile.getText().equals(proposedFile))
-		{
-			proposedFile = SubkeyMaking.proposedFileFor(txtPrimaryKeyFile.getText());
-			txtSubkeyFile.setText(proposedFile);
-		}
-	}
-
-	private void onBrowseHome()
-	{
-		String before = modelObject.getGnuPgHomePath();
-		ReleaseKeyForms.chooseGnuPgHome(this, txtSubkeyHome);
-		if (!modelObject.getGnuPgHomePath().equals(before))
-		{
-			onReadKeys();
-		}
-	}
-
-	private void onBrowsePrimaryKeyFile()
-	{
-		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getPrimaryKeyFile(),
-			ReleaseKeyMessages.getString("releasekey.subkey.chooser.primary",
-				"File of the primary key"));
-		if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION)
-		{
-			txtPrimaryKeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
-		}
-	}
-
 	private void onBrowseSubkeyFile()
 	{
 		JFileChooser chooser = ReleaseKeyForms.fileChooser(modelObject.getSubkeyFile(),
@@ -339,20 +227,6 @@ public class NewSubkeyPanel extends JPanel
 		{
 			txtSubkeyFile.setText(chooser.getSelectedFile().getAbsolutePath());
 		}
-	}
-
-	/** Reads the primary keys of the home and starts with the one that is preferred, if any */
-	private void onReadKeys()
-	{
-		PrimaryKeys primaryKeys = PrimaryKeys.in(
-			ReleaseKeySettingsContribution.homeOf(modelObject.getGnuPgHomePath()),
-			ReleaseKeySettingsContribution.releaseKey());
-		modelObject.setPrimaryKeys(primaryKeys);
-		cmbPrimaryKey
-			.setModel(new DefaultComboBoxModel<>(primaryKeys.keys().toArray(SigningKey[]::new)));
-		cmbPrimaryKey.setSelectedItem(primaryKeys.preferred());
-		modelObject.setPrimaryKey(primaryKeys.preferred());
-		lblPrimaryKeys.setText(primaryKeys.message());
 	}
 
 	private void onMake()
@@ -367,6 +241,11 @@ public class NewSubkeyPanel extends JPanel
 			show(SubkeyMaking.notMade(refusal.getMessage()));
 			return;
 		}
+		make(request);
+	}
+
+	private void make(final OpenPgpSubkeyRequest request)
+	{
 		Optional<char[]> passphrase = questions.passphrase(this, request);
 		if (passphrase.isEmpty())
 		{
@@ -374,19 +253,11 @@ public class NewSubkeyPanel extends JPanel
 				"no passphrase was given")));
 			return;
 		}
-		btnMakeSubkey.setEnabled(false);
-		show(new KeyReport(false, ReleaseKeyMessages.getString("releasekey.subkey.running",
-			"Making the subkey, this takes a few seconds"), ""));
-		new SubkeyWorker(request, passphrase.get()).execute();
-	}
-
-	private void showFailure(final Throwable failure)
-	{
-		if (!(failure instanceof IOException))
-		{
-			LOGGER.log(Level.WARNING, "making a subkey failed unexpectedly", failure);
-		}
-		show(SubkeyMaking.notMade(KeyAnswerText.reasonOf(failure)));
+		KeyWork.start(btnMakeSubkey,
+			ReleaseKeyMessages.getString("releasekey.subkey.running",
+				"Making the subkey, this takes a few seconds"),
+			() -> SubkeyMaking.make(request, passphrase.get(), maker), SubkeyMaking::notMade,
+			this::show);
 	}
 
 	/** Keeps the report in the model and shows it below the form */
@@ -410,48 +281,6 @@ public class NewSubkeyPanel extends JPanel
 		{
 			return super.getListCellRendererComponent(list,
 				String.valueOf(algorithm).toLowerCase(Locale.ROOT), index, selected, focused);
-		}
-	}
-
-	/** The making, off the event dispatch thread, with what the window held at the click */
-	private final class SubkeyWorker extends SwingWorker<KeyReport, Void>
-	{
-
-		private final OpenPgpSubkeyRequest request;
-		private final char[] passphrase;
-
-		private SubkeyWorker(final OpenPgpSubkeyRequest request, final char[] passphrase)
-		{
-			this.request = request;
-			this.passphrase = passphrase;
-		}
-
-		@Override
-		protected KeyReport doInBackground() throws IOException
-		{
-			return SubkeyMaking.make(request, passphrase, maker);
-		}
-
-		@Override
-		protected void done()
-		{
-			try
-			{
-				show(get());
-			}
-			catch (ExecutionException failed)
-			{
-				showFailure(failed.getCause());
-			}
-			catch (InterruptedException interrupted)
-			{
-				Thread.currentThread().interrupt();
-				showFailure(interrupted);
-			}
-			finally
-			{
-				btnMakeSubkey.setEnabled(true);
-			}
 		}
 	}
 }

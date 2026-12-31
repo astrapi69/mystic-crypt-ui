@@ -24,28 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.util.List;
-
 import io.github.astrapi69.mystic.crypt.plugin.api.OpenPgpSubkeyRequest.Algorithm;
 
 /**
  * What the window that makes a signing subkey holds. The passphrase is no part of it: it is asked
  * for at the click and goes straight to the process that makes the subkey
  */
-public class NewSubkeyPanelModel
+public class NewSubkeyPanelModel extends PrimaryKeyChoiceModel
 {
-
-	/** The GnuPG home as typed or chosen, blank for the one gpg uses */
-	private String gnuPgHomePath = "";
-
-	/** The primary keys the last reading of the home gave */
-	private PrimaryKeys primaryKeys = new PrimaryKeys(List.of(), null, "");
-
-	/** The primary key that gets the subkey, null when none is chosen */
-	private SigningKey primaryKey;
-
-	/** The file with the secret part of the primary key, as typed or chosen */
-	private String primaryKeyFile = "";
 
 	/** The algorithm of the subkey */
 	private Algorithm algorithm = Algorithm.RSA4096;
@@ -58,90 +44,6 @@ public class NewSubkeyPanelModel
 
 	/** What the last attempt gave, nothing before the first one */
 	private KeyReport report = new KeyReport(false, "", "");
-
-	/**
-	 * Gets the GnuPG home as typed or chosen, blank for the one gpg uses
-	 *
-	 * @return the GnuPG home as typed or chosen, blank for the one gpg uses
-	 */
-	public String getGnuPgHomePath()
-	{
-		return gnuPgHomePath;
-	}
-
-	/**
-	 * Sets the GnuPG home as typed or chosen, blank for the one gpg uses
-	 *
-	 * @param gnuPgHomePath
-	 *            the GnuPG home as typed or chosen, blank for the one gpg uses
-	 */
-	public void setGnuPgHomePath(final String gnuPgHomePath)
-	{
-		this.gnuPgHomePath = gnuPgHomePath;
-	}
-
-	/**
-	 * Gets the primary keys the last reading of the home gave
-	 *
-	 * @return the primary keys the last reading of the home gave
-	 */
-	public PrimaryKeys getPrimaryKeys()
-	{
-		return primaryKeys;
-	}
-
-	/**
-	 * Sets the primary keys the last reading of the home gave
-	 *
-	 * @param primaryKeys
-	 *            the primary keys the last reading of the home gave
-	 */
-	public void setPrimaryKeys(final PrimaryKeys primaryKeys)
-	{
-		this.primaryKeys = primaryKeys;
-	}
-
-	/**
-	 * Gets the primary key that gets the subkey, null when none is chosen
-	 *
-	 * @return the primary key that gets the subkey, null when none is chosen
-	 */
-	public SigningKey getPrimaryKey()
-	{
-		return primaryKey;
-	}
-
-	/**
-	 * Sets the primary key that gets the subkey, null when none is chosen
-	 *
-	 * @param primaryKey
-	 *            the primary key that gets the subkey, null when none is chosen
-	 */
-	public void setPrimaryKey(final SigningKey primaryKey)
-	{
-		this.primaryKey = primaryKey;
-	}
-
-	/**
-	 * Gets the file with the secret part of the primary key, as typed or chosen
-	 *
-	 * @return the file with the secret part of the primary key, as typed or chosen
-	 */
-	public String getPrimaryKeyFile()
-	{
-		return primaryKeyFile;
-	}
-
-	/**
-	 * Sets the file with the secret part of the primary key, as typed or chosen
-	 *
-	 * @param primaryKeyFile
-	 *            the file with the secret part of the primary key, as typed or chosen
-	 */
-	public void setPrimaryKeyFile(final String primaryKeyFile)
-	{
-		this.primaryKeyFile = primaryKeyFile;
-	}
 
 	/**
 	 * Gets the algorithm of the subkey
