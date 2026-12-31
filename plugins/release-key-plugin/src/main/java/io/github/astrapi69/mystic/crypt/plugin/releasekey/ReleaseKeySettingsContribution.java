@@ -24,9 +24,13 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.pf4j.Extension;
 
@@ -35,9 +39,9 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsContribution;
 import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
 
 /**
- * The configuration of this plugin: which GnuPG home the status view reads, and which certificate
- * in it is the release key. Both start blank, which means the home gpg itself uses and every
- * certificate of it.
+ * The configuration of this plugin: which GnuPG home the status view reads, which certificate in it
+ * is the release key, and the key servers it is published on. The first two start blank, which
+ * means the home gpg itself uses and every certificate of it.
  */
 @Extension
 public class ReleaseKeySettingsContribution implements PluginSettingsContribution
@@ -51,6 +55,12 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 
 	/** The fingerprint or long key id of the release key */
 	public static final String KEY_RELEASE_KEY = "release.key";
+
+	/** The address of the key server that speaks HKP */
+	public static final String KEY_HKP_SERVER = "keyserver.hkp";
+
+	/** The address of the key server that confirms each mail address, like keys.openpgp.org */
+	public static final String KEY_VKS_SERVER = "keyserver.vks";
 
 	@Override
 	public String getPluginId()
@@ -71,6 +81,8 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 		Map<String, String> defaults = new LinkedHashMap<>();
 		defaults.put(KEY_GNUPG_HOME, "");
 		defaults.put(KEY_RELEASE_KEY, "");
+		defaults.put(KEY_HKP_SERVER, "https://keyserver.ubuntu.com");
+		defaults.put(KEY_VKS_SERVER, "https://keys.openpgp.org");
 		return defaults;
 	}
 
@@ -86,6 +98,14 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 				"releasekey.settings.description.release.key",
 				"the fingerprint or long key id of the release key; blank shows every "
 					+ "certificate of the home");
+			case KEY_HKP_SERVER -> ReleaseKeyMessages.getString(
+				"releasekey.settings.description.keyserver.hkp",
+				"the key server that hands out a published key at once; blank publishes on none "
+					+ "of this kind");
+			case KEY_VKS_SERVER -> ReleaseKeyMessages.getString(
+				"releasekey.settings.description.keyserver.vks",
+				"the key server that sends a mail to each address of a key first, with the "
+					+ "interface of keys.openpgp.org; blank publishes on none of this kind");
 			default -> null;
 		};
 	}
@@ -121,6 +141,28 @@ public class ReleaseKeySettingsContribution implements PluginSettingsContributio
 	{
 		String releaseKey = current().get(KEY_RELEASE_KEY);
 		return releaseKey == null ? "" : releaseKey.trim();
+	}
+
+	/**
+	 * The configured key servers
+	 *
+	 * @return the servers a public key is published on, empty when no address is configured
+	 * @throws IllegalArgumentException
+	 *             when an address is none of a key server, with a message that says so
+	 */
+	static List<KeyServer> keyServers()
+	{
+		Map<String, String> settings = current();
+		return Stream
+			.concat(addressIn(settings, KEY_HKP_SERVER).<KeyServer> map(HkpServer::new).stream(),
+				addressIn(settings, KEY_VKS_SERVER).<KeyServer> map(VksServer::new).stream())
+			.toList();
+	}
+
+	private static Optional<URI> addressIn(final Map<String, String> settings, final String key)
+	{
+		return Optional.ofNullable(settings.get(key)).filter(address -> !address.isBlank())
+			.map(KeyServerAddress::of);
 	}
 
 	/**
