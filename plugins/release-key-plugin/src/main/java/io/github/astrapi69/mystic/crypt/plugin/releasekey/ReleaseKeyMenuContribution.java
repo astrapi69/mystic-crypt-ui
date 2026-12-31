@@ -84,6 +84,19 @@ public class ReleaseKeyMenuContribution implements PluginMenuContribution
 		return item;
 	}
 
+	/**
+	 * Opens the window with the state of the release key
+	 *
+	 * @param hostWindow
+	 *            the window it opens in
+	 */
+	static void openTheStatus(final HostWindow hostWindow)
+	{
+		hostWindow.openTool(
+			ReleaseKeyMessages.getString("releasekey.title.status", "Release Key Status"),
+			new ReleaseKeyStatusPanel());
+	}
+
 	@Override
 	public Icon getMenuIcon()
 	{

@@ -80,7 +80,8 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.java.Log;
 
 /**
- * The class {@link MasterPwFilePanel}
+ * The class {@link MasterPwWithApplicationFilePanel} is the sign-in: it asks for a database file
+ * and its master key, which is a master password, a key file, or both of them
  */
 @Log
 @Getter

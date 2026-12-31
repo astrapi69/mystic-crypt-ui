@@ -46,7 +46,9 @@ nothing off, because most of what a step did, a copy on a medium or a release th
 from here; what can be, the subkeys that sign and the day each one expires, it shows. Setting the secrets of a build
 server stays outside: the plugin makes the file and never gets a token.
 
-Stage 1c and stage 3 do not exist yet.
+Stage 3, the warning before a key expires, exists: while the release key named in the plugin's settings has a key
+within 60 days of its last day, a strip in the main window says so after a database was opened. Stage 1c does not
+exist yet.
 
 ## The decision
 
