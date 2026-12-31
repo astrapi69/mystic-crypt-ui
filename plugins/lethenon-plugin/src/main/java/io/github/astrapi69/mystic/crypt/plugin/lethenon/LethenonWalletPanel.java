@@ -451,14 +451,37 @@ public class LethenonWalletPanel extends JPanel
 	 */
 	void choose(final VaultWallet wallet)
 	{
-		if (wallet != modelObject.getChosen())
-		{
-			incoming = null;
-		}
 		modelObject.setChosen(wallet);
-		vault.choose(wallet);
+		useInEveryWindow(wallet);
 		walletChoices.setSelectedItem(wallet);
 		showChosen();
+	}
+
+	/**
+	 * Follows the choice in the list, which has set the model's wallet. A list that is emptied to
+	 * be filled again reports a change as well; it chooses no wallet
+	 */
+	private void followTheList()
+	{
+		if (walletChoices.getSelectedItem() != null)
+		{
+			useInEveryWindow(modelObject.getChosen());
+		}
+		showChosen();
+	}
+
+	/**
+	 * Makes a wallet the one the session uses, so that the other windows send from it and mine for
+	 * it; the payments found for the wallet before it are not this one's
+	 */
+	private void useInEveryWindow(final VaultWallet wallet)
+	{
+		if (wallet == vault.chosen().orElse(null))
+		{
+			return;
+		}
+		incoming = null;
+		vault.choose(wallet);
 	}
 
 	/**
@@ -1243,7 +1266,7 @@ public class LethenonWalletPanel extends JPanel
 			"the wallets of this vault; choose the one to show"));
 		cbxWallet.setRenderer(walletRenderer());
 		cbxWallet.setPropertyModel(LambdaModel.of(modelObject::getChosen, modelObject::setChosen));
-		cbxWallet.addActionListener(event -> showChosen());
+		cbxWallet.addActionListener(event -> followTheList());
 		view.add(new JLabel(text("lethenon.wallet.label.choose", "Wallet:")));
 		view.add(cbxWallet, ToolForm.FIELD);
 		view.add(new JLabel(text("lethenon.wallet.label.address", "Your address (public):")));
