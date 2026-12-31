@@ -28,7 +28,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Set;
 
-import io.github.astrapi69.mystic.crypt.plugin.api.PrintableText;
+import io.github.astrapi69.mystic.crypt.text.PrintableText;
 
 /**
  * The address of a key server as it is configured. It has to be an encrypted one: whoever can
