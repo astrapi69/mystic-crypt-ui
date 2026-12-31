@@ -14,19 +14,19 @@ FIXED:
 - **A save on a disk that fills up in the middle no longer counts as done.** The part that had fitted replaced the
   database, which then did not open any more. Now such a save is refused with the reason, and the previous database
   stays as it is. If it happened to you: from 8.15 on, the previous database lies beside the damaged one as
-  `<name>.mcrdb.bak`. Copy that file somewhere else before you do anything more, because the next save overwrote it with
-  the damaged database (#1636).
-- **A database with a password and a key file is saved with the key file that opened it.** A database keeps the path its
-  key file had at the last save, and the next save took the key from there. When the key file had been moved since, the
-  changes could not be saved; when another key lay at the old place by then, the database was encrypted with that one
-  and no longer opened with its own key file. If it happened to you: sign in with the same password and the key file at
-  the old place, and keep that key file, since only it opens the database (#1622).
-- After a "Save As..." that failed, for example onto a stick without room, the open database went on with the file that
-  could not be written: the next "Save" went there again, and an empty file was left there. Now the database stays the
-  file it was, and no empty file is left (#1637).
-- A save for which the application did not have enough memory, for example with a large attachment, ended without a word,
-  and the changes were not in the file. Now a message says so and what helps; the changes stay open and the file on the
-  disk stays as it was (#1638).
+  `<name>.mcrdb.bak`. Copy that file somewhere else before you do anything more, because the next save overwrote it
+  with the damaged database (#1636).
+- **A database with a password and a key file is saved with the key file that opened it.** A database keeps the path
+  its key file had at the last save, and the next save took the key from there. When the key file had been moved
+  since, the changes could not be saved; when another key lay at the old place by then, the database was encrypted
+  with that one and no longer opened with its own key file. If it happened to you: sign in with the same password and
+  the key file at the old place, and keep that key file, since only it opens the database (#1622).
+- After a "Save As..." that failed, for example onto a stick without room, the open database went on with the file
+  that could not be written: the next "Save" went there again, and an empty file was left there. Now the database
+  stays the file it was, and no empty file is left (#1637).
+- A save for which the application did not have enough memory, for example with a large attachment, ended without a
+  word, and the changes were not in the file. Now a message says so and what helps; the changes stay open and the file
+  on the disk stays as it was (#1638).
 - **A wallet chosen in the list of the Lethenon overview is the one that pays.** With more than one wallet in the
   database, choosing another one under "Wallet:" changed the overview only. "Send LETH", "Mine a Pun" and the other
   windows went on with the wallet before it, whose name they show and whose password they ask for, and payments found
@@ -35,16 +35,19 @@ FIXED:
   Payments", "Show a Balance", "Show the History" and "Run a Node" went on naming the wallet chosen before they were
   minimised, while the action used the one chosen since (#1653).
 - Closing the wallet window before the 24 words of a new wallet are confirmed discards that wallet at once, as
-  **Cancel** does. It is kept once you have clicked "I have written them down" and entered the three words asked for. From
-  8.14 to 8.20 it stayed in the list and could be used until the vault was next locked or closed, which removed it
-  (#1655).
-- The search finds a Greek name in capitals that ends in a sigma, and on a Turkish system a name with a capital I, by the
-  text as it is written and by its small letters (#1647).
+  **Cancel** does. It is kept once you have clicked "I have written them down" and entered the three words asked for.
+  From 8.14 to 8.20 it stayed in the list and could be used until the vault was next locked or closed, which removed
+  it (#1655).
+- The search finds a Greek name in capitals that ends in a sigma, and on a Turkish system a name with a capital I, by
+  the text as it is written and by its small letters (#1647).
 
 KNOWN ISSUES:
 - The order of the nodes can still be lost when the database is saved, as in 8.20: always after **Move up** and **Move
-  down**, in a large tree also without them. No node and no entry is lost. The correction needs a new major version of the
-  library that holds the tree, so it is not in this patch and comes with 8.21 (#1597).
+  down**, in a large tree also without them. No node and no entry is lost. The correction needs a new major version of
+  the library that holds the tree, so it is not in this patch and comes with 8.21 (#1597).
+- **View > Window > Restore** can leave the window maximized on a desktop that maximizes new windows by itself, such
+  as GNOME, and the first button of the toolbar is called "New application", though it does the same as **File > New
+  Database...**. Both are corrected in 8.21 (#1610, #1611).
 
 Version 8.20
 -------------
