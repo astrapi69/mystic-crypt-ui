@@ -154,9 +154,16 @@ public record SecretKeysInFile(List<SecretKeyInFile> keys, String message) {
 		return keys;
 	}
 
-	/** In the letters and the order of gpg */
+	/**
+	 * In the letters and the order of gpg, and none for a key that has expired or is revoked: its
+	 * flags still say what it was made for
+	 */
 	private static String usageOf(final OpenPGPSecretKey key, final Date now)
 	{
+		if (!key.isBoundAt(now))
+		{
+			return "";
+		}
 		return (key.isSigningKey(now) ? "S" : "") + (key.isCertificationKey(now) ? "C" : "")
 			+ (key.isEncryptionKey(now) ? "E" : "");
 	}

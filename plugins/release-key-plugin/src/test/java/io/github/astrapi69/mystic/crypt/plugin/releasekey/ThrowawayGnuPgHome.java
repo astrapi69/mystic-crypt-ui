@@ -30,11 +30,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.security.GeneralSecurityException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+
+import io.github.astrapi69.mystic.crypt.openpgp.signing.OpenPgpSubkeyRevocations;
 
 /**
  * A GnuPG home in a temporary directory, written by gpg itself: the keys the reader is tested on
@@ -111,6 +114,28 @@ final class ThrowawayGnuPgHome implements AutoCloseable
 		final String expiry) throws IOException
 	{
 		gpg(passphrase, "--quick-add-key", fingerprint, algorithm, usage, expiry);
+	}
+
+	/**
+	 * Revokes a subkey as superseded, with the library, and lets gpg take the revocation. The
+	 * secret part of the primary key has to be in this home
+	 */
+	void revokeSubkey(final String primaryKey, final String subkey) throws IOException
+	{
+		Path folder = writeMedium(primaryKey,
+			Files.createTempDirectory(directory.getParent(), "revoking-"));
+		String keyId = primaryKey.substring(primaryKey.length() - 16);
+		Path revoked = folder.resolve("revoked.asc");
+		try
+		{
+			OpenPgpSubkeyRevocations.revokeSuperseded(folder.resolve(keyId + "-secret.asc"),
+				folder.resolve(keyId + "-public.asc"), subkey, revoked, passphrase());
+		}
+		catch (GeneralSecurityException refused)
+		{
+			throw new IOException("the subkey " + subkey + " was not revoked", refused);
+		}
+		importKeys(Files.readAllBytes(revoked));
 	}
 
 	/**

@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -116,6 +117,33 @@ class SecretKeysInFileTest
 		assertEquals(List.of(false, true),
 			read.keys().stream().map(SecretKeyInFile::secretHere).toList());
 		assertEquals("2 key(s) in the file, 1 with the secret part", read.message());
+	}
+
+	@Test
+	@DisplayName("a subkey that has expired or is revoked is listed, and it is for nothing any more")
+	void aSubkeyThatNoLongerCounts_isForNothing() throws Exception
+	{
+		try (ThrowawayGnuPgHome used = ThrowawayGnuPgHome.create(directory.resolve("used")))
+		{
+			String key = used.generate("Used Test <used@example.org>", "ed25519", "sign,cert", "0");
+			used.addSubkey(key, "ed25519", "sign", "1y");
+			used.revokeSubkey(key, used.listKeys().getLast().fingerprint());
+			used.addSubkey(key, "ed25519", "sign", "seconds=1");
+			used.addSubkey(key, "ed25519", "sign", "1y");
+			Thread.sleep(2000);
+
+			List<SecretKeyInFile> read = SecretKeysInFile
+				.in(used.writeMedium(key, directory.resolve("used-medium"))
+					.resolve(key.substring(key.length() - 16) + "-secret.asc").toString())
+				.keys();
+
+			assertEquals(List.of("SC", "", "", "S"),
+				read.stream().map(SecretKeyInFile::usage).toList(),
+				"the primary key, the revoked subkey, the expired one and the one in use");
+			assertTrue(read.stream().allMatch(SecretKeyInFile::secretHere));
+			assertEquals(Set.of(read.getLast().fingerprint()),
+				KeyCopying.proposedKeys(CopyPurpose.BUILD_SERVER, read));
+		}
 	}
 
 	@Test
