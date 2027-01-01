@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.logging.Level;
 
 import javax.swing.*;
@@ -668,9 +669,9 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 	 * @param file
 	 *            the file the encrypted private key is written to
 	 * @param password
-	 *            the password that protects it
+	 *            the password that protects it; it is read and not overwritten here
 	 */
-	protected void savePrivateKeyWithPasswordTo(final File file, final String password)
+	protected void savePrivateKeyWithPasswordTo(final File file, final char[] password)
 	{
 		if (!allowsReplacing(file, DataClass.PRIVATE_KEY))
 		{
@@ -723,6 +724,13 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		tellWhatFailed(whatFailed, title, reason);
 	}
 
+	/**
+	 * Asks for a password, twice, and saves the generated private key with it. What was typed is
+	 * overwritten once the question is answered, whatever the answer was
+	 *
+	 * @param actionEvent
+	 *            the action event
+	 */
 	protected void onSavePrivateKeyWithPassword(final ActionEvent actionEvent)
 	{
 		final Object[] options = {
@@ -733,30 +741,40 @@ public class GenerateKeysPanel extends BasePanel<GenerateKeysModelBean>
 		final int result = JOptionPane.showOptionDialog(this, panel,
 			KeygenMessages.getString("keygen.password.dialog.title", "Enter a password"),
 			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null, options, null);
-		final PasswordBean enteredPasswords = panel.getModelObject();
-		final String password = String.copyValueOf(enteredPasswords.getPassword());
-		final String repeatPassword = String.copyValueOf(enteredPasswords.getRepeatPassword());
-		if (result == 0 && 0 < password.length())
+		final char[] password = panel.getModelObject().getPassword();
+		final char[] repeatPassword = panel.getModelObject().getRepeatPassword();
+		try
 		{
-			if (password.equals(repeatPassword))
+			if (result == 0 && 0 < password.length)
 			{
-
-				final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
-				final int state = fileChooser.showSaveDialog(this);
-				if (state == JFileChooser.APPROVE_OPTION)
-				{
-					savePrivateKeyWithPasswordTo(KeygenSupport.withEnding(
-						fileChooser.getSelectedFile(), KeygenSupport.DER_ENDING), password);
-				}
+				savePrivateKeyWith(password, repeatPassword);
 			}
-			else
-			{
-				JOptionPane.showMessageDialog(this, KeygenMessages.getString(
-					"keygen.password.dialog.mismatch", "Entered passwords are not the same."));
-			}
+		}
+		finally
+		{
+			Arrays.fill(password, '\0');
+			Arrays.fill(repeatPassword, '\0');
 		}
 	}
 
+	/** Asks where to save the private key, or says that the two passwords are not the same */
+	private void savePrivateKeyWith(final char[] password, final char[] repeatPassword)
+	{
+		if (!Arrays.equals(password, repeatPassword))
+		{
+			JOptionPane.showMessageDialog(this, KeygenMessages.getString(
+				"keygen.password.dialog.mismatch", "Entered passwords are not the same."));
+			return;
+		}
+		final JFileChooser fileChooser = TextAsWritten.inTheNamesOf(new JFileChooser());
+		final int state = fileChooser.showSaveDialog(this);
+		if (state == JFileChooser.APPROVE_OPTION)
+		{
+			savePrivateKeyWithPasswordTo(
+				KeygenSupport.withEnding(fileChooser.getSelectedFile(), KeygenSupport.DER_ENDING),
+				password);
+		}
+	}
 
 	/**
 	 * Writes the generated public key to the given file, in the encoding the window is set to,

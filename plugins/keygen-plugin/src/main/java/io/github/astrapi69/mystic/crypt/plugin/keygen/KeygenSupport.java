@@ -482,12 +482,12 @@ public final class KeygenSupport
 	 * @param file
 	 *            the file to write it to
 	 * @param password
-	 *            the password that protects it
+	 *            the password that protects it; it is read and not overwritten here
 	 * @throws Exception
 	 *             if the key cannot be encrypted or written
 	 */
 	public static void writeEncryptedPrivateKey(final PrivateKey privateKey, final File file,
-		final String password) throws Exception
+		final char[] password) throws Exception
 	{
 		writeOnceEncoded(file, OwnersFile::replace, encoded -> EncryptedPrivateKeyWriter
 			.encryptPrivateKeyWithPassword(privateKey, encoded, password));
