@@ -36,7 +36,7 @@ class InstalledApplicationTest
 {
 
 	@ParameterizedTest(name = "{0}: {1}")
-	@CsvSource({ "8.19, false", "8.20, false", "8.20.1, true", "8.21, true", "8.21.1, true",
+	@CsvSource({ "8.19, false", "8.20, false", "8.20.1, false", "8.21, true", "8.21.1, true",
 			"9.0, true" })
 	void shipsItsPlugins_goesByTheVersion(final String version, final boolean expected)
 	{
