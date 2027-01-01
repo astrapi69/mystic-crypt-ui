@@ -24,6 +24,7 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.keystore;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,7 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.Security;
@@ -254,5 +257,32 @@ class KeyStoreImportAndDetailsTest
 		java.nio.file.Files.writeString(notAStore.toPath(), "just some text");
 
 		assertNull(KeyStoreSupport.detectType(notAStore, STORE_PASSWORD));
+	}
+
+	/**
+	 * A PKCS12 store that was never written takes its seal from this property when it is, so an
+	 * unknown one makes the writing fail
+	 */
+	@Test
+	void aStoreThatCannotBeWritten_keepsItsFile(@TempDir File directory) throws Exception
+	{
+		File storeFile = new File(directory, "keeps.p12");
+		KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		byte[] before = Files.readAllBytes(storeFile.toPath());
+		KeyStore neverWritten = KeyStore.getInstance(KeystoreType.PKCS12.getType());
+		neverWritten.load(null, null);
+
+		System.setProperty("keystore.pkcs12.macAlgorithm", "no such algorithm");
+		try
+		{
+			assertThrows(IOException.class, () -> KeyStoreSupport.addSecretKey(neverWritten,
+				storeFile, STORE_PASSWORD, "the-secret", "AES", 256));
+		}
+		finally
+		{
+			System.clearProperty("keystore.pkcs12.macAlgorithm");
+		}
+
+		assertArrayEquals(before, Files.readAllBytes(storeFile.toPath()));
 	}
 }
