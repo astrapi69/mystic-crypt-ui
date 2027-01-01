@@ -240,7 +240,7 @@ start from the IDE, and again after a change in a plugin; a change in the host n
 application starts with no plugins. The configuration names the module `mystic-crypt-ui.development`: the classes that
 trust the zips signed by `make run` are in that source set, not in `main`.
 
-`make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
+`make start` refuses with a message when `build/libs` has no jar of the checkout's version or there is no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
 `make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,
