@@ -52,6 +52,8 @@ import io.github.astrapi69.mystic.crypt.Messages;
  * <p>
  * The window manager restores a maximized window asynchronously and may put back the bounds it
  * remembers, so the restored bounds are set once at once and again when the state change arrives.
+ * With that they are done: a later restore, by the title bar for example, gives the window the size
+ * the window manager remembers.
  */
 public final class WindowStateMenu
 {
@@ -164,7 +166,7 @@ public final class WindowStateMenu
 			{
 				if (event.getNewState() == Frame.NORMAL)
 				{
-					SwingUtilities.invokeLater(WindowStateMenu.this::applyPendingRestoredBounds);
+					SwingUtilities.invokeLater(WindowStateMenu.this::finishRestore);
 				}
 			}
 		});
@@ -215,6 +217,12 @@ public final class WindowStateMenu
 		{
 			pendingRestoredBounds = null;
 		}
+	}
+
+	private void finishRestore()
+	{
+		applyPendingRestoredBounds();
+		pendingRestoredBounds = null;
 	}
 
 	private void applyPendingRestoredBounds()
