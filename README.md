@@ -95,7 +95,7 @@ Older versions are also on
 ## Build from source
 
 Clone the repository. You need the JDK that `.sdkmanrc` names (Java 25); the bundled Gradle wrapper
-takes care of the rest, and a test run needs `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`.
+takes care of the rest, and a test run needs `Xvfb`, `fluxbox`, `wmctrl`, `xdpyinfo` and `xprop`.
 
 ```bash
 make run      # build the plugin zips (without their tests) and the jar, then start the application
