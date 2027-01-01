@@ -234,7 +234,7 @@ From the check of plugin zips on (#1093), `make run` also signs the copied zips 
 writes its public part to `development-plugin-trust.txt` in the profile's settings folder. Only a development build, whose jar
 holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
 
-`make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
+`make start` refuses with a message when `build/libs` has no jar of the checkout's version or there is no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
 `make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,

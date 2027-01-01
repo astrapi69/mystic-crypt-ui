@@ -58,12 +58,20 @@ class RunIsolatedTest(unittest.TestCase):
         self.assertTrue(self.calls()[1].endswith("-jar build/libs/mystic-crypt-ui-9.9-SNAPSHOT-all.jar"),
                         self.calls()[1])
 
-    def test_a_jar_of_an_earlier_version_is_started(self):
-        # today's behaviour: any *-all.jar will do, whatever version the checkout has
+    def test_a_jar_of_an_earlier_version_is_never_started(self):
         self.write("build/libs/mystic-crypt-ui-9.8-SNAPSHOT-all.jar", "jar")
         run = self.start()
+        self.assertEqual(1, run.returncode)
+        self.assertIn("mystic-crypt-ui-9.9-SNAPSHOT-all.jar", run.stderr)
+        self.assertIn("make run", run.stderr)
+        self.assertEqual([], self.calls())
+
+    def test_the_jar_of_this_version_is_started_beside_others(self):
+        for version in ("9.8-SNAPSHOT", "9.9-SNAPSHOT", "9.10-SNAPSHOT", "1.0"):
+            self.write(f"build/libs/mystic-crypt-ui-{version}-all.jar", "jar")
+        run = self.start()
         self.assertEqual(0, run.returncode, run.stderr)
-        self.assertTrue(self.calls()[1].endswith("-jar build/libs/mystic-crypt-ui-9.8-SNAPSHOT-all.jar"),
+        self.assertTrue(self.calls()[1].endswith("-jar build/libs/mystic-crypt-ui-9.9-SNAPSHOT-all.jar"),
                         self.calls()[1])
 
     def test_a_checkout_that_was_never_built_is_refused(self):
