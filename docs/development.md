@@ -12,7 +12,7 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
   `gradle.yml` and `e2e.yml` run `scripts/check_jdk_build.py` right after setting up Java: a run on another
   version, build or vendor than `.sdkmanrc` names is red there, since actions/setup-java reads only the first three
   numbers of its version (#920).
-- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
+- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl`, `xdpyinfo` and `xprop`. Every test task starts an X server
   and a window manager of its own with them and never uses the display of your desktop. The end-to-end suite
   (`e2eTest`) and the release smoke (`releaseSmokeTest`) also need **`xdotool`**: the release smoke's agent types the
   password fields with it, on that display (#1004), and the X server scene a lost click reports reads the window under
@@ -190,7 +190,7 @@ and content types; the report says so in a line of its own.
   or value, attachment name or content, and no path. When the mapper refuses the vault (a value that decision 21 or
   2.6 refuses), it prints the kind of refusal from a fixed list, never the mapper's message, which can name a group
   or a property key, and exits with 1: that is a finding to post. A vault that cannot be opened is reported by the
-  types of the failure only, exit 2.
+  types of the failure only, exit 2, and by one fixed hint when it was opened with a factor too many or too few.
 - **Exit codes**: 0 measured, 1 refused by the mapper or the writer, 2 not opened or failed, 3 not started (wrong
   arguments, no terminal, no slot), 4 the JVM ran out of memory or stack (no finding about the vault), 5 the Gradle
   step failed. GNU make reports 2 for every failed recipe, so the script prints the tool's code in a line of its own

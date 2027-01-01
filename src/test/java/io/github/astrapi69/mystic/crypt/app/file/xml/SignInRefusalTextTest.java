@@ -72,6 +72,8 @@ class SignInRefusalTextTest
 	private static final String WRONG_BOTH = "The master password or the key file is wrong.";
 	private static final String WRONG_KEY = "This key file does not unlock this database.";
 	private static final String MESSAGE_FOR_A_WRONG_MASTER = "Wrong master password.";
+	private static final String OPENS_WITH_ITS_MASTER_ALONE = "This database opens with its master password alone, without a key file. It was not opened, and the file is unchanged.";
+
 	private static final String NOT_A_DATABASE = "This file is not a database this application can open. It was not opened, and the file is unchanged.";
 
 	private static final String DAMAGED = "This database is damaged or incomplete. It was not opened, and the file is unchanged.";
@@ -175,7 +177,8 @@ class SignInRefusalTextTest
 			Arguments.of("a text file as the database, key file alone",
 				(Attempt)test -> test.openKeyAloneOn(test.textFile(36)), NOT_A_DATABASE),
 			Arguments.of("a password-only database, opened with password and key file",
-				(Attempt)test -> test.openPasswordOnlyDatabaseWithBoth(), NOT_A_DATABASE));
+				(Attempt)test -> test.openPasswordOnlyDatabaseWithBoth(),
+				OPENS_WITH_ITS_MASTER_ALONE));
 	}
 
 	@ParameterizedTest(name = "{0}: the user reads a message, not the exception text")

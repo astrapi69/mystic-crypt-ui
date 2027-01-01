@@ -11,9 +11,9 @@ changelog assembly (assemble_changelog.py) both fail closed.
 The list holds every public repository of astrapi69 that had an advisory, in any state, on
 2026-12-08: 8 of 363, measured with `gh api users/astrapi69/repos --paginate` and
 `gh api repos/astrapi69/<name>/security-advisories` for each, plus crypt-api, which the first list
-named, and lethenon, which published its first advisory on 2026-12-29. Only a public repository can
-publish an advisory. Ordered by how likely a text names one of theirs: the first answer decides, and
-every repository asked before it costs a call.
+named, and the two that published their first advisory later: lethenon on 2026-12-29 and xml-base on
+2027-01-01. Only a public repository can publish an advisory. Ordered by how likely a text names one
+of theirs: the first answer decides, and every repository asked before it costs a call.
 
 PUBLIC_STATES are the states a repository reports for an advisory whose id may be named in public: a
 published one, and a withdrawn one, which was published first and stays public (the maintainer's
@@ -26,4 +26,4 @@ ADVISORY_OWNER = "astrapi69"
 
 ADVISORY_REPOSITORIES = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer",
                          "lethenon", "adaptive-learner", "bibliogon", "gson-extensions",
-                         "xstream-extensions")
+                         "xstream-extensions", "xml-base")

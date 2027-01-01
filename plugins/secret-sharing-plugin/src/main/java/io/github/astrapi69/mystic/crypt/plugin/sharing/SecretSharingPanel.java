@@ -29,7 +29,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.MessageFormat;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +38,7 @@ import io.github.astrapi69.model.LambdaModel;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
+import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 import io.github.astrapi69.swing.model.component.JMCheckBox;
 import io.github.astrapi69.swing.model.component.JMPasswordField;
 import io.github.astrapi69.swing.model.component.JMSpinner;
@@ -245,7 +245,7 @@ public class SecretSharingPanel extends JPanel
 			}
 			finally
 			{
-				Arrays.fill(secret, (byte)0);
+				SecretBuffers.wipe(secret);
 			}
 		});
 	}
@@ -256,9 +256,16 @@ public class SecretSharingPanel extends JPanel
 			() -> {
 				List<String> shares = List.of(modelObject.getShares().split("\\R"));
 				byte[] secret = SecretSharingSupport.combine(shares);
-				showRebuiltSecret(new String(secret, StandardCharsets.UTF_8));
-				return SecretSharingMessages.format("sharing.result.rebuilt", "rebuilt {0} bytes",
-					String.valueOf(secret.length));
+				try
+				{
+					showRebuiltSecret(new String(secret, StandardCharsets.UTF_8));
+					return SecretSharingMessages.format("sharing.result.rebuilt",
+						"rebuilt {0} bytes", String.valueOf(secret.length));
+				}
+				finally
+				{
+					SecretBuffers.wipe(secret);
+				}
 			});
 	}
 
@@ -343,7 +350,7 @@ public class SecretSharingPanel extends JPanel
 			throw new IllegalArgumentException(SecretSharingMessages
 				.getString("sharing.refusal.no.secret", "there is no secret to split"));
 		}
-		return new String(typed).getBytes(StandardCharsets.UTF_8);
+		return SecretBuffers.toUtf8(typed);
 	}
 
 	private File requireNewFile(String path, String suffix)
