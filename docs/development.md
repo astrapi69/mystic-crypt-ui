@@ -12,7 +12,7 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
   `gradle.yml` and `e2e.yml` run `scripts/check_jdk_build.py` right after setting up Java: a run on another
   version, build or vendor than `.sdkmanrc` names is red there, since actions/setup-java reads only the first three
   numbers of its version (#920).
-- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
+- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl`, `xdpyinfo` and `xprop`. Every test task starts an X server
   and a window manager of its own with them and never uses the display of your desktop. The end-to-end suite
   (`e2eTest`) and the release smoke (`releaseSmokeTest`) also need **`xdotool`**: the release smoke's agent types the
   password fields with it, on that display (#1004), and the X server scene a lost click reports reads the window under
