@@ -342,6 +342,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/shipped_plugin_zips_test.py
 	python3 scripts/check_plugin_versions_test.py
 	python3 scripts/check_plugin_boundary_test.py
+	python3 scripts/run_isolated_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
 endif
