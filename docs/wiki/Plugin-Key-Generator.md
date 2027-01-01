@@ -188,10 +188,11 @@ fresh random nonce for every encryption, encrypts the text, the RSA public key w
 key with OAEP, and both travel together in the hex string, so the length of the text does not
 matter. An EC pair has no encryption primitive
 of its own and goes through ECIES (`ECIESwithSHA256`, BouncyCastle) instead. **Save private key
-with password** produces a DER encoded PKCS#8 structure protected with PBEWithSHA1AndDESede, a
-random 8 byte salt and 20 iterations: legacy protection that is fine for moving a key between two
-of your own machines, and not a replacement for a proper keystore. All key material stays in memory
-in the open window; nothing reaches the disk until you press one of the save buttons.
+with password** produces a DER encoded PKCS#8 structure protected with PBES2: PBKDF2 with
+HMAC-SHA256, a random 16 byte salt and 600,000 rounds makes the key from your password, and AES-256
+encrypts with it. OpenSSL reads such a file too. A file saved by a version before 8.21 still opens
+and keeps the protection it was saved with until you save the key again. All key material stays in
+memory in the open window; nothing reaches the disk until you press one of the save buttons.
 
 ## See also
 

@@ -46,7 +46,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import javax.crypto.EncryptedPrivateKeyInfo;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.PBEParameterSpec;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,6 +66,7 @@ import io.github.astrapi69.crypt.api.key.KeyFileFormat;
 import io.github.astrapi69.crypt.api.key.KeyFormat;
 import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
 import io.github.astrapi69.crypt.data.key.reader.AnyKeyFileReader;
+import io.github.astrapi69.crypt.data.key.reader.EncryptedPrivateKeyReader;
 
 /**
  * Tests of what the key generation tool produces: a key on the curve that was asked for, a
@@ -371,6 +374,34 @@ class KeygenSupportTest
 			written, "throwaway-" + java.util.UUID.randomUUID());
 
 		assertEquals("rw-------", permissionsOf(written));
+	}
+
+	static List<KeyPairGeneratorAlgorithm> everyOfferedAlgorithm()
+	{
+		return KeygenSupport.OFFERED_ALGORITHMS;
+	}
+
+	/** What the wiki page of this plugin says about "Save private key with password" */
+	@ParameterizedTest
+	@MethodSource("everyOfferedAlgorithm")
+	void anEncryptedPrivateKeyIsProtectedAsTheWikiPageSays(
+		final KeyPairGeneratorAlgorithm algorithm, @TempDir final File directory) throws Exception
+	{
+		File written = new File(directory, "encrypted.key");
+		PrivateKey privateKey = keyPairFor(algorithm).getPrivate();
+		String password = "throwaway-" + java.util.UUID.randomUUID();
+
+		KeygenSupport.writeEncryptedPrivateKey(privateKey, written, password);
+
+		EncryptedPrivateKeyInfo protection = new EncryptedPrivateKeyInfo(
+			Files.readAllBytes(written.toPath()));
+		PBEParameterSpec rounds = protection.getAlgParameters()
+			.getParameterSpec(PBEParameterSpec.class);
+		assertEquals("PBEWithHmacSHA256AndAES_256", protection.getAlgParameters().toString());
+		assertEquals(600_000, rounds.getIterationCount());
+		assertEquals(16, rounds.getSalt().length);
+		assertEquals(privateKey, EncryptedPrivateKeyReader.readPasswordProtectedPrivateKey(written,
+			password.toCharArray()));
 	}
 
 	@ParameterizedTest
