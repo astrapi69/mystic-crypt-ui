@@ -35,6 +35,10 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.Security;
+import java.util.HexFormat;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -160,6 +164,20 @@ class ChecksumSupportTest
 		assertNotEquals(withOneKey, withAnother,
 			"a code that does not change with the key is not a code, it is a checksum");
 		assertEquals(withOneKey, ChecksumSupport.macOfText("the message", "the key", algorithm));
+	}
+
+	/** The bytes of a key are its UTF-8 bytes, also for characters that take two, three or four */
+	@ParameterizedTest
+	@ValueSource(strings = { "Schl\u00fcssel", "\u03ba\u03bb\u03b5\u03b9\u03b4\u03af \u20ac",
+			"key \uD83D\uDD11" })
+	void theBytesOfAKeyAreItsUtf8Bytes(String key) throws Exception
+	{
+		Mac mac = Mac.getInstance("HmacSHA256");
+		mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+
+		assertEquals(
+			HexFormat.of().formatHex(mac.doFinal("the message".getBytes(StandardCharsets.UTF_8))),
+			ChecksumSupport.macOfText("the message", key, "HmacSHA256"));
 	}
 
 	@Test

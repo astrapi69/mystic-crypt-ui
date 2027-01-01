@@ -42,6 +42,8 @@ import javax.swing.text.JTextComponent;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * "Shares needed" and "Shares produced" are Shamir's secret sharing threshold and total, and are
@@ -100,6 +102,22 @@ class SecretSharingPanelBindingTest
 		assertHasTooltip(named(panel, "btnBrowseRebuiltFile", JComponent.class),
 			"browse rebuilt file");
 		assertHasTooltip(named(panel, "btnSaveRebuilt", JComponent.class), "save rebuilt secret");
+	}
+
+	/** A typed secret comes back from its shares as it was typed, whatever its characters are */
+	@ParameterizedTest
+	@ValueSource(strings = { "a secret", "Schl\u00fcssel \u20ac",
+			"\u03bc\u03c5\u03c3\u03c4\u03b9\u03ba\u03cc \uD83D\uDD11" })
+	void aTypedSecretComesBackFromItsShares(final String secret)
+	{
+		SecretSharingPanel panel = new SecretSharingPanel();
+		named(panel, "pwdSecret", JTextComponent.class).setText(secret);
+
+		named(panel, "btnSplit", AbstractButton.class).doClick();
+		named(panel, "btnCombine", AbstractButton.class).doClick();
+
+		assertEquals(secret, named(panel, "txtRebuilt", JTextComponent.class).getText(),
+			panel.getResultText());
 	}
 
 	private static String permissionsOf(final File file) throws Exception
