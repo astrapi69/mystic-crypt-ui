@@ -234,6 +234,12 @@ From the check of plugin zips on (#1093), `make run` also signs the copied zips 
 writes its public part to `development-plugin-trust.txt` in the profile's settings folder. Only a development build, whose jar
 holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
 
+The run configuration `StartMysticCryptApplication` of IntelliJ IDEA starts the classes of the checkout in the same
+default profile, with the plugin zips the last `make run` or `make start` put there. So run `make run` once before the first
+start from the IDE, and again after a change in a plugin; a change in the host needs neither. Without the zips the
+application starts with no plugins. The configuration names the module `mystic-crypt-ui.development`: the classes that
+trust the zips signed by `make run` are in that source set, not in `main`.
+
 `make start` refuses with a message when `build/libs` has no jar of the checkout's version or there is no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
