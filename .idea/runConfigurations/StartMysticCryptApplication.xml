@@ -1,7 +1,5 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="StartMysticCryptApplication" type="Application" factoryName="Application" nameIsGenerated="true">
-    <option name="ALTERNATIVE_JRE_PATH" value="temurin-25" />
-    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
     <option name="MAIN_CLASS_NAME" value="io.github.astrapi69.mystic.crypt.StartMysticCryptApplication" />
     <module name="mystic-crypt-ui.development" />
     <option name="VM_PARAMETERS" value="-Duser.home=$USER_HOME$/mystic-crypt-ui-dev -Dmystic.crypt.ui.shipped.plugins.dir=$USER_HOME$/mystic-crypt-ui-dev/shipped-plugins --sun-misc-unsafe-memory-access=allow" />
