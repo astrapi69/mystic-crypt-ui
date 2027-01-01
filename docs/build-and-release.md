@@ -446,7 +446,7 @@ The windows and `-console` still ask.
    script in a temporary home. Depends on `executables`.
 3. `plugins` (optional, preselected): every internal plugin zip with its signature, installed into
    `${INSTALL_PATH}/plugins`, the folder beside the application's jar, which the application
-   reads and never writes (#1612). Up to 8.20 they went into
+   reads and never writes (#1612). Before 8.21 they went into
    `${USER_HOME}/.config/mystic-crypt-ui/plugins`, where they were gone with the settings; copies
    left there give way to the installed ones. Without this pack the "Plugins" menu stays empty
    until the user installs plugins by hand through Settings, Plugins, "Install from Zip...".
