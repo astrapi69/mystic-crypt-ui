@@ -24,6 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.keystore.wizard;
 
+import java.util.Arrays;
+
 import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
 import io.github.astrapi69.crypt.api.type.KeystoreType;
 import io.github.astrapi69.mystic.crypt.plugin.keystore.KeyStoreSupport;
@@ -152,6 +154,13 @@ public class CreateKeyStoreWizardModel
 	public void setStorePasswordRepeated(final char[] storePasswordRepeated)
 	{
 		this.storePasswordRepeated = storePasswordRepeated;
+	}
+
+	/** Overwrites both passwords; for when the wizard is closed and nothing needs them any more */
+	public void overwritePasswords()
+	{
+		Arrays.fill(storePassword, '\0');
+		Arrays.fill(storePasswordRepeated, '\0');
 	}
 
 	/**
