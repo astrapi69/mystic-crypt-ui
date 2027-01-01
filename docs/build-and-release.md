@@ -699,7 +699,8 @@ Among the workflows under `.github/workflows/`:
 - **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
   `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
   release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a
-  published one. Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
+  published one. The first release whose draft it read was 8.20 (run 52736554270, `draft=true` in the log of
+  `fetch`). Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
   checksum files and its `.asc`, checks the checksums, writes their SHA-256 into the job summary and hands the
   files on as an artifact kept one day; `smoke` (`contents: read`) checks the signature against the release
   signing subkey, installs the previous release and the candidate over it and runs `releaseSmokeTest`; `cleanup`
