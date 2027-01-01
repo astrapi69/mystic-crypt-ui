@@ -60,8 +60,11 @@ final class InstalledApplication
 	private static final String SHIPPED_PLUGINS = "app/mystic-crypt-ui/plugins";
 	private static final String UNPACKED_PLUGINS = ".cache/mystic-crypt-ui/plugins";
 
-	/** The last release whose installer put the plugins into the profile of the user who ran it */
-	private static final Version LAST_WITH_THE_PLUGINS_IN_THE_PROFILE = Version.parse("8.20");
+	/**
+	 * The first release that has its plugins in its installation; a patch release of 8.20 is built
+	 * from 8.20 and puts them into the profile of the user who runs the installer, as 8.20 does
+	 */
+	private static final Version FIRST_WITH_THE_PLUGINS_IN_THE_INSTALLATION = Version.parse("8.21");
 
 	private static final long INSTALL_MINUTES = 5;
 	private static final long RUN_MINUTES = 8;
@@ -154,8 +157,8 @@ final class InstalledApplication
 	}
 
 	/**
-	 * The plugins a release ships in its installation directory (#1612): none up to 8.20, and some
-	 * in every later release, so a folder that is missing there fails and is not read as empty
+	 * The plugins a release ships in its installation directory (#1612): none before 8.21, and some
+	 * from 8.21 on, so a folder that is missing there fails and is not read as empty
 	 *
 	 * @param home
 	 *            the home the release was installed into
@@ -198,11 +201,11 @@ final class InstalledApplication
 	 *
 	 * @param version
 	 *            the version of the release
-	 * @return false up to 8.20
+	 * @return false before 8.21, for the patch releases of 8.20 too
 	 */
 	static boolean shipsItsPlugins(final String version)
 	{
-		return Version.parse(version).compareTo(LAST_WITH_THE_PLUGINS_IN_THE_PROFILE) > 0;
+		return Version.parse(version).compareTo(FIRST_WITH_THE_PLUGINS_IN_THE_INSTALLATION) >= 0;
 	}
 
 	/**

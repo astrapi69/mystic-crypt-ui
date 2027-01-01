@@ -14,7 +14,7 @@ application's own configuration directory: `.config/mystic-crypt-ui/plugins` in 
 directory, on every operating system (`~/.config/mystic-crypt-ui/plugins` on Linux and macOS). It is
 for the plugins you install yourself.
 
-Up to version 8.20 the installer put the application's own plugins there too. After an update their
+Before version 8.21 the installer put the application's own plugins there too. After an update their
 zips stay there and do nothing: the application loads the plugins of its installation in their
 place, whatever version the copy has. You may delete them.
 
