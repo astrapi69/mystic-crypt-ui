@@ -371,7 +371,7 @@ class KeygenSupportTest
 		File written = new File(directory, "encrypted.key");
 
 		KeygenSupport.writeEncryptedPrivateKey(KeyPairFactory.newKeyPair("RSA").getPrivate(),
-			written, "throwaway-" + java.util.UUID.randomUUID());
+			written, KeygenTestPanels.throwawayPassword().toCharArray());
 
 		assertEquals("rw-------", permissionsOf(written));
 	}
@@ -389,7 +389,7 @@ class KeygenSupportTest
 	{
 		File written = new File(directory, "encrypted.key");
 		PrivateKey privateKey = keyPairFor(algorithm).getPrivate();
-		String password = "throwaway-" + java.util.UUID.randomUUID();
+		char[] password = KeygenTestPanels.throwawayPassword().toCharArray();
 
 		KeygenSupport.writeEncryptedPrivateKey(privateKey, written, password);
 
@@ -400,8 +400,8 @@ class KeygenSupportTest
 		assertEquals("PBEWithHmacSHA256AndAES_256", protection.getAlgParameters().toString());
 		assertEquals(600_000, rounds.getIterationCount());
 		assertEquals(16, rounds.getSalt().length);
-		assertEquals(privateKey, EncryptedPrivateKeyReader.readPasswordProtectedPrivateKey(written,
-			password.toCharArray()));
+		assertEquals(privateKey,
+			EncryptedPrivateKeyReader.readPasswordProtectedPrivateKey(written, password));
 	}
 
 	@ParameterizedTest

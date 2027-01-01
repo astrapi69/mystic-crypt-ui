@@ -107,7 +107,7 @@ class SavingNeverEmptiesAFileTest
 			.getInstance(KeyPairGeneratorAlgorithm.X25519.getAlgorithm(),
 				BouncyCastleProvider.PROVIDER_NAME)
 			.generateKeyPair().getPrivate();
-		String protection = UUID.randomUUID().toString();
+		char[] protection = UUID.randomUUID().toString().toCharArray();
 		return Stream.of(
 			new FailingWrite("no private key generated yet, PEM PKCS#8",
 				file -> KeygenSupport.writePrivateKey(null, file, KeyFormat.PKCS_8,
@@ -186,7 +186,7 @@ class SavingNeverEmptiesAFileTest
 		File existing = anExistingFile(directory);
 
 		panel.savePrivateKeyTo(existing);
-		panel.savePrivateKeyWithPasswordTo(existing, UUID.randomUUID().toString());
+		panel.savePrivateKeyWithPasswordTo(existing, UUID.randomUUID().toString().toCharArray());
 		panel.savePublicKeyTo(existing);
 
 		assertEquals(List.of(DataClass.PRIVATE_KEY, DataClass.PRIVATE_KEY, DataClass.DERIVED),
