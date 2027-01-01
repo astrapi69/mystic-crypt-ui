@@ -82,19 +82,17 @@ class WindowStateMenuTest
 	}
 
 	@Test
-	@DisplayName("a window restored by the menu, resized by hand and maximized goes back to the size of the menu when the window manager restores it")
-	void aRestoreByTheWindowManager_givesTheSizeOfTheMenu_afterARestoreByTheMenu() throws Exception
+	@DisplayName("a window restored by the menu, resized by hand and maximized goes back to its own size when the window manager restores it")
+	void aRestoreByTheWindowManager_givesTheOwnSize_afterARestoreByTheMenu() throws Exception
 	{
 		showAMaximizedWindow();
-		Rectangle sizeOfTheMenu = onEventThread(
-			() -> WindowStateSupport.restoredBounds(null, usableBounds()));
 		click(MenuId.VIEW_WINDOW_RESTORE);
 		awaitState(Frame.NORMAL);
 		awaitStill();
 
 		resizeMaximizeAndRestoreWithoutTheMenu();
 
-		assertHasSizeOf(sizeOfTheMenu, awaitStill());
+		assertHasSizeOf(OWN_BOUNDS, awaitStill());
 	}
 
 	private void resizeMaximizeAndRestoreWithoutTheMenu() throws Exception
@@ -178,11 +176,6 @@ class WindowStateMenuTest
 			}
 		}
 		return last;
-	}
-
-	private Rectangle usableBounds()
-	{
-		return ScreenPlacement.usableBoundsOf(frame.getGraphicsConfiguration());
 	}
 
 	private static void assertHasSizeOf(final Rectangle expected, final Rectangle actual)
