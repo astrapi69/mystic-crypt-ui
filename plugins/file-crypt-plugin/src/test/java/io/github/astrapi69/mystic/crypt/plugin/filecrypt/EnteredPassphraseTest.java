@@ -27,13 +27,22 @@ package io.github.astrapi69.mystic.crypt.plugin.filecrypt;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+
+import io.github.astrapi69.mystic.crypt.plugin.filecrypt.FileCryptPanel.Outcome;
 
 /** The passphrase an operation runs with is its own, and gone once the operation closed it */
 class EnteredPassphraseTest
@@ -66,6 +75,37 @@ class EnteredPassphraseTest
 
 		assertArrayEquals(new char[passphrase.length()], characters);
 		assertEquals(passphrase, String.valueOf(field), "the field keeps what it holds");
+	}
+
+	static Stream<Arguments> endings()
+	{
+		return Stream.of(
+			arguments(named("it succeeded", (Callable<Outcome>)() -> Outcome.shown("done", () -> {
+			}))), arguments(named("it was refused", (Callable<Outcome>)() -> {
+				throw new IllegalArgumentException("refused");
+			})), arguments(named("it was cancelled", (Callable<Outcome>)() -> {
+				throw new CancellationException();
+			})), arguments(named("the file is larger than an array", (Callable<Outcome>)() -> {
+				throw new OutOfMemoryError("Required array size too large");
+			})));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("endings")
+	void theCharactersAreOverwritten_howeverTheOperationEnds(Callable<Outcome> ending)
+	{
+		List<char[]> handedOver = new ArrayList<>();
+		List<String> readByTheOperation = new ArrayList<>();
+
+		FileCryptPanel.outcomeOf(EnteredPassphrase.typedOnce(passphrase.toCharArray()),
+			characters -> {
+				handedOver.add(characters);
+				readByTheOperation.add(String.valueOf(characters));
+				return ending.call();
+			});
+
+		assertEquals(List.of(passphrase), readByTheOperation);
+		assertArrayEquals(new char[passphrase.length()], handedOver.get(0));
 	}
 
 	static Stream<String> repetitions()

@@ -387,10 +387,9 @@ public class FileCryptPanel extends JPanel
 	 * Runs the operation and says what came of it. A file larger than an array can hold is refused
 	 * with an {@link OutOfMemoryError} by the JDK before anything is read; on the thread of its own
 	 * that would end the work without an answer and leave the window waiting for one, so it is an
-	 * answer like any other refusal
+	 * answer like any other refusal. Whatever the answer is, the passphrase is overwritten with it
 	 */
-	private static Outcome outcomeOf(final EnteredPassphrase entered,
-		final FileCryptOperation operation)
+	static Outcome outcomeOf(final EnteredPassphrase entered, final FileCryptOperation operation)
 	{
 		try (entered)
 		{
@@ -517,7 +516,7 @@ public class FileCryptPanel extends JPanel
 	}
 
 	@FunctionalInterface
-	private interface FileCryptOperation
+	interface FileCryptOperation
 	{
 		Outcome execute(char[] passphrase) throws Exception;
 	}
@@ -537,8 +536,8 @@ public class FileCryptPanel extends JPanel
 	 * @param failure
 	 *            why it failed, or {@code null}
 	 */
-	private record Outcome(String message, Runnable onScreen, boolean withdrawnByCancel,
-		boolean cancelled, String failure) {
+	record Outcome(String message, Runnable onScreen, boolean withdrawnByCancel, boolean cancelled,
+		String failure) {
 		static Outcome shown(final String message, final Runnable onScreen)
 		{
 			return new Outcome(message, onScreen, true, false, null);
