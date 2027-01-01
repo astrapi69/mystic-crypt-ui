@@ -153,7 +153,7 @@ public final class KeyStoreSupport
 	 * @throws Exception
 	 *             if the file cannot be read or the password is wrong
 	 */
-	public static KeyStore open(final File file, final KeystoreType type, final String password)
+	public static KeyStore open(final File file, final KeystoreType type, final char[] password)
 		throws Exception
 	{
 		return KeyStoreFactory.loadKeyStore(file, type.getType(), password);
@@ -172,7 +172,7 @@ public final class KeyStoreSupport
 	 * @throws Exception
 	 *             if the file cannot be written
 	 */
-	public static KeyStore create(final File file, final KeystoreType type, final String password)
+	public static KeyStore create(final File file, final KeystoreType type, final char[] password)
 		throws Exception
 	{
 		OwnersFile.createIfAbsent(file.toPath());
@@ -248,7 +248,7 @@ public final class KeyStoreSupport
 	 *             if generating or storing fails
 	 */
 	public static void addKeyPair(final KeyStore keyStore, final File file,
-		final String storePassword, final String alias, final String distinguishedName,
+		final char[] storePassword, final String alias, final String distinguishedName,
 		final KeyPairGeneratorAlgorithm algorithm, final int keySize,
 		final String signatureAlgorithm, final int daysValid) throws Exception
 	{
@@ -261,7 +261,7 @@ public final class KeyStoreSupport
 		X509Certificate certificate = CertFactory.newX509CertificateV3(keyPair, name,
 			newSerialNumber(), notBefore, notAfter, name, signatureAlgorithm);
 		KeyStoreExtensions.addAndStorePrivateKey(keyStore, file, alias, keyPair.getPrivate(),
-			storePassword.toCharArray(), new Certificate[] { certificate });
+			storePassword, new Certificate[] { certificate });
 	}
 
 	/**
@@ -328,7 +328,7 @@ public final class KeyStoreSupport
 	 *             if generating or storing fails
 	 */
 	public static void addKeyPair(final KeyStore keyStore, final File file,
-		final String storePassword, final String alias, final String distinguishedName,
+		final char[] storePassword, final String alias, final String distinguishedName,
 		final KeyPairGeneratorAlgorithm algorithm) throws Exception
 	{
 		addKeyPair(keyStore, file, storePassword, alias, distinguishedName, algorithm,
@@ -361,7 +361,7 @@ public final class KeyStoreSupport
 	 *             if reading or storing fails
 	 */
 	public static void importCertificate(final KeyStore keyStore, final File file,
-		final String storePassword, final String alias, final File certificateFile) throws Exception
+		final char[] storePassword, final String alias, final File certificateFile) throws Exception
 	{
 		X509Certificate certificate = CertificateReader.readCertificate(certificateFile);
 		KeyStoreExtensions.addAndStoreCertificate(keyStore, file, storePassword, alias,
@@ -474,7 +474,7 @@ public final class KeyStoreSupport
 	 *             if either file cannot be read, the two do not belong together, or storing fails
 	 */
 	public static void importKeyPair(final KeyStore keyStore, final File file,
-		final String storePassword, final String alias, final File privateKeyFile,
+		final char[] storePassword, final String alias, final File privateKeyFile,
 		final File certificateFile) throws Exception
 	{
 		PrivateKey privateKey = AnyKeyFileReader.readPrivateKey(privateKeyFile);
@@ -486,8 +486,8 @@ public final class KeyStoreSupport
 				"the private key and the certificate do not belong together - the key is {0}, the certificate holds a {1} key",
 				privateKey.getAlgorithm(), certificate.getPublicKey().getAlgorithm()));
 		}
-		KeyStoreExtensions.addAndStorePrivateKey(keyStore, file, alias, privateKey,
-			storePassword.toCharArray(), new Certificate[] { certificate });
+		KeyStoreExtensions.addAndStorePrivateKey(keyStore, file, alias, privateKey, storePassword,
+			new Certificate[] { certificate });
 	}
 
 	/**
@@ -510,17 +510,14 @@ public final class KeyStoreSupport
 	 *             if the store cannot hold a symmetric key or writing fails
 	 */
 	public static void addSecretKey(final KeyStore keyStore, final File file,
-		final String storePassword, final String alias, final String algorithm, final int keySize)
+		final char[] storePassword, final String alias, final String algorithm, final int keySize)
 		throws Exception
 	{
 		javax.crypto.KeyGenerator keyGenerator = javax.crypto.KeyGenerator.getInstance(algorithm);
 		keyGenerator.init(keySize);
-		KeyStoreExtensions.setKeyEntry(keyStore, alias, keyGenerator.generateKey(),
-			storePassword.toCharArray(), null);
-		try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(file.toPath()))
-		{
-			keyStore.store(out, storePassword.toCharArray());
-		}
+		KeyStoreExtensions.setKeyEntry(keyStore, alias, keyGenerator.generateKey(), storePassword,
+			null);
+		KeyStoreExtensions.store(keyStore, file, storePassword);
 	}
 
 	/**
@@ -532,11 +529,11 @@ public final class KeyStoreSupport
 	 *            the store password
 	 * @return the type, or {@code null} when the password does not open it as any of them
 	 */
-	public static KeystoreType detectType(final File file, final String password)
+	public static KeystoreType detectType(final File file, final char[] password)
 	{
 		KeystoreType byItsFirstBytes = typeByMagicNumber(file);
-		if (byItsFirstBytes != null && KeystoreVerifier.isKeystoreFile(file, password.toCharArray(),
-			byItsFirstBytes.getType()))
+		if (byItsFirstBytes != null
+			&& KeystoreVerifier.isKeystoreFile(file, password, byItsFirstBytes.getType()))
 		{
 			return byItsFirstBytes;
 		}
@@ -544,7 +541,7 @@ public final class KeyStoreSupport
 		// JDK 9 its reader opens a JKS file as well, so it answers yes for everything
 		for (KeystoreType type : List.of(KeystoreType.JKS, KeystoreType.JCEKS, KeystoreType.PKCS12))
 		{
-			if (KeystoreVerifier.isKeystoreFile(file, password.toCharArray(), type.getType()))
+			if (KeystoreVerifier.isKeystoreFile(file, password, type.getType()))
 			{
 				return type;
 			}
@@ -704,7 +701,7 @@ public final class KeyStoreSupport
 	 *             if the store cannot be read or written
 	 */
 	public static KeyStore deleteAlias(final File file, final KeystoreType type,
-		final String storePassword, final String alias) throws Exception
+		final char[] storePassword, final String alias) throws Exception
 	{
 		// not KeyStoreExtensions.deleteAlias, which opens every file as JKS up to crypt-data 13.4
 		// (crypt-data#186) and does not say when there is no such entry
@@ -734,9 +731,9 @@ public final class KeyStoreSupport
 	 *             if the alias holds no key or the password is wrong
 	 */
 	public static PrivateKey privateKey(final KeyStore keyStore, final String alias,
-		final String password) throws Exception
+		final char[] password) throws Exception
 	{
-		return KeyStoreExtensions.getPrivateKey(keyStore, alias, password.toCharArray());
+		return KeyStoreExtensions.getPrivateKey(keyStore, alias, password);
 	}
 
 	/**

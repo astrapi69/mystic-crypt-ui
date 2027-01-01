@@ -101,17 +101,20 @@ class KeyStoreImportAndDetailsTest
 		writeKeyAndCertificate(directory, keyAlgorithm, signatureAlgorithm,
 			new Date(System.currentTimeMillis() + 86_400_000L));
 		File storeFile = new File(directory, "imported.p12");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
-		KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD, "from-the-ca",
-			new File(directory, "key.pem"), new File(directory, "certificate.pem"));
+		KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD.toCharArray(),
+			"from-the-ca", new File(directory, "key.pem"), new File(directory, "certificate.pem"));
 
-		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		List<KeyStoreSupport.EntryInfo> entries = KeyStoreSupport.entries(reopened);
 		assertEquals(1, entries.size());
 		assertEquals("private key", entries.get(0).entryKind(),
 			"an imported key pair must be a key entry, not merely a certificate");
-		assertNotNull(KeyStoreSupport.privateKey(reopened, "from-the-ca", STORE_PASSWORD),
+		assertNotNull(
+			KeyStoreSupport.privateKey(reopened, "from-the-ca", STORE_PASSWORD.toCharArray()),
 			"the imported key must be usable again");
 		assertTrue(entries.get(0).subject().contains("CN=imported"));
 	}
@@ -126,11 +129,12 @@ class KeyStoreImportAndDetailsTest
 		File otherKey = new File(directory, "other-key.pem");
 		PrivateKeyWriter.writeInPemFormat(KeyPairFactory.newKeyPair("EC").getPrivate(), otherKey);
 		File storeFile = new File(directory, "mismatch.p12");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-			() -> KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD, "mismatch",
-				otherKey, new File(directory, "certificate.pem")));
+			() -> KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD.toCharArray(),
+				"mismatch", otherKey, new File(directory, "certificate.pem")));
 
 		assertTrue(exception.getMessage().contains("do not belong together"),
 			exception.getMessage());
@@ -142,8 +146,9 @@ class KeyStoreImportAndDetailsTest
 	void saysEverythingACertificateContains(@TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "details.p12");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
-		KeyStoreSupport.addKeyPair(keyStore, storeFile, STORE_PASSWORD, "server",
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addKeyPair(keyStore, storeFile, STORE_PASSWORD.toCharArray(), "server",
 			"CN=the server, O=the organisation", KeyPairGeneratorAlgorithm.RSA);
 
 		KeyStoreSupport.CertificateDetails details = KeyStoreSupport.details(keyStore, "server");
@@ -172,8 +177,9 @@ class KeyStoreImportAndDetailsTest
 		writeKeyAndCertificate(directory, "RSA", "SHA256withRSA",
 			new Date(System.currentTimeMillis() - 3600_000L));
 		File storeFile = new File(directory, "expired.p12");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
-		KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD, "old",
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.importKeyPair(keyStore, storeFile, STORE_PASSWORD.toCharArray(), "old",
 			new File(directory, "key.pem"), new File(directory, "certificate.pem"));
 
 		assertTrue(KeyStoreSupport.details(keyStore, "old").expired(),
@@ -184,7 +190,8 @@ class KeyStoreImportAndDetailsTest
 	void detailsOfAnAliasThatHoldsNoCertificateAreRefused(@TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "empty.p12");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
 		assertThrows(IllegalArgumentException.class,
 			() -> KeyStoreSupport.details(keyStore, "does not exist"));
@@ -195,12 +202,14 @@ class KeyStoreImportAndDetailsTest
 	void holdsASymmetricKey(String algorithm, int keySize, @TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "secret.jceks");
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.JCEKS, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, KeystoreType.JCEKS,
+			STORE_PASSWORD.toCharArray());
 
-		KeyStoreSupport.addSecretKey(keyStore, storeFile, STORE_PASSWORD, "the-secret", algorithm,
-			keySize);
+		KeyStoreSupport.addSecretKey(keyStore, storeFile, STORE_PASSWORD.toCharArray(),
+			"the-secret", algorithm, keySize);
 
-		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.JCEKS, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.JCEKS,
+			STORE_PASSWORD.toCharArray());
 		assertTrue(reopened.containsAlias("the-secret"));
 		assertEquals(algorithm,
 			reopened.getKey("the-secret", STORE_PASSWORD.toCharArray()).getAlgorithm());
@@ -214,11 +223,12 @@ class KeyStoreImportAndDetailsTest
 	void aSymmetricKeyIsListedAsOne(KeystoreType type, @TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "listed-" + type.name());
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, STORE_PASSWORD);
-		KeyStoreSupport.addSecretKey(keyStore, storeFile, STORE_PASSWORD, "the-secret", "AES", 256);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addSecretKey(keyStore, storeFile, STORE_PASSWORD.toCharArray(),
+			"the-secret", "AES", 256);
 
 		List<KeyStoreSupport.EntryInfo> entries = KeyStoreSupport
-			.entries(KeyStoreSupport.open(storeFile, type, STORE_PASSWORD));
+			.entries(KeyStoreSupport.open(storeFile, type, STORE_PASSWORD.toCharArray()));
 
 		assertEquals(1, entries.size());
 		assertEquals("the-secret", entries.get(0).alias());
@@ -230,11 +240,11 @@ class KeyStoreImportAndDetailsTest
 	void worksOutWhatKindOfStoreAFileIs(KeystoreType type, @TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "store-" + type.name());
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, STORE_PASSWORD);
-		KeyStoreSupport.addKeyPair(keyStore, storeFile, STORE_PASSWORD, "entry", "CN=entry",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addKeyPair(keyStore, storeFile, STORE_PASSWORD.toCharArray(), "entry",
+			"CN=entry", KeyPairGeneratorAlgorithm.RSA);
 
-		assertEquals(type, KeyStoreSupport.detectType(storeFile, STORE_PASSWORD),
+		assertEquals(type, KeyStoreSupport.detectType(storeFile, STORE_PASSWORD.toCharArray()),
 			"the file has to say what it is, so nobody has to know beforehand");
 	}
 
@@ -244,9 +254,9 @@ class KeyStoreImportAndDetailsTest
 		throws Exception
 	{
 		File storeFile = new File(directory, "locked.p12");
-		KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray());
 
-		assertNull(KeyStoreSupport.detectType(storeFile, password),
+		assertNull(KeyStoreSupport.detectType(storeFile, password.toCharArray()),
 			"a wrong password must not be answered with a guess");
 	}
 
@@ -256,7 +266,7 @@ class KeyStoreImportAndDetailsTest
 		File notAStore = new File(directory, "notes.txt");
 		java.nio.file.Files.writeString(notAStore.toPath(), "just some text");
 
-		assertNull(KeyStoreSupport.detectType(notAStore, STORE_PASSWORD));
+		assertNull(KeyStoreSupport.detectType(notAStore, STORE_PASSWORD.toCharArray()));
 	}
 
 	/**
@@ -267,7 +277,7 @@ class KeyStoreImportAndDetailsTest
 	void aStoreThatCannotBeWritten_keepsItsFile(@TempDir File directory) throws Exception
 	{
 		File storeFile = new File(directory, "keeps.p12");
-		KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStoreSupport.create(storeFile, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray());
 		byte[] before = Files.readAllBytes(storeFile.toPath());
 		KeyStore neverWritten = KeyStore.getInstance(KeystoreType.PKCS12.getType());
 		neverWritten.load(null, null);
@@ -276,7 +286,7 @@ class KeyStoreImportAndDetailsTest
 		try
 		{
 			assertThrows(IOException.class, () -> KeyStoreSupport.addSecretKey(neverWritten,
-				storeFile, STORE_PASSWORD, "the-secret", "AES", 256));
+				storeFile, STORE_PASSWORD.toCharArray(), "the-secret", "AES", 256));
 		}
 		finally
 		{
