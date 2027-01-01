@@ -36,7 +36,6 @@ import java.util.function.BooleanSupplier;
 import io.github.astrapi69.mystic.crypt.plugin.api.OwnersFile;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseEnvelope;
 import io.github.astrapi69.mystic.crypt.pw.PassphraseFileFormat;
-import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * Encrypting and decrypting a file or a piece of text with a passphrase, without any user
@@ -48,6 +47,8 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * passphrase fails immediately and says so, instead of producing rubbish. A file that was changed
  * afterwards, by so much as a bit, refuses to open rather than opening with changed content. And
  * the same file encrypted twice looks different both times.
+ * <p>
+ * A passphrase is taken as characters and stays the caller's: it is read here and not overwritten.
  */
 public final class FileCryptSupport
 {
@@ -132,7 +133,7 @@ public final class FileCryptSupport
 	 * @throws Exception
 	 *             if the file cannot be read or written
 	 */
-	public static File encryptFile(final File source, final File target, final String passphrase)
+	public static File encryptFile(final File source, final File target, final char[] passphrase)
 		throws Exception
 	{
 		return encryptFile(source, target, passphrase, () -> false);
@@ -160,7 +161,7 @@ public final class FileCryptSupport
 	 * @throws Exception
 	 *             if the file cannot be read or written
 	 */
-	public static File encryptFile(final File source, final File target, final String passphrase,
+	public static File encryptFile(final File source, final File target, final char[] passphrase,
 		final BooleanSupplier cancelled) throws Exception
 	{
 		requireUsable(source, passphrase);
@@ -172,7 +173,7 @@ public final class FileCryptSupport
 	}
 
 	/**
-	 * Decrypts a file that was encrypted with {@link #encryptFile(File, File, String)}, or with
+	 * Decrypts a file that was encrypted with {@link #encryptFile(File, File, char[])}, or with
 	 * {@code encrypt} of the mystic-crypt command line, in its current layout or in the one it
 	 * wrote first (#877)
 	 *
@@ -187,14 +188,14 @@ public final class FileCryptSupport
 	 *             if the passphrase is wrong, the file was tampered with, or it cannot be read or
 	 *             written
 	 */
-	public static File decryptFile(final File source, final File target, final String passphrase)
+	public static File decryptFile(final File source, final File target, final char[] passphrase)
 		throws Exception
 	{
 		return decryptFile(source, target, passphrase, () -> false);
 	}
 
 	/**
-	 * Decrypts a file the way {@link #decryptFile(File, File, String)} does, unless the decryption
+	 * Decrypts a file the way {@link #decryptFile(File, File, char[])} does, unless the decryption
 	 * is cancelled before the file is written (#1053)
 	 *
 	 * @param source
@@ -212,7 +213,7 @@ public final class FileCryptSupport
 	 *             if the passphrase is wrong, the file was tampered with, or it cannot be read or
 	 *             written
 	 */
-	public static File decryptFile(final File source, final File target, final String passphrase,
+	public static File decryptFile(final File source, final File target, final char[] passphrase,
 		final BooleanSupplier cancelled) throws Exception
 	{
 		requireUsable(source, passphrase);
@@ -236,7 +237,7 @@ public final class FileCryptSupport
 	 * @throws Exception
 	 *             if encrypting fails
 	 */
-	public static String encryptText(final String text, final String passphrase) throws Exception
+	public static String encryptText(final String text, final char[] passphrase) throws Exception
 	{
 		requirePassphrase(passphrase);
 		return Base64.getEncoder()
@@ -244,7 +245,7 @@ public final class FileCryptSupport
 	}
 
 	/**
-	 * Decrypts what {@link #encryptText(String, String)} produced, or what {@code encrypt --text}
+	 * Decrypts what {@link #encryptText(String, char[])} produced, or what {@code encrypt --text}
 	 * of the mystic-crypt command line printed (#877)
 	 *
 	 * @param encrypted
@@ -255,7 +256,7 @@ public final class FileCryptSupport
 	 * @throws Exception
 	 *             if the passphrase is wrong, the text was changed, or it is not Base64 at all
 	 */
-	public static String decryptText(final String encrypted, final String passphrase)
+	public static String decryptText(final String encrypted, final char[] passphrase)
 		throws Exception
 	{
 		requirePassphrase(passphrase);
@@ -275,18 +276,10 @@ public final class FileCryptSupport
 	}
 
 	/** Seals content in the one format the library family writes (#983) */
-	private static byte[] seal(final byte[] content, final String passphrase)
+	private static byte[] seal(final byte[] content, final char[] passphrase)
 		throws GeneralSecurityException
 	{
-		char[] characters = passphrase.toCharArray();
-		try
-		{
-			return PassphraseFileFormat.seal(content, characters);
-		}
-		finally
-		{
-			SecretBuffers.wipe(characters);
-		}
+		return PassphraseFileFormat.seal(content, passphrase);
 	}
 
 	/**
@@ -298,13 +291,12 @@ public final class FileCryptSupport
 	 * @throws SecurityException
 	 *             if the passphrase is wrong or the content was altered
 	 */
-	private static byte[] open(final byte[] content, final String passphrase)
+	private static byte[] open(final byte[] content, final char[] passphrase)
 		throws GeneralSecurityException
 	{
-		char[] characters = passphrase.toCharArray();
 		try
 		{
-			return PassphraseFileFormat.open(content, characters);
+			return PassphraseFileFormat.open(content, passphrase);
 		}
 		catch (SecurityException exception)
 		{
@@ -313,13 +305,9 @@ public final class FileCryptSupport
 					"could not decrypt: the passphrase is wrong or the data was altered"),
 				exception);
 		}
-		finally
-		{
-			SecretBuffers.wipe(characters);
-		}
 	}
 
-	private static void requireUsable(final File source, final String passphrase)
+	private static void requireUsable(final File source, final char[] passphrase)
 	{
 		requirePassphrase(passphrase);
 		if (source == null || !source.isFile())
@@ -330,9 +318,9 @@ public final class FileCryptSupport
 		}
 	}
 
-	private static void requirePassphrase(final String passphrase)
+	private static void requirePassphrase(final char[] passphrase)
 	{
-		if (passphrase == null || passphrase.isEmpty())
+		if (passphrase == null || passphrase.length == 0)
 		{
 			throw new IllegalArgumentException(FileCryptMessages
 				.getString("filecrypt.refusal.no.passphrase", "a passphrase is required"));
