@@ -92,7 +92,10 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 	private static final List<String> LENIENT_VERIFICATION = List.of("--dependency-verification",
 		"lenient");
 
-	/** Set once the plugin build has resolved its Gradle plugins online in this JVM */
+	/** How many online builds may be needed before the plugin build can be configured offline */
+	private static final int MOST_ONLINE_BUILDS = 3;
+
+	/** Set once the plugin build could be configured offline in this JVM */
 	private static boolean pluginBuildIsWarm;
 
 	@Test
@@ -224,20 +227,18 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 				"-Dmaven.repo.local=" + localRepository.getAbsolutePath()));
 		command.addAll(options);
 		command.add("resolveCandidate");
-		Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-		assertTrue(process.waitFor(4, TimeUnit.MINUTES),
-			"the plugin build did not finish: " + output);
-		return new Run(process.exitValue(), output);
+		return run(command, "the plugin build did not finish: ");
 	}
 
 	/**
-	 * Lets the plugin build resolve its own Gradle plugins once with the network. The test's builds
-	 * are offline, and an offline build that finds the plugins' files in the Gradle home but never
-	 * resolved them itself cannot verify their signatures: measured in the library gate, where a
-	 * consumer job runs only the unit tests, the offline build failed on the own-display marker's
-	 * POM, and the same build passed after one online build in the same Gradle home. Where the
-	 * plugin builds ran online before, as in this repository's CI, the warm-up is a no-op.
+	 * Lets the plugin build resolve its own Gradle plugins with the network until it can be
+	 * configured offline. The test's builds are offline, and an offline build does not always
+	 * accept the Gradle plugins an online build has left in the Gradle home: with an empty Gradle
+	 * home, as on a runner without a cache, the first online build of the plugin passed, the
+	 * offline build after it failed on the verification of three POMs of slf4j, although they and
+	 * their signatures lay there, and passed after a second online build (#1700). So the offline
+	 * build itself says whether the Gradle home is warm. Where the plugin builds ran online before,
+	 * as in this repository's Java CI, nothing goes to the network.
 	 */
 	private static synchronized void warmUpThePluginBuildOnline() throws Exception
 	{
@@ -245,14 +246,36 @@ class PluginBuildsTakeALibraryCandidateFromMavenLocalTest
 		{
 			return;
 		}
-		Process process = new ProcessBuilder(new File("gradlew").getAbsolutePath(), "--no-daemon",
-			"-p", PLUGIN, "--no-configuration-cache", "--console=plain", "help")
-				.redirectErrorStream(true).start();
-		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-		assertTrue(process.waitFor(4, TimeUnit.MINUTES),
-			"the warm-up build did not finish: " + output);
-		assertEquals(0, process.exitValue(), "the online warm-up of the plugin build: " + output);
+		Run offline = configureThePluginBuild("--offline");
+		for (int onlineBuilds = 0; offline.exit() != 0
+			&& onlineBuilds < MOST_ONLINE_BUILDS; onlineBuilds++)
+		{
+			Run online = configureThePluginBuild();
+			assertEquals(0, online.exit(),
+				"the online warm-up of the plugin build: " + online.output());
+			offline = configureThePluginBuild("--offline");
+		}
+		assertEquals(0, offline.exit(), "the plugin build cannot be configured offline after "
+			+ MOST_ONLINE_BUILDS + " online builds: " + offline.output());
 		pluginBuildIsWarm = true;
+	}
+
+	/** Runs the plugin build's task help, which resolves nothing but the build's Gradle plugins */
+	private static Run configureThePluginBuild(String... options) throws Exception
+	{
+		List<String> command = new ArrayList<>(List.of(new File("gradlew").getAbsolutePath(),
+			"--no-daemon", "-p", PLUGIN, "--no-configuration-cache", "--console=plain"));
+		command.addAll(List.of(options));
+		command.add("help");
+		return run(command, "the build that configures the plugin did not finish: ");
+	}
+
+	private static Run run(List<String> command, String whenItHangs) throws Exception
+	{
+		Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+		assertTrue(process.waitFor(4, TimeUnit.MINUTES), whenItHangs + output);
+		return new Run(process.exitValue(), output);
 	}
 
 	private record Run(int exit, String output) {
