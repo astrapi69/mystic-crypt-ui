@@ -72,6 +72,12 @@ class PublicKeyComparisonTextTest
 			Arguments.of(KeyDifferenceKind.REVOKED_ONLY_THERE, true, null, THERE,
 				"it says that the primary key " + GROUPED
 					+ " is revoked since 2026-12-31, and the key here does not"),
+			Arguments.of(KeyDifferenceKind.WIDER_REVOCATION_NOT_PUBLISHED, false, HERE, THERE,
+				"it says that the subkey " + GROUPED
+					+ " is revoked since 2026-12-31, but not that nothing it signed counts any more"),
+			Arguments.of(KeyDifferenceKind.WIDER_REVOCATION_ONLY_THERE, false, HERE, THERE,
+				"it says that nothing the subkey " + GROUPED + " signed counts any more, and the "
+					+ "key here only that it is revoked since 2028-12-31"),
 			Arguments.of(KeyDifferenceKind.NOT_KNOWN_HERE, false, null, null,
 				"it has the subkey " + GROUPED + ", and the key here does not"));
 	}
