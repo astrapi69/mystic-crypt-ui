@@ -154,7 +154,7 @@ class KeyGenerationButtonsTest
 		GenerateKeysPanel panel = KeygenTestPanels
 			.panelWithAKeyPairOf(KeyPairGeneratorAlgorithm.RSA);
 		File keyFile = new File(directory, "protected.pem");
-		String password = KeygenTestPanels.throwawayPassword();
+		char[] password = KeygenTestPanels.throwawayPassword().toCharArray();
 
 		panel.savePrivateKeyWithPasswordTo(keyFile, password);
 

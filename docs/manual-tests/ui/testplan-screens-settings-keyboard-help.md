@@ -49,6 +49,15 @@ prerequisite before every round, are in [the overview](../testplan-mystic-crypt-
       desktop) and `ScreenPlacementOwnerTest#onX11_theApplicationPlacesTheDialog_whenTheOwnerIsNotShowing`;
       where the desktop puts it: manual only (the harness runs Xvfb under fluxbox, no Wayland
       compositor)
+- [ ] TC-0198 With two screens, View > Window > Move to Screen lists them from left to right with
+      their sizes, and the one the main window is on is greyed out. Choose the other one: the
+      maximized window is maximized there, and View > Window > Restore makes it smaller on that
+      screen. Make it a size of your own and move it back: it keeps the size. With one screen,
+      Move to Screen itself is greyed out. - automated by
+      `TheSecondScreenUiTest#moveToScreen_keepsTheMainWindowMaximized`,
+      `TheSecondScreenUiTest#moveToScreen_keepsTheSizeOfTheMainWindow` (both ways, on X11 under
+      fluxbox) and `WindowStateMenuTest#moveToScreen_isGreyedOut_whenThereIsOneScreen`; under
+      GNOME on Wayland manual only
 - [ ] TC-0188 On a screen of 1366x768, open each tool of the Plugins menu: its window lies
       within the application's window, and what does not fit is reached by a scroll bar. The tab
       key moves to a control below the edge: the window scrolls to it. - automated by

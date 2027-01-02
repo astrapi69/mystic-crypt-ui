@@ -35,6 +35,10 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.Security;
+import java.util.HexFormat;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.BeforeAll;
@@ -145,28 +149,45 @@ class ChecksumSupportTest
 	void producesThePublishedMacValue() throws Exception
 	{
 		assertEquals("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
-			ChecksumSupport.macOfText("The quick brown fox jumps over the lazy dog", "key",
-				"HmacSHA256"));
+			ChecksumSupport.macOfText("The quick brown fox jumps over the lazy dog",
+				"key".toCharArray(), "HmacSHA256"));
 	}
 
 	@ParameterizedTest
 	@MethodSource("macs")
 	void everyOfferedCodeWorksAndDependsOnItsKey(String algorithm) throws Exception
 	{
-		String withOneKey = ChecksumSupport.macOfText("the message", "the key", algorithm);
-		String withAnother = ChecksumSupport.macOfText("the message", "another key", algorithm);
+		String withOneKey = ChecksumSupport.macOfText("the message", "the key".toCharArray(),
+			algorithm);
+		String withAnother = ChecksumSupport.macOfText("the message", "another key".toCharArray(),
+			algorithm);
 
 		assertTrue(withOneKey.matches("[0-9a-f]+"), withOneKey);
 		assertNotEquals(withOneKey, withAnother,
 			"a code that does not change with the key is not a code, it is a checksum");
-		assertEquals(withOneKey, ChecksumSupport.macOfText("the message", "the key", algorithm));
+		assertEquals(withOneKey,
+			ChecksumSupport.macOfText("the message", "the key".toCharArray(), algorithm));
+	}
+
+	/** The bytes of a key are its UTF-8 bytes, also for characters that take two, three or four */
+	@ParameterizedTest
+	@ValueSource(strings = { "Schl\u00fcssel", "\u03ba\u03bb\u03b5\u03b9\u03b4\u03af \u20ac",
+			"key \uD83D\uDD11" })
+	void theBytesOfAKeyAreItsUtf8Bytes(String key) throws Exception
+	{
+		Mac mac = Mac.getInstance("HmacSHA256");
+		mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+
+		assertEquals(
+			HexFormat.of().formatHex(mac.doFinal("the message".getBytes(StandardCharsets.UTF_8))),
+			ChecksumSupport.macOfText("the message", key.toCharArray(), "HmacSHA256"));
 	}
 
 	@Test
 	void aCodeWithoutAKeyIsRefused()
 	{
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-			() -> ChecksumSupport.macOfText("the message", "", "HmacSHA256"));
+			() -> ChecksumSupport.macOfText("the message", "".toCharArray(), "HmacSHA256"));
 
 		assertTrue(exception.getMessage().contains("key"), exception.getMessage());
 	}
@@ -177,8 +198,9 @@ class ChecksumSupportTest
 		File file = new File(directory, "content.txt");
 		Files.writeString(file.toPath(), "signed content", StandardCharsets.UTF_8);
 
-		assertEquals(ChecksumSupport.macOfText("signed content", "the key", "HmacSHA256"),
-			ChecksumSupport.macOfFile(file, "the key", "HmacSHA256"));
+		assertEquals(
+			ChecksumSupport.macOfText("signed content", "the key".toCharArray(), "HmacSHA256"),
+			ChecksumSupport.macOfFile(file, "the key".toCharArray(), "HmacSHA256"));
 	}
 
 	@ParameterizedTest

@@ -153,7 +153,13 @@ public enum MenuId
 	/**
 	 * The id for the Restore item of the Window submenu
 	 */
-	VIEW_WINDOW_RESTORE(MenuId.VIEW_WINDOW_RESTORE_KEY);
+	VIEW_WINDOW_RESTORE(MenuId.VIEW_WINDOW_RESTORE_KEY),
+
+	/**
+	 * The id for the "Move to Screen" submenu of the Window submenu. Its items are as many as there
+	 * are screens, so they have no id here: each is named after this one and its number
+	 */
+	VIEW_WINDOW_MOVE_TO_SCREEN(MenuId.VIEW_WINDOW_MOVE_TO_SCREEN_KEY);
 
 	public static final String SAVE_APPLICATION_FILE_KEY = "global.menu.file.save";
 	public static final String SAVE_AS_APPLICATION_FILE_KEY = "global.menu.file.save.as";
@@ -174,6 +180,7 @@ public enum MenuId
 	public static final String VIEW_WINDOW_MAXIMIZE_KEY = "global.menu.view.window.maximize";
 	public static final String VIEW_WINDOW_MINIMIZE_KEY = "global.menu.view.window.minimize";
 	public static final String VIEW_WINDOW_RESTORE_KEY = "global.menu.view.window.restore";
+	public static final String VIEW_WINDOW_MOVE_TO_SCREEN_KEY = "global.menu.view.window.move.to.screen";
 
 
 	public static final String NEW_DATABASE_KEY = "global.menu.file.new.database";

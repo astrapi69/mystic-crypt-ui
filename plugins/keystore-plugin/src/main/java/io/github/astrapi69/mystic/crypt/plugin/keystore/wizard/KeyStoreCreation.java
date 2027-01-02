@@ -157,7 +157,7 @@ public final class KeyStoreCreation
 	private static void createStore(final CreateKeyStoreWizardModel model, final File file)
 		throws Exception
 	{
-		String password = new String(model.getStorePassword());
+		char[] password = model.getStorePassword();
 		KeyStore keyStore = KeyStoreSupport.create(file, model.getKeystoreType(), password);
 		if (model.isAddKeyPairNow())
 		{
