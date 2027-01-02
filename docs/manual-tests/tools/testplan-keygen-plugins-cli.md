@@ -276,7 +276,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `GnuPgImportingTest` (a subkey alone, a revoked subkey and primary key, a second import, a revocation
       certificate, no gpg, a home gpg cannot write), `ImportDialogsTest` (what the dialog says, Enter) and
       `GnuPgImportPanelTest`. Manual only: the installed application on the real desktop
-- [ ] TC-0198 Plugins > Release Key > Extend the expiry of a subkey... in the installed application, with a key made
+- [ ] TC-0201 Plugins > Release Key > Extend the expiry of a subkey... in the installed application, with a key made
       for this case, never the real release key (#642): make a key with a signing subkey that expires in a month
       (`gpg --homedir <new directory> --quick-gen-key`, then `--quick-add-key <fingerprint> ed25519 sign 1m`), export
       its secret part with `--armor --export-secret-keys`, name that directory as the GnuPG home and press Read, and
