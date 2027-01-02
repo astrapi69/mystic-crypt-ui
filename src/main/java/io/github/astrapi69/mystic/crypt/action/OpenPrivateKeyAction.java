@@ -121,20 +121,13 @@ public class OpenPrivateKeyAction extends OpenFileAction
 	private Optional<PrivateKeyModelBean> readPrivateKey(final File file)
 		throws PrivateKeyNotOpenedException
 	{
-		PrivateKey privateKey;
-		if (PrivateKeyFiles.needsPassword(file))
+		Optional<PrivateKey> read = PrivateKeyFiles.read(file,
+			OpenPrivateKeyAction::askForThePassword);
+		if (read.isEmpty())
 		{
-			Optional<String> password = askForThePassword();
-			if (password.isEmpty())
-			{
-				return Optional.empty();
-			}
-			privateKey = PrivateKeyFiles.read(file, password.get());
+			return Optional.empty();
 		}
-		else
-		{
-			privateKey = PrivateKeyFiles.read(file);
-		}
+		PrivateKey privateKey = read.get();
 		PublicKey publicKey = PrivateKeyFiles.publicKeyOf(privateKey, file);
 		PrivateKeyModelBean key = PrivateKeyModelBean.builder().privateKeyFile(file)
 			.privateKey(privateKey).publicKey(publicKey)
@@ -148,7 +141,7 @@ public class OpenPrivateKeyAction extends OpenFileAction
 		return Optional.of(key);
 	}
 
-	private static Optional<String> askForThePassword()
+	private static Optional<char[]> askForThePassword()
 	{
 		JPasswordField pf = new JPasswordField("", 10);
 		pf.setFocusable(true);
@@ -168,7 +161,7 @@ public class OpenPrivateKeyAction extends OpenFileAction
 		dialog.setVisible(true);
 
 		return Integer.valueOf(JOptionPane.OK_OPTION).equals(optionPane.getValue())
-			? Optional.of(new String(pf.getPassword()))
+			? Optional.of(pf.getPassword())
 			: Optional.empty();
 	}
 

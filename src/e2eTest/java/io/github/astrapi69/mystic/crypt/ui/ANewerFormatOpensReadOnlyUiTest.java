@@ -34,6 +34,7 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.nio.file.Files;
+import java.security.KeyPair;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -56,6 +57,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import io.github.astrapi69.component.model.enumeration.visibility.RenderMode;
+import io.github.astrapi69.crypt.api.algorithm.key.KeyPairGeneratorAlgorithm;
+import io.github.astrapi69.crypt.data.factory.KeyPairFactory;
+import io.github.astrapi69.crypt.data.key.writer.PrivateKeyWriter;
 import io.github.astrapi69.design.pattern.observer.event.EventObject;
 import io.github.astrapi69.mystic.crypt.MenuId;
 import io.github.astrapi69.mystic.crypt.MysticCryptApplicationFrame;
@@ -170,6 +174,41 @@ class ANewerFormatOpensReadOnlyUiTest extends AbstractUiTest
 			"a change is refused with the same reason: " + refusal);
 		assertEquals(modelBefore, modelAsXml(), "and the model is as it was");
 		assertArrayEquals(asItWas, Files.readAllBytes(vault.toPath()), "and so is the file");
+	}
+
+	@Test
+	@DisplayName("a database of format 9.0 with a password and a key file asks for the missing password, and opens readable with both")
+	void aVaultOfFormatNineWithBothFactors_asksForThePassword_andOpensReadable() throws Exception
+	{
+		KeyPair key = KeyPairFactory.newKeyPair(KeyPairGeneratorAlgorithm.RSA, 2048);
+		File keyFile = new File(tempHome, "both.pem");
+		PrivateKeyWriter.writeInPemFormat(key.getPrivate(), keyFile);
+		File vault = FormatNineVaults.withBoth(new File(tempHome, "format-nine-both.mcrdb"),
+			FormatNineVaults.containerOf(SampleVaults.aVaultWith(entry -> {
+			})), MASTER_PASSWORD.toCharArray(), key.getPublic());
+		byte[] asItWas = Files.readAllBytes(vault.toPath());
+
+		SignInDialogSteps signIn = launchApplication().uncheckMasterPassword().checkKeyFile()
+			.browseKeyFile(keyFile).browseApplicationFile(vault).requireOkEnabled();
+		signIn.clickOk();
+		String refusal = new ApplicationSteps(robot)
+			.readAndDismissMessageDialog("Database not opened");
+		assertTrue(refusal.contains("Enter its master password as well."),
+			"the key file alone does not open it, and the message says what is missing: "
+				+ refusal);
+
+		signIn.checkMasterPassword().typeMasterPassword(MASTER_PASSWORD).requireOkEnabled()
+			.okAndAwaitSignIn();
+		ApplicationSteps application = new ApplicationSteps(robot).awaitSignedIn();
+		String message = messageOfTheDialogTitled(READ_ONLY_TITLE);
+		application.dismissMessageDialog(READ_ONLY_TITLE);
+
+		assertTrue(message.contains("format version 9.0"),
+			"the opening names the format the vault is in: " + message);
+		FrameFixture frame = application.showMainFrame();
+		application.selectTreeRowByName(frame, ENTRY_NODE).selectEntryRowByTitle(frame, "the mail");
+		assertSavingIsDisabled("right after opening");
+		assertArrayEquals(asItWas, Files.readAllBytes(vault.toPath()), "the file is as it was");
 	}
 
 	/**

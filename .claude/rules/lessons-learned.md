@@ -118,7 +118,7 @@ Every test task of every Gradle build here - host suites and each plugin build, 
 own-display Gradle plugin (#505, #741). Its harness starts an Xvfb of its own,
 starts fluxbox on it, waits until `wmctrl` answers, and stops both when the build ends: without a
 window manager the suite does not fail, it waits in `ComponentDriver.focus` - 40 minutes, once (#322).
-So the machine needs Xvfb, fluxbox, wmctrl and xdpyinfo for any test run.
+So the machine needs Xvfb, fluxbox, wmctrl, xdpyinfo and xprop for any test run.
 
 Never the display the shell carries. On a Wayland desktop that is `DISPLAY=:0`, XWayland answers, a
 window manager owns it, and a run there does not hang - it finishes, with the robot clicking and typing

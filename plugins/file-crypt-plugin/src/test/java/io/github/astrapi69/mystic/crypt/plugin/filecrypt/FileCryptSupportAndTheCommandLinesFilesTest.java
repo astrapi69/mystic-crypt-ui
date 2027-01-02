@@ -150,9 +150,9 @@ class FileCryptSupportAndTheCommandLinesFilesTest
 		File source = new File(directory, "plain.txt");
 		Files.writeString(source.toPath(), "a file sealed in the window: ä ö ü ß");
 
-		File sealedFile = FileCryptSupport.encryptFile(source, null, passphrase);
+		File sealedFile = FileCryptSupport.encryptFile(source, null, passphrase.toCharArray());
 		byte[] sealedText = Base64.getDecoder()
-			.decode(FileCryptSupport.encryptText("and a text", passphrase));
+			.decode(FileCryptSupport.encryptText("and a text", passphrase.toCharArray()));
 
 		assertEquals("a file sealed in the window: ä ö ü ß",
 			openedAsMcFile(Files.readAllBytes(sealedFile.toPath()), passphrase));
@@ -173,11 +173,11 @@ class FileCryptSupportAndTheCommandLinesFilesTest
 		if (sealed.text())
 		{
 			return FileCryptSupport.decryptText(new String(content, StandardCharsets.US_ASCII),
-				passphrase);
+				passphrase.toCharArray());
 		}
 		File source = new File(directory, sealed.name());
 		Files.write(source.toPath(), content);
-		File written = FileCryptSupport.decryptFile(source, back, passphrase);
+		File written = FileCryptSupport.decryptFile(source, back, passphrase.toCharArray());
 		return Files.readString(written.toPath(), StandardCharsets.UTF_8);
 	}
 

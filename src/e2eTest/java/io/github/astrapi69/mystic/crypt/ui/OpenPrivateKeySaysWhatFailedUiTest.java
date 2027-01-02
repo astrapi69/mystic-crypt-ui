@@ -94,7 +94,7 @@ class OpenPrivateKeySaysWhatFailedUiTest extends AbstractUiTest
 		File keyFile = new File(tempHome, "protected.key");
 		EncryptedPrivateKeyWriter.encryptPrivateKeyWithPassword(
 			newKeyPair(KeyPairGeneratorAlgorithm.RSA).getPrivate(), keyFile,
-			TestPasswords.throwaway());
+			TestPasswords.throwaway().toCharArray());
 
 		application.pickThePrivateKeyToOpen(keyFile);
 		DialogFixture prompt = application.findDialogWithTitle("Enter Password");

@@ -37,10 +37,10 @@ case "$isolated/" in
 esac
 
 mkdir -p "$isolated"
-# a checkout that was never built has no build/libs at all, and find failing there must end in the
-# message below rather than in set -e's silent exit (#909)
-jar="$(find build/libs -maxdepth 1 -name '*-all.jar' -print -quit 2>/dev/null || true)"
-[ -n "$jar" ] || die "no *-all.jar in build/libs - 'make run' builds it first"
+# the jar of the version this checkout has: 'make run' builds without a clean, so build/libs may hold the jars of
+# earlier versions beside it
+jar="build/libs/mystic-crypt-ui-$(sed -n 's/^projectVersion=//p' gradle.properties)-all.jar"
+[ -f "$jar" ] || die "no $jar - 'make run' builds it first"
 
 plugins="$isolated/shipped-plugins"
 mkdir -p "$plugins" "$isolated/.config/mystic-crypt-ui"

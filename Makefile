@@ -12,7 +12,6 @@ JAVA_HOME := $(if $(wildcard $(PINNED_JAVA_HOME)),$(PINNED_JAVA_HOME),$(JAVA_HOM
 # without a gradle.properties, and with these they share the host's daemon instead of starting one of
 # their own (#580)
 PLUGIN_DAEMON := "-Dorg.gradle.jvmargs=$(shell sed -n 's/^org.gradle.jvmargs=//p' gradle.properties)" -Dorg.gradle.daemon.idletimeout=$(shell sed -n 's/^org.gradle.daemon.idletimeout=//p' gradle.properties)
-JAR := $(shell find build/libs -maxdepth 1 -name '*-all.jar' 2>/dev/null | head -1)
 # the published release a vault this build writes has to stay readable in (#402); gradle.properties
 # is the one place the number lives
 RELEASE_JAR_VERSION := $(shell sed -n 's/^formatCompatibilityRelease=//p' gradle.properties)
@@ -342,6 +341,7 @@ ifeq ($(SCRIPT_TESTS),yes)
 	python3 scripts/shipped_plugin_zips_test.py
 	python3 scripts/check_plugin_versions_test.py
 	python3 scripts/check_plugin_boundary_test.py
+	python3 scripts/run_isolated_test.py
 	python3 scripts/pinned_jdk_test.py
 	python3 scripts/check_jdk_build_test.py
 endif

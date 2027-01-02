@@ -38,6 +38,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import io.github.astrapi69.file.read.ReadFileExtensions;
+import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * Checksums and message authentication codes, without any user interface.
@@ -115,14 +116,14 @@ public final class ChecksumSupport
 	 * @param text
 	 *            the text
 	 * @param key
-	 *            the key, as text; its UTF-8 bytes are the key
+	 *            the key as characters, its UTF-8 bytes are the key; read and not overwritten
 	 * @param algorithm
 	 *            the code, one of {@link #MACS}
 	 * @return the code as lower case hex
 	 * @throws Exception
 	 *             if this machine does not know that code, or no key was given
 	 */
-	public static String macOfText(final String text, final String key, final String algorithm)
+	public static String macOfText(final String text, final char[] key, final String algorithm)
 		throws Exception
 	{
 		return toHex(mac(text.getBytes(StandardCharsets.UTF_8), key, algorithm));
@@ -134,7 +135,7 @@ public final class ChecksumSupport
 	 * @param file
 	 *            the file
 	 * @param key
-	 *            the key, as text
+	 *            the key as characters, read and not overwritten
 	 * @param algorithm
 	 *            the code, one of {@link #MACS}
 	 * @return the code as lower case hex
@@ -142,7 +143,7 @@ public final class ChecksumSupport
 	 *             if this machine does not know that code, no key was given, or the file cannot be
 	 *             read
 	 */
-	public static String macOfFile(final File file, final String key, final String algorithm)
+	public static String macOfFile(final File file, final char[] key, final String algorithm)
 		throws Exception
 	{
 		requireFile(file);
@@ -193,17 +194,25 @@ public final class ChecksumSupport
 		};
 	}
 
-	private static byte[] mac(final byte[] data, final String key, final String algorithm)
+	private static byte[] mac(final byte[] data, final char[] key, final String algorithm)
 		throws Exception
 	{
-		if (key == null || key.isEmpty())
+		if (key == null || key.length == 0)
 		{
 			throw new IllegalArgumentException(ChecksumMessages.getString("checksum.refusal.no.key",
 				"a message authentication code needs a key - that is what makes it one"));
 		}
 		Mac mac = Mac.getInstance(algorithm);
-		mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), algorithm));
-		return mac.doFinal(data);
+		byte[] keyBytes = SecretBuffers.toUtf8(key);
+		try
+		{
+			mac.init(new SecretKeySpec(keyBytes, algorithm));
+			return mac.doFinal(data);
+		}
+		finally
+		{
+			SecretBuffers.wipe(keyBytes);
+		}
 	}
 
 	private static void requireFile(final File file)

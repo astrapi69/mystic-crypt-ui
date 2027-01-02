@@ -80,14 +80,15 @@ class KeyStoreDeleteAliasTest
 	{
 		storeWith(type, "server", "backup");
 
-		KeyStore afterwards = KeyStoreSupport.deleteAlias(storeFile, type, PASSWORD, "backup");
+		KeyStore afterwards = KeyStoreSupport.deleteAlias(storeFile, type, PASSWORD.toCharArray(),
+			"backup");
 
 		assertEquals(List.of("server"), Collections.list(afterwards.aliases()));
-		KeyStore reopened = KeyStoreSupport.open(storeFile, type, PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, type, PASSWORD.toCharArray());
 		assertEquals(List.of("server"), Collections.list(reopened.aliases()));
 		assertEquals("RSA",
-			KeyStoreSupport.privateKey(reopened, "server", PASSWORD).getAlgorithm());
-		assertEquals(type, KeyStoreSupport.detectType(storeFile, PASSWORD));
+			KeyStoreSupport.privateKey(reopened, "server", PASSWORD.toCharArray()).getAlgorithm());
+		assertEquals(type, KeyStoreSupport.detectType(storeFile, PASSWORD.toCharArray()));
 	}
 
 	@ParameterizedTest
@@ -99,7 +100,7 @@ class KeyStoreDeleteAliasTest
 		byte[] before = Files.readAllBytes(storeFile.toPath());
 
 		IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-			() -> KeyStoreSupport.deleteAlias(storeFile, type, PASSWORD, "sever"));
+			() -> KeyStoreSupport.deleteAlias(storeFile, type, PASSWORD.toCharArray(), "sever"));
 
 		assertEquals("'sever' does not exist in store", refusal.getMessage());
 		assertArrayEquals(before, Files.readAllBytes(storeFile.toPath()));
@@ -107,11 +108,11 @@ class KeyStoreDeleteAliasTest
 
 	private void storeWith(final KeystoreType type, final String... aliases) throws Exception
 	{
-		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(storeFile, type, PASSWORD.toCharArray());
 		for (String alias : aliases)
 		{
-			KeyStoreSupport.addKeyPair(keyStore, storeFile, PASSWORD, alias, "CN=" + alias,
-				KeyPairGeneratorAlgorithm.RSA);
+			KeyStoreSupport.addKeyPair(keyStore, storeFile, PASSWORD.toCharArray(), alias,
+				"CN=" + alias, KeyPairGeneratorAlgorithm.RSA);
 		}
 	}
 }

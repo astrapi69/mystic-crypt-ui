@@ -53,8 +53,9 @@ ADVISORY = "-".join(("GHSA", "abcd", "efgh", "2345"))
 ESCAPED_HYPHEN = "%" + "2D"
 # the other public repositories of astrapi69 that had an advisory on 2026-12-08: 8 of 363 had one, four of
 # them outside the five the check first asked (gh api repos/astrapi69/<name>/security-advisories for every public
-# repository); and lethenon, which published its first on 2026-12-29
-OUTSIDE_THE_FIRST_FIVE = ("lethenon", "adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions")
+# repository); and the two that published their first later: lethenon on 2026-12-29 and xml-base on 2027-01-01
+OUTSIDE_THE_FIRST_FIVE = ("lethenon", "adaptive-learner", "bibliogon", "gson-extensions", "xstream-extensions",
+                          "xml-base")
 # the repositories whose own advisories the check asks about, in its order
 FAMILY = ("mystic-crypt-ui", "mystic-crypt", "crypt-data", "crypt-api", "randomizer") + OUTSIDE_THE_FIRST_FIVE
 
