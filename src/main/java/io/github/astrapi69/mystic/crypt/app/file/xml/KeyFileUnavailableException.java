@@ -27,9 +27,9 @@ package io.github.astrapi69.mystic.crypt.app.file.xml;
 import java.io.Serial;
 
 /**
- * The key file of a database is not set or not there (#937). Its message is written for the user
- * and names the path, so the sign-in shows it as it is, and it is the one failure of opening whose
- * text is shown
+ * The key file of a database is not set or not there (#937), or another key lies at its path when
+ * the database is saved. Its message is written for the user and names the path, so the sign-in
+ * shows it as it is, and it is the one failure of opening whose text is shown
  */
 public class KeyFileUnavailableException extends IllegalStateException
 {

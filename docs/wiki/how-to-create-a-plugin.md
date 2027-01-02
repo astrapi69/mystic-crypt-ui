@@ -383,10 +383,10 @@ make plugin-checksum
 
 runs `make publish-local` (`./gradlew publishToMavenLocal -x test`) and then
 `./gradlew -p plugins/checksum-plugin test pluginZip`. The zip lands in
-`plugins/checksum-plugin/build/plugin-dist/checksum-plugin-1.0.0.zip`:
+`plugins/checksum-plugin/build/plugin-dist/checksum-plugin-<version>.zip`:
 
 ```
-checksum-plugin-1.0.0.zip
+checksum-plugin-<version>.zip
 ├── plugin.properties
 └── classes/
     ├── META-INF/extensions.idx

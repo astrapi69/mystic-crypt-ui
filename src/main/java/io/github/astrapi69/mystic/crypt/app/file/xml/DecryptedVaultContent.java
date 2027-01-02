@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.app.file.xml;
 
 import java.io.IOException;
+import java.util.Base64;
 import java.util.List;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
@@ -74,41 +75,97 @@ final class DecryptedVaultContent
 	 * @param content
 	 *            what the envelope of the key file held; overwritten
 	 * @return the model
-	 * @throws IOException
+	 * @throws VaultNeedsItsPasswordException
+	 *             if the content is the password layer of a database with both factors
+	 * @throws VaultFormatUnknownException
 	 *             if the content is neither a container nor a serialized text
-	 * @throws ClassNotFoundException
-	 *             if the serialized object is of a type that is not there
 	 */
 	static ApplicationModelBean behindTheKeyFile(byte[] content)
-		throws IOException, ClassNotFoundException
 	{
 		if (ContainerReader.isContainer(content))
 		{
 			return ofTheContainer(content,
 				MasterPwFileModelBean.builder().withKeyFile(true).build());
 		}
+		if (PasswordVaultFormat.isCurrentFormat(content))
+		{
+			SecretBuffers.wipe(content);
+			throw new VaultNeedsItsPasswordException();
+		}
 		String xml = serializedTextIn(content);
 		// not a leftover: the array has to be gone while the xml is parsed, see the class comment
 		content = null;
-		return ofTheXml(xml.toCharArray());
+		return ofTheTextBehindTheKeyFile(xml);
 	}
 
 	/**
-	 * The text behind a key file where a password layer is expected. The container of format 9.0 is
-	 * none: only a database of the key file alone holds it right there, and says so
+	 * The model of a database of the key file alone from the text its key file opened: the xml. The
+	 * password layer of a database with both factors lies in the same place as Base64 text, which
+	 * no xml is
+	 *
+	 * @param text
+	 *            what the key file opened
+	 * @return the model
+	 * @throws VaultNeedsItsPasswordException
+	 *             if the text is a password layer
+	 */
+	static ApplicationModelBean ofTheTextBehindTheKeyFile(final String text)
+	{
+		if (isAPasswordLayerBeforeNine(text))
+		{
+			throw new VaultNeedsItsPasswordException();
+		}
+		return ofTheXml(text.toCharArray());
+	}
+
+	private static boolean isAPasswordLayerBeforeNine(final String text)
+	{
+		try
+		{
+			return Base64.getDecoder().decode(text).length > 0;
+		}
+		catch (IllegalArgumentException noBase64)
+		{
+			return false;
+		}
+	}
+
+	/**
+	 * The model of a database of format 9.0 with a password and a key file: the container that its
+	 * password layer held, which lies in the envelope of the key file. No version wrote anything
+	 * else into that layer, so anything else is refused
+	 *
+	 * @param content
+	 *            what the password layer held; overwritten
+	 * @return the model
+	 * @throws VaultFormatUnknownException
+	 *             if it is no container
+	 */
+	static ApplicationModelBean behindBothFactors(final byte[] content)
+	{
+		if (!ContainerReader.isContainer(content))
+		{
+			SecretBuffers.wipe(content);
+			throw VaultFormatUnknownException.ofAPasswordLayerWithoutAContainer();
+		}
+		return ofTheContainer(content,
+			MasterPwFileModelBean.builder().withMasterPw(true).withKeyFile(true).build());
+	}
+
+	/**
+	 * The text behind a key file where a password layer of a release before 9.0 is expected. The
+	 * container of format 9.0 is none: only a database of the key file alone holds it right there,
+	 * and says so
 	 *
 	 * @param content
 	 *            what the envelope of the key file held; overwritten
 	 * @return the text
 	 * @throws VaultOpensWithTheKeyFileAloneException
 	 *             when it is a container
-	 * @throws IOException
+	 * @throws VaultFormatUnknownException
 	 *             if the content is no serialized text either
-	 * @throws ClassNotFoundException
-	 *             if the serialized object is of a type that is not there
 	 */
 	static String textBehindTheKeyFile(final byte[] content)
-		throws IOException, ClassNotFoundException
 	{
 		if (ContainerReader.isContainer(content))
 		{
@@ -164,15 +221,20 @@ final class DecryptedVaultContent
 	}
 
 	/**
-	 * The text the releases before 9.0 serialized into an envelope, and no object of another type
+	 * The text the releases before 9.0 serialized into the envelope of a key file, and no object of
+	 * another type. The key file opened that envelope and it authenticates its content, so whatever
+	 * else is in there is no format this version reads, and the file is still a database (#866)
 	 */
 	private static String serializedTextIn(final byte[] stream)
-		throws IOException, ClassNotFoundException
 	{
 		try
 		{
 			return FilteredDeserialization.deserialize(stream, String.class,
 				FilteredDeserialization.allowing(List.of(String.class)));
+		}
+		catch (IOException | ClassNotFoundException noSerializedText)
+		{
+			throw new VaultFormatUnknownException(noSerializedText);
 		}
 		finally
 		{

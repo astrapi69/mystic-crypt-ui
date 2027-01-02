@@ -93,11 +93,11 @@ class KeyStoreSupportTest
 	{
 		File file = newStoreFile(directory, "store-" + type.name() + ".ks");
 
-		KeyStore created = KeyStoreSupport.create(file, type, STORE_PASSWORD);
-		KeyStoreSupport.addKeyPair(created, file, STORE_PASSWORD, "server", "CN=server, O=test",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStore created = KeyStoreSupport.create(file, type, STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addKeyPair(created, file, STORE_PASSWORD.toCharArray(), "server",
+			"CN=server, O=test", KeyPairGeneratorAlgorithm.RSA);
 
-		KeyStore reopened = KeyStoreSupport.open(file, type, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(file, type, STORE_PASSWORD.toCharArray());
 		List<KeyStoreSupport.EntryInfo> entries = KeyStoreSupport.entries(reopened);
 
 		assertEquals(1, entries.size(), "the reopened store must hold the entry that was added");
@@ -120,13 +120,15 @@ class KeyStoreSupportTest
 		@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "algorithms.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "entry", "CN=" + algorithm,
-			algorithm);
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "entry",
+			"CN=" + algorithm, algorithm);
 
-		KeyStore reopened = KeyStoreSupport.open(file, KeystoreType.PKCS12, STORE_PASSWORD);
-		assertNotNull(KeyStoreSupport.privateKey(reopened, "entry", STORE_PASSWORD),
+		KeyStore reopened = KeyStoreSupport.open(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
+		assertNotNull(KeyStoreSupport.privateKey(reopened, "entry", STORE_PASSWORD.toCharArray()),
 			"the stored private key must be readable again");
 		assertNotNull(KeyStoreSupport.serialNumber(reopened, "entry"),
 			"the self-signed certificate must carry a serial number");
@@ -166,9 +168,10 @@ class KeyStoreSupportTest
 	void exportsACertificateAsPemAndImportsItBack(@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "export.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "server", "CN=server",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "server",
+			"CN=server", KeyPairGeneratorAlgorithm.RSA);
 
 		File pem = new File(directory, "server.pem");
 		KeyStoreSupport.exportCertificate(keyStore, "server", pem);
@@ -176,9 +179,11 @@ class KeyStoreSupportTest
 		assertTrue(Files.readString(pem.toPath()).contains("BEGIN CERTIFICATE"),
 			"the exported file must be PEM");
 
-		KeyStoreSupport.importCertificate(keyStore, file, STORE_PASSWORD, "trusted", pem);
+		KeyStoreSupport.importCertificate(keyStore, file, STORE_PASSWORD.toCharArray(), "trusted",
+			pem);
 
-		KeyStore reopened = KeyStoreSupport.open(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		List<KeyStoreSupport.EntryInfo> entries = KeyStoreSupport.entries(reopened);
 		assertEquals(2, entries.size(), "the store must hold the key entry and the imported one");
 		KeyStoreSupport.EntryInfo imported = entries.stream()
@@ -196,14 +201,15 @@ class KeyStoreSupportTest
 	void deletesAnAliasFromTheFile(@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "delete.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "first", "CN=first",
-			KeyPairGeneratorAlgorithm.RSA);
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "second", "CN=second",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "first",
+			"CN=first", KeyPairGeneratorAlgorithm.RSA);
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "second",
+			"CN=second", KeyPairGeneratorAlgorithm.RSA);
 
 		KeyStore afterDeletion = KeyStoreSupport.deleteAlias(file, KeystoreType.PKCS12,
-			STORE_PASSWORD, "first");
+			STORE_PASSWORD.toCharArray(), "first");
 
 		assertEquals(
 			List.of("second"), KeyStoreSupport.entries(afterDeletion).stream()
@@ -215,10 +221,10 @@ class KeyStoreSupportTest
 	void aWrongStorePasswordIsReported(@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "wrong-password.p12");
-		KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray());
 
-		assertThrows(Exception.class,
-			() -> KeyStoreSupport.open(file, KeystoreType.PKCS12, "not the password"));
+		assertThrows(Exception.class, () -> KeyStoreSupport.open(file, KeystoreType.PKCS12,
+			"not the password".toCharArray()));
 	}
 
 	@Test
@@ -226,7 +232,8 @@ class KeyStoreSupportTest
 		throws Exception
 	{
 		File file = newStoreFile(directory, "empty.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
 		assertThrows(IllegalArgumentException.class, () -> KeyStoreSupport
 			.exportCertificate(keyStore, "does not exist", new File(directory, "nothing.pem")));
@@ -240,8 +247,9 @@ class KeyStoreSupportTest
 		File file = newStoreFile(directory, "no-entries.p12");
 
 		assertTrue(KeyStoreSupport
-			.entries(KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD)).isEmpty(),
-			"a freshly created store has nothing to list");
+			.entries(
+				KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray()))
+			.isEmpty(), "a freshly created store has nothing to list");
 	}
 
 	/**
@@ -267,7 +275,7 @@ class KeyStoreSupportTest
 	void requireFreeFileRejectsAnExistingNonEmptyFile(@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "already-there.p12");
-		KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray());
 
 		IllegalStateException exception = assertThrows(IllegalStateException.class,
 			() -> KeyStoreSupport.requireFreeFile(file));
@@ -287,10 +295,11 @@ class KeyStoreSupportTest
 	void anInvalidDistinguishedNameNamesTheExpectedFormat(@TempDir File directory) throws Exception
 	{
 		File file = newStoreFile(directory, "invalid-dn.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-			() -> KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "server",
+			() -> KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "server",
 				"not a distinguished name", KeyPairGeneratorAlgorithm.RSA));
 
 		assertTrue(exception.getMessage().contains("not a distinguished name"),
@@ -305,12 +314,13 @@ class KeyStoreSupportTest
 		throws Exception
 	{
 		File file = newStoreFile(directory, "serials.p12");
-		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.create(file, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "first", "CN=first",
-			KeyPairGeneratorAlgorithm.RSA);
-		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD, "second", "CN=second",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "first",
+			"CN=first", KeyPairGeneratorAlgorithm.RSA);
+		KeyStoreSupport.addKeyPair(keyStore, file, STORE_PASSWORD.toCharArray(), "second",
+			"CN=second", KeyPairGeneratorAlgorithm.RSA);
 
 		java.math.BigInteger first = KeyStoreSupport.serialNumber(keyStore, "first");
 		java.math.BigInteger second = KeyStoreSupport.serialNumber(keyStore, "second");
@@ -336,11 +346,11 @@ class KeyStoreSupportTest
 	{
 		File file = newStoreFile(directory, "new.ks");
 
-		KeyStore created = KeyStoreSupport.create(file, type, STORE_PASSWORD);
+		KeyStore created = KeyStoreSupport.create(file, type, STORE_PASSWORD.toCharArray());
 		assertEquals("rw-------", permissionsOf(file));
 
-		KeyStoreSupport.addKeyPair(created, file, STORE_PASSWORD, "server", "CN=server, O=test",
-			KeyPairGeneratorAlgorithm.RSA);
+		KeyStoreSupport.addKeyPair(created, file, STORE_PASSWORD.toCharArray(), "server",
+			"CN=server, O=test", KeyPairGeneratorAlgorithm.RSA);
 		assertEquals("rw-------", permissionsOf(file));
 	}
 }

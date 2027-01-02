@@ -31,7 +31,10 @@ import java.security.GeneralSecurityException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.spec.InvalidKeySpecException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 import javax.crypto.EncryptedPrivateKeyInfo;
 
@@ -145,21 +148,56 @@ public final class PrivateKeyFiles
 	}
 
 	/**
+	 * Reads a private key, and asks for its password only when it has one
+	 *
+	 * @param file
+	 *            the file, in the PEM or the DER format
+	 * @param askForThePassword
+	 *            asks for the password; what it gives is overwritten once the key was read, or was
+	 *            not, and it gives nothing when the question was cancelled
+	 * @return the private key, empty when the question was cancelled
+	 * @throws PrivateKeyNotOpenedException
+	 *             if the file holds no private key, the password does not open it or it cannot be
+	 *             read
+	 */
+	public static Optional<PrivateKey> read(final File file,
+		final Supplier<Optional<char[]>> askForThePassword) throws PrivateKeyNotOpenedException
+	{
+		if (!needsPassword(file))
+		{
+			return Optional.of(read(file));
+		}
+		Optional<char[]> password = askForThePassword.get();
+		if (password.isEmpty())
+		{
+			return Optional.empty();
+		}
+		try
+		{
+			return Optional.of(read(file, password.get()));
+		}
+		finally
+		{
+			Arrays.fill(password.get(), '\0');
+		}
+	}
+
+	/**
 	 * Reads a private key that a password protects
 	 *
 	 * @param file
 	 *            the file, in the PEM or the DER format
 	 * @param password
-	 *            the password
+	 *            the password, which stays the caller's: it is read and not overwritten here
 	 * @return the private key
 	 * @throws PrivateKeyNotOpenedException
 	 *             if the password does not open the key or it cannot be read
 	 */
-	public static PrivateKey read(final File file, final String password)
+	public static PrivateKey read(final File file, final char[] password)
 		throws PrivateKeyNotOpenedException
 	{
 		SecurityProviderSupport.ensureBouncyCastle();
-		if (password.isEmpty())
+		if (password.length == 0)
 		{
 			throw wrongPassword(file, null);
 		}

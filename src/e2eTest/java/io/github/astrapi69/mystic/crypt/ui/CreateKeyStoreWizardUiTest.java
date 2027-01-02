@@ -101,7 +101,7 @@ class CreateKeyStoreWizardUiTest extends AbstractUiTest
 		assertFalse(wizard.target().isShowing(), "the wizard must close after a successful Finish");
 		assertTrue(storeFile.exists(), "the store must actually be written to " + storeFile);
 		KeyStore reopened = KeyStoreFactory.loadKeyStore(storeFile, KeystoreType.PKCS12.getType(),
-			STORE_PASSWORD);
+			STORE_PASSWORD.toCharArray());
 		assertEquals(0, Collections.list(reopened.aliases()).size(),
 			"skipping the Entry step must produce an empty store");
 	}
@@ -143,7 +143,7 @@ class CreateKeyStoreWizardUiTest extends AbstractUiTest
 
 		assertFalse(wizard.target().isShowing(), "the wizard must close after a successful Finish");
 		KeyStore reopened = KeyStoreFactory.loadKeyStore(storeFile, KeystoreType.PKCS12.getType(),
-			STORE_PASSWORD);
+			STORE_PASSWORD.toCharArray());
 		assertEquals(List.of("wizard-server"), Collections.list(reopened.aliases()),
 			"Finish must add exactly the one requested key pair");
 		assertEquals(KeyPairGeneratorAlgorithm.RSA.name(), KeyStoreExtensions

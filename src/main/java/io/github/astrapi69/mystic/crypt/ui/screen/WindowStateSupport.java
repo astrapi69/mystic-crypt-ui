@@ -191,7 +191,41 @@ public final class WindowStateSupport
 		return new Rectangle(x, y, width, height);
 	}
 
-	private static boolean isMaximized(final int extendedState)
+	/**
+	 * Where a window goes when it is moved to another screen: as far from the upper left corner of
+	 * that screen as it was from that of its own, with the size it has. What does not fit there is
+	 * put right by the rule of {@link #restoredBounds}, so the window always lies on the new
+	 * screen.
+	 *
+	 * @param normalBounds
+	 *            the bounds of the window as a normal window, may be null if they are not known
+	 * @param usableBounds
+	 *            the usable area of the screen the window is on
+	 * @param usableBoundsOfTheOther
+	 *            the usable area of the screen it goes to
+	 * @return the bounds to give the window, never null
+	 */
+	public static Rectangle boundsOnTheOtherScreen(final Rectangle normalBounds,
+		final Rectangle usableBounds, final Rectangle usableBoundsOfTheOther)
+	{
+		if (normalBounds == null || fillsUsableArea(normalBounds, usableBounds))
+		{
+			return restoredBounds(null, usableBoundsOfTheOther);
+		}
+		Rectangle moved = new Rectangle(normalBounds);
+		moved.translate(usableBoundsOfTheOther.x - usableBounds.x,
+			usableBoundsOfTheOther.y - usableBounds.y);
+		return restoredBounds(moved, usableBoundsOfTheOther);
+	}
+
+	/**
+	 * Whether the given extended state is that of a window maximized in both directions
+	 *
+	 * @param extendedState
+	 *            the extended state of the frame
+	 * @return true if the window is maximized
+	 */
+	static boolean isMaximized(final int extendedState)
 	{
 		return (extendedState & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH;
 	}

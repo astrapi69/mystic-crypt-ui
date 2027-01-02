@@ -699,9 +699,9 @@ public class KeyStorePanel extends JPanel
 		return modelObject.getKeystoreType();
 	}
 
-	private String password()
+	private char[] password()
 	{
-		return new String(modelObject.getStorePassword());
+		return modelObject.getStorePassword();
 	}
 
 	private static String message(Exception exception)

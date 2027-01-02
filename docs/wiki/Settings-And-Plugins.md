@@ -33,7 +33,7 @@ Everything sits in the application's own configuration directory: the folder
 
 None of these files holds a password or key material.
 
-**Before you delete this folder, look for your own files in it.** Up to version 8.20 the dialog for a
+**Before you delete this folder, look for your own files in it.** Before version 8.21 the dialog for a
 new database started here, and `Create key file...` still does, so a database (`*.mcrdb`) or a key file
 may be in it, and nothing can bring back either of them. Move such a file to another folder, then
 select it there with `Browse...` in the sign-in dialog. A database needs nothing from this folder.

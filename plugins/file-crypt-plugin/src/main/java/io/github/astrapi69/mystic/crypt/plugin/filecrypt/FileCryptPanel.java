@@ -286,14 +286,14 @@ public class FileCryptPanel extends JPanel
 
 	private void onEncryptFile()
 	{
-		char[] entered = modelObject.getFilePassphrase().clone();
-		char[] repeated = modelObject.getFilePassphraseRepeated().clone();
+		EnteredPassphrase entered = EnteredPassphrase.typedTwice(modelObject.getFilePassphrase(),
+			modelObject.getFilePassphraseRepeated());
 		File source = new File(modelObject.getSourceFile().trim());
 		File target = targetOrNull();
 		boolean deleteSource = FileCryptSettingsContribution.deleteSourceAfterEncrypt();
-		start(FileCryptPanel::notEncrypted, () -> {
-			File written = FileCryptSupport.encryptFile(source, target,
-				matchingPassphrase(entered, repeated), () -> cancelRequested);
+		start(FileCryptPanel::notEncrypted, entered, passphrase -> {
+			File written = FileCryptSupport.encryptFile(source, target, passphrase,
+				() -> cancelRequested);
 			boolean removed = deleteSource && Files.deleteIfExists(source.toPath());
 			return Outcome.written(removed
 				? FileCryptMessages.format("filecrypt.result.file.encrypted.source.removed",
@@ -306,25 +306,24 @@ public class FileCryptPanel extends JPanel
 
 	private void onDecryptFile()
 	{
-		char[] passphrase = modelObject.getFilePassphrase().clone();
 		File source = new File(modelObject.getSourceFile().trim());
 		File target = targetOrNull();
-		start(FileCryptPanel::notDecrypted, () -> {
-			File written = FileCryptSupport.decryptFile(source, target, new String(passphrase),
-				() -> cancelRequested);
-			return Outcome.written(FileCryptMessages.format("filecrypt.result.file.decrypted",
-				"decrypted to {0}", written.getName()), () -> showTargetFile(written));
-		});
+		start(FileCryptPanel::notDecrypted,
+			EnteredPassphrase.typedOnce(modelObject.getFilePassphrase()), passphrase -> {
+				File written = FileCryptSupport.decryptFile(source, target, passphrase,
+					() -> cancelRequested);
+				return Outcome.written(FileCryptMessages.format("filecrypt.result.file.decrypted",
+					"decrypted to {0}", written.getName()), () -> showTargetFile(written));
+			});
 	}
 
 	private void onEncryptText()
 	{
-		char[] entered = modelObject.getTextPassphrase().clone();
-		char[] repeated = modelObject.getTextPassphraseRepeated().clone();
+		EnteredPassphrase entered = EnteredPassphrase.typedTwice(modelObject.getTextPassphrase(),
+			modelObject.getTextPassphraseRepeated());
 		String plainText = modelObject.getPlainText();
-		start(FileCryptPanel::notEncrypted, () -> {
-			String encrypted = FileCryptSupport.encryptText(plainText,
-				matchingPassphrase(entered, repeated));
+		start(FileCryptPanel::notEncrypted, entered, passphrase -> {
+			String encrypted = FileCryptSupport.encryptText(plainText, passphrase);
 			return Outcome.shown(
 				FileCryptMessages.format("filecrypt.result.text.encrypted",
 					"encrypted {0} characters", String.valueOf(plainText.length())),
@@ -334,15 +333,15 @@ public class FileCryptPanel extends JPanel
 
 	private void onDecryptText()
 	{
-		char[] passphrase = modelObject.getTextPassphrase().clone();
 		String encryptedText = modelObject.getEncryptedText();
-		start(FileCryptPanel::notDecrypted, () -> {
-			String decrypted = FileCryptSupport.decryptText(encryptedText, new String(passphrase));
-			return Outcome.shown(
-				FileCryptMessages.format("filecrypt.result.text.decrypted",
-					"decrypted {0} characters", String.valueOf(decrypted.length())),
-				() -> showPlainText(decrypted));
-		});
+		start(FileCryptPanel::notDecrypted,
+			EnteredPassphrase.typedOnce(modelObject.getTextPassphrase()), passphrase -> {
+				String decrypted = FileCryptSupport.decryptText(encryptedText, passphrase);
+				return Outcome.shown(
+					FileCryptMessages.format("filecrypt.result.text.decrypted",
+						"decrypted {0} characters", String.valueOf(decrypted.length())),
+					() -> showPlainText(decrypted));
+			});
 	}
 
 	/** Asks the operation that runs to stop before it writes or shows anything */
@@ -352,22 +351,6 @@ public class FileCryptPanel extends JPanel
 		btnCancel.setEnabled(false);
 		showResult(FileCryptMessages.getString("filecrypt.result.cancelling",
 			"cancelling: the operation stops before it writes or shows anything ..."));
-	}
-
-	/**
-	 * The passphrase from the two fields, provided they agree - a typo in a passphrase that nothing
-	 * checks means the content cannot be got back
-	 */
-	private String matchingPassphrase(char[] entered, char[] repeated)
-	{
-		String passphrase = new String(entered);
-		String repetition = new String(repeated);
-		if (!passphrase.equals(repetition))
-		{
-			throw new IllegalArgumentException(FileCryptMessages.getString(
-				"filecrypt.refusal.passphrases.differ", "the two passphrases are not the same"));
-		}
-		return passphrase;
 	}
 
 	private File targetOrNull()
@@ -382,17 +365,20 @@ public class FileCryptPanel extends JPanel
 	 *
 	 * @param notDone
 	 *            says that the operation did not do what was asked, for the given reason
+	 * @param entered
+	 *            the passphrase it runs with, overwritten once it ended
 	 * @param operation
 	 *            the operation
 	 */
-	private void start(final UnaryOperator<String> notDone, final FileCryptOperation operation)
+	private void start(final UnaryOperator<String> notDone, final EnteredPassphrase entered,
+		final FileCryptOperation operation)
 	{
 		cancelRequested = false;
 		showWorking(true);
 		showResult(FileCryptMessages.getString("filecrypt.result.working",
 			"working: the key is being derived from the passphrase ..."));
 		work.execute(() -> {
-			Outcome outcome = outcomeOf(operation);
+			Outcome outcome = outcomeOf(entered, operation);
 			screen.execute(() -> finish(notDone, outcome));
 		});
 	}
@@ -401,13 +387,13 @@ public class FileCryptPanel extends JPanel
 	 * Runs the operation and says what came of it. A file larger than an array can hold is refused
 	 * with an {@link OutOfMemoryError} by the JDK before anything is read; on the thread of its own
 	 * that would end the work without an answer and leave the window waiting for one, so it is an
-	 * answer like any other refusal
+	 * answer like any other refusal. Whatever the answer is, the passphrase is overwritten with it
 	 */
-	private static Outcome outcomeOf(final FileCryptOperation operation)
+	static Outcome outcomeOf(final EnteredPassphrase entered, final FileCryptOperation operation)
 	{
-		try
+		try (entered)
 		{
-			return operation.execute();
+			return operation.execute(entered.characters());
 		}
 		catch (CancellationException exception)
 		{
@@ -530,9 +516,9 @@ public class FileCryptPanel extends JPanel
 	}
 
 	@FunctionalInterface
-	private interface FileCryptOperation
+	interface FileCryptOperation
 	{
-		Outcome execute() throws Exception;
+		Outcome execute(char[] passphrase) throws Exception;
 	}
 
 	/**
@@ -550,8 +536,8 @@ public class FileCryptPanel extends JPanel
 	 * @param failure
 	 *            why it failed, or {@code null}
 	 */
-	private record Outcome(String message, Runnable onScreen, boolean withdrawnByCancel,
-		boolean cancelled, String failure) {
+	record Outcome(String message, Runnable onScreen, boolean withdrawnByCancel, boolean cancelled,
+		String failure) {
 		static Outcome shown(final String message, final Runnable onScreen)
 		{
 			return new Outcome(message, onScreen, true, false, null);
