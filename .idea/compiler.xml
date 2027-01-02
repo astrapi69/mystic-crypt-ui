@@ -7,11 +7,17 @@
         <processorPath useClasspath="false">
           <entry name="$USER_HOME$/.gradle/caches/modules-2/files-2.1/org.projectlombok/lombok/1.18.48/6858f13541bab505384f07053c5a7b539bbfd3e3/lombok-1.18.48.jar" />
         </processorPath>
+        <module name="mystic-crypt-ui.mystic-crypt-ui-certificate-wizard.main" />
         <module name="mystic-crypt-ui.e2eKdbx" />
         <module name="mystic-crypt-ui.e2eTest" />
         <module name="mystic-crypt-ui.testSupport" />
         <module name="mystic-crypt-ui.e2eSupport" />
+        <module name="mystic-crypt-ui.mystic-crypt-ui-certificate-wizard.test" />
+        <module name="mystic-crypt-ui.releaseSmoke" />
+        <module name="mystic-crypt-ui.installerStart" />
+        <module name="mystic-crypt-ui.vaultLimits" />
         <module name="mystic-crypt-ui.main" />
+        <module name="mystic-crypt-ui.development" />
         <module name="mystic-crypt-ui.e2eLock" />
         <module name="mystic-crypt-ui.test" />
       </profile>
@@ -19,6 +25,22 @@
     <bytecodeTargetLevel target="25" />
   </component>
   <component name="JavacSettings">
-    <option name="ADDITIONAL_OPTIONS_STRING" value="-Xlint:-processing" />
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="mystic-crypt-ui" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.development" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.e2eKdbx" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.e2eLock" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.e2eSupport" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.e2eTest" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.installerStart" options="-Xlint:-processing -Xlint:-options" />
+      <module name="mystic-crypt-ui.main" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.mystic-crypt-ui-certificate-wizard" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.mystic-crypt-ui-certificate-wizard.main" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.mystic-crypt-ui-certificate-wizard.test" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.releaseSmoke" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.test" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.testSupport" options="-Xlint:-processing" />
+      <module name="mystic-crypt-ui.vaultLimits" options="-Xlint:-processing" />
+    </option>
   </component>
 </project>
