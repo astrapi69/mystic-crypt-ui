@@ -29,6 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +94,8 @@ class TheMenusSpeakGermanUiTest extends AbstractUiTest
 				"Vollbild umschalten", "Einstellungen...", "Beenden", "Ansicht", "Erscheinungsbild",
 				"GTK", "Metal", "Ocean", "Motif", "Nimbus", "System", "FlatLaf Light",
 				"FlatLaf Dark", "FlatLaf IntelliJ", "FlatLaf Darcula", "Fenster", "Maximieren",
-				"Minimieren", "Wiederherstellen", "Hilfe", "Spenden", "Lizenz", "Info"),
+				"Minimieren", "Wiederherstellen", "Auf Bildschirm verschieben", theOnlyScreen(),
+				"Hilfe", "Spenden", "Lizenz", "Info"),
 			GuiActionRunner.execute(() -> textsOf(
 				List.of(MysticCryptApplicationFrame.getInstance().getJMenuBar().getComponents()))));
 		assertEquals(
@@ -140,6 +143,14 @@ class TheMenusSpeakGermanUiTest extends AbstractUiTest
 		DialogFixture noMatch = application.findDialogWithTitle("Kein Treffer");
 		noMatch.label("OptionPane.label").requireText("Kein Treffer für \"nirgends vorhanden\".");
 		noMatch.button(JButtonMatcher.withText("OK")).click();
+	}
+
+	/** The item of the one screen the display of the suite has, with the size it was given */
+	private static String theOnlyScreen()
+	{
+		Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
+			.getDefaultScreenDevice().getDefaultConfiguration().getBounds();
+		return "Bildschirm 1 (" + screen.width + " x " + screen.height + ")";
 	}
 
 	private static List<String> textsOf(final List<Component> menuComponents)

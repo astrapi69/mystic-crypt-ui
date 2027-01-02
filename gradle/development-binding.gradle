@@ -11,6 +11,13 @@ sourceSets {
     }
 }
 
+// the run configuration of the IDE starts the application from this source set, since only it trusts the plugin
+// zips `make run` has signed; a start needs the application's libraries beside its classes (docs/development.md,
+// "Where the development build runs")
+configurations {
+    developmentRuntimeOnly.extendsFrom implementation, runtimeOnly
+}
+
 dependencies {
     // the throwaway key and its signature are made with Bouncy Castle's OpenPGP API, which the host
     // ships through mystic-crypt (the constraint in dependencies.gradle holds the version)

@@ -109,6 +109,43 @@ class WindowStateSupportTest
 			WindowStateSupport.fillsUsableArea(new Rectangle(0, 0, width, height), screen));
 	}
 
+	@ParameterizedTest(name = "{0}")
+	@DisplayName("a window moved to the other screen keeps its size and its distance from the corner, as far as that screen has room")
+	@CsvSource(delimiter = '|', value = {
+			"a window with room there | 100 | 80 | 900 | 700 | 2020 | 110 | 900 | 700",
+			"a window that fills its own screen | 0 | 0 | 1920 | 1040 | 2176 | 171 | 2048 | 1128",
+			"a window half off its own screen | -400 | 50 | 900 | 700 | 1920 | 80 | 900 | 700",
+			"a window maximized on another screen before | 4000 | 50 | 900 | 700 | 3580 | 80 | 900 | 700" })
+	void boundsOnTheOtherScreen_keepSizeAndPlace(final String description, final int x, final int y,
+		final int width, final int height, final int expectedX, final int expectedY,
+		final int expectedWidth, final int expectedHeight)
+	{
+		Rectangle moved = WindowStateSupport.boundsOnTheOtherScreen(
+			new Rectangle(x, y, width, height), FIRST_SCREEN, SECOND_SCREEN);
+
+		assertEquals(new Rectangle(expectedX, expectedY, expectedWidth, expectedHeight), moved,
+			description);
+		assertTrue(SECOND_SCREEN.contains(moved), description);
+	}
+
+	@Test
+	@DisplayName("a window larger than the other screen is made to fit there")
+	void aWindowLargerThanTheOtherScreen_isMadeToFit()
+	{
+		Rectangle moved = WindowStateSupport.boundsOnTheOtherScreen(
+			new Rectangle(2000, 100, 1000, 1300), SECOND_SCREEN, FIRST_SCREEN);
+
+		assertEquals(new Rectangle(80, 0, 1000, 1040), moved);
+	}
+
+	@Test
+	@DisplayName("a window of unknown bounds gets 80 percent of the other screen, centred there")
+	void aWindowOfUnknownBounds_getsTheDefaultSizeOnTheOtherScreen()
+	{
+		assertEquals(new Rectangle(2176, 171, 2048, 1128),
+			WindowStateSupport.boundsOnTheOtherScreen(null, FIRST_SCREEN, SECOND_SCREEN));
+	}
+
 	@Test
 	@DisplayName("no bounds do not fill the usable area")
 	void noBounds_doNotFillTheUsableArea()

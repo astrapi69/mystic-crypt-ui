@@ -164,7 +164,7 @@ class PublicAccessTest
 	{
 		Arrays
 			.asList(MenuId.VIEW_WINDOW, MenuId.VIEW_WINDOW_MAXIMIZE, MenuId.VIEW_WINDOW_MINIMIZE,
-				MenuId.VIEW_WINDOW_RESTORE)
+				MenuId.VIEW_WINDOW_RESTORE, MenuId.VIEW_WINDOW_MOVE_TO_SCREEN)
 			.forEach(id -> assertTrue(PublicAccess.isPublicMenuId(id.propertiesKey()), id.name()));
 	}
 

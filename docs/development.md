@@ -12,7 +12,7 @@ says which of them to use for what. Releasing is in [build-and-release.md](build
   `gradle.yml` and `e2e.yml` run `scripts/check_jdk_build.py` right after setting up Java: a run on another
   version, build or vendor than `.sdkmanrc` names is red there, since actions/setup-java reads only the first three
   numbers of its version (#920).
-- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl` and `xdpyinfo`. Every test task starts an X server
+- **For any test run**: `Xvfb`, `fluxbox`, `wmctrl`, `xdpyinfo` and `xprop`. Every test task starts an X server
   and a window manager of its own with them and never uses the display of your desktop. The end-to-end suite
   (`e2eTest`) and the release smoke (`releaseSmokeTest`) also need **`xdotool`**: the release smoke's agent types the
   password fields with it, on that display (#1004), and the X server scene a lost click reports reads the window under
@@ -190,7 +190,7 @@ and content types; the report says so in a line of its own.
   or value, attachment name or content, and no path. When the mapper refuses the vault (a value that decision 21 or
   2.6 refuses), it prints the kind of refusal from a fixed list, never the mapper's message, which can name a group
   or a property key, and exits with 1: that is a finding to post. A vault that cannot be opened is reported by the
-  types of the failure only, exit 2.
+  types of the failure only, exit 2, and by one fixed hint when it was opened with a factor too many or too few.
 - **Exit codes**: 0 measured, 1 refused by the mapper or the writer, 2 not opened or failed, 3 not started (wrong
   arguments, no terminal, no slot), 4 the JVM ran out of memory or stack (no finding about the vault), 5 the Gradle
   step failed. GNU make reports 2 for every failed recipe, so the script prints the tool's code in a line of its own
@@ -234,7 +234,13 @@ From the check of plugin zips on (#1093), `make run` also signs the copied zips 
 writes its public part to `development-plugin-trust.txt` in the profile's settings folder. Only a development build, whose jar
 holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
 
-`make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
+The run configuration `StartMysticCryptApplication` of IntelliJ IDEA starts the classes of the checkout in the same
+default profile, with the plugin zips the last `make run` or `make start` put there. So run `make run` once before the first
+start from the IDE, and again after a change in a plugin; a change in the host needs neither. Without the zips the
+application starts with no plugins. The configuration names the module `mystic-crypt-ui.development`: the classes that
+trust the zips signed by `make run` are in that source set, not in `main`.
+
+`make start` refuses with a message when `build/libs` has no jar of the checkout's version or there is no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
 `make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,
@@ -304,8 +310,10 @@ new detected one each fail). To accept a new state, never run PIT locally: take 
 `mutation-baseline` of the failed run, which holds it as the run would write it, put it at the repository root in the
 same pull request and read its diff; every changed line is a mutant gained or lost. By hand,
 `gh workflow run mutation.yml --ref <branch> -f ratchet-mode=update` writes the file from a run of that branch and keeps
-it as the same artifact. Exit code 2 in the log means the ratchet could not work (no report, no file), not a difference,
-and such a run uploads no artifact; the job summary names the case.
+it as the same artifact. Every check also writes `mutation-ratchet.html`, a page with every changed mutant and its kind
+of change, into the artifact `pitest-report`, and its counts with a table of the changes into the job summary. Exit code
+2 in the log means the ratchet could not work (no report, no file), not a difference: such a run uploads no artifact
+`mutation-baseline`, writes no section into the job summary, and an error annotation of the run names the code.
 
 ## Dependency verification
 
