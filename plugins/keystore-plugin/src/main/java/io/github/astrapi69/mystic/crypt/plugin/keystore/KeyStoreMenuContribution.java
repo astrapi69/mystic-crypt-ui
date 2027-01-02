@@ -117,6 +117,8 @@ public class KeyStoreMenuContribution implements PluginMenuContribution
 		dialog.setName("dlgCreateKeyStoreWizard");
 		CreateKeyStoreWizardPanel wizardPanel = newWizardPanel(dialog, model);
 		sizeAndShow(dialog, wizardPanel);
+		// the dialog is modal: it is closed here, after Finish as well as after Cancel
+		model.overwritePasswords();
 	}
 
 	/**

@@ -373,27 +373,44 @@ class VaultLimitsCommandTest
 		assertFalse(text(err).contains(wrong));
 	}
 
-	@Test
-	@DisplayName("a vault that needs a key file, opened with the password alone, is reported by its types and one fixed hint")
-	void execute_aKeyFileVaultWithThePasswordAlone_namesTheTypesAndTheHint(
-		@TempDir final File directory) throws IOException
+	static Stream<Arguments> vaultsOpenedWithOtherFactors()
 	{
 		String both = TestPasswords.VAULTS_OF_EVERY_VARIANT_FIXTURE;
-		File vault = vaultOf(new Fixture("vault-7.2-password-and-key-file.mcrdb", both, true),
-			directory);
+		return Stream.of(
+			Arguments.of("a vault of both, the password alone",
+				new Fixture("vault-7.2-password-and-key-file.mcrdb", both, false),
+				"the vault needs its key file as well; it is opened with KEYFILE=<file>"),
+			Arguments.of("a vault of both, the key file alone",
+				new Fixture("vault-7.2-password-and-key-file.mcrdb", "", true),
+				"the vault needs its master password as well; it is asked for at the prompt"),
+			Arguments.of("a vault of the key file alone, a password as well",
+				new Fixture("vault-7.2-key-file.mcrdb", both, true),
+				"the vault opens with its key file alone; the password at the prompt stays empty"),
+			Arguments.of("a vault of the password alone, a key file as well",
+				new Fixture("vault-8.14.mcrdb", TestPasswords.VAULT_OF_8_14_FIXTURE, true),
+				"the vault opens with its master password alone, without KEYFILE"));
+	}
+
+	@ParameterizedTest(name = "{0}: the types and one fixed hint")
+	@MethodSource("vaultsOpenedWithOtherFactors")
+	@DisplayName("a vault opened with a factor too many or too few is reported by its types and one fixed hint")
+	void execute_aVaultWithOtherFactors_namesTheTypesAndTheHint(final String name,
+		final Fixture fixture, final String hint, @TempDir final File directory) throws IOException
+	{
+		File vault = vaultOf(fixture, directory);
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		ByteArrayOutputStream err = new ByteArrayOutputStream();
 
-		int exit = VaultLimitsCommand.execute(new String[] { vault.getPath() },
-			text -> both.toCharArray(), new PrintStream(out), new PrintStream(err));
+		int exit = VaultLimitsCommand.execute(argumentsOf(fixture, vault, directory),
+			text -> fixture.password().toCharArray(), new PrintStream(out), new PrintStream(err));
 
 		assertEquals(VaultLimitsCommand.FAILED, exit);
 		assertEquals("", text(out));
 		assertTrue(text(err).matches(
 			"the vault could not be opened: \\w+( <- \\w+)* \\(the messages are not printed: they can name text of the vault\\)\\R"
-				+ "\\Qthe vault needs its key file as well; it is opened with KEYFILE=<file>\\E\\R"),
+				+ "\\Q" + hint + "\\E\\R"),
 			text(err));
-		assertFalse(text(err).contains(both));
+		assertFalse(!fixture.password().isEmpty() && text(err).contains(fixture.password()));
 	}
 
 	@Test

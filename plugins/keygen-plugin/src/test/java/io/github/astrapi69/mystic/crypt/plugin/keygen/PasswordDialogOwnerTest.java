@@ -24,22 +24,21 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.keygen;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static io.github.astrapi69.mystic.crypt.plugin.keygen.ShownDialogs.awaitDialog;
+import static io.github.astrapi69.mystic.crypt.plugin.keygen.ShownDialogs.clickButton;
+import static io.github.astrapi69.mystic.crypt.plugin.keygen.ShownDialogs.find;
+import static io.github.astrapi69.mystic.crypt.plugin.keygen.ShownDialogs.onEventThread;
+import static io.github.astrapi69.mystic.crypt.plugin.keygen.ShownDialogs.titled;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Component;
-import java.awt.Container;
 import java.awt.Dialog;
 import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.Window;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Optional;
-import java.util.function.Predicate;
 
-import javax.swing.AbstractButton;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -234,83 +233,5 @@ class PasswordDialogOwnerTest
 			bounds[index] = windows[index].getBounds();
 		}
 		return bounds;
-	}
-
-	private static Predicate<Dialog> titled(final String title)
-	{
-		return dialog -> title.equals(dialog.getTitle());
-	}
-
-	private static Dialog awaitDialog(final Predicate<Dialog> wanted) throws Exception
-	{
-		final long deadline = System.currentTimeMillis() + 15_000;
-		while (System.currentTimeMillis() < deadline)
-		{
-			final Optional<Dialog> found = onEventThread(() -> {
-				for (Window window : Window.getWindows())
-				{
-					if (window instanceof Dialog && window.isShowing()
-						&& wanted.test((Dialog)window))
-					{
-						return Optional.of((Dialog)window);
-					}
-				}
-				return Optional.<Dialog> empty();
-			});
-			if (found.isPresent())
-			{
-				return found.get();
-			}
-			Thread.sleep(50);
-		}
-		throw new AssertionError("the dialog did not appear within 15 seconds");
-	}
-
-	private static void clickButton(final Container root, final String text) throws Exception
-	{
-		SwingUtilities.invokeAndWait(() -> {
-			final Component button = find(root, component -> component instanceof AbstractButton
-				&& text.equals(((AbstractButton)component).getText()));
-			assertNotNull(button, "no button " + text);
-			((AbstractButton)button).doClick();
-		});
-	}
-
-	private static Component find(final Container root, final Predicate<Component> wanted)
-	{
-		for (Component child : root.getComponents())
-		{
-			if (wanted.test(child))
-			{
-				return child;
-			}
-			if (child instanceof Container)
-			{
-				final Component inside = find((Container)child, wanted);
-				if (inside != null)
-				{
-					return inside;
-				}
-			}
-		}
-		return null;
-	}
-
-	private static <T> T onEventThread(final java.util.concurrent.Callable<T> task) throws Exception
-	{
-		final Object[] holder = new Object[1];
-		SwingUtilities.invokeAndWait(() -> {
-			try
-			{
-				holder[0] = task.call();
-			}
-			catch (final Exception e)
-			{
-				throw new IllegalStateException(e);
-			}
-		});
-		@SuppressWarnings("unchecked")
-		final T value = (T)holder[0];
-		return value;
 	}
 }

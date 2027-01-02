@@ -185,7 +185,7 @@ the application builds every component of its window.
 
 A shipped zip needs a signature the application trusts, never the user's consent. A zip in the
 user's directory that holds a plugin the application ships and loads gives way to it, whatever
-its version is: up to 8.20 the installer put the shipped zips there, and those copies stay after an
+its version is: before 8.21 the installer put the shipped zips there, and those copies stay after an
 update.
 
 `make plugins-install` puts the built plugin zips, the menu designer's left out, into the user's

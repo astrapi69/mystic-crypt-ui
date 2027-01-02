@@ -60,6 +60,7 @@ import io.github.astrapi69.mystic.crypt.ui.TwoScreens.OnTwoScreens;
  * Where the windows of the application open on a desk with two screens (TC-0090, TC-0091 and
  * TC-0185, #1427): the sign-in dialog and the main window on the screen that has the pointer, every
  * dialog on the screen of the main window, and Maximize and Restore on the screen the window is on.
+ * And how the main window gets from the one to the other (TC-0198).
  */
 @OnTwoScreens
 class TheSecondScreenUiTest extends AbstractUiTest
@@ -68,6 +69,8 @@ class TheSecondScreenUiTest extends AbstractUiTest
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
 
 	private static final String TITLE = "Mail Account";
+
+	private static final String MOVE_TO_SCREEN = "global.menu.view.window.move.to.screen";
 
 	private static final long WAIT_MILLIS = 15000;
 
@@ -101,6 +104,12 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		Screen other()
 		{
 			return this == FIRST ? SECOND : FIRST;
+		}
+
+		/** The number in the menu, which counts from left to right */
+		int number()
+		{
+			return ordinal() + 1;
 		}
 	}
 
@@ -160,8 +169,8 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		awaitState("maximized", state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
 		Rectangle maximized = UiTestSpeed.awaitSettled(mainWindow)[0];
 		frame.menuItemWithPath("View", "Window").click();
-		boolean maximizeOffered = isEnabled(MenuId.VIEW_WINDOW_MAXIMIZE);
-		robot.click(itemInTheOpenMenu(MenuId.VIEW_WINDOW_RESTORE));
+		boolean maximizeOffered = isEnabled(MenuId.VIEW_WINDOW_MAXIMIZE.propertiesKey());
+		robot.click(itemInTheOpenMenu(MenuId.VIEW_WINDOW_RESTORE.propertiesKey()));
 		awaitState("restored", state -> state == Frame.NORMAL);
 		Rectangle restored = UiTestSpeed.awaitSettled(mainWindow)[0];
 		clickWindowItem(frame, "Maximize");
@@ -180,6 +189,67 @@ class TheSecondScreenUiTest extends AbstractUiTest
 			() -> assertCentredIn(screen, restored, "the restored main window"),
 			() -> assertTrue(restored.width < maximized.width && restored.height < maximized.height,
 				"the restored main window " + restored + " is smaller than " + maximized));
+	}
+
+	@ParameterizedTest(name = "from the {0} screen to the other one")
+	@EnumSource(Screen.class)
+	@DisplayName("TC-0198: a maximized window is maximized on the other screen as well, and Restore leaves it there")
+	void moveToScreen_keepsTheMainWindowMaximized(final Screen from) throws Exception
+	{
+		startWithThePointerOn(from, "two-screens-move-maximized-" + from + ".mcrdb");
+		MysticCryptApplicationFrame mainWindow = MysticCryptApplicationFrame.getInstance();
+		FrameFixture frame = new FrameFixture(robot, mainWindow);
+		awaitState("maximized", state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
+		UiTestSpeed.awaitSettled(mainWindow);
+
+		moveToTheOtherScreen(frame, from);
+		awaitState("maximized again",
+			state -> (state & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
+		Rectangle moved = UiTestSpeed.awaitSettled(mainWindow)[0];
+		clickWindowItem(frame, "Restore");
+		awaitState("restored", state -> state == Frame.NORMAL);
+		Rectangle restored = UiTestSpeed.awaitSettled(mainWindow)[0];
+
+		assertAll(() -> assertOn(from.other(), moved, "the moved main window"),
+			() -> assertFills(from.other(), moved, "the moved main window"),
+			() -> assertOn(from.other(), restored, "the restored main window"),
+			() -> assertTrue(restored.width < moved.width && restored.height < moved.height,
+				"the restored main window " + restored + " is smaller than " + moved));
+	}
+
+	@ParameterizedTest(name = "from the {0} screen to the other one")
+	@EnumSource(Screen.class)
+	@DisplayName("TC-0198: a window of its own size keeps it on the other screen")
+	void moveToScreen_keepsTheSizeOfTheMainWindow(final Screen from) throws Exception
+	{
+		startWithThePointerOn(from, "two-screens-move-normal-" + from + ".mcrdb");
+		MysticCryptApplicationFrame mainWindow = MysticCryptApplicationFrame.getInstance();
+		FrameFixture frame = new FrameFixture(robot, mainWindow);
+		clickWindowItem(frame, "Restore");
+		awaitState("restored", state -> state == Frame.NORMAL);
+		UiTestSpeed.awaitSettled(mainWindow);
+		Rectangle before = placeMainWindowOn(from);
+
+		moveToTheOtherScreen(frame, from);
+		await("the main window is on the " + from.other() + " screen",
+			() -> from.other().bounds().contains(centreOf(mainWindow.getBounds())));
+		Rectangle moved = UiTestSpeed.awaitSettled(mainWindow)[0];
+
+		assertAll(() -> assertOn(from.other(), moved, "the moved main window"),
+			() -> assertTrue(
+				Math.abs(before.width - moved.width) <= TOLERANCE
+					&& Math.abs(before.height - moved.height) <= TOLERANCE,
+				"the moved main window " + moved + " has the size of " + before));
+	}
+
+	/** Opens the submenu and clicks the other screen, the only one that is offered */
+	private void moveToTheOtherScreen(final FrameFixture frame, final Screen from)
+	{
+		frame.menuItemWithPath("View", "Window").click();
+		robot.click(itemInTheOpenMenu(MOVE_TO_SCREEN));
+		assertFalse(isEnabled(MOVE_TO_SCREEN + "." + from.number()),
+			"the screen the main window is on is greyed out");
+		robot.click(itemInTheOpenMenu(MOVE_TO_SCREEN + "." + from.other().number()));
 	}
 
 	/**
@@ -212,15 +282,15 @@ class TheSecondScreenUiTest extends AbstractUiTest
 		frame.menuItemWithPath("View", "Window", itemText).click();
 	}
 
-	private boolean isEnabled(final MenuId item)
+	private boolean isEnabled(final String itemName)
 	{
-		JMenuItem menuItem = itemInTheOpenMenu(item);
+		JMenuItem menuItem = itemInTheOpenMenu(itemName);
 		return GuiActionRunner.execute(menuItem::isEnabled);
 	}
 
-	private JMenuItem itemInTheOpenMenu(final MenuId item)
+	private JMenuItem itemInTheOpenMenu(final String itemName)
 	{
-		return robot.finder().findByName(item.propertiesKey(), JMenuItem.class, true);
+		return robot.finder().findByName(itemName, JMenuItem.class, true);
 	}
 
 	private File newDatabase(final String name) throws Exception

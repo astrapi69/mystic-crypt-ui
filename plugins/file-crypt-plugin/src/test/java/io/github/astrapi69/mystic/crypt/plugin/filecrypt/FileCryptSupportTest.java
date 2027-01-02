@@ -85,9 +85,9 @@ class FileCryptSupportTest
 		File source = newFileOfSize(directory, "source.bin", size);
 		byte[] original = Files.readAllBytes(source.toPath());
 
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 		Files.delete(source.toPath());
-		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE);
+		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE.toCharArray());
 
 		assertArrayEquals(original, Files.readAllBytes(decrypted.toPath()),
 			"a file of " + size + " bytes must come back exactly as it was");
@@ -99,11 +99,11 @@ class FileCryptSupportTest
 	{
 		File source = newFileOfSize(directory, "report.pdf", 32);
 
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 		assertEquals("report.pdf.mcenc", encrypted.getName());
 
 		Files.delete(source.toPath());
-		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE);
+		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE.toCharArray());
 		assertEquals("report.pdf", decrypted.getName(),
 			"decrypting must give the original name back");
 	}
@@ -114,9 +114,9 @@ class FileCryptSupportTest
 	{
 		File source = newFileOfSize(directory, "plain.bin", 8);
 		File encrypted = FileCryptSupport.encryptFile(source, new File(directory, "elsewhere.dat"),
-			PASSPHRASE);
+			PASSPHRASE.toCharArray());
 
-		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE);
+		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE.toCharArray());
 
 		assertEquals("elsewhere.dat.decrypted", decrypted.getName());
 	}
@@ -128,7 +128,7 @@ class FileCryptSupportTest
 		File source = new File(directory, "secret.txt");
 		Files.writeString(source.toPath(), "the launch code is 1234");
 
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 
 		assertTrue(FileCryptSupport.isEncrypted(encrypted));
 		assertFalse(FileCryptSupport.isEncrypted(source), "the original is not encrypted");
@@ -141,10 +141,10 @@ class FileCryptSupportTest
 	{
 		File source = newFileOfSize(directory, "twice.bin", 64);
 
-		byte[] first = Files.readAllBytes(
-			FileCryptSupport.encryptFile(source, new File(directory, "a"), PASSPHRASE).toPath());
-		byte[] second = Files.readAllBytes(
-			FileCryptSupport.encryptFile(source, new File(directory, "b"), PASSPHRASE).toPath());
+		byte[] first = Files.readAllBytes(FileCryptSupport
+			.encryptFile(source, new File(directory, "a"), PASSPHRASE.toCharArray()).toPath());
+		byte[] second = Files.readAllBytes(FileCryptSupport
+			.encryptFile(source, new File(directory, "b"), PASSPHRASE.toCharArray()).toPath());
 
 		assertFalse(Arrays.equals(first, second),
 			"a fresh salt every time is what keeps two encryptions from being comparable");
@@ -155,10 +155,11 @@ class FileCryptSupportTest
 	void aWrongPassphraseIsRefused(String wrong, @TempDir File directory) throws Exception
 	{
 		File source = newFileOfSize(directory, "wrong.bin", 40);
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 
 		assertThrows(Exception.class,
-			() -> FileCryptSupport.decryptFile(encrypted, new File(directory, "out.bin"), wrong),
+			() -> FileCryptSupport.decryptFile(encrypted, new File(directory, "out.bin"),
+				wrong.toCharArray()),
 			"the cipher checks its tag, so a wrong passphrase must fail rather than produce rubbish");
 	}
 
@@ -166,13 +167,13 @@ class FileCryptSupportTest
 	void aFileThatWasChangedAfterwardsDoesNotOpen(@TempDir File directory) throws Exception
 	{
 		File source = newFileOfSize(directory, "tamper.bin", 128);
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 		byte[] content = Files.readAllBytes(encrypted.toPath());
 		content[content.length / 2] ^= 0x01;
 		Files.write(encrypted.toPath(), content);
 
 		assertThrows(Exception.class, () -> FileCryptSupport.decryptFile(encrypted,
-			new File(directory, "out.bin"), PASSPHRASE));
+			new File(directory, "out.bin"), PASSPHRASE.toCharArray()));
 	}
 
 	@Test
@@ -182,7 +183,7 @@ class FileCryptSupportTest
 
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
 			() -> FileCryptSupport.decryptFile(foreign, new File(directory, "out.bin"),
-				PASSPHRASE));
+				PASSPHRASE.toCharArray()));
 
 		assertTrue(exception.getMessage().contains("marker"), exception.getMessage());
 	}
@@ -195,7 +196,7 @@ class FileCryptSupportTest
 		Files.writeString(occupied.toPath(), "something valuable");
 
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-			() -> FileCryptSupport.encryptFile(source, occupied, PASSPHRASE));
+			() -> FileCryptSupport.encryptFile(source, occupied, PASSPHRASE.toCharArray()));
 
 		assertTrue(exception.getMessage().contains("already exists"), exception.getMessage());
 		assertEquals("something valuable", Files.readString(occupied.toPath()),
@@ -207,19 +208,20 @@ class FileCryptSupportTest
 			"line\nbreaks\r\nand\ttabs" })
 	void aTextComesBackCharacterForCharacter(String text) throws Exception
 	{
-		String encrypted = FileCryptSupport.encryptText(text, PASSPHRASE);
+		String encrypted = FileCryptSupport.encryptText(text, PASSPHRASE.toCharArray());
 
-		assertEquals(text, FileCryptSupport.decryptText(encrypted, PASSPHRASE));
+		assertEquals(text, FileCryptSupport.decryptText(encrypted, PASSPHRASE.toCharArray()));
 	}
 
 	@Test
 	void anEncryptedTextIsBase64AndCanBePastedAnywhere() throws Exception
 	{
-		String encrypted = FileCryptSupport.encryptText("a note to myself", PASSPHRASE);
+		String encrypted = FileCryptSupport.encryptText("a note to myself",
+			PASSPHRASE.toCharArray());
 
 		assertTrue(encrypted.matches("[A-Za-z0-9+/=]+"), "was: " + encrypted);
 		assertEquals("a note to myself",
-			FileCryptSupport.decryptText("  " + encrypted + "  ", PASSPHRASE),
+			FileCryptSupport.decryptText("  " + encrypted + "  ", PASSPHRASE.toCharArray()),
 			"a value that was copied with stray spaces must still work");
 	}
 
@@ -228,16 +230,17 @@ class FileCryptSupportTest
 	void aTextThisToolDidNotWriteIsRefused(String encrypted)
 	{
 		assertThrows(IllegalArgumentException.class,
-			() -> FileCryptSupport.decryptText(encrypted, PASSPHRASE));
+			() -> FileCryptSupport.decryptText(encrypted, PASSPHRASE.toCharArray()));
 	}
 
 	@Test
 	void aWrongPassphraseDoesNotOpenAText() throws Exception
 	{
-		String encrypted = FileCryptSupport.encryptText("a note to myself", PASSPHRASE);
+		String encrypted = FileCryptSupport.encryptText("a note to myself",
+			PASSPHRASE.toCharArray());
 
 		assertThrows(Exception.class,
-			() -> FileCryptSupport.decryptText(encrypted, "not the passphrase"));
+			() -> FileCryptSupport.decryptText(encrypted, "not the passphrase".toCharArray()));
 	}
 
 	@ParameterizedTest
@@ -249,15 +252,17 @@ class FileCryptSupportTest
 		if (passphrase.isEmpty())
 		{
 			assertThrows(IllegalArgumentException.class,
-				() -> FileCryptSupport.encryptFile(source, null, passphrase));
+				() -> FileCryptSupport.encryptFile(source, null, passphrase.toCharArray()));
 			assertThrows(IllegalArgumentException.class,
-				() -> FileCryptSupport.encryptText("text", passphrase));
+				() -> FileCryptSupport.encryptText("text", passphrase.toCharArray()));
 		}
 		else
 		{
 			// a passphrase of spaces is poor but it is a passphrase; it must at least round trip
-			assertEquals("text", FileCryptSupport
-				.decryptText(FileCryptSupport.encryptText("text", passphrase), passphrase));
+			assertEquals("text",
+				FileCryptSupport.decryptText(
+					FileCryptSupport.encryptText("text", passphrase.toCharArray()),
+					passphrase.toCharArray()));
 		}
 	}
 
@@ -265,7 +270,8 @@ class FileCryptSupportTest
 	void aMissingFileIsSaidToBeMissing(@TempDir File directory)
 	{
 		IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-			() -> FileCryptSupport.encryptFile(new File(directory, "not there"), null, PASSPHRASE));
+			() -> FileCryptSupport.encryptFile(new File(directory, "not there"), null,
+				PASSPHRASE.toCharArray()));
 
 		assertTrue(exception.getMessage().contains("not a file"), exception.getMessage());
 	}
@@ -274,7 +280,7 @@ class FileCryptSupportTest
 	void aDirectoryIsNotAFileThatCanBeEncrypted(@TempDir File directory) throws Exception
 	{
 		assertThrows(IllegalArgumentException.class,
-			() -> FileCryptSupport.encryptFile(directory, null, PASSPHRASE));
+			() -> FileCryptSupport.encryptFile(directory, null, PASSPHRASE.toCharArray()));
 		assertFalse(FileCryptSupport.isEncrypted(directory),
 			"a directory is not an encrypted file");
 	}
@@ -287,8 +293,8 @@ class FileCryptSupportTest
 		Files.writeString(source.toPath(), "content that stays where it is");
 		File target = new File(directory, "cancelled.txt.mcenc");
 
-		assertThrows(CancellationException.class,
-			() -> FileCryptSupport.encryptFile(source, target, PASSPHRASE, () -> true));
+		assertThrows(CancellationException.class, () -> FileCryptSupport.encryptFile(source, target,
+			PASSPHRASE.toCharArray(), () -> true));
 
 		assertFalse(target.exists(), "a cancelled encryption wrote the file");
 	}
@@ -299,11 +305,11 @@ class FileCryptSupportTest
 	{
 		File source = new File(directory, "plain.txt");
 		Files.writeString(source.toPath(), "content");
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 		File target = new File(directory, "back.txt");
 
-		assertThrows(CancellationException.class,
-			() -> FileCryptSupport.decryptFile(encrypted, target, PASSPHRASE, () -> true));
+		assertThrows(CancellationException.class, () -> FileCryptSupport.decryptFile(encrypted,
+			target, PASSPHRASE.toCharArray(), () -> true));
 
 		assertFalse(target.exists(), "a cancelled decryption wrote the file");
 	}
@@ -315,12 +321,13 @@ class FileCryptSupportTest
 		File source = new File(directory, "kept.txt");
 		Files.writeString(source.toPath(), "content");
 
-		File written = FileCryptSupport.encryptFile(source, null, PASSPHRASE, () -> false);
+		File written = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray(),
+			() -> false);
 
 		assertEquals("content",
 			new String(
-				Files.readAllBytes(FileCryptSupport
-					.decryptFile(written, new File(directory, "again.txt"), PASSPHRASE).toPath()),
+				Files.readAllBytes(FileCryptSupport.decryptFile(written,
+					new File(directory, "again.txt"), PASSPHRASE.toCharArray()).toPath()),
 				StandardCharsets.UTF_8));
 	}
 
@@ -335,10 +342,10 @@ class FileCryptSupportTest
 	void aDecryptedFileIsAFileOfItsOwner(@TempDir File directory) throws Exception
 	{
 		File source = newFileOfSize(directory, "report.pdf", 32);
-		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE);
+		File encrypted = FileCryptSupport.encryptFile(source, null, PASSPHRASE.toCharArray());
 		Files.delete(source.toPath());
 
-		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE);
+		File decrypted = FileCryptSupport.decryptFile(encrypted, null, PASSPHRASE.toCharArray());
 
 		assertEquals("rw-------", permissionsOf(decrypted));
 	}

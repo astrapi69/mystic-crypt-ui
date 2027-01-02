@@ -73,7 +73,7 @@ class FileCryptSupportOpensWhatEightTwoWroteTest
 		Files.write(source.toPath(), fixtureBytes("written-by-the-window-8.2.txt.mcenc"));
 
 		File written = FileCryptSupport.decryptFile(source, new File(directory, "back.txt"),
-			WINDOW_FILES_FIXTURE);
+			WINDOW_FILES_FIXTURE.toCharArray());
 
 		assertEquals("a file the file encryption window of 8.2 sealed\n",
 			Files.readString(written.toPath(), StandardCharsets.UTF_8));
@@ -86,7 +86,7 @@ class FileCryptSupportOpensWhatEightTwoWroteTest
 			StandardCharsets.US_ASCII);
 
 		assertEquals("a text the file encryption window of 8.2 sealed: ä ö ü ß",
-			FileCryptSupport.decryptText(text, WINDOW_FILES_FIXTURE));
+			FileCryptSupport.decryptText(text, WINDOW_FILES_FIXTURE.toCharArray()));
 	}
 
 	private static byte[] fixtureBytes(final String name) throws IOException

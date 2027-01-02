@@ -84,7 +84,7 @@ class ProtectedKeyOpensElsewhereTest
 		final String password)
 	{
 		File keyFile = new File(directory, "protected.der");
-		panel.savePrivateKeyWithPasswordTo(keyFile, password);
+		panel.savePrivateKeyWithPasswordTo(keyFile, password.toCharArray());
 		return keyFile;
 	}
 

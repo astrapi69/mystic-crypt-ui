@@ -54,8 +54,19 @@ public class VaultFormatUnknownException extends IllegalArgumentException
 	private VaultFormatUnknownException(final String reason, final Exception cause)
 	{
 		super("The key file opened the key of the database, but its content is in no known format: "
-			+ reason + ".", ReaderFailureTrace.of(cause));
+			+ reason + ".", cause == null ? null : ReaderFailureTrace.of(cause));
 		this.reason = reason;
+	}
+
+	/**
+	 * The refusal of a password layer in the format of 9.0 that the password opened and that holds
+	 * no container, which no version ever wrote (#866)
+	 *
+	 * @return the exception to throw, which has no cause
+	 */
+	static VaultFormatUnknownException ofAPasswordLayerWithoutAContainer()
+	{
+		return new VaultFormatUnknownException("the password layer holds no container", null);
 	}
 
 	/**
