@@ -177,4 +177,21 @@ public final class KeyFileOnDisk
 		}
 		return keyFile;
 	}
+
+	/**
+	 * What a save is refused with when the file at the path of the database's key file holds
+	 * another key by now
+	 *
+	 * @param keyFile
+	 *            the file at the path of the database's key file
+	 * @return the refusal, naming the path
+	 */
+	static KeyFileUnavailableException holdsAnotherKey(final File keyFile)
+	{
+		return new KeyFileUnavailableException(String.format(
+			Messages.getString("dialog.key.file.another.key.message",
+				"The key file %1$s holds another key than the one this database was opened or "
+					+ "created with. Put the right key file back at this path and try again."),
+			keyFile.getAbsolutePath()));
+	}
 }

@@ -115,7 +115,7 @@ jobs:
         # Nothing is weakened: xvfb comes from Ubuntu's universe, and if it really cannot be
         # resolved the install below fails and names that, rather than somebody else's mirror.
         #
-        # fluxbox, wmctrl, x11-utils (xdpyinfo) and iproute2 (ss, which names the listener on a
+        # fluxbox, wmctrl, x11-utils (xdpyinfo, xprop) and iproute2 (ss, which names the listener on a
         # display's socket, #597) are what the own-display plugin's harness needs, and since #505 every
         # test task of every build below gets its display from it (astrapi69/own-display-gradle-plugin,
         # #741), so nothing below runs under xvfb-run any more.

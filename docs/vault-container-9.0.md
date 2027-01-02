@@ -12,8 +12,9 @@ conventions are the maintainer's decision of 2026-11-24 on #862 (option a, those
 - offsets relative to the start of the blob area.
 
 The container is the plaintext of whichever envelope the sign-in variant uses: the `MCRDB2` envelope for the
-master password, the key-file envelope of #849 for the other two. Nothing in it is encrypted on its own; the
-envelope encrypts and authenticates all of it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
+master password, the key-file envelope of #849 for the key file, and for both the `MCRDB2` envelope, which itself
+lies in the key-file envelope. Nothing in it is encrypted on its own; the envelope encrypts and authenticates all of
+it. The reader (`ContainerReader`) and the writer (`ContainerWriter`) are in
 the package `io.github.astrapi69.mystic.crypt.vault.container` (#865). The application opens a database that holds a
 container, read-only (#866, see [How the application opens it](#how-the-application-opens-it)); no save writes one yet.
 
@@ -113,15 +114,68 @@ there.
 |---|---|
 | master password | the plaintext of the `MCRDB2` envelope |
 | key file | the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
-| both | not decided yet, so not opened yet |
+| both | the plaintext of an `MCRDB2` envelope, which is the plaintext of the key-file envelope (`MCKE`), as it is and without Java serialization |
 
 The model names the version in `ApplicationModelBean.containerVersion`, and `ReadOnlyVault` refuses every change and
 every save with it. A container of a newer major is refused by the version its header names, any other refusal by the
 name of its verdict; both leave the file as it is.
 
 A successful sign-in removes the `.bak` of the last save, except for a vault that is read-only for the version that
-opens it: a newer version wrote that file, and the `.bak` beside it can be the last state this one can still write: it is after the first save of the newer version. The same
-holds for an xml of a newer format.
+opens it: a newer version wrote that file, and the `.bak` beside it can be the last state this one can still write: it
+is after the first save of the newer version. The same holds for an xml of a newer format.
+
+The two key-file variants share one more rule: the key file opened the envelope, and the envelope authenticates what
+it holds. So content that is none of the formats above, the marker of a later format among it, is refused as content
+in no format this version reads (`VaultFormatUnknownException`), never as a file that is no database.
+
+### Both factors
+
+Decided by the maintainer on 2026-12-31 (#866). The two layers are the ones of the other two variants, byte for byte;
+nothing of them is new:
+
+- **The key file is outside.** Without it there is no password layer to try a password on.
+- **The password layer is `MCRDB2`**, as for the master password alone: PBKDF2 at 600,000 iterations, AES-GCM,
+  key-committing. The layer it replaces authenticates nothing: AES-CBC at 65,536 iterations, and in 8 and earlier
+  `PBEWithMD5AndDES` with a fixed salt ([the format of 8.x](vault-format.md)).
+- **The password goes into the key derivation in Unicode NFC**, as for the master password alone (next section). The
+  layer it replaces does the same.
+- Best practice would be one key made of both factors, as KeePass does it. That would be a cryptographic construction
+  of our own, so it is not taken.
+
+After the key envelope is opened, the marker of its content says what it is: `MCRDB2` is this password layer, and
+the password that does not open it is a wrong password; nothing else is tried. An object stream is a database of an
+earlier version, which is read as before. A password layer that opens and holds no container is refused, since no
+version wrote one. A database of both that is opened with the key file alone is refused with the sentence that it
+needs its master password (`VaultNeedsItsPasswordException`), and one opened with the password alone with the sentence
+that it needs its key file (`VaultNeedsItsKeyFileException`). A database of the master password alone starts with
+`MCRDB2` itself: opened with a key file, it is refused with the sentence that it opens without one
+(`VaultOpensWithThePasswordAloneException`).
+
+### The spelling of the master password
+
+Decided by the maintainer on 2026-12-31 (#866). A letter with an accent has two spellings: `U+00E9`, or `e` followed by
+`U+0301`. Which one reaches the application depends on the keyboard, the system and where the password was pasted from,
+and both look the same.
+
+- **Format 9.0 takes the master password in Unicode NFC** (RFC 8265, section 4.2.2), with and without a key file.
+  What writes the format normalizes the password first and derives the key from its UTF-8 bytes.
+- **NFC and nothing more.** What only NFKC would change stays as it is typed: a ligature, a full-width letter, a
+  no-break space. RFC 8265 also maps every other space to the ordinary one; 9.0 does not. NFC itself does replace a few
+  characters that look the same, the Angstrom sign by the letter with its ring for example.
+- **No Unicode version is named.** The normalization of an assigned character never changes (Unicode's stability
+  policy); a password with a character younger than the Unicode version of the writer is taken as it is.
+- **Half a character is refused when a password is chosen.** A lone surrogate has no UTF-8 form, and the key derivation
+  of the JDK takes it as `?`, so such a password would be the same as one with a question mark. A reader needs no rule
+  for it.
+- **An `MCRDB2` file of 8.x holds the password as it was typed.** Nothing outside the encryption says which version
+  wrote a file, so `PasswordLayerOpening` tries the password as it was typed and, when that does not open the layer and
+  NFC writes it differently, in NFC. A container that opens with the password as it was typed is taken, although only a
+  writer that forgot NFC makes one that NFC does not open; another reader need not do that.
+- **What NFC opens counts only when it is a container.** The xml of 8.x stays bound to the spelling it was encrypted
+  with, and the other spelling is a wrong password there: 8.21 saves it with the password as it was typed, so opening
+  it in the other spelling would give the database another password at the next save. A database of 8.x with both
+  factors is no such file: its password layer has always taken NFC (`vault-format.md`), and it opens in both.
+- A password of ASCII characters has one spelling, and is derived once.
 
 ## The test vectors
 

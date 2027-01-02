@@ -2,9 +2,12 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.development.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.development.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.main.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.releaseSmoke.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.releaseSmoke.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.test.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.test.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.testSupport.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.testSupport.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.vaultLimits.iml" filepath="$PROJECT_DIR$/.idea/modules/mystic-crypt-ui.vaultLimits.iml" />
     </modules>
   </component>
 </project>

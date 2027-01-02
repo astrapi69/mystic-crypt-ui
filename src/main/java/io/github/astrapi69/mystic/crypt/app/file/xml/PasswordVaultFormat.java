@@ -43,7 +43,7 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
 
 /**
  * The on-disk format of a database that is protected by a master password alone, without a key
- * file.
+ * file, and from format 9.0 on also the password layer inside the envelope of a key file (#866).
  * <p>
  * A file written today looks like this:
  *
@@ -51,7 +51,7 @@ import io.github.astrapi69.mystic.crypt.secret.SecretBuffers;
  * "MCRDB2"      6 bytes   the marker that says which format follows
  * salt         16 bytes   drawn fresh for every single save
  * iterations    4 bytes   how much work the key derivation costs, big endian
- * payload                 AES-GCM, key-committing, over the xml
+ * payload                 AES-GCM, key-committing, over the xml or the container of format 9.0
  * </pre>
  *
  * The key is derived from the master password with PBKDF2-HMAC-SHA256 over that salt and that many
@@ -251,8 +251,26 @@ public final class PasswordVaultFormat
 	static byte[] decryptContent(final File applicationFile, final char[] password)
 		throws IOException, GeneralSecurityException
 	{
-		return PassphraseEnvelope.decrypt(MAGIC, Files.readAllBytes(applicationFile.toPath()),
-			password);
+		return decryptContent(Files.readAllBytes(applicationFile.toPath()), password);
+	}
+
+	/**
+	 * Decrypts bytes in the current format to what they hold: those of a file, or the password
+	 * layer that a database of format 9.0 with a password and a key file has inside the envelope of
+	 * the key file (#866)
+	 *
+	 * @param encryptedBytes
+	 *            the bytes, which start with the marker
+	 * @param password
+	 *            the master password; read, not modified
+	 * @return the content, in an array the caller owns and is expected to overwrite
+	 * @throws GeneralSecurityException
+	 *             if the password is wrong or the bytes were tampered with
+	 */
+	static byte[] decryptContent(final byte[] encryptedBytes, final char[] password)
+		throws GeneralSecurityException
+	{
+		return PassphraseEnvelope.decrypt(MAGIC, encryptedBytes, password);
 	}
 
 	/**

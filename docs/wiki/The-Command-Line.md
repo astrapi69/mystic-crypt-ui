@@ -3,7 +3,7 @@
 Much of what mystic-crypt-ui does with keys, hashes, checksums and signatures is also reachable
 from a terminal, without opening a window at all. The command line is the same application: one
 `mystic-crypt` command, and behind it the commands of the mystic-crypt library the desktop app is
-built on, mystic-crypt 14.1 in this release.
+built on, mystic-crypt 14.2 in this release.
 
 This page shows how to start it, how to hand it a password without exposing it, where the
 commands come from, which commands and options exist, and what three of them look like in
@@ -89,8 +89,8 @@ the library and does not change with its version.
 Nine commands need a secret: `hash` and `verify` (a password), `checksum --hmac` (a MAC key),
 `encrypt` and `decrypt` (a passphrase), `keystore` (the key store password), `share split` (the
 secret to split), `sign-openpgp` (the passphrase of the secret key) and `release-key` with
-`add-subkey`, `revoke-subkey` and `copy-secret` (the same). Each takes it in one of two ways that
-keep it off the command line.
+`add-subkey`, `extend-subkey`, `revoke-subkey`, `copy-secret` and `revocation-certificate` (the same).
+Each takes it in one of two ways that keep it off the command line.
 
 **Asked for in the terminal.** Leave the secret out, and the command asks for it without echoing
 what you type: `password: `, `MAC key: `, `passphrase: `, `key store password: `, `secret: ` or
@@ -278,7 +278,7 @@ command line down:
 
 ## 3. The available commands
 
-The list below is the library's root command in mystic-crypt 14.1. Run `mystic-crypt --help` to see what
+The list below is the library's root command in mystic-crypt 14.2. Run `mystic-crypt --help` to see what
 *your* installation offers, which is the authoritative list.
 
 | Command | What it does |
@@ -301,7 +301,7 @@ The list below is the library's root command in mystic-crypt 14.1. Run `mystic-c
 | `share` | Split a secret into shares and combine them back (Shamir secret sharing). |
 | `keyx` | Exchange a shared secret with another person: `new` on the recipient's side, `send` on the sender's, `receive` back on the recipient's. |
 | `convert` | Say what a key or certificate file is, and convert it between PEM and DER or between PKCS#1 and PKCS#8. Exit code 0 = done, 2 = error. |
-| `release-key` | Look after an OpenPGP release key: show its state, make a new signing subkey, revoke a replaced one, copy single secret keys. It works with Bouncy Castle: gpg is never run and nothing is written to a GnuPG home. |
+| `release-key` | Look after an OpenPGP release key: show its state, make a new signing subkey, extend the expiry of one, revoke a replaced one, copy single secret keys, make the revocation certificate, write the public key into a file and compare it with a published copy. It works with Bouncy Castle: gpg is never run and nothing is written to a GnuPG home. |
 | `help` | Display help information about the specified command. |
 
 `keystore`, `share`, `keyx` and `release-key` group their work into subcommands; `mystic-crypt keystore
@@ -384,8 +384,10 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   an offline medium of the key, more than once for several media: which of the secret copy, the
   public copy, the revocation certificate and the owner trust are there, whether the secret copy
   holds the primary key or only a stub, whether the revocation certificate verifies, and when the
-  key expires, read only and never with a passphrase; `--json`. Exit code 0 = read, 1 = the key
-  named with `--key` is not in the home, 2 = the home or a medium cannot be read.
+  key expires, read only and never with a passphrase; `--json`. A revoked key or subkey shows since
+  when it is revoked, and `nothing it signed counts` when that takes in what it signed before too.
+  Exit code 0 = read, 1 = the key named with `--key` is not in the home, 2 = the home or a medium
+  cannot be read.
 - **`release-key add-subkey`**: `--secret-key` (required), the file with the primary key's secret
   part, as `gpg --armor --export-secret-keys` writes it; `--key` (required), the full fingerprint of
   the primary key; `--expires` (required), the day the subkey expires, for example `2028-12-31`;
@@ -393,21 +395,49 @@ under [Passwords, passphrases and other secrets](#passwords-passphrases-and-othe
   which the primary key is only a stub; `--passphrase-stdin`, without which it asks. The subkey gets
   the passphrase of the primary key. Exit code 0 = written, 1 = the primary key cannot bind a subkey,
   2 = error.
-- **`release-key revoke-subkey`**: `--secret-key` (required), as above; `--certificate` (required),
+- **`release-key extend-subkey`**: `--secret-key` (required), as above; `--certificate` (required),
   the file with the public key that holds the subkey, as `gpg --armor --export` writes it; `--subkey`
-  (required), the full fingerprint of the subkey; `--out` (required), the new file for the public key
-  with the revocation; `--passphrase-stdin`, without which it asks. The reason is always "superseded":
-  what the subkey signed before still counts, so it is not for a subkey whose secret part somebody
-  else may have. Exit code 0 = written, 1 = the subkey cannot be revoked, 2 = error.
+  (required), the full fingerprint of the subkey; `--expires` (required), the day it expires from now
+  on, at 00:00 UTC, which has to be later than the day it expires now; `--out` (required), the new file
+  for the public key with the new expiry; `--passphrase-stdin`, without which it asks. The subkey stays
+  the same key, so a GnuPG home that has its secret part goes on signing once it has imported the file,
+  while a secret key file keeps the old expiry until `copy-secret --certificate` copies it with the new
+  one. One that has expired already can be extended too. Exit code 0 = written, 1 = the subkey cannot be
+  extended, one that is revoked or never expires for one, 2 = error.
+- **`release-key revoke-subkey`**: `--secret-key` (required), as above; `--certificate` and
+  `--subkey` (both required), as above; `--reason`, why it is revoked: `superseded` (default), when
+  another subkey has taken its place and what it signed before still counts, or `compromised`, when
+  somebody else may have its secret part and nothing it ever signed counts any more; `--out`
+  (required), the new file for the public key with the revocation; `--passphrase-stdin`, without which
+  it asks. A subkey revoked as superseded can still be revoked as compromised, not the other way
+  round, and a second later at the earliest, since gpg drops a revocation that is not dated after the
+  one it has. Exit code 0 = written, 1 = the subkey cannot be revoked, 2 = error.
 - **`release-key copy-secret`**: `--secret-key` (required), the file with the secret keys; `--key`
-  (required, repeatable), the full fingerprint of a key to copy; `--out` (required), the new file, in
-  which a primary key that is not named is only a stub; `--same-passphrase`, which keeps the
-  passphrase instead of giving the copy one of its own; `--passphrase-stdin`, which reads the
-  passphrase of the keys from the first line and that of the copy from the second, and without which
-  it asks for both. Exit code 0 = written, 1 = a named key cannot be copied, 2 = error.
+  (required, repeatable), the full fingerprint of a key to copy; `--certificate`, the file with the
+  public key when it says more than the file with the secret keys does, the later expiry of a subkey for
+  one, so that the copy says it too; `--out` (required), the new file, in which a primary key that is
+  not named is only a stub; `--same-passphrase`, which keeps the passphrase instead of giving the copy
+  one of its own; `--passphrase-stdin`, which reads the passphrase of the keys from the first line and
+  that of the copy from the second, and without which it asks for both. Exit code 0 = written, 1 = a
+  named key cannot be copied, 2 = error.
+- **`release-key revocation-certificate`**: `--secret-key` (required), as above; `--key` (required),
+  the full fingerprint of the primary key; `--out` (required), the new file for the certificate;
+  `--passphrase-stdin`, without which it asks. The key is not revoked by this: whoever imports the
+  certificate ends the key for good, so keep it apart from the key. As in the certificates gpg makes, a
+  colon in the file keeps it from being imported by accident. Exit code 0 = written, 1 = the key cannot
+  make one, 2 = error.
+- **`release-key export-public`**: `--home`, as for `status`; `--key` (required), the full fingerprint
+  of the primary key or of one of its subkeys; `--out` (required), the new file for the public key, as
+  `gpg --armor --export` writes it. Exit code 0 = written, 1 = the key is not in the home, 2 = error.
+- **`release-key check-public`**: `--home` and `--key` (required), as above; `--published` (required),
+  the copy others get, a file downloaded from a key server for one, or `-` for standard input. It says
+  which subkeys, expiries and revocations differ and which user IDs the copy lacks, and connects to
+  nothing itself. Exit code 0 = the copy is up to date, 1 = it differs or the key is not in the home,
+  2 = error.
 
-  These three write their result into a new file, which `gpg --import` takes, and never overwrite one
-  that is there. The files they read stay as they are.
+  Those that write put their result into a new file and never overwrite one that is there. The files
+  they read stay as they are. `gpg --import` takes what `add-subkey`, `extend-subkey`, `revoke-subkey`
+  and `copy-secret` wrote.
 - **`help`**: the command to describe, as its argument.
 
 `encrypt`, `decrypt`, `convert`, `share split`, `share combine`, `keyx send` and `keyx receive` read

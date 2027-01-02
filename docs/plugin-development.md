@@ -769,7 +769,7 @@ The layout it produces, which is exactly what pf4j's `DefaultPluginClasspath` re
 (`CLASSES_DIR = "classes"`, `LIB_DIR = "lib"`):
 
 ```
-secret-sharing-plugin-1.0.0.zip
+secret-sharing-plugin-<version>.zip
 ├── plugin.properties                       at the ROOT of the zip, not under classes/
 └── classes/
     ├── META-INF/extensions.idx             written by the pf4j annotation processor
@@ -809,8 +809,8 @@ Resolved, that is:
 ```
 ~/.config/mystic-crypt-ui/
 ├── plugins/
-│   ├── secret-sharing-plugin-1.0.0.zip        the installed zip
-│   └── secret-sharing-plugin-1.0.0/           pf4j expands the zip next to it
+│   ├── secret-sharing-plugin-<version>.zip    the installed zip
+│   └── secret-sharing-plugin-<version>/       pf4j expands the zip next to it
 │       ├── plugin.properties
 │       └── classes/...
 └── plugin-settings/

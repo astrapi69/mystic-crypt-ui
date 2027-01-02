@@ -27,9 +27,16 @@ package io.github.astrapi69.mystic.crypt.vault.limits;
 import java.io.File;
 import java.io.PrintStream;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import io.github.astrapi69.mystic.crypt.ApplicationModelBean;
 import io.github.astrapi69.mystic.crypt.app.file.xml.VaultNeedsItsKeyFileException;
+import io.github.astrapi69.mystic.crypt.app.file.xml.VaultNeedsItsPasswordException;
+import io.github.astrapi69.mystic.crypt.app.file.xml.VaultOpensWithTheKeyFileAloneException;
+import io.github.astrapi69.mystic.crypt.app.file.xml.VaultOpensWithThePasswordAloneException;
 import io.github.astrapi69.mystic.crypt.vault.VaultCloseSupport;
 import io.github.astrapi69.mystic.crypt.vault.content.MappedDocument;
 import io.github.astrapi69.mystic.crypt.vault.content.MappingContext;
@@ -67,8 +74,19 @@ final class VaultLimitsCommand
 
 	private static final int TYPES_NAMED = 6;
 
-	/** Said when the vault needs its key file as well, with no text of the vault in it. */
-	static final String KEY_FILE_HINT = "the vault needs its key file as well; it is opened with KEYFILE=<file>";
+	/**
+	 * Said when the vault was opened with a factor too many or too few, by the exception that tells
+	 * which, with no text of the vault in it.
+	 */
+	private static final Map<Class<? extends Exception>, String> HINTS = Map.of(
+		VaultNeedsItsKeyFileException.class,
+		"the vault needs its key file as well; it is opened with KEYFILE=<file>",
+		VaultNeedsItsPasswordException.class,
+		"the vault needs its master password as well; it is asked for at the prompt",
+		VaultOpensWithTheKeyFileAloneException.class,
+		"the vault opens with its key file alone; the password at the prompt stays empty",
+		VaultOpensWithThePasswordAloneException.class,
+		"the vault opens with its master password alone, without KEYFILE");
 
 	private static final String USAGE = "usage: measure-vault-limits <vault file> [<key file>]";
 
@@ -151,10 +169,7 @@ final class VaultLimitsCommand
 		{
 			err.println("the vault could not be opened: " + typesOf(failure)
 				+ " (the messages are not printed: they can name text of the vault)");
-			if (holdsANeedsItsKeyFile(failure))
-			{
-				err.println(KEY_FILE_HINT);
-			}
+			hintFor(failure).ifPresent(err::println);
 			return FAILED;
 		}
 		return measure(model, MappingContext.now(), out, err);
@@ -220,16 +235,10 @@ final class VaultLimitsCommand
 		return EXHAUSTED;
 	}
 
-	private static boolean holdsANeedsItsKeyFile(final Throwable failure)
+	private static Optional<String> hintFor(final Throwable failure)
 	{
-		for (Throwable current = failure; current != null; current = current.getCause())
-		{
-			if (current instanceof VaultNeedsItsKeyFileException)
-			{
-				return true;
-			}
-		}
-		return false;
+		return Stream.iterate(failure, Objects::nonNull, Throwable::getCause)
+			.map(cause -> HINTS.get(cause.getClass())).filter(Objects::nonNull).findFirst();
 	}
 
 	/** The simple names of the types along the chain of causes, which name no text of the vault. */
