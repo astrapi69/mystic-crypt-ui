@@ -234,7 +234,13 @@ From the check of plugin zips on (#1093), `make run` also signs the copied zips 
 writes its public part to `development-plugin-trust.txt` in the profile's settings folder. Only a development build, whose jar
 holds the `development` source set (a version ending in `SNAPSHOT`), reads that file; a release jar does not.
 
-`make start` refuses with a message when there is no jar in `build/libs` or no plugin zip under
+The run configuration `StartMysticCryptApplication` of IntelliJ IDEA starts the classes of the checkout in the same
+default profile, with the plugin zips the last `make run` or `make start` put there. So run `make run` once before the first
+start from the IDE, and again after a change in a plugin; a change in the host needs neither. Without the zips the
+application starts with no plugins. The configuration names the module `mystic-crypt-ui.development`: the classes that
+trust the zips signed by `make run` are in that source set, not in `main`.
+
+`make start` refuses with a message when `build/libs` has no jar of the checkout's version or there is no plugin zip under
 `plugins/*/build/plugin-dist`; `make run` builds both first.
 
 `make plugins-install` copies the zips but the menu designer's into `~/.config/mystic-crypt-ui/plugins`, the real profile,
@@ -304,8 +310,10 @@ new detected one each fail). To accept a new state, never run PIT locally: take 
 `mutation-baseline` of the failed run, which holds it as the run would write it, put it at the repository root in the
 same pull request and read its diff; every changed line is a mutant gained or lost. By hand,
 `gh workflow run mutation.yml --ref <branch> -f ratchet-mode=update` writes the file from a run of that branch and keeps
-it as the same artifact. Exit code 2 in the log means the ratchet could not work (no report, no file), not a difference,
-and such a run uploads no artifact; the job summary names the case.
+it as the same artifact. Every check also writes `mutation-ratchet.html`, a page with every changed mutant and its kind
+of change, into the artifact `pitest-report`, and its counts with a table of the changes into the job summary. Exit code
+2 in the log means the ratchet could not work (no report, no file), not a difference: such a run uploads no artifact
+`mutation-baseline`, writes no section into the job summary, and an error annotation of the run names the code.
 
 ## Dependency verification
 

@@ -24,6 +24,8 @@
  */
 package io.github.astrapi69.mystic.crypt.ui.screen;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Frame;
@@ -95,6 +97,24 @@ class WindowStateMenuTest
 		assertHasSizeOf(OWN_BOUNDS, awaitStill());
 	}
 
+	@Test
+	@DisplayName("with one screen there is nowhere to go: Move to Screen is greyed out, and so is that screen in it")
+	void moveToScreen_isGreyedOut_whenThereIsOneScreen() throws Exception
+	{
+		showAMaximizedWindow();
+
+		onEventThread(() -> {
+			windowMenu.setSelected(true);
+			JMenu moveToScreen = (JMenu)item(MenuId.VIEW_WINDOW_MOVE_TO_SCREEN);
+			assertEquals(1, DesktopScreens.fromLeftToRight().size(), "the screens of this display");
+			assertFalse(moveToScreen.isEnabled(), "Move to Screen is greyed out");
+			assertEquals(1, moveToScreen.getItemCount(), "the screens it lists");
+			assertFalse(moveToScreen.getItem(0).isEnabled(), "the own screen is greyed out");
+			windowMenu.setSelected(false);
+			return null;
+		});
+	}
+
 	private void resizeMaximizeAndRestoreWithoutTheMenu() throws Exception
 	{
 		onEventThread(() -> {
@@ -128,14 +148,18 @@ class WindowStateMenuTest
 	{
 		onEventThread(() -> {
 			windowMenu.setSelected(true);
-			JMenuItem item = Stream.of(windowMenu.getMenuComponents()).map(JMenuItem.class::cast)
-				.filter(each -> id.propertiesKey().equals(each.getName())).findFirst()
-				.orElseThrow();
+			JMenuItem item = item(id);
 			assertTrue(item.isEnabled(), id + " is enabled");
 			item.doClick();
 			windowMenu.setSelected(false);
 			return null;
 		});
+	}
+
+	private JMenuItem item(final MenuId id)
+	{
+		return Stream.of(windowMenu.getMenuComponents()).map(JMenuItem.class::cast)
+			.filter(each -> id.propertiesKey().equals(each.getName())).findFirst().orElseThrow();
 	}
 
 	private void setState(final int state) throws Exception

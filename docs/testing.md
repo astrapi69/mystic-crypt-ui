@@ -593,7 +593,8 @@ workflow, no display needed because the UI is out of scope.
 
 It runs `./gradlew pitest`, then the mutation ratchet (section 5), and writes a killed / survived /
 not covered / total table into the job summary, so a run can be judged without downloading anything.
-The HTML report is uploaded as the `pitest-report` artifact with 14 days retention.
+The HTML report is uploaded as the `pitest-report` artifact with 14 days retention, and with it the ratchet's
+page of what changed against `mutation-baseline.txt`, `mutation-ratchet.html`.
 
 The score itself fails nothing; a difference from `mutation-baseline.txt` does. A red run holds the
 merge of its pull request (`.claude/rules/quality-checks.md`): `make merge-pr`, which merges a pull
