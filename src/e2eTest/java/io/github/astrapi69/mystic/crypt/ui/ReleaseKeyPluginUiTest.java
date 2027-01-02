@@ -26,6 +26,7 @@ package io.github.astrapi69.mystic.crypt.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
@@ -72,13 +73,17 @@ import io.github.astrapi69.mystic.crypt.plugin.api.PluginSettingsStore;
  * 2) makes one on that medium with the primary key there, and gpg takes it and signs with it. The
  * window that copies keys writes the whole key onto two media and the subkey alone for a build
  * server, and gpg takes both. The window that revokes a subkey revokes the one another has taken
- * the place of, and gpg reads the revocation. While a key of the release key is about to expire, a
- * strip in the main window says so (stage 3).
+ * the place of, and gpg reads the revocation. The window that publishes sends the public key to two
+ * key servers of the test's own, and gpg takes it from there. While a key of the release key is
+ * about to expire, a strip in the main window says so (stage 3).
  */
 class ReleaseKeyPluginUiTest extends AbstractUiTest
 {
 
 	private static final String MASTER_PASSWORD = TestPasswords.throwaway();
+
+	/** The mail address in the user ID of the throwaway key */
+	private static final String MAIL_ADDRESS = "release@example.org";
 
 	/** The next step of a copy for this computer */
 	private static final String IMPORT_IT = "gpg does not know the copy yet: import the file, then delete it";
@@ -472,6 +477,111 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		}
 	}
 
+	@Test
+	void publishesThePublicKeyAndSaysWhatTheServersHandOut() throws Exception
+	{
+		installPluginRequiringItBuilt(RELEASE_KEY_ZIP);
+		ThrowawayKey key = gnuPgHomeWithAReleaseKey();
+		Path another = emptyGnuPgHome("somebody-else");
+		try (LoopbackKeyServer hkp = LoopbackKeyServer.start(MAIL_ADDRESS);
+			LoopbackKeyServer vks = LoopbackKeyServer.start(MAIL_ADDRESS))
+		{
+			storeTheKeyServers(hkp, vks);
+			Map<String, String> homeBefore = contentOf(key.home());
+			FrameFixture frame = publishingWindowWithTheKeyOf(key);
+			Path file = tempHome.toPath().resolve("release-key-public.asc");
+			GuiActionRunner
+				.execute(() -> frame.textBox("txtPublicKeyFile").target().setText(file.toString()));
+
+			assertEquals("The public key is in " + file,
+				answerOf(frame, "btnWritePublicKey", "Writing"));
+			assertEquals("Not every key server hands out the key as it is here",
+				answerOf(frame, "btnComparePublicKey", "Asking"));
+			assertEquals(hkp.address() + " does not have the key.\n\n" + vks.address()
+				+ " does not have the key.", frame.textBox("txtPublishingDetails").text());
+
+			askToPublish(frame).buttonWithText("Cancel").click();
+			awaitTheAnswer(frame, "lblPublishingResult", "Not every", "btnPublishPublicKey");
+			assertEquals("Nothing was done", label(frame, "lblPublishingResult"));
+			assertNull(hkp.published(), "nothing goes out before the user has confirmed it");
+			assertNull(vks.published(), "nothing goes out before the user has confirmed it");
+
+			askToPublish(frame).buttonWithText("Publish the Key").click();
+			awaitTheAnswer(frame, "lblPublishingResult", "Nothing", "btnPublishPublicKey");
+			String details = frame.textBox("txtPublishingDetails").text();
+			assertEquals("The key servers took the public key", label(frame, "lblPublishingResult"),
+				details);
+			assertTrue(details.contains("It sent a mail to " + MAIL_ADDRESS), details);
+			assertTrue(details.contains(hkp.address() + " hands out the key as it is here."),
+				details);
+			assertTrue(details.contains(vks.address() + " hands out the key as it is here."),
+				details);
+			assertEquals(Files.readString(file), hkp.published());
+			assertEquals(hkp.published(), vks.published());
+			assertEquals(homeBefore, contentOf(key.home()),
+				"nothing was written into the GnuPG home");
+
+			gpg(another, hkp.published().getBytes(StandardCharsets.US_ASCII), "--import");
+			assertEquals(subkeysIn(key.home()).keySet(), subkeysIn(another).keySet());
+
+			gpg(key.home(), key.passphrase(), "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+				"--quick-add-key", key.fingerprint(), "ed25519", "sign", "1y");
+			assertEquals("Not every key server hands out the key as it is here",
+				answerOf(frame, "btnComparePublicKey", "Asking"));
+			assertTrue(frame.textBox("txtPublishingDetails").text().contains(
+				"it does not have the subkey"), frame.textBox("txtPublishingDetails").text());
+		}
+		finally
+		{
+			run(null, "gpgconf", "--homedir", another.toString(), "--kill", "gpg-agent");
+			run(null, "gpgconf", "--homedir", key.home().toString(), "--kill", "gpg-agent");
+		}
+	}
+
+	/** Names the servers of the test in the settings, so that no other server is asked */
+	private static void storeTheKeyServers(final LoopbackKeyServer hkp, final LoopbackKeyServer vks)
+		throws IOException
+	{
+		Map<String, String> servers = Map.of("keyserver.hkp", hkp.address(), "keyserver.vks",
+			vks.address());
+		PluginSettingsStore.save(PluginSettingsStore.configurationDirectory(), "release-key-plugin",
+			servers, servers);
+	}
+
+	/** The window that publishes a key, after it read the home */
+	private FrameFixture publishingWindowWithTheKeyOf(final ThrowawayKey key) throws Exception
+	{
+		File databaseFile = new File(tempHome, "publish-a-key-database.mcrdb");
+		createDatabaseFileHeadless(databaseFile, MASTER_PASSWORD);
+		ApplicationSteps application = signInWithExistingDatabase(databaseFile, MASTER_PASSWORD);
+		FrameFixture frame = application.showMainFrame();
+		application.openPluginTool("Publish the public key...", "Publish the Public Key");
+		GuiActionRunner.execute(() -> {
+			frame.textBox("txtSubkeyHome").target().setText(key.home().toString());
+			frame.button("btnReadPrimaryKeys").target().doClick();
+		});
+		robot.waitForIdle();
+		assertEquals("1 primary key(s) in " + key.home(), label(frame, "lblPrimaryKeys"));
+		return frame;
+	}
+
+	/** Presses a button of the publishing window that asks nothing, and waits for its answer */
+	private String answerOf(final FrameFixture frame, final String button, final String goingOn)
+	{
+		GuiActionRunner.execute(() -> frame.button(button).target().doClick());
+		awaitTheAnswer(frame, "lblPublishingResult", goingOn, button);
+		return label(frame, "lblPublishingResult");
+	}
+
+	/** Presses the button that publishes, up to the question it asks first */
+	private JOptionPaneFixture askToPublish(final FrameFixture frame)
+	{
+		SwingUtilities.invokeLater(() -> frame.button("btnPublishPublicKey").target().doClick());
+		JOptionPaneFixture question = awaitOptionPane();
+		question.requireTitle("Publish the Public Key");
+		return question;
+	}
+
 	/** The window that revokes a subkey, after it read the home and was given the primary key */
 	private FrameFixture revokingWindowWithTheKeysOf(final ThrowawayKey key, final Path medium)
 		throws Exception
@@ -750,7 +860,7 @@ class ReleaseKeyPluginUiTest extends AbstractUiTest
 		byte[] passphrase = ("throwaway-" + UUID.randomUUID() + "\n")
 			.getBytes(StandardCharsets.UTF_8);
 		gpg(home, passphrase, "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-			"--quick-gen-key", "Release Test <release@example.org>", "ed25519", "sign,cert", "0");
+			"--quick-gen-key", "Release Test <" + MAIL_ADDRESS + ">", "ed25519", "sign,cert", "0");
 		String fingerprint = field(gpg(home, null, "--with-colons", "--list-keys"), "fpr");
 		gpg(home, passphrase, "--pinentry-mode", "loopback", "--passphrase-fd", "0",
 			"--quick-add-key", fingerprint, "ed25519", "sign", "1y");

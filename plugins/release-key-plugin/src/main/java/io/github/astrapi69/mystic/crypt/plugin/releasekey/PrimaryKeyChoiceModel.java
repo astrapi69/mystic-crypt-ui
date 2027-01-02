@@ -24,88 +24,14 @@
  */
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
-import java.util.List;
-
 /**
  * Which release key a window works on, and the file with the secret part of its primary key
  */
-public class PrimaryKeyChoiceModel
+public class PrimaryKeyChoiceModel extends ReleaseKeyChoiceModel
 {
-
-	/** The GnuPG home as typed or chosen, blank for the one gpg uses */
-	private String gnuPgHomePath = "";
-
-	/** The primary keys the last reading of the home gave */
-	private PrimaryKeys primaryKeys = new PrimaryKeys(List.of(), null, "");
-
-	/** The primary key that is worked with, null when none is chosen */
-	private SigningKey primaryKey;
 
 	/** The file with the secret part of the primary key, as typed or chosen */
 	private String primaryKeyFile = "";
-
-	/**
-	 * Gets the GnuPG home as typed or chosen, blank for the one gpg uses
-	 *
-	 * @return the GnuPG home as typed or chosen, blank for the one gpg uses
-	 */
-	public String getGnuPgHomePath()
-	{
-		return gnuPgHomePath;
-	}
-
-	/**
-	 * Sets the GnuPG home as typed or chosen, blank for the one gpg uses
-	 *
-	 * @param gnuPgHomePath
-	 *            the GnuPG home as typed or chosen, blank for the one gpg uses
-	 */
-	public void setGnuPgHomePath(final String gnuPgHomePath)
-	{
-		this.gnuPgHomePath = gnuPgHomePath;
-	}
-
-	/**
-	 * Gets the primary keys the last reading of the home gave
-	 *
-	 * @return the primary keys the last reading of the home gave
-	 */
-	public PrimaryKeys getPrimaryKeys()
-	{
-		return primaryKeys;
-	}
-
-	/**
-	 * Sets the primary keys the last reading of the home gave
-	 *
-	 * @param primaryKeys
-	 *            the primary keys the last reading of the home gave
-	 */
-	public void setPrimaryKeys(final PrimaryKeys primaryKeys)
-	{
-		this.primaryKeys = primaryKeys;
-	}
-
-	/**
-	 * Gets the primary key that is worked with, null when none is chosen
-	 *
-	 * @return the primary key that is worked with, null when none is chosen
-	 */
-	public SigningKey getPrimaryKey()
-	{
-		return primaryKey;
-	}
-
-	/**
-	 * Sets the primary key that is worked with, null when none is chosen
-	 *
-	 * @param primaryKey
-	 *            the primary key that is worked with, null when none is chosen
-	 */
-	public void setPrimaryKey(final SigningKey primaryKey)
-	{
-		this.primaryKey = primaryKey;
-	}
 
 	/**
 	 * Gets the file with the secret part of the primary key, as typed or chosen

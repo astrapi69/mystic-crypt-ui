@@ -53,6 +53,9 @@ dependencies {
     // the shared tool window layout comes from the host, which brings MigLayout with it
     compileOnly libs.miglayout.swing
 
+    // VksServer writes and reads the JSON of keys.openpgp.org; the host carries it at runtime
+    compileOnly libs.gson
+
     compileOnly libs.pf4j
     // required so the @Extension annotation processor runs and writes META-INF/extensions.idx
     annotationProcessor libs.pf4j
@@ -60,6 +63,8 @@ dependencies {
     // the tests read GnuPG homes that gpg itself wrote, in temporary directories
     testImplementation libs.junit.jupiter
     testImplementation libs.mystic.crypt
+    // VksServerTest answers in the JSON of keys.openpgp.org
+    testImplementation libs.gson
     // the contribution classes implement the extension points of the plugin API, so it has to be on the test classpath to
     // load them - for the main sources it stays compileOnly
     testImplementation "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"

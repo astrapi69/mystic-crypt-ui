@@ -243,7 +243,8 @@ Each point was checked on `7dd653a5`; the check is named.
 - **No synchronisation.** The vault is a local file, and the application's code opens no network
   connection (no `HttpClient`, `Socket` or `URLConnection` in `src/main/java` or in the plugins'
   main code); the lethenon plugin reaches nodes through the lethenon library, and its
-  "synchronise" is the chain, not the vault. Merging vaults is planned for the
+  "synchronise" is the chain, not the vault. Since #642 the release key plugin talks to the key servers its
+  settings name, when the user publishes a public key or compares it; the vault takes no part in that. Merging vaults is planned for the
   9.0 content format and not built (`docs/decisions/vault-content-format-9.0-2026-11-10.md`, #855,
   #858, #859, #860).
 - **No external security audit.** None is published; `SECURITY.md` names the project's own checks

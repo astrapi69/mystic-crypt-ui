@@ -26,21 +26,17 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.util.function.UnaryOperator;
 
-import javax.swing.ComboBoxModel;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import io.github.astrapi69.model.LambdaModel;
-import io.github.astrapi69.mystic.crypt.plugin.api.TextAsWritten;
 import io.github.astrapi69.mystic.crypt.plugin.api.ToolForm;
-import io.github.astrapi69.swing.model.component.JMComboBox;
 import io.github.astrapi69.swing.model.component.JMTextField;
 
 /**
- * The rows in which a window is told which release key it works on: the GnuPG home that knows it,
- * the key, and the file with the secret part of its primary key
+ * The rows in which a window that needs the primary key itself is told which one it works on: those
+ * of {@link ReleaseKeyRows}, and the file with the secret part of the primary key
  */
 final class PrimaryKeyRows
 {
@@ -50,12 +46,8 @@ final class PrimaryKeyRows
 	/** What the rows hold; every component below writes into it */
 	private final PrimaryKeyChoiceModel modelObject;
 
-	/** Told whenever a key was chosen or the home was read, once the model holds it */
-	private final Runnable whenChosen;
+	private final ReleaseKeyRows releaseKeyRows;
 
-	private final JMTextField txtSubkeyHome = new JMTextField(40);
-	private final JMComboBox<SigningKey, ComboBoxModel<SigningKey>> cmbPrimaryKey = new JMComboBox<>();
-	private final JLabel lblPrimaryKeys = TextAsWritten.label(" ");
 	private final JMTextField txtPrimaryKeyFile = new JMTextField(40);
 
 	/**
@@ -73,37 +65,12 @@ final class PrimaryKeyRows
 	{
 		this.window = window;
 		this.modelObject = modelObject;
-		this.whenChosen = whenChosen;
-		modelObject.setGnuPgHomePath(ReleaseKeySettingsContribution.gnuPgHome().toString());
-		describeComponents();
-		bindComponents();
-	}
-
-	private void describeComponents()
-	{
-		txtSubkeyHome.setName("txtSubkeyHome");
-		txtSubkeyHome.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.home",
-			"the GnuPG home that knows the release key, for example ~/.gnupg; it is read, never "
-				+ "changed"));
-		cmbPrimaryKey.setName("cmbPrimaryKey");
-		cmbPrimaryKey.setRenderer(TextAsWritten.on(new KeyChoiceRenderer()));
-		cmbPrimaryKey.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.key",
-			"the primary keys of the home; their secret part may be offline"));
-		lblPrimaryKeys.setName("lblPrimaryKeys");
+		this.releaseKeyRows = new ReleaseKeyRows(window, modelObject, whenChosen);
 		txtPrimaryKeyFile.setName("txtPrimaryKeyFile");
 		txtPrimaryKeyFile
 			.setToolTipText(ReleaseKeyMessages.getString("releasekey.subkey.tooltip.primary.file",
 				"the copy with the secret part of the primary key, on the offline medium; it is "
 					+ "read, never changed"));
-	}
-
-	private void bindComponents()
-	{
-		txtSubkeyHome.setPropertyModel(
-			LambdaModel.of(modelObject::getGnuPgHomePath, modelObject::setGnuPgHomePath));
-		cmbPrimaryKey.setPropertyModel(
-			LambdaModel.of(modelObject::getPrimaryKey, modelObject::setPrimaryKey));
-		cmbPrimaryKey.addActionListener(event -> whenChosen.run());
 		txtPrimaryKeyFile.setPropertyModel(
 			LambdaModel.of(modelObject::getPrimaryKeyFile, modelObject::setPrimaryKeyFile));
 	}
@@ -111,21 +78,8 @@ final class PrimaryKeyRows
 	/** Adds the rows to the window */
 	void addToTheWindow()
 	{
-		ToolForm.sized(txtSubkeyHome);
+		releaseKeyRows.addToTheWindow();
 		ToolForm.sized(txtPrimaryKeyFile);
-		window
-			.add(new JLabel(ReleaseKeyMessages.getString("releasekey.label.home", "GnuPG home:")));
-		window.add(txtSubkeyHome, ToolForm.FIELD + ", split 3");
-		window.add(ReleaseKeyForms.button("btnBrowseSubkeyHome", "...", event -> onBrowseHome(),
-			ReleaseKeyMessages.getString("releasekey.tooltip.browse", "choose the GnuPG home")));
-		window.add(ReleaseKeyForms.button("btnReadPrimaryKeys",
-			ReleaseKeyMessages.getString("releasekey.button.read", "Read"), event -> read(),
-			ReleaseKeyMessages.getString("releasekey.subkey.tooltip.read",
-				"reads the primary keys of the GnuPG home again")));
-		window.add(new JLabel(
-			ReleaseKeyMessages.getString("releasekey.label.release.key", "Release key:")));
-		window.add(cmbPrimaryKey, ToolForm.FIELD);
-		window.add(lblPrimaryKeys, ToolForm.RESULT_LINE);
 		window.add(new JLabel(ReleaseKeyMessages.getString("releasekey.subkey.label.primary.file",
 			"File of the primary key:")));
 		window.add(txtPrimaryKeyFile, ToolForm.FIELD + ", split 2");
@@ -152,27 +106,7 @@ final class PrimaryKeyRows
 	/** Reads the primary keys of the home and starts with the one that is preferred, if any */
 	void read()
 	{
-		PrimaryKeys primaryKeys = PrimaryKeys.in(
-			ReleaseKeySettingsContribution.homeOf(modelObject.getGnuPgHomePath()),
-			ReleaseKeySettingsContribution.releaseKey());
-		modelObject.setPrimaryKeys(primaryKeys);
-		lblPrimaryKeys.setText(primaryKeys.message());
-		cmbPrimaryKey
-			.setModel(new DefaultComboBoxModel<>(primaryKeys.keys().toArray(SigningKey[]::new)));
-		// before the selection, which tells the window: the combo box writes no key that is none,
-		// nor the first one, which its new model starts with
-		modelObject.setPrimaryKey(primaryKeys.preferred());
-		cmbPrimaryKey.setSelectedItem(primaryKeys.preferred());
-	}
-
-	private void onBrowseHome()
-	{
-		String before = modelObject.getGnuPgHomePath();
-		ReleaseKeyForms.chooseGnuPgHome(window, txtSubkeyHome);
-		if (!modelObject.getGnuPgHomePath().equals(before))
-		{
-			read();
-		}
+		releaseKeyRows.read();
 	}
 
 	private void onBrowsePrimaryKeyFile()

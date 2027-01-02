@@ -25,6 +25,7 @@
 package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -35,8 +36,8 @@ import javax.swing.JButton;
 import javax.swing.SwingWorker;
 
 /**
- * Work with a key off the event dispatch thread, for a window with one button that starts it. The
- * button is off until the answer is shown
+ * Work with a key off the event dispatch thread, for a window with a button that starts it. The
+ * button is off until the answer is shown, and so are the others that start work in the window
  */
 final class KeyWork extends SwingWorker<KeyReport, Void>
 {
@@ -61,7 +62,7 @@ final class KeyWork extends SwingWorker<KeyReport, Void>
 		KeyReport run() throws IOException;
 	}
 
-	private final JButton button;
+	private final List<JButton> buttons;
 
 	private final KeyStep step;
 
@@ -69,10 +70,10 @@ final class KeyWork extends SwingWorker<KeyReport, Void>
 
 	private final Consumer<KeyReport> window;
 
-	private KeyWork(final JButton button, final KeyStep step,
+	private KeyWork(final List<JButton> buttons, final KeyStep step,
 		final Function<String, KeyReport> notDone, final Consumer<KeyReport> window)
 	{
-		this.button = button;
+		this.buttons = List.copyOf(buttons);
 		this.step = step;
 		this.notDone = notDone;
 		this.window = window;
@@ -95,9 +96,29 @@ final class KeyWork extends SwingWorker<KeyReport, Void>
 	static void start(final JButton button, final String goingOn, final KeyStep step,
 		final Function<String, KeyReport> notDone, final Consumer<KeyReport> window)
 	{
-		button.setEnabled(false);
+		start(List.of(button), goingOn, step, notDone, window);
+	}
+
+	/**
+	 * Starts the work, on the event dispatch thread, in a window with several buttons for work
+	 *
+	 * @param buttons
+	 *            the buttons that start work, off until the answer is shown
+	 * @param goingOn
+	 *            the line that says what is going on
+	 * @param step
+	 *            the work
+	 * @param notDone
+	 *            the report of a failure, made from its reason
+	 * @param window
+	 *            shows a report
+	 */
+	static void start(final List<JButton> buttons, final String goingOn, final KeyStep step,
+		final Function<String, KeyReport> notDone, final Consumer<KeyReport> window)
+	{
+		buttons.forEach(button -> button.setEnabled(false));
 		window.accept(new KeyReport(false, goingOn, ""));
-		new KeyWork(button, step, notDone, window).execute();
+		new KeyWork(buttons, step, notDone, window).execute();
 	}
 
 	@Override
@@ -124,7 +145,7 @@ final class KeyWork extends SwingWorker<KeyReport, Void>
 		}
 		finally
 		{
-			button.setEnabled(true);
+			buttons.forEach(button -> button.setEnabled(true));
 		}
 	}
 

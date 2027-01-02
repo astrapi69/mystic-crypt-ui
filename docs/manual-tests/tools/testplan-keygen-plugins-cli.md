@@ -206,6 +206,22 @@ The canonical inventory is the `plugins:` target in the Makefile.
       (which subkeys are offered), `SubkeyRevokingTest` (every refusal, the report) and
       `RevokingASubkeyTest` (a wrong passphrase, a file that is there). Manual only: the installed
       application and the process list
+- [ ] TC-0193 Plugins > Release Key > Publish the public key... in the installed application, with the
+      release key of your own GnuPG home and the two key servers the settings name by default (#642).
+      Only its fingerprint goes out in this case, and nothing is published. Press Compare with the Key
+      Servers. Expected: the line reads `Asking the key servers, this can take a minute` and then says
+      whether both hand out the key as it is here; Details name `https://keyserver.ubuntu.com` and
+      `https://keys.openpgp.org`, each with what differs, and that agrees with the web page of either
+      server for the fingerprint. Then press Publish on the Key Servers: the dialog names the
+      fingerprint, both servers and every user ID of the key, and Cancel is the default button. Cancel
+      it, and the line reads `Nothing was done`. - against key servers of the test's own automated by
+      `ReleaseKeyPluginUiTest#publishesThePublicKeyAndSaysWhatTheServersHandOut` (the window, the file,
+      the question, both uploads, gpg takes the published key, a subkey that is not published yet),
+      `PublicKeyPublishingTest` and `PublicKeyComparisonTextTest` (every report), `HkpServerTest`,
+      `VksServerTest` and `KeyServerConnectionTest` (what is sent, refusals, a server that is too slow or
+      sends too much), `KeyServerAddressTest` (which addresses are taken) and `PublishingDialogsTest`
+      (what the dialog says). Manual only: the installed application and the two real servers. No test and
+      no manual case uploads a throwaway key to a real server, which would keep it for good
 - [ ] TC-0197 The warning before a key expires, in the installed application, with a key made for this
       case, never the real release key (#642): make a key with a subkey of 30 days
       (`gpg --homedir <new directory> --quick-gen-key`, then

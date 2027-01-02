@@ -26,9 +26,11 @@ package io.github.astrapi69.mystic.crypt.plugin.releasekey;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -75,15 +77,17 @@ class ReleaseKeySettingsContributionTest
 	}
 
 	@Test
-	@DisplayName("home and key are declared blank, the warning with sixty days, with a description "
-		+ "each")
+	@DisplayName("the home and the key are declared blank, the warning with sixty days, the key "
+		+ "servers with their usual addresses, and each has a description")
 	void declaresItsPluginIdAndItsDefaults()
 	{
 		assertEquals("release-key-plugin", CONTRIBUTION.getPluginId());
 		assertEquals(
 			Map.of(ReleaseKeySettingsContribution.KEY_GNUPG_HOME, "",
 				ReleaseKeySettingsContribution.KEY_RELEASE_KEY, "",
-				ReleaseKeySettingsContribution.KEY_EXPIRY_WARNING_DAYS, "60"),
+				ReleaseKeySettingsContribution.KEY_EXPIRY_WARNING_DAYS, "60",
+				ReleaseKeySettingsContribution.KEY_HKP_SERVER, "https://keyserver.ubuntu.com",
+				ReleaseKeySettingsContribution.KEY_VKS_SERVER, "https://keys.openpgp.org"),
 			CONTRIBUTION.getDefaults());
 		for (String key : CONTRIBUTION.getDefaults().keySet())
 		{
@@ -128,5 +132,41 @@ class ReleaseKeySettingsContributionTest
 		store(ReleaseKeySettingsContribution.KEY_RELEASE_KEY, stored);
 
 		assertEquals(expected, ReleaseKeySettingsContribution.releaseKey());
+	}
+
+	private static List<String> addressesOf(final List<KeyServer> servers)
+	{
+		return servers.stream()
+			.map(server -> server.getClass().getSimpleName() + " " + server.address()).toList();
+	}
+
+	@Test
+	@DisplayName("without another setting the key goes to keyserver.ubuntu.com and keys.openpgp.org")
+	void keyServers_areTheUsualOnes()
+	{
+		assertEquals(
+			List.of("HkpServer https://keyserver.ubuntu.com", "VksServer https://keys.openpgp.org"),
+			addressesOf(ReleaseKeySettingsContribution.keyServers()));
+	}
+
+	@Test
+	@DisplayName("a stored address takes the place of the usual one, and a blank one of none")
+	void keyServers_areTheStoredOnes() throws Exception
+	{
+		PluginSettingsStore.save(configurationDirectory, CONTRIBUTION.getPluginId(),
+			CONTRIBUTION.getDefaults(), Map.of(ReleaseKeySettingsContribution.KEY_HKP_SERVER, " ",
+				ReleaseKeySettingsContribution.KEY_VKS_SERVER, " http://localhost:8080/ "));
+
+		assertEquals(List.of("VksServer http://localhost:8080"),
+			addressesOf(ReleaseKeySettingsContribution.keyServers()));
+	}
+
+	@Test
+	@DisplayName("an address a key must not go to is refused")
+	void keyServers_refuseAnUnencryptedAddress() throws Exception
+	{
+		store(ReleaseKeySettingsContribution.KEY_HKP_SERVER, "http://keyserver.ubuntu.com");
+
+		assertThrows(IllegalArgumentException.class, ReleaseKeySettingsContribution::keyServers);
 	}
 }

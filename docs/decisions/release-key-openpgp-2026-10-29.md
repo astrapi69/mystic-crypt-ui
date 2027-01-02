@@ -16,8 +16,10 @@ subkeys this computer works with, and Revoke a Replaced Subkey runs `release-key
 reason is always "superseded". They read the secret keys from a file, normally the offline copy, and
 write a new file, and the vault takes no part in it yet. Every copy is tried: its keys sign a probe in the hardened process, and `gpg --import` takes the
 file into an empty home that is deleted again. That trial is the one place where the plugin runs gpg; it
-is given a file and never a passphrase. Stage 3, the warning before a key expires, exists: while the
-release key named in the plugin's settings has a key within 60 days of its last day, a strip in the main
+is given a file and never a passphrase. A fifth part publishes: the Publish the Public Key window writes the
+public key with the library's `PublicKeys` (since 14.2), sends it to the two key servers its settings name and
+compares what they hand out with the key in the home. Stage 3, the warning before a key expires, exists: while
+the release key named in the plugin's settings has a key within 60 days of its last day, a strip in the main
 window says so after a database was opened. Stage 1c and the rest of stage 2 do not exist yet.
 
 ## The decision
@@ -156,6 +158,26 @@ Decided on 2026-10-29: library first.
   - the sealed-box encryption GitHub requires for secret values.
 - `bcpg-jdk18on` comes into mystic-crypt as a dependency, in the version of the other Bouncy Castle
   modules (1.86), and reaches the plugin through the library.
+
+## Publishing the public key (2026-12-31)
+
+The network part is in the plugin, not in the library: the library works with keys and files and opens no
+connection, and `gpg --send-keys` is there for whoever wants a command line. What the library does is the part
+that needs OpenPGP, writing the public key and comparing two copies of it.
+
+- **One server of each kind**, because their copies differ: `keyserver.ubuntu.com` speaks HKP and hands out a
+  key with its user IDs, `keys.openpgp.org` holds a user ID back until its owner opened the link in a mail, and
+  gpg takes no key without a user ID. The mail is asked for right after the upload. Both addresses are
+  settings.
+- **Only `https`**, except for a server on this computer, which is what the tests run against. A redirect is not
+  followed, an answer is read up to 1 MiB, and an exchange is given up after 30 seconds.
+- **The user confirms every upload** after reading the key's fingerprint, the servers and the user IDs, with
+  Cancel as the default: a key server does not forget a key.
+- **What was published is read back.** An upload that was answered with 200 says nothing about what others get,
+  so the window fetches the key from each server and names every difference in keys, expiries, revocations and
+  user IDs. A subkey the primary key never signed counts on neither side.
+- **No JSON or HTTP library is added:** the JDK's HTTP client does the talking, and Gson, which the application
+  ships, reads the answers.
 
 ## The predecessor
 

@@ -8,7 +8,9 @@ expired and a revocation certificate is at hand. It is just as useful for any ot
 keep with gpg.
 
 It only reads. Nothing is written to the GnuPG home, nothing is decrypted, no passphrase is asked
-for, and gpg itself is never run. Four other windows of the same plugin do ask for a passphrase: one
+for, gpg itself is never run and nothing goes over the network. One window of the same plugin talks to
+key servers, and only when you press its buttons: it publishes the public key, see
+[Publish the public key](#publish-the-public-key). Four others ask for a passphrase: one
 signs a file with such a key, see [Sign a file](#sign-a-file), one makes a new signing subkey for it,
 see [New signing subkey](#new-signing-subkey), one copies its secret keys, see
 [Copy secret keys](#copy-secret-keys), and one revokes a subkey a new one has replaced, see
@@ -30,9 +32,10 @@ A second item of the same submenu, **Offline Media**, shows what an offline medi
 it is described [below](#offline-media). The third, **Sign a file...**, writes a detached signature
 for a file ([below](#sign-a-file)), the fourth, **New signing subkey...**, makes a new subkey for a
 release key ([below](#new-signing-subkey)), the fifth, **Copy secret keys...**, copies secret keys
-for the offline media, for a build server or for this computer ([below](#copy-secret-keys)), and the
-sixth, **Revoke a replaced subkey...**, revokes a subkey once another one signs in its place
-([below](#revoke-a-replaced-subkey)).
+for the offline media, for a build server or for this computer ([below](#copy-secret-keys)), and the sixth, **Revoke a
+replaced subkey...**, revokes a subkey once another one signs in its place
+([below](#revoke-a-replaced-subkey)). The seventh, **Publish the public key...**, puts the public key
+on the key servers and compares what they hand out with yours ([below](#publish-the-public-key)).
 
 The windows speak German when the system does. This page quotes the English texts.
 
@@ -275,8 +278,8 @@ gpg --import /media/you/stick/release-key-signing-secret.asc
 
 gpg then knows the subkey and its secret part, and the primary key stays offline. **Key Status** shows
 the new row with the secret part `here`. Others can check its signatures only once they have the
-public key with the new subkey in it, so publish the public key again before the first release you
-sign with it.
+public key with the new subkey in it, so [publish the public key](#publish-the-public-key) again before
+the first release you sign with it.
 
 The passphrase goes to a process of its own, protected in the same way as the one that signs: see
 [How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace closes the
@@ -396,18 +399,77 @@ The bold line says how it ended, and **Details:** below it says more:
 | `No subkey was revoked` | Nothing was written. Details say why: something not filled in, a wrong passphrase, a file that holds only a stub of the primary key, a new file that is already there, or a process that is not protected. |
 
 The revocation counts for nobody until others have the file. Until then you can still throw it away;
-afterwards it cannot be taken back. Take it into your own home and publish it:
+afterwards it cannot be taken back. Take it into your own home:
 
 ```
 gpg --import /media/you/stick/release-key-revoked-public.asc
-gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <fingerprint of the release key>
 ```
 
-`gpg --list-keys` then marks the subkey with `revoked`. To publish on keys.openpgp.org, upload the file
-on its page. The passphrase goes to a process of its own, protected in the same way as the one that
+`gpg --list-keys` then marks the subkey with `revoked`, and
+[**Publish the public key...**](#publish-the-public-key) gives it to everybody else. The passphrase goes to a process of its own, protected in the same way as the one that
 signs: see [How the passphrase is protected](#how-the-passphrase-is-protected). Locking the workspace
 closes the window and the dialog, and nothing is revoked; a revocation that is already being written is
 finished.
+
+## Publish the public key
+
+**Plugins** menu, submenu **Release Key**, item **Publish the public key...**. The window **Publish the
+Public Key** gives others the key they check your signatures with. A new subkey, another expiry and a
+revocation count for them only once they have the public key that says so.
+
+The key is read from the GnuPG home, without any secret part, so no passphrase is asked for. It is the
+only window of this plugin that uses the network, and nothing goes out before you press one of its
+buttons.
+
+1. **GnuPG home:** is the home that knows the key. **Read** reads the keys of another home.
+2. **Release key:** offers the primary keys of the home. When the settings name a release key, it is
+   chosen already.
+3. **New file:** is needed only for **Write the File**. **...** proposes `release-key-public.asc`, a name
+   the **Offline Media** window knows.
+
+| Button | What it does |
+|---|---|
+| **Write the File** | Writes the public key into the new file, as `gpg --armor --export` does. A file that is already there is never overwritten. Nothing goes over the network. |
+| **Compare with the Key Servers** | Asks each key server for the key and says what its copy lacks. Only the fingerprint is sent. |
+| **Publish on the Key Servers** | Shows which key goes to which servers and the user IDs everybody can then read, and sends it only after **Publish the Key**. Then it compares what each server hands out. |
+
+**A key server does not forget a key.** What you once published cannot be taken back, the mail addresses in
+its user IDs included. Look at them in the dialog before you confirm.
+
+The bold line says how it ended, and **Details:** below it says for each server what it did, what its copy
+lacks, and what you have to do next:
+
+| Line | Meaning |
+|---|---|
+| `The public key is in /media/you/stick/release-key-public.asc` | The file was written. |
+| `The key servers took the public key` | Every server took it. Details name what its copy still lacks, for example a user ID that waits for its mail. |
+| `Not every key server took the public key` | At least one took it, and Details say which one did not and why. Publish again later; a server that has the key already takes it again. |
+| `The public key was not published` | No server took it. Details say why. |
+| `The key servers hand out the key as it is here` | Everybody gets the key you have, with every subkey, expiry and revocation. |
+| `Not every key server hands out the key as it is here` | Details name each difference: a subkey that is not published, another expiry, a revocation only one side knows, or a server that does not have the key. |
+| `Nothing was done` | Something was not filled in, the settings name no key server, or you did not confirm. |
+
+### The two key servers
+
+They treat a key differently, which is why the settings name one of each kind:
+
+- **keyserver.ubuntu.com** hands out a key at once, with its user IDs.
+- **keys.openpgp.org** hands out the key at once too, but without a user ID until the owner of its mail address
+  has agreed: it sends a mail to every address, with a link to open. Details say to which addresses a mail
+  went. Until the link is opened, gpg cannot take the key from there, because gpg takes no key without a user
+  ID. An address you confirmed once stays confirmed.
+
+When a server holds back a user ID, Details say so. That is no difference in the key itself: as long as the
+server hands out at least one user ID, its copy counts as the key you have.
+
+### What the window checks
+
+- Only addresses that begin with `https` are accepted, so nobody on the way can hand out another key. The one
+  exception is a server on this computer.
+- What a server answers is read only up to a size no public key reaches, and a server that does not answer in
+  time is given up.
+- The copy is compared by the key's full fingerprint. A subkey somebody else appended to your key on a server
+  is not one of yours, and is not reported as one.
 
 ## The warning before a key expires
 
@@ -435,21 +497,25 @@ expires; dismiss the line then.
 
 Edited under **File > Settings...**, tab **Plugin settings**, entry **Release Key** in the list on the
 left. Change the value cell in the table and press **Apply**. A window that is already open keeps
-what it started with; the next **Key Status**, **Sign a File**, **New Signing Subkey** or **Revoke a
-Replaced Subkey** window starts with the new values.
+what it started with; the next **Key Status**, **Sign a File**, **New Signing Subkey**, **Revoke a
+Replaced Subkey** or **Publish the Public Key** window starts with the new values. The key servers are read
+each time a button of the publishing window is pressed.
 
 | Key | Default | What it changes |
 |---|---|---|
 | `gnupg.home` | blank | The GnuPG home the window starts with. Blank means the one gpg uses: `GNUPGHOME`, else `~/.gnupg`. |
-| `release.key` | blank | The fingerprint or long key id of the release key the window starts with, and of the one the [warning](#the-warning-before-a-key-expires) looks at. Blank shows every certificate of the home, and nothing is warned about; for a new signing subkey and for a revocation you then choose the key yourself when the home has several. |
+| `release.key` | blank | The fingerprint or long key id of the release key the window starts with, and of the one the [warning](#the-warning-before-a-key-expires) looks at. Blank shows every certificate of the home, and nothing is warned about; for a new signing subkey, for a revocation and for publishing you then choose the key yourself when the home has several. |
 | `expiry.warning.days` | `60` | How many days before the last day of a key the [warning](#the-warning-before-a-key-expires) names it, and how many days after it. `0` turns the warning off; anything that is not a number from 0 to 99999 counts as 60. |
+| `keyserver.hkp` | `https://keyserver.ubuntu.com` | The key server that hands out a published key at once. Blank publishes on none of this kind. |
+| `keyserver.vks` | `https://keys.openpgp.org` | The key server that sends a mail to each address of a key first. Any server with the interface of keys.openpgp.org will do. Blank publishes on none of this kind. |
 
 ## On the command line
 
 Signing is the command `sign-openpgp` of the mystic-crypt library, making a subkey is its
 `release-key add-subkey`, copying keys is its `release-key copy-secret`, and revoking a replaced subkey
 is its `release-key revoke-subkey`. The windows run exactly these; see [[The-Command-Line]]. The trial of a copy belongs to the window: the command writes the copy
-and nothing more.
+and nothing more. The public key is written by `release-key export-public`, and `release-key check-public`
+compares it with a copy you fetched into a file. No command talks to a key server; that is the window's part.
 
 Reading the state of a key is a command of the same library, `release-key status`. It is there
 whether or not the plugin is installed, and it needs no open database. Reach it through the
@@ -500,7 +566,9 @@ Bouncy Castle's OpenPGP readers; the plugin only shows what the library returns,
 (`GnuPgHome`) and for an offline medium (`OfflineMedium`) alike. The signature is made by the
 library's `sign-openpgp` and checked with its `OpenPgpSignatures`, a signing subkey is made by its
 `release-key add-subkey`, keys are copied by its `release-key copy-secret`, and a replaced subkey is
-revoked by its `release-key revoke-subkey`. gpg itself runs in one place only, to import a copy into the empty keyring of its trial. That is the line
+revoked by its `release-key revoke-subkey`. The public key is written and compared by the library's
+`PublicKeys`; the plugin itself talks to the key servers, through the JDK's HTTP client, one with the HKP
+interface and one with the interface of keys.openpgp.org. gpg itself runs in one place only, to import a copy into the empty keyring of its trial. That is the line
 the decision of 2026-10-29 draws for release keys: gpg's store is read for display, never written,
 and OpenPGP is done through Bouncy Castle rather than by driving gpg. The record of that decision,
 and the stages that are planned, is
