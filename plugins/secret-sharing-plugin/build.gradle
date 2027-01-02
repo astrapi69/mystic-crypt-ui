@@ -36,6 +36,8 @@ dependencies {
     compileOnly "io.github.astrapi69:mystic-crypt-ui-plugin-api:$pluginApiVersion"
     // ShamirSecretSharingFactory lives in crypt-data
     compileOnly libs.crypt.data
+    // SecretBuffers, which turns the typed characters into bytes without a String; the host brings it
+    compileOnly libs.mystic.crypt
     // ResourceBundleExtensions.getStringQuietly - tooltip/label text from sharing/messages.properties
     // falls back to a literal default rather than throwing when a key is missing, the same way the
     // host's own Messages class already behaves (.claude/rules/i18n.md)

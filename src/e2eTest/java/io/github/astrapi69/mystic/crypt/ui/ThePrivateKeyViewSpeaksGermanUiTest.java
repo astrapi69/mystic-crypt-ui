@@ -95,7 +95,7 @@ class ThePrivateKeyViewSpeaksGermanUiTest extends AbstractUiTest
 		String keyPassword = TestPasswords.throwaway();
 		File keyFile = new File(tempHome, "protected.key");
 		EncryptedPrivateKeyWriter.encryptPrivateKeyWithPassword(newPrivateKey(), keyFile,
-			keyPassword);
+			keyPassword.toCharArray());
 
 		application.pickThePrivateKeyToOpen(keyFile);
 

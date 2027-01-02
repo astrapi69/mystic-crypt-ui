@@ -413,7 +413,7 @@ public class ChecksumAndMacPanel extends JPanel
 		run(ChecksumMessages.getString("checksum.and.mac.result.not.computed", "not computed: {0}"),
 			() -> {
 				String algorithm = modelObject.getMacAlgorithm();
-				String key = new String(modelObject.getMacKey());
+				char[] key = modelObject.getMacKey();
 				String code = modelObject.isMacOverFile()
 					? ChecksumSupport.macOfFile(new File(modelObject.getMacFile().trim()), key,
 						algorithm)

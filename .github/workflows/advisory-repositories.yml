@@ -12,6 +12,8 @@ on:
     - cron: '41 5 * * 1'
   workflow_dispatch:
   push:
+    # branches only: GitHub does not evaluate the paths for a pushed tag, so this check ran on every release tag
+    branches: [ '**' ]
     paths:
       - 'scripts/advisory_repositories.py'
       - 'scripts/check_advisory_repositories.py'

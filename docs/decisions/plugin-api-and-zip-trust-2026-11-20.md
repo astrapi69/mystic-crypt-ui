@@ -104,7 +104,7 @@ the API's and keeps no manifest of it.
   analysis below): title, password and custom properties, with `wipe()` for both buffers.
 
 `EntryProperty` is the property of both. The host maps them in `plugin/vault/PluginEntries`. A change of a plugin reaches the
-stored entry only where the plugin's entry differs from it: up to 8.20 the whole entry was written back, so a password the user
+stored entry only where the plugin's entry differs from it: before 8.21 the whole entry was written back, so a password the user
 changed between the plugin's read and its change went back to the old one, and every attachment lost its checksum and its path.
 `PluginApiIsAnArtifactOfItsOwnTest` fails when a type of the API names a class of the host again.
 

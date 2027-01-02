@@ -50,14 +50,17 @@ dialog is usually set up already and the caret waits in the password field.
 
 ## When the database does not open
 
-A wrong password, a wrong key file or the wrong combination of boxes is reported in an error
-dialog, and the sign-in dialog stays open so you can correct what you typed:
+A wrong password or a wrong key file is reported in an error dialog, and the sign-in dialog stays
+open so you can correct what you typed:
 
 | You tried | Dialog title | Message |
 |---|---|---|
 | Password only | Authentication with Password | Wrong master password. |
 | Key file only | Authentication with key file | This key file does not unlock this database. |
 | Both | Authentication with Password or key file | The master password or the key file is wrong. |
+
+With a box too many or too few checked, the dialog is titled **Database not opened** and says which
+factors open this database, where the file tells it ([[Signing-In]], section 6).
 
 A damaged database looks to the application like a wrong password. When a backup lies beside the
 database, the message says so; [[The-Database-File]] says how to use it.

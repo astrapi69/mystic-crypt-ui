@@ -37,6 +37,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.PrivateKey;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.bouncycastle.openssl.EncryptionException;
@@ -44,6 +45,7 @@ import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
 import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8EncryptorBuilder;
 import org.bouncycastle.openssl.jcajce.JcePEMEncryptorBuilder;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -100,7 +102,7 @@ class PrivateKeyFilesTest
 		return Stream.of(
 			Arguments.of("PKCS#8 in DER, as the key generation window writes it",
 				(Content)() -> EncryptedPrivateKeyWriter
-					.encryptPrivateKeyWithPassword(rsa.getPrivate(), PASSWORD)),
+					.encryptPrivateKeyWithPassword(rsa.getPrivate(), PASSWORD.toCharArray())),
 			Arguments.of("PKCS#8 in PEM, as openssl pkcs8 writes it",
 				(Content)PrivateKeyFilesTest::protectedPkcs8Pem),
 			Arguments.of("PKCS#1 in PEM, as openssl rsa -traditional writes it",
@@ -138,7 +140,7 @@ class PrivateKeyFilesTest
 
 		assertTrue(PrivateKeyFiles.needsPassword(file));
 		assertArrayEquals(rsa.getPrivate().getEncoded(),
-			PrivateKeyFiles.read(file, PASSWORD).getEncoded());
+			PrivateKeyFiles.read(file, PASSWORD.toCharArray()).getEncoded());
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -152,8 +154,56 @@ class PrivateKeyFilesTest
 		{
 			assertEquals("The password does not open this private key: " + file,
 				assertThrows(PrivateKeyNotOpenedException.class,
-					() -> PrivateKeyFiles.read(file, wrong)).getMessage());
+					() -> PrivateKeyFiles.read(file, wrong.toCharArray())).getMessage());
 		}
+	}
+
+	@Test
+	@DisplayName("the password that was asked for opens the key, and is overwritten")
+	void thePasswordThatWasAskedFor_isOverwritten() throws Exception
+	{
+		File file = fileWith(PrivateKeyFilesTest::protectedPkcs8Pem);
+		char[] answer = PASSWORD.toCharArray();
+
+		Optional<PrivateKey> privateKey = PrivateKeyFiles.read(file, () -> Optional.of(answer));
+
+		assertArrayEquals(rsa.getPrivate().getEncoded(), privateKey.orElseThrow().getEncoded());
+		assertArrayEquals(new char[PASSWORD.length()], answer);
+	}
+
+	@Test
+	@DisplayName("a wrong answer is overwritten as well")
+	void aWrongAnswer_isOverwritten() throws Exception
+	{
+		File file = fileWith(PrivateKeyFilesTest::protectedPkcs8Pem);
+		char[] answer = TestPasswords.throwaway().toCharArray();
+
+		assertEquals("The password does not open this private key: " + file,
+			assertThrows(PrivateKeyNotOpenedException.class,
+				() -> PrivateKeyFiles.read(file, () -> Optional.of(answer))).getMessage());
+
+		assertArrayEquals(new char[answer.length], answer);
+	}
+
+	@Test
+	@DisplayName("a question that was cancelled gives no key, and no error")
+	void aCancelledQuestion_givesNoKey() throws Exception
+	{
+		File file = fileWith(PrivateKeyFilesTest::protectedPkcs8Pem);
+
+		assertEquals(Optional.empty(), PrivateKeyFiles.read(file, Optional::empty));
+	}
+
+	@Test
+	@DisplayName("a password that is handed over stays the caller's")
+	void aPasswordThatIsHandedOver_staysTheCallers() throws Exception
+	{
+		File file = fileWith(PrivateKeyFilesTest::protectedPkcs8Pem);
+		char[] password = PASSWORD.toCharArray();
+
+		PrivateKeyFiles.read(file, password);
+
+		assertArrayEquals(PASSWORD.toCharArray(), password);
 	}
 
 	@Test
@@ -168,7 +218,7 @@ class PrivateKeyFilesTest
 
 		assertEquals("The password does not open this private key: " + file,
 			assertThrows(PrivateKeyNotOpenedException.class,
-				() -> PrivateKeyFiles.read(file, wrong)).getMessage());
+				() -> PrivateKeyFiles.read(file, wrong.toCharArray())).getMessage());
 	}
 
 	@Test
@@ -180,7 +230,7 @@ class PrivateKeyFilesTest
 
 		assertTrue(PrivateKeyFiles.needsPassword(file));
 		String message = assertThrows(PrivateKeyNotOpenedException.class,
-			() -> PrivateKeyFiles.read(file, PASSWORD)).getMessage();
+			() -> PrivateKeyFiles.read(file, PASSWORD.toCharArray())).getMessage();
 
 		assertTrue(message.startsWith("The private key could not be read: " + file + "\n\n"),
 			message);
@@ -195,6 +245,10 @@ class PrivateKeyFilesTest
 
 		assertFalse(PrivateKeyFiles.needsPassword(file));
 		assertArrayEquals(rsa.getPrivate().getEncoded(), PrivateKeyFiles.read(file).getEncoded());
+		assertArrayEquals(rsa.getPrivate().getEncoded(),
+			PrivateKeyFiles
+				.read(file, () -> Assertions.fail("an open key was asked for a password"))
+				.orElseThrow().getEncoded());
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -284,8 +338,9 @@ class PrivateKeyFilesTest
 	/** Whether decrypting ends without a complaint about the padding, so that only parsing fails */
 	private static boolean thePaddingFits(final File file, final String password)
 	{
-		return !(assertThrows(IOException.class, () -> EncryptedPrivateKeyReader
-			.readPasswordProtectedPrivateKey(file, password)) instanceof EncryptionException);
+		return !(assertThrows(IOException.class,
+			() -> EncryptedPrivateKeyReader.readPasswordProtectedPrivateKey(file,
+				password.toCharArray())) instanceof EncryptionException);
 	}
 
 	private static byte[] ascii(final String text)

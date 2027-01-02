@@ -97,7 +97,6 @@ public class GenerateKeysModelBean implements Serializable
 	/** The generated public key as PEM, the text the public key area shows */
 	String publicKeyPem;
 
-	String password;
 	String signatureAlgorithm;
 	Date start;
 	Date end;

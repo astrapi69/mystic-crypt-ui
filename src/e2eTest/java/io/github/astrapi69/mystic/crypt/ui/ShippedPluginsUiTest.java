@@ -116,7 +116,9 @@ class ShippedPluginsUiTest extends AbstractUiTest
 		assertEquals(List.of("checksum-plugin STARTED", "obfuscation-plugin STARTED"),
 			rowsOf(application.openSettingsDialog().table("tblPlugins").target()));
 		assertTrue(Files.isDirectory(unpackedFromTheInstallation(OBFUSCATION_ZIP)));
-		assertFalse(Files.exists(settingsFolder().resolve("plugins/obfuscation-plugin-1.0.0")),
+		assertFalse(
+			Files.exists(settingsFolder().resolve("plugins")
+				.resolve(BuiltPluginZip.unpackedNameOf(OBFUSCATION_ZIP))),
 			"the copy is not even unpacked");
 	}
 

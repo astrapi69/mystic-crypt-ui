@@ -175,7 +175,8 @@ class KeyStorePanelBindingTest
 		assertTrue(storeFile.exists(), "the store was not written where the field points");
 		assertEquals("created " + storeFile.getName(),
 			named(panel, "lblResult", JLabel.class).getText());
-		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		assertEquals(0, reopened.size());
 	}
 
@@ -224,7 +225,8 @@ class KeyStorePanelBindingTest
 
 		panelWithAKeyPair(storeFile);
 
-		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		assertTrue(reopened.containsAlias(ALIAS),
 			"the alias of the bound field did not reach the store");
 		assertEquals(DISTINGUISHED_NAME, KeyStoreSupport.details(reopened, ALIAS).subject());
@@ -268,7 +270,8 @@ class KeyStorePanelBindingTest
 	{
 		File storeFile = new File(directory, "bound-details.p12");
 		KeyStorePanel panel = panelWithAKeyPair(storeFile);
-		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(storeFile, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		KeyStoreSupport.CertificateDetails details = KeyStoreSupport.details(reopened, ALIAS);
 
 		JComponent detailsPanel = panel.newDetailsPanel(details);

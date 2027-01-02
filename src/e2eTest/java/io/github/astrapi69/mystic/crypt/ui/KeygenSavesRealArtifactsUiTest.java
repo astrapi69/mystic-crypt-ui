@@ -336,7 +336,7 @@ class KeygenSavesRealArtifactsUiTest extends AbstractUiTest
 		approveFileChooserWith(chosenProtected, protectedKeyFile);
 
 		PrivateKey opened = EncryptedPrivateKeyReader
-			.readPasswordProtectedPrivateKey(protectedKeyFile, password);
+			.readPasswordProtectedPrivateKey(protectedKeyFile, password.toCharArray());
 		assertTheyBelongTogether(opened, onScreen);
 	}
 

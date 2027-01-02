@@ -142,7 +142,8 @@ class KeyStoreKeepsWhatItHasTest
 		assertTrue(resultOf(second).startsWith("not created:"), resultOf(second));
 		assertTrue(resultOf(second).contains("already-there.p12"), resultOf(second));
 		assertEquals(sizeBefore, store.length(), "the existing key store was written to");
-		KeyStore reopened = KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(store, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		assertTrue(reopened.containsAlias(ALIAS), "the key that was in the store is gone");
 	}
 
@@ -155,7 +156,8 @@ class KeyStoreKeepsWhatItHasTest
 	{
 		File store = storeHoldingOneKeyPair(directory, "taken-alias.p12");
 		String fingerprintBefore = KeyStoreSupport
-			.details(KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD), ALIAS)
+			.details(KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray()),
+				ALIAS)
 			.fingerprint();
 
 		KeyStorePanel panel = panelPointingAt(store);
@@ -168,9 +170,9 @@ class KeyStoreKeepsWhatItHasTest
 		assertTrue(resultOf(panel).startsWith("not added:"), resultOf(panel));
 		assertTrue(resultOf(panel).contains(ALIAS), resultOf(panel));
 		assertEquals(fingerprintBefore,
-			KeyStoreSupport
-				.details(KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD), ALIAS)
-				.fingerprint(),
+			KeyStoreSupport.details(
+				KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray()),
+				ALIAS).fingerprint(),
 			"the entry under that alias was replaced");
 	}
 
@@ -189,7 +191,8 @@ class KeyStoreKeepsWhatItHasTest
 		click(panel, "btnAddSecretKey");
 
 		assertTrue(resultOf(panel).startsWith("not added:"), resultOf(panel));
-		KeyStore reopened = KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD);
+		KeyStore reopened = KeyStoreSupport.open(store, KeystoreType.PKCS12,
+			STORE_PASSWORD.toCharArray());
 		assertTrue(reopened.entryInstanceOf(ALIAS, KeyStore.PrivateKeyEntry.class),
 			"the key pair was replaced by a secret key");
 	}
@@ -208,6 +211,7 @@ class KeyStoreKeepsWhatItHasTest
 		click(panel, "btnCreate");
 
 		assertEquals("created fresh.p12", resultOf(panel));
-		assertEquals(0, KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD).size());
+		assertEquals(0,
+			KeyStoreSupport.open(store, KeystoreType.PKCS12, STORE_PASSWORD.toCharArray()).size());
 	}
 }

@@ -188,7 +188,7 @@ class KeyStoreCreationTest
 
 	private static List<String> aliasesOf(final File file) throws Exception
 	{
-		KeyStore keyStore = KeyStoreSupport.open(file, KeystoreType.PKCS12, PASSWORD);
+		KeyStore keyStore = KeyStoreSupport.open(file, KeystoreType.PKCS12, PASSWORD.toCharArray());
 		return Collections.list(keyStore.aliases());
 	}
 }

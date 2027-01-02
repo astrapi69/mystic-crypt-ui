@@ -27,7 +27,7 @@ files under `gradle/`, `src/main/izpack/install.xml` and `.claude/rules/release-
   `scripts/merge_pr_test.py` (standard library only, no packages). `make merge-pr` runs the
   script, `make plugins` runs the suite, so the CI build job needs it too (the GitHub runner
   ships it).
-- **Xvfb, fluxbox, wmctrl, xdpyinfo and ss for any test run.** Every test task gets a virtual
+- **Xvfb, fluxbox, wmctrl, xdpyinfo, xprop and ss for any test run.** Every test task gets a virtual
   display from the own-display Gradle plugin (astrapi69/own-display-gradle-plugin, #741), locally and
   in CI alike, and never uses the desktop's (#505); `ss` (iproute2) names the listener on the
   display's socket (#597). See `.claude/rules/lessons-learned.md`.
@@ -446,7 +446,7 @@ The windows and `-console` still ask.
    script in a temporary home. Depends on `executables`.
 3. `plugins` (optional, preselected): every internal plugin zip with its signature, installed into
    `${INSTALL_PATH}/plugins`, the folder beside the application's jar, which the application
-   reads and never writes (#1612). Up to 8.20 they went into
+   reads and never writes (#1612). Before 8.21 they went into
    `${USER_HOME}/.config/mystic-crypt-ui/plugins`, where they were gone with the settings; copies
    left there give way to the installed ones. Without this pack the "Plugins" menu stays empty
    until the user installs plugins by hand through Settings, Plugins, "Install from Zip...".
@@ -699,7 +699,8 @@ Among the workflows under `.github/workflows/`:
 - **`release-smoke.yml`** ("Release smoke"), on `workflow_dispatch` only, with the inputs `tag` (`RELEASE-X.Y.Z`),
   `commit` (the full commit to be tagged, required) and `previous` (optional). Part of the release run (#1004,
   release-workflow.md step 5), against the signed installer of a release, a draft made before the tag or a
-  published one. Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
+  published one. The first release whose draft it read was 8.20 (run 52736554270, `draft=true` in the log of
+  `fetch`). Three jobs: `fetch` (`contents: write`, no project code) downloads the installer, its two
   checksum files and its `.asc`, checks the checksums, writes their SHA-256 into the job summary and hands the
   files on as an artifact kept one day; `smoke` (`contents: read`) checks the signature against the release
   signing subkey, installs the previous release and the candidate over it and runs `releaseSmokeTest`; `cleanup`
