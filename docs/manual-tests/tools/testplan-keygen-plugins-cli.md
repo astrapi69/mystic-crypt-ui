@@ -301,7 +301,7 @@ The canonical inventory is the `plugins:` target in the Makefile.
       `ExtendingASubkeyTest` (a wrong passphrase, a file that is there). Manual only: the installed application and
       the process list
 - [ ] TC-0199 Plugins > Release Key > The steps in their order... in the installed application, with a key made for
-      this case, never the real release key (#642): name the directory of the key of TC-0198 as the GnuPG home in the
+      this case, never the real release key (#642): name the directory of the key of TC-0201 as the GnuPG home in the
       settings of the plugin and open the window. Expected: it names the key and its subkey that signs with the day it
       expires; the table lists five steps, the first one is chosen, and Details say why it is taken; with `A new
       signing subkey, the first one or in place of another` it lists ten. Then take the five steps for a later expiry
