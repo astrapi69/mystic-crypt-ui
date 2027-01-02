@@ -96,6 +96,16 @@ final class PublicKeyComparisonText
 				ReleaseKeyMessages.getString("releasekey.publish.compare.revoked.there",
 					"it says that %s is revoked since %s, and the key here does not"),
 				key, dayOrNever(difference.there()));
+			case WIDER_REVOCATION_NOT_PUBLISHED -> String.format(ReleaseKeyMessages.getString(
+				"releasekey.publish.compare.wider.here",
+				"it says that %s is revoked since %s, but not that nothing it signed counts any "
+					+ "more"),
+				key, dayOrNever(difference.there()));
+			case WIDER_REVOCATION_ONLY_THERE -> String
+				.format(ReleaseKeyMessages.getString("releasekey.publish.compare.wider.there",
+					"it says that nothing %s signed counts any more, and the key here only that it "
+						+ "is revoked since %s"),
+					key, dayOrNever(difference.here()));
 			case NOT_KNOWN_HERE -> String
 				.format(ReleaseKeyMessages.getString("releasekey.publish.compare.not.here",
 					"it has %s, and the key here does not"), key);
